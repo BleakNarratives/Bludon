@@ -43,6 +43,7 @@ export async function createDesk(): Promise<Desk> {
       env: {
         HOME: root,
         PATH: Bun.env["PATH"],
+        TMPDIR: root,
         UDON_FAKE_SCRIPT: script,
         UDON_HOME: path.join(root, "home"),
         UDON_MODEL: "fake/scripted",

@@ -42,6 +42,8 @@ Status: step 0 of the build order exists. The rest is design. Small trials ran f
 - The advisors stay: they watch during the whole job. Code review is also a stage of the process, near the end.
 - All review results go to the main agent. It applies the ones that it is sure about.
 - Udon audits the security of the system that it builds, as a part of the code review. The audit is an abstract layer: the tool behind it can change. IronBee is one example, not a requirement.
+- Udon supports three kinds of model provider: every subscription that we can support, each OpenAI-compatible API, and each Anthropic-compatible API. The user gives an address and a key for the last two.
+  Pi has both API kinds and most subscriptions already, so Udon exposes them and writes no client of its own.
 - Claude subscription support stays, through `pi-claude-bridge`, as a separate plugin.
   Read on 2026-12-22: Anthropic does not allow a third-party product to offer Claude subscription login without its approval.
   A user may sign in to the unmodified Claude Code. The terms do not say if that covers a product that runs Claude Code. Check this again before the public release.
@@ -601,8 +603,27 @@ First real job: one past bug from a large private repository, in a copy without 
 The tests of the original fix passed on the result. Before the fix, one of them failed.
 Later jobs work the same way. The tasks and their code stay out of this repository, because it becomes public.
 
-Not built yet: the set of 10 to 20 tasks from our own work, and the background process. A closed terminal still stops the work.
+Not built yet: the background process. A closed terminal still stops the work.
+
+## How we measure Udon
+
+The user approved this on 2026-12-22. A new part, such as planning, parallel agents or review, stays only when it makes the results better for its time.
+
+- **Our own tasks:** 12 past bugs of a private repository, and 6 spare ones. Udon gets the description and a copy without history. The tests of the real fix run after Udon ends.
+  They are short, so they check often that nothing broke. They live in a private repository, never in this one.
+- **RoadmapBench:** 6 of its 22 TypeScript tasks, chosen before the first run. Each one asks for all features of the next version of an open-source project, so it shows what planning and parallel agents bring.
+  It is MIT, has 115 tasks in the Harbor format, and gives a part of the score for a part of the work. It starts after step 1, because it needs Udon in a Linux container.
+  Run it only for a large part, and several times, because one run is noisy. Open: how the Claude login gets into the container safely, and a machine with an Intel processor, because the image that we checked has no ARM version.
+- **Harness Leaderboard** (Hugging Face): the goal outside. It gives the same open models to each harness, and on 2026-12-22 plain Pi was in the group of rank 7 of 25.
+  A harness enters with a pull request that holds a manifest. It needs an open source license and a Linux release with a fixed version. The light run costs about $35 and the contributor pays it.
+- Compare only with the same model. A result with another model says nothing about Udon.
+- Not used: SWE-bench Verified and Pro. OpenAI stopped using the first (models know the tasks) and found about 30% of the second broken.
 
 ## Next step
 
-Collect the task set with the user. Then use Udon on its own repository, and start step 1.
+The user approved this order on 2026-12-22.
+
+1. Run the first measurement on our own tasks.
+2. Take over what makes Oppi (Apache-2.0) better than plain Pi, and measure it on the same tasks. Oppi is Pi with other tools and another system prompt, and it leads the Harness Leaderboard.
+3. Connect the model providers of Pi: the subscriptions, and the OpenAI-compatible and Anthropic-compatible APIs.
+4. Start step 1 with the TUI. The sandbox follows.

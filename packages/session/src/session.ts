@@ -10,6 +10,7 @@ import { openRecord } from "@udon/workspace";
 import type { JobRecord, SessionRow } from "@udon/workspace";
 
 import { createCommandTool, describeLeftovers, stopLeftovers } from "./commands.ts";
+import { createFileTools } from "./files.ts";
 import { openPi } from "./pi.ts";
 import { toUsage, translate } from "./translate.ts";
 
@@ -52,13 +53,13 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   const commandTool = createCommandTool({ record, repo: row.repo, sandbox, sessionId: row.id });
   const { providers } = options;
   const pi = await openPi({
-    commandTool,
     conversation,
     home,
     model,
     piHome,
     providers,
     repo: row.repo,
+    tools: [commandTool, ...createFileTools(row.repo)],
   });
   resources.defer(async () => {
     await pi.abort();

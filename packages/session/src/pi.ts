@@ -5,10 +5,10 @@ import {
   DefaultResourceLoader,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
-import type { AgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
+import type { AgentSession, defineTool, SessionManager } from "@earendil-works/pi-coding-agent";
 import type { ModelProvider } from "@udon/provider-api";
 
-import type { createCommandTool } from "./commands.ts";
+import { SYSTEM_PROMPT } from "./prompt.ts";
 
 export interface PiOptions {
   readonly home: string;
@@ -18,7 +18,8 @@ export interface PiOptions {
   readonly conversation: SessionManager;
   readonly model: string;
   readonly providers: readonly ModelProvider[];
-  readonly commandTool: ReturnType<typeof createCommandTool>;
+  /** They take the place of Pi's tools with the same name. */
+  readonly tools: readonly ReturnType<typeof defineTool>[];
 }
 
 /** Starts Pi with one model provider. Nothing else of the developer's own Pi is used. */
@@ -32,7 +33,7 @@ export async function openPi(options: PiOptions): Promise<AgentSession> {
   });
   const { session } = await createAgentSession({
     agentDir: options.piHome,
-    customTools: [options.commandTool],
+    customTools: [...options.tools],
     cwd: options.repo,
     resourceLoader: await loadProvider(provider, settingsManager, options),
     sessionManager: options.conversation,
@@ -78,6 +79,7 @@ async function loadProvider(
     // The repository must not add code to Udon through its own `.pi` folder.
     noExtensions: true,
     settingsManager,
+    systemPrompt: SYSTEM_PROMPT,
   });
   await loader.reload();
   const [problem] = loader.getExtensions().errors;

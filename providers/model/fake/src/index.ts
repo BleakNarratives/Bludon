@@ -12,8 +12,8 @@ import { z } from "zod";
 const script = z.array(
   z.union([
     z.strictObject({ text: z.string() }),
-    /** Answers with every message that the developer sent, so a test sees what reached the model. */
-    z.strictObject({ repeat: z.literal("messages") }),
+    /** Answers with every message or every tool result so far, so a test sees what reached the model. */
+    z.strictObject({ repeat: z.enum(["messages", "results"]) }),
     z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
   ]),
 );
@@ -49,12 +49,14 @@ function answer(step: FakeStep, messages: readonly Message[]): AssistantMessage 
   if ("tool" in step) {
     return fauxAssistantMessage(fauxToolCall(step.tool, step.args), { stopReason: "toolUse" });
   }
-  return fauxAssistantMessage(fauxText("text" in step ? step.text : repeat(messages)));
+  return fauxAssistantMessage(fauxText("text" in step ? step.text : repeat(messages, step.repeat)));
 }
 
-function repeat(messages: readonly Message[]): string {
+function repeat(messages: readonly Message[], what: "messages" | "results"): string {
+  const role = what === "messages" ? "user" : "toolResult";
   return messages
-    .filter((message) => message.role === "user")
+    .filter((message) => message.role === "user" || message.role === "toolResult")
+    .filter((message) => message.role === role)
     .flatMap(({ content }) =>
       typeof content === "string"
         ? [content]

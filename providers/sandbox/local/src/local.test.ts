@@ -55,6 +55,28 @@ test("does not wait for a process that the command leaves in the background", as
   expect(performance.now() - start).toBeLessThan(5000);
 });
 
+test("lets a process in the background live and write after the command ends", async () => {
+  const cwd = await createFolder();
+
+  await run("(sleep 0.5; echo ready; echo listening; touch alive) & echo started", { cwd });
+
+  await Bun.sleep(1000);
+  await expect(Bun.file(path.join(cwd, "alive")).exists()).resolves.toBe(true);
+});
+
+test("gives the output while the command still runs", async () => {
+  const first = Promise.withResolvers<number>();
+  const start = performance.now();
+
+  await run("echo now; sleep 1.5", {
+    onOutput: () => {
+      first.resolve(performance.now() - start);
+    },
+  });
+
+  await expect(first.promise).resolves.toBeLessThan(1000);
+});
+
 test("stops the command and its children at the time limit", async () => {
   const cwd = await createFolder();
 

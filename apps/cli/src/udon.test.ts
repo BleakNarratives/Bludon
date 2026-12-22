@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import path from "node:path";
 
 import { createDesk, finish, waitForFile } from "./desk.fixture.ts";
 
@@ -135,4 +136,70 @@ test("does not let the model control the terminal", async () => {
 
   expect(shown).toContain("there.\n\tBye.");
   expect(shown).not.toMatch(/[^\P{Cc}\n\t]/u);
+});
+
+test("shows the agent both ends of a long output, and where the rest is", async () => {
+  const desk = await createDesk();
+
+  const { text } = await desk.run(
+    ["run", "count"],
+    [
+      { args: { command: "echo first; seq 100000 200000; echo last; exit 4" }, tool: "bash" },
+      { repeat: "results" },
+    ],
+  );
+
+  expect(text).toStartWith("first\n100000\n");
+  expect(text).toEndWith("200000\nlast\n[exit code 4]");
+  expect(text.length).toBeLessThan(13_000);
+  const file = text.slice(
+    text.indexOf(path.dirname(desk.repo)),
+    text.indexOf(".log") + ".log".length,
+  );
+  await expect(Bun.file(file).text()).resolves.toContain("\n150000\n");
+});
+
+test("shows the agent the last state of a progress bar", async () => {
+  const desk = await createDesk();
+
+  const { text } = await desk.run(
+    ["run", "download"],
+    [
+      { args: { command: String.raw`printf '10%%\r50%%\r100%%\ndone\n'` }, tool: "bash" },
+      { repeat: "results" },
+    ],
+  );
+
+  expect(text).toBe("100%\ndone");
+});
+
+test("shows the agent the lines that an edit changed", async () => {
+  const desk = await createDesk();
+  await desk.file("add.ts").write("export const add = (a, b) => a - b;\n");
+
+  const { text } = await desk.run(
+    ["run", "fix the sum"],
+    [
+      { args: { edits: [{ newText: "a + b", oldText: "a - b" }], path: "add.ts" }, tool: "edit" },
+      { repeat: "results" },
+    ],
+  );
+
+  expect(text).toContain("=> a - b;");
+  expect(text).toContain("=> a + b;");
+});
+
+test("tells the agent when a command took too long", async () => {
+  const desk = await createDesk();
+
+  const { text } = await desk.run(
+    ["run", "wait"],
+    [
+      { args: { command: "echo begin; sleep 20", timeout: 1 }, tool: "bash" },
+      { repeat: "results" },
+    ],
+  );
+
+  expect(text).toStartWith("begin\n");
+  expect(text).toContain("after 1 seconds");
 });
