@@ -1,0 +1,120 @@
+import type { RGBA } from "@opentui/core";
+
+import { BLACK, contrast, luminance, mix, parseColor, toRgba } from "./color.ts";
+import type { Rgb } from "./color.ts";
+import collection from "./themes.json" with { type: "json" };
+
+/** What a color says: `asks` waits for the developer, `works` is busy, `ok` is good. */
+export type Role = "accent" | "asks" | "info" | "ink" | "ok" | "works";
+
+/** The state of the session. The light behind the screen shows it. */
+export type Mood = "asks" | "calm" | "works";
+
+/** The light from the far corner to its source. */
+export type Light = readonly [far: Rgb, middle: Rgb, near: Rgb];
+
+export interface Theme {
+  readonly name: string;
+  readonly isLight: boolean;
+  readonly ground: Rgb;
+  readonly colors: Readonly<Record<Role, Rgb>>;
+  readonly lights: Readonly<Record<Mood, Light>>;
+}
+
+type Source = (typeof collection)[number];
+
+const WHITE: Rgb = parseColor("#ffffff");
+/** WCAG AAA. */
+const INK_CONTRAST = 7;
+const CONTRAST_STEP = 0.05;
+/** Between a dark and a light ground. */
+const LIGHT_GROUND = 0.18;
+/** How much of its color the light has. On a light ground, less is enough. */
+const DARK_THEME_LIGHT = { middle: 0.3, near: 0.68 } as const;
+const LIGHT_THEME_LIGHT = { middle: 0.22, near: 0.55 } as const;
+
+/** Udon's own colors. Each state has a ground of its own. */
+const OWN: Theme = {
+  colors: {
+    accent: parseColor("#fbeecb"),
+    asks: parseColor("#ff8a66"),
+    info: parseColor("#8cc4d8"),
+    ink: parseColor("#fff4e4"),
+    ok: parseColor("#9fd3a0"),
+    works: parseColor("#eab565"),
+  },
+  ground: parseColor("#0e1412"),
+  isLight: false,
+  lights: {
+    asks: [parseColor("#1a0d0b"), parseColor("#7c1f12"), parseColor("#f0532b")],
+    calm: [parseColor("#0e1412"), parseColor("#1d3b33"), parseColor("#5f8f6b")],
+    works: [parseColor("#150f0a"), parseColor("#5a3413"), parseColor("#d9923b")],
+  },
+  name: "Udon",
+};
+
+/** Udon's own colors, then the best-known themes, then the rest by name. */
+export function listThemes(): readonly Theme[] {
+  return [OWN, ...collection.map((source) => createTheme(source))];
+}
+
+function createTheme(source: Source): Theme {
+  const ground = parseColor(source.ground);
+  const isLight = luminance(ground) > LIGHT_GROUND;
+  const colors = {
+    accent: parseColor(source.accent),
+    asks: parseColor(source.asks),
+    info: parseColor(source.info),
+    ink: makeReadable(parseColor(source.ink), ground, isLight ? BLACK : WHITE),
+    ok: parseColor(source.ok),
+    works: parseColor(source.works),
+  };
+  const { middle, near } = isLight ? LIGHT_THEME_LIGHT : DARK_THEME_LIGHT;
+  const shine = (color: Rgb): Light => [
+    ground,
+    mix(ground, color, middle),
+    mix(ground, color, near),
+  ];
+  return {
+    colors,
+    ground,
+    isLight,
+    lights: { asks: shine(colors.asks), calm: shine(colors.ok), works: shine(colors.works) },
+    name: source.name,
+  };
+}
+
+/** Some themes have text that is hard to read. It moves away from the ground until it is not. */
+function makeReadable(color: Rgb, ground: Rgb, end: Rgb): Rgb {
+  let readable = color;
+  for (let amount = CONTRAST_STEP; amount <= 1; amount += CONTRAST_STEP) {
+    if (contrast(readable, ground) >= INK_CONTRAST) {
+      break;
+    }
+    readable = mix(color, end, amount);
+  }
+  return readable;
+}
+
+/** Text that is less important lets more of the ground through. */
+export const STRENGTH = { faint: 0.45, full: 1, quiet: 0.68 } as const;
+
+const PANEL_INK = 0.07;
+
+/** Text on a light ground loses its contrast sooner. */
+const LIGHT_THEME_FLOOR = 0.4;
+
+/** The color of text. */
+export function inkOf(theme: Theme, strength: number = STRENGTH.full, role: Role = "ink"): RGBA {
+  const opacity = theme.isLight ? LIGHT_THEME_FLOOR + strength * (1 - LIGHT_THEME_FLOOR) : strength;
+  return toRgba(theme.colors[role], opacity);
+}
+
+/** A thin layer of color over the ground, so the light still shows. */
+export function tintOf(theme: Theme, opacity: number, role: Role = "ink"): RGBA {
+  return toRgba(theme.colors[role], opacity);
+}
+
+export function panelOf(theme: Theme): RGBA {
+  return toRgba(mix(theme.ground, theme.colors.ink, PANEL_INK));
+}

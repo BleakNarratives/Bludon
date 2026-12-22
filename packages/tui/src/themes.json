@@ -1,0 +1,5492 @@
+[
+  {
+    "name": "Kanagawa Wave",
+    "ground": "#1f1f28",
+    "ink": "#dcd7ba",
+    "accent": "#e6c384",
+    "asks": "#ff5d62",
+    "info": "#7fb4ca",
+    "ok": "#98bb6c",
+    "works": "#ffa066"
+  },
+  {
+    "name": "Kanagawa Dragon",
+    "ground": "#181616",
+    "ink": "#c5c9c5",
+    "accent": "#c4b28a",
+    "asks": "#e46876",
+    "info": "#8ba4b0",
+    "ok": "#8a9a7b",
+    "works": "#b6927b"
+  },
+  {
+    "name": "Rosé Pine",
+    "ground": "#191724",
+    "ink": "#e0def4",
+    "accent": "#f6c177",
+    "asks": "#eb6f92",
+    "info": "#c4a7e7",
+    "ok": "#9ccfd8",
+    "works": "#ebbcba"
+  },
+  {
+    "name": "Rosé Pine Dawn",
+    "ground": "#faf4ed",
+    "ink": "#575279",
+    "accent": "#ea9d34",
+    "asks": "#b4637a",
+    "info": "#907aa9",
+    "ok": "#286983",
+    "works": "#d7827e"
+  },
+  {
+    "name": "Catppuccin Mocha",
+    "ground": "#1e1e2e",
+    "ink": "#cdd6f4",
+    "accent": "#f9e2af",
+    "asks": "#f38ba8",
+    "info": "#89b4fa",
+    "ok": "#a6e3a1",
+    "works": "#fab387"
+  },
+  {
+    "name": "Tokyo Night",
+    "ground": "#1a1b26",
+    "ink": "#c0caf5",
+    "accent": "#e0af68",
+    "asks": "#f7768e",
+    "info": "#7aa2f7",
+    "ok": "#9ece6a",
+    "works": "#ff9e64"
+  },
+  {
+    "name": "Gruvbox Dark",
+    "ground": "#282828",
+    "ink": "#ebdbb2",
+    "accent": "#fabd2f",
+    "asks": "#fb4934",
+    "info": "#83a598",
+    "ok": "#b8bb26",
+    "works": "#fe8019"
+  },
+  {
+    "name": "0x96f",
+    "ground": "#262427",
+    "ink": "#fcfcfc",
+    "accent": "#ffca58",
+    "asks": "#ff7272",
+    "info": "#49cae4",
+    "ok": "#bcdf59",
+    "works": "#fc9d6f"
+  },
+  {
+    "name": "3024",
+    "ground": "#090300",
+    "ink": "#a5a2a2",
+    "accent": "#fded02",
+    "asks": "#db2d20",
+    "info": "#01a0e4",
+    "ok": "#01a252",
+    "works": "#e8bbd0"
+  },
+  {
+    "name": "3024 Day",
+    "ground": "#f7f7f7",
+    "ink": "#928f8e",
+    "accent": "#807d7c",
+    "asks": "#db2d20",
+    "info": "#01a0e4",
+    "ok": "#01a252",
+    "works": "#fded02"
+  },
+  {
+    "name": "3024 Night",
+    "ground": "#090300",
+    "ink": "#928f8e",
+    "accent": "#807d7c",
+    "asks": "#db2d20",
+    "info": "#01a0e4",
+    "ok": "#01a252",
+    "works": "#fded02"
+  },
+  {
+    "name": "Abyssal",
+    "ground": "#000000",
+    "ink": "#e0e4e7",
+    "accent": "#ffcc00",
+    "asks": "#ff7518",
+    "info": "#01a0e4",
+    "ok": "#39aa62",
+    "works": "#ff9f10"
+  },
+  {
+    "name": "Adventure Time",
+    "ground": "#1e1c44",
+    "ink": "#cdc3bf",
+    "accent": "#1896c6",
+    "asks": "#bc0013",
+    "info": "#0f49c6",
+    "ok": "#49b117",
+    "works": "#e6741d"
+  },
+  {
+    "name": "Aftertaerm",
+    "ground": "#26282a",
+    "ink": "#f0f0f0",
+    "accent": "#fffcb7",
+    "asks": "#ff8878",
+    "info": "#8bbce5",
+    "ok": "#b4fb73",
+    "works": "#ffb88a"
+  },
+  {
+    "name": "Alien Blood",
+    "ground": "#0f160f",
+    "ink": "#5a6f5c",
+    "accent": "#00a9df",
+    "asks": "#7f2b26",
+    "info": "#2f697f",
+    "ok": "#2f7e25",
+    "works": "#707f23"
+  },
+  {
+    "name": "Alucard",
+    "ground": "#fffbeb",
+    "ink": "#1f1f1f",
+    "accent": "#846e15",
+    "asks": "#cb3a2a",
+    "info": "#644ac9",
+    "ok": "#14710a",
+    "works": "#a34d14"
+  },
+  {
+    "name": "Apathy",
+    "ground": "#031a16",
+    "ink": "#81b5ac",
+    "accent": "#3e4c96",
+    "asks": "#3e9688",
+    "info": "#96883e",
+    "ok": "#883e96",
+    "works": "#3e7996"
+  },
+  {
+    "name": "Apprentice",
+    "ground": "#262626",
+    "ink": "#bcbcbc",
+    "accent": "#87875f",
+    "asks": "#af5f5f",
+    "info": "#5f87af",
+    "ok": "#5f875f",
+    "works": "#ff8700"
+  },
+  {
+    "name": "Argonaut",
+    "ground": "#0d0f18",
+    "ink": "#d0d0d0",
+    "accent": "#0092ff",
+    "asks": "#ff000f",
+    "info": "#008df8",
+    "ok": "#8ce00a",
+    "works": "#ffb900"
+  },
+  {
+    "name": "Arroz con Dulce",
+    "ground": "#fff8e7",
+    "ink": "#4a2c20",
+    "accent": "#855500",
+    "asks": "#a11d48",
+    "info": "#5940a0",
+    "ok": "#a2380c",
+    "works": "#a3470a"
+  },
+  {
+    "name": "Arroz con Dulce Dark",
+    "ground": "#21140f",
+    "ink": "#f2dfc0",
+    "accent": "#d9a441",
+    "asks": "#e07a8a",
+    "info": "#b99ac8",
+    "ok": "#d47a50",
+    "works": "#e68a4a"
+  },
+  {
+    "name": "Arthur",
+    "ground": "#1c1c1c",
+    "ink": "#a19083",
+    "accent": "#87ceeb",
+    "asks": "#cd5c5c",
+    "info": "#6495ed",
+    "ok": "#86af80",
+    "works": "#e8ae5b"
+  },
+  {
+    "name": "Ascendancy",
+    "ground": "#282828",
+    "ink": "#d5c7a1",
+    "accent": "#ffcc1b",
+    "asks": "#d05000",
+    "info": "#458588",
+    "ok": "#b8bb26",
+    "works": "#fe8019"
+  },
+  {
+    "name": "Ashes",
+    "ground": "#1c2023",
+    "ink": "#c7ccd1",
+    "accent": "#aec795",
+    "asks": "#c7ae95",
+    "info": "#ae95c7",
+    "ok": "#95c7ae",
+    "works": "#c7c795"
+  },
+  {
+    "name": "Atelier Cave",
+    "ground": "#19171c",
+    "ink": "#8b8792",
+    "accent": "#a06e3b",
+    "asks": "#be4678",
+    "info": "#576ddb",
+    "ok": "#2a9292",
+    "works": "#aa573c"
+  },
+  {
+    "name": "Atelier Cave Light",
+    "ground": "#efecf4",
+    "ink": "#585260",
+    "accent": "#a06e3b",
+    "asks": "#be4678",
+    "info": "#576ddb",
+    "ok": "#2a9292",
+    "works": "#aa573c"
+  },
+  {
+    "name": "Atelier Dune",
+    "ground": "#20201d",
+    "ink": "#a6a28c",
+    "accent": "#ae9513",
+    "asks": "#d73737",
+    "info": "#6684e1",
+    "ok": "#60ac39",
+    "works": "#b65611"
+  },
+  {
+    "name": "Atelier Dune Light",
+    "ground": "#fefbec",
+    "ink": "#6e6b5e",
+    "accent": "#ae9513",
+    "asks": "#d73737",
+    "info": "#6684e1",
+    "ok": "#60ac39",
+    "works": "#b65611"
+  },
+  {
+    "name": "Atelier Estuary",
+    "ground": "#22221b",
+    "ink": "#929181",
+    "accent": "#a5980d",
+    "asks": "#ba6236",
+    "info": "#36a166",
+    "ok": "#7d9726",
+    "works": "#ae7313"
+  },
+  {
+    "name": "Atelier Estuary Light",
+    "ground": "#f4f3ec",
+    "ink": "#5f5e4e",
+    "accent": "#a5980d",
+    "asks": "#ba6236",
+    "info": "#36a166",
+    "ok": "#7d9726",
+    "works": "#ae7313"
+  },
+  {
+    "name": "Atelier Forest",
+    "ground": "#1b1918",
+    "ink": "#a8a19f",
+    "accent": "#c38418",
+    "asks": "#f22c40",
+    "info": "#407ee7",
+    "ok": "#7b9726",
+    "works": "#df5320"
+  },
+  {
+    "name": "Atelier Forest Light",
+    "ground": "#f1efee",
+    "ink": "#68615e",
+    "accent": "#c38418",
+    "asks": "#f22c40",
+    "info": "#407ee7",
+    "ok": "#7b9726",
+    "works": "#df5320"
+  },
+  {
+    "name": "Atelier Heath",
+    "ground": "#1b181b",
+    "ink": "#ab9bab",
+    "accent": "#bb8a35",
+    "asks": "#ca402b",
+    "info": "#516aec",
+    "ok": "#918b3b",
+    "works": "#a65926"
+  },
+  {
+    "name": "Atelier Heath Light",
+    "ground": "#f7f3f7",
+    "ink": "#695d69",
+    "accent": "#bb8a35",
+    "asks": "#ca402b",
+    "info": "#516aec",
+    "ok": "#918b3b",
+    "works": "#a65926"
+  },
+  {
+    "name": "Atelier Lakeside",
+    "ground": "#161b1d",
+    "ink": "#7ea2b4",
+    "accent": "#8a8a0f",
+    "asks": "#d22d72",
+    "info": "#257fad",
+    "ok": "#568c3b",
+    "works": "#935c25"
+  },
+  {
+    "name": "Atelier Lakeside Light",
+    "ground": "#ebf8ff",
+    "ink": "#516d7b",
+    "accent": "#8a8a0f",
+    "asks": "#d22d72",
+    "info": "#257fad",
+    "ok": "#568c3b",
+    "works": "#935c25"
+  },
+  {
+    "name": "Atelier Plateau",
+    "ground": "#1b1818",
+    "ink": "#8a8585",
+    "accent": "#a06e3b",
+    "asks": "#ca4949",
+    "info": "#7272ca",
+    "ok": "#4b8b8b",
+    "works": "#b45a3c"
+  },
+  {
+    "name": "Atelier Plateau Light",
+    "ground": "#f4ecec",
+    "ink": "#585050",
+    "accent": "#a06e3b",
+    "asks": "#ca4949",
+    "info": "#7272ca",
+    "ok": "#4b8b8b",
+    "works": "#b45a3c"
+  },
+  {
+    "name": "Atelier Savanna",
+    "ground": "#171c19",
+    "ink": "#87928a",
+    "accent": "#a07e3b",
+    "asks": "#b16139",
+    "info": "#478c90",
+    "ok": "#489963",
+    "works": "#9f713c"
+  },
+  {
+    "name": "Atelier Savanna Light",
+    "ground": "#ecf4ee",
+    "ink": "#526057",
+    "accent": "#a07e3b",
+    "asks": "#b16139",
+    "info": "#478c90",
+    "ok": "#489963",
+    "works": "#9f713c"
+  },
+  {
+    "name": "Atelier Seaside",
+    "ground": "#131513",
+    "ink": "#8ca68c",
+    "accent": "#98981b",
+    "asks": "#e6193c",
+    "info": "#3d62f5",
+    "ok": "#29a329",
+    "works": "#87711d"
+  },
+  {
+    "name": "Atelier Seaside Light",
+    "ground": "#f4fbf4",
+    "ink": "#5e6e5e",
+    "accent": "#98981b",
+    "asks": "#e6193c",
+    "info": "#3d62f5",
+    "ok": "#29a329",
+    "works": "#87711d"
+  },
+  {
+    "name": "Atelier Sulphurpool",
+    "ground": "#202746",
+    "ink": "#979db4",
+    "accent": "#c08b30",
+    "asks": "#c94922",
+    "info": "#3d8fd1",
+    "ok": "#ac9739",
+    "works": "#c76b29"
+  },
+  {
+    "name": "Atelier Sulphurpool Light",
+    "ground": "#f5f7ff",
+    "ink": "#5e6687",
+    "accent": "#c08b30",
+    "asks": "#c94922",
+    "info": "#3d8fd1",
+    "ok": "#ac9739",
+    "works": "#c76b29"
+  },
+  {
+    "name": "Atlas",
+    "ground": "#002635",
+    "ink": "#a1a19a",
+    "accent": "#ffcc1b",
+    "asks": "#ff5a67",
+    "info": "#14747e",
+    "ok": "#7fc06e",
+    "works": "#f08e48"
+  },
+  {
+    "name": "Ayu Dark",
+    "ground": "#0b0e14",
+    "ink": "#e6e1cf",
+    "accent": "#ffb454",
+    "asks": "#f07178",
+    "info": "#59c2ff",
+    "ok": "#aad94c",
+    "works": "#ff8f40"
+  },
+  {
+    "name": "Ayu Light",
+    "ground": "#f8f9fa",
+    "ink": "#5c6166",
+    "accent": "#f2ae49",
+    "asks": "#f07171",
+    "info": "#399ee6",
+    "ok": "#6cbf49",
+    "works": "#fa8d3e"
+  },
+  {
+    "name": "Ayu Mirage",
+    "ground": "#1f2430",
+    "ink": "#cccac2",
+    "accent": "#ffd173",
+    "asks": "#f28779",
+    "info": "#73d0ff",
+    "ok": "#d5ff80",
+    "works": "#ffad66"
+  },
+  {
+    "name": "Aztec",
+    "ground": "#101600",
+    "ink": "#ffda51",
+    "accent": "#eebb00",
+    "asks": "#ee2e00",
+    "info": "#5b4a9f",
+    "ok": "#63d932",
+    "works": "#ee8800"
+  },
+  {
+    "name": "Banana Blueberry",
+    "ground": "#191322",
+    "ink": "#c6c9cd",
+    "accent": "#91fff3",
+    "asks": "#ff6a7e",
+    "info": "#22e8df",
+    "ok": "#00bc9b",
+    "works": "#e5c62f"
+  },
+  {
+    "name": "Batman",
+    "ground": "#1b1d1e",
+    "ink": "#a7a8a3",
+    "accent": "#909495",
+    "asks": "#e6db43",
+    "info": "#737074",
+    "ok": "#c8be46",
+    "works": "#f3fd21"
+  },
+  {
+    "name": "Berlin",
+    "ground": "#000000",
+    "ink": "#cccccc",
+    "accent": "#dddddd",
+    "asks": "#999999",
+    "info": "#888888",
+    "ok": "#bbbbbb",
+    "works": "#bbbbbb"
+  },
+  {
+    "name": "Bespin",
+    "ground": "#28211c",
+    "ink": "#8a8986",
+    "accent": "#f9ee98",
+    "asks": "#cf6a4c",
+    "info": "#5ea6ea",
+    "ok": "#54be0d",
+    "works": "#cf7d34"
+  },
+  {
+    "name": "Birds Of Paradise",
+    "ground": "#2a1e1d",
+    "ink": "#cdbe9b",
+    "accent": "#b8d3ed",
+    "asks": "#be2d26",
+    "info": "#5a86ac",
+    "ok": "#6ba08a",
+    "works": "#e99c29"
+  },
+  {
+    "name": "Black Metal",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#a06666",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#dd9999",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Bathory)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#e78a53",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#fbcb97",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Burzum)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#99bbaa",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#ddeecc",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Dark Funeral)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#5f81a5",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#d0dfee",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Gorgoroth)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#8c7f70",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#9b8d7f",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Immortal)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#556677",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#7799bb",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Khold)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#974b46",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#eceee3",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Marduk)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#626b67",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#a5aaa7",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Mayhem)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#eecc6c",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#f3ecd4",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Nile)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#777755",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#aa9988",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Black Metal (Venom)",
+    "ground": "#000000",
+    "ink": "#c1c1c1",
+    "accent": "#79241f",
+    "asks": "#5f8787",
+    "info": "#888888",
+    "ok": "#f8f7f2",
+    "works": "#aaaaaa"
+  },
+  {
+    "name": "Blazer",
+    "ground": "#0d1926",
+    "ink": "#acacac",
+    "accent": "#bdbddb",
+    "asks": "#b87a7a",
+    "info": "#7a7ab8",
+    "ok": "#7ab87a",
+    "works": "#b8b87a"
+  },
+  {
+    "name": "Blue Berry Pie",
+    "ground": "#1c0b28",
+    "ink": "#bbb2ad",
+    "accent": "#38163d",
+    "asks": "#99236d",
+    "info": "#90a5bc",
+    "ok": "#5bb0b2",
+    "works": "#e9b8a7"
+  },
+  {
+    "name": "Blue Forest",
+    "ground": "#141f2e",
+    "ink": "#ffcc33",
+    "accent": "#91ccff",
+    "asks": "#fffab1",
+    "info": "#a2cff5",
+    "ok": "#80ff80",
+    "works": "#ff8080"
+  },
+  {
+    "name": "Blue Matrix",
+    "ground": "#0f1115",
+    "ink": "#afafaf",
+    "accent": "#6871ff",
+    "asks": "#ff567f",
+    "info": "#00b0fe",
+    "ok": "#00ff9b",
+    "works": "#fefc57"
+  },
+  {
+    "name": "Blueish",
+    "ground": "#182430",
+    "ink": "#c8e1f8",
+    "accent": "#f6cd5c",
+    "asks": "#4ce587",
+    "info": "#82aaff",
+    "ok": "#c3e88d",
+    "works": "#f6a85c"
+  },
+  {
+    "name": "Bluloco Dark",
+    "ground": "#1e2027",
+    "ink": "#b1bac9",
+    "accent": "#189ffd",
+    "asks": "#f71041",
+    "info": "#285afe",
+    "ok": "#23974a",
+    "works": "#fc7e57"
+  },
+  {
+    "name": "Bluloco Light",
+    "ground": "#f7f7f7",
+    "ink": "#38383a",
+    "accent": "#1085d9",
+    "asks": "#c80d41",
+    "info": "#1d44dd",
+    "ok": "#208839",
+    "works": "#d44d16"
+  },
+  {
+    "name": "Bogota",
+    "ground": "#200b0a",
+    "ink": "#f7f1ff",
+    "accent": "#ffed89",
+    "asks": "#fc618d",
+    "info": "#47e6ff",
+    "ok": "#7bd88f",
+    "works": "#fea78b"
+  },
+  {
+    "name": "boo-shnickle",
+    "ground": "#191914",
+    "ink": "#bdbd97",
+    "accent": "#fff299",
+    "asks": "#ffbfa5",
+    "info": "#bfbfd9",
+    "ok": "#e7ff99",
+    "works": "#ffdc99"
+  },
+  {
+    "name": "boo-shnickle-light",
+    "ground": "#ffffcc",
+    "ink": "#5b5b49",
+    "accent": "#fff299",
+    "asks": "#ffbfa5",
+    "info": "#bfbfd9",
+    "ok": "#e7ff99",
+    "works": "#ffdc99"
+  },
+  {
+    "name": "Borland",
+    "ground": "#0000a4",
+    "ink": "#d1d1d1",
+    "accent": "#b5dcfe",
+    "asks": "#ff6b60",
+    "info": "#96cafd",
+    "ok": "#a7ff60",
+    "works": "#ffffb6"
+  },
+  {
+    "name": "Bosque",
+    "ground": "#0e1410",
+    "ink": "#cfe5d2",
+    "accent": "#c8b84a",
+    "asks": "#e2706a",
+    "info": "#6dae9e",
+    "ok": "#6fc56e",
+    "works": "#7dc97a"
+  },
+  {
+    "name": "Brasa",
+    "ground": "#1a0f0a",
+    "ink": "#f0d8c0",
+    "accent": "#f0b23a",
+    "asks": "#f2685a",
+    "info": "#9aa6e0",
+    "ok": "#b8c24a",
+    "works": "#ff7a4d"
+  },
+  {
+    "name": "Breeze",
+    "ground": "#31363b",
+    "ink": "#d3d7d8",
+    "accent": "#3daee9",
+    "asks": "#ed1515",
+    "info": "#1d99f3",
+    "ok": "#11d116",
+    "works": "#f67400"
+  },
+  {
+    "name": "Brewer",
+    "ground": "#0c0d0e",
+    "ink": "#b7b8b9",
+    "accent": "#dca060",
+    "asks": "#e31a1c",
+    "info": "#3182bd",
+    "ok": "#31a354",
+    "works": "#e6550d"
+  },
+  {
+    "name": "Bright",
+    "ground": "#000000",
+    "ink": "#e0e0e0",
+    "accent": "#fda331",
+    "asks": "#fb0120",
+    "info": "#6fb3d2",
+    "ok": "#a1c659",
+    "works": "#fc6d24"
+  },
+  {
+    "name": "Broadcast",
+    "ground": "#2b2b2b",
+    "ink": "#cbcbcb",
+    "accent": "#9fcef0",
+    "asks": "#da4939",
+    "info": "#6d9cbe",
+    "ok": "#519f50",
+    "works": "#ffd24a"
+  },
+  {
+    "name": "Brogrammer",
+    "ground": "#1f1f1f",
+    "ink": "#4e5ab7",
+    "accent": "#1dd361",
+    "asks": "#d6dbe5",
+    "info": "#5350b9",
+    "ok": "#f3bd09",
+    "works": "#de352e"
+  },
+  {
+    "name": "Brush Trees",
+    "ground": "#e3efef",
+    "ink": "#6d828e",
+    "accent": "#aab386",
+    "asks": "#b38686",
+    "info": "#868cb3",
+    "ok": "#87b386",
+    "works": "#d8bba2"
+  },
+  {
+    "name": "Brush Trees Dark",
+    "ground": "#485867",
+    "ink": "#b0c5c8",
+    "accent": "#aab386",
+    "asks": "#b38686",
+    "info": "#868cb3",
+    "ok": "#87b386",
+    "works": "#d8bba2"
+  },
+  {
+    "name": "Builtin Dark",
+    "ground": "#000000",
+    "ink": "#a1a1a1",
+    "accent": "#5555ff",
+    "asks": "#bb0000",
+    "info": "#0000bb",
+    "ok": "#00bb00",
+    "works": "#bbbb00"
+  },
+  {
+    "name": "Builtin Light",
+    "ground": "#ffffff",
+    "ink": "#a1a1a1",
+    "accent": "#5555ff",
+    "asks": "#bb0000",
+    "info": "#0000bb",
+    "ok": "#00bb00",
+    "works": "#bbbb00"
+  },
+  {
+    "name": "Builtin Pastel Dark",
+    "ground": "#000000",
+    "ink": "#d1d1d1",
+    "accent": "#b5dcfe",
+    "asks": "#ff6b60",
+    "info": "#96cafd",
+    "ok": "#a7ff60",
+    "works": "#ffffb6"
+  },
+  {
+    "name": "Builtin Solarized Dark",
+    "ground": "#002b36",
+    "ink": "#b2b8ad",
+    "accent": "#839496",
+    "asks": "#dc322f",
+    "info": "#268bd2",
+    "ok": "#859900",
+    "works": "#b58900"
+  },
+  {
+    "name": "Builtin Solarized Light",
+    "ground": "#fdf6e3",
+    "ink": "#b2b8ad",
+    "accent": "#839496",
+    "asks": "#dc322f",
+    "info": "#268bd2",
+    "ok": "#859900",
+    "works": "#b58900"
+  },
+  {
+    "name": "Builtin Tango Dark",
+    "ground": "#000000",
+    "ink": "#b3b7b0",
+    "accent": "#719ecf",
+    "asks": "#cc0000",
+    "info": "#3464a4",
+    "ok": "#4e9a05",
+    "works": "#c4a000"
+  },
+  {
+    "name": "Builtin Tango Light",
+    "ground": "#ffffff",
+    "ink": "#b3b7b0",
+    "accent": "#719ecf",
+    "asks": "#cc0000",
+    "info": "#3464a4",
+    "ok": "#4e9a05",
+    "works": "#c4a000"
+  },
+  {
+    "name": "Cacao",
+    "ground": "#160f0c",
+    "ink": "#e8d6c4",
+    "accent": "#e8a84a",
+    "asks": "#e0705c",
+    "info": "#a89ad0",
+    "ok": "#9ac97a",
+    "works": "#c77b4a"
+  },
+  {
+    "name": "carbonfox",
+    "ground": "#161616",
+    "ink": "#f2f4f8",
+    "accent": "#08bdba",
+    "asks": "#ee5396",
+    "info": "#78a9ff",
+    "ok": "#25be6a",
+    "works": "#3ddbd9"
+  },
+  {
+    "name": "caroline",
+    "ground": "#1c1213",
+    "ink": "#a87569",
+    "accent": "#f28171",
+    "asks": "#c24f57",
+    "info": "#684c59",
+    "ok": "#806c61",
+    "works": "#a63650"
+  },
+  {
+    "name": "Catppuccin Frappe",
+    "ground": "#303446",
+    "ink": "#c6d0f5",
+    "accent": "#e5c890",
+    "asks": "#e78284",
+    "info": "#8caaee",
+    "ok": "#a6d189",
+    "works": "#ef9f76"
+  },
+  {
+    "name": "Catppuccin Latte",
+    "ground": "#eff1f5",
+    "ink": "#4c4f69",
+    "accent": "#df8e1d",
+    "asks": "#d20f39",
+    "info": "#1e66f5",
+    "ok": "#40a02b",
+    "works": "#fe640b"
+  },
+  {
+    "name": "Catppuccin Macchiato",
+    "ground": "#24273a",
+    "ink": "#cad3f5",
+    "accent": "#eed49f",
+    "asks": "#ed8796",
+    "info": "#8aadf4",
+    "ok": "#a6da95",
+    "works": "#f5a97f"
+  },
+  {
+    "name": "Cerulean Signal Dark",
+    "ground": "#101722",
+    "ink": "#dce6f2",
+    "accent": "#e2c85f",
+    "asks": "#ff8a9a",
+    "info": "#7dd3ff",
+    "ok": "#70e1b0",
+    "works": "#f5a35c"
+  },
+  {
+    "name": "Cerulean Signal Light",
+    "ground": "#f7f9fc",
+    "ink": "#232b38",
+    "accent": "#6f6300",
+    "asks": "#b4233d",
+    "info": "#006fa8",
+    "ok": "#17795e",
+    "works": "#9a4f00"
+  },
+  {
+    "name": "Chalk",
+    "ground": "#151515",
+    "ink": "#d0d0d0",
+    "accent": "#ddb26f",
+    "asks": "#fb9fb1",
+    "info": "#6fc2ef",
+    "ok": "#acc267",
+    "works": "#eda987"
+  },
+  {
+    "name": "Chalkboard",
+    "ground": "#29262f",
+    "ink": "#afafaf",
+    "accent": "#aaaadb",
+    "asks": "#c37372",
+    "info": "#7372c3",
+    "ok": "#72c373",
+    "works": "#c2c372"
+  },
+  {
+    "name": "Challenger Deep",
+    "ground": "#1e1c31",
+    "ink": "#929bb6",
+    "accent": "#91ddff",
+    "asks": "#ff5458",
+    "info": "#65b2ff",
+    "ok": "#62d196",
+    "works": "#ffb378"
+  },
+  {
+    "name": "Charcoal Dark",
+    "ground": "#0f0b05",
+    "ink": "#c3a983",
+    "accent": "#dec8a7",
+    "asks": "#a88c62",
+    "info": "#c3a983",
+    "ok": "#dec8a7",
+    "works": "#dec8a7"
+  },
+  {
+    "name": "Charcoal Light",
+    "ground": "#cabda0",
+    "ink": "#382e1b",
+    "accent": "#110e06",
+    "asks": "#382e1b",
+    "info": "#251e0f",
+    "ok": "#110e06",
+    "works": "#110e06"
+  },
+  {
+    "name": "Chicago Day",
+    "ground": "#e8f0ea",
+    "ink": "#364c40",
+    "accent": "#968400",
+    "asks": "#c60c30",
+    "info": "#522398",
+    "ok": "#009b3a",
+    "works": "#f9461c"
+  },
+  {
+    "name": "Chicago Night",
+    "ground": "#1e2a24",
+    "ink": "#a7b8af",
+    "accent": "#f9e300",
+    "asks": "#c60c30",
+    "info": "#522398",
+    "ok": "#009b3a",
+    "works": "#f9461c"
+  },
+  {
+    "name": "Chinoiserie",
+    "ground": "#ffffff",
+    "ink": "#4a4035",
+    "accent": "#d6a01d",
+    "asks": "#c04851",
+    "info": "#815c94",
+    "ok": "#428675",
+    "works": "#fb8b05"
+  },
+  {
+    "name": "Chinoiserie Midnight",
+    "ground": "#1d1d1d",
+    "ink": "#c4cbcf",
+    "accent": "#fbb957",
+    "asks": "#ed5a56",
+    "info": "#81a2a2",
+    "ok": "#aeb831",
+    "works": "#fc8c23"
+  },
+  {
+    "name": "Chinoiserie Morandi",
+    "ground": "#1d1d1d",
+    "ink": "#c4cbcf",
+    "accent": "#e5bc84",
+    "asks": "#c06061",
+    "info": "#839ec9",
+    "ok": "#8ca07b",
+    "works": "#ff937f"
+  },
+  {
+    "name": "Chinoiserie Night",
+    "ground": "#1d1d1d",
+    "ink": "#c4cbcf",
+    "accent": "#f4ce69",
+    "asks": "#f07c82",
+    "info": "#8fb2c9",
+    "ok": "#b2cf87",
+    "works": "#f4a83a"
+  },
+  {
+    "name": "Ciapre",
+    "ground": "#181c27",
+    "ink": "#978f73",
+    "accent": "#2f97c6",
+    "asks": "#800009",
+    "info": "#566d8c",
+    "ok": "#48513b",
+    "works": "#cc8a3e"
+  },
+  {
+    "name": "Circus",
+    "ground": "#191919",
+    "ink": "#a7a7a7",
+    "accent": "#c3ba63",
+    "asks": "#dc657d",
+    "info": "#639ee4",
+    "ok": "#84b97c",
+    "works": "#4bb1a7"
+  },
+  {
+    "name": "Classic Dark",
+    "ground": "#151515",
+    "ink": "#d0d0d0",
+    "accent": "#f4bf75",
+    "asks": "#ac4142",
+    "info": "#6a9fb5",
+    "ok": "#90a959",
+    "works": "#d28445"
+  },
+  {
+    "name": "Classic Light",
+    "ground": "#f5f5f5",
+    "ink": "#303030",
+    "accent": "#f4bf75",
+    "asks": "#ac4142",
+    "info": "#6a9fb5",
+    "ok": "#90a959",
+    "works": "#d28445"
+  },
+  {
+    "name": "CLRS",
+    "ground": "#ffffff",
+    "ink": "#9a9b9a",
+    "accent": "#156ffe",
+    "asks": "#f72729",
+    "info": "#125ccf",
+    "ok": "#32895c",
+    "works": "#f96f1c"
+  },
+  {
+    "name": "Cobalt Neon",
+    "ground": "#142838",
+    "ink": "#cc72a6",
+    "accent": "#3c7dd2",
+    "asks": "#ff2320",
+    "info": "#8ff586",
+    "ok": "#3aa5ff",
+    "works": "#e9e75c"
+  },
+  {
+    "name": "Cobalt2",
+    "ground": "#122637",
+    "ink": "#a1a1a1",
+    "accent": "#5555ff",
+    "asks": "#ff0000",
+    "info": "#1460d2",
+    "ok": "#37dd21",
+    "works": "#fee409"
+  },
+  {
+    "name": "Codeschool",
+    "ground": "#232c31",
+    "ink": "#9ea7a6",
+    "accent": "#a03b1e",
+    "asks": "#2a5491",
+    "info": "#484d79",
+    "ok": "#237986",
+    "works": "#43820d"
+  },
+  {
+    "name": "Colors",
+    "ground": "#111111",
+    "ink": "#bbbbbb",
+    "accent": "#ffdc00",
+    "asks": "#ff4136",
+    "info": "#0074d9",
+    "ok": "#2ecc40",
+    "works": "#ff851b"
+  },
+  {
+    "name": "Corduroy",
+    "ground": "#1d1920",
+    "ink": "#cdc8d0",
+    "accent": "#edb392",
+    "asks": "#e06278",
+    "info": "#d27f91",
+    "ok": "#4b8686",
+    "works": "#e99d90"
+  },
+  {
+    "name": "Corduroy Dark",
+    "ground": "#141016",
+    "ink": "#ddd8df",
+    "accent": "#f0bd9c",
+    "asks": "#e8758a",
+    "info": "#dc92a3",
+    "ok": "#55a0a0",
+    "works": "#f0a89b"
+  },
+  {
+    "name": "Crayon Pony Fish",
+    "ground": "#140607",
+    "ink": "#5d484e",
+    "accent": "#cfc9ff",
+    "asks": "#90002a",
+    "info": "#8b87af",
+    "ok": "#579523",
+    "works": "#aa301b"
+  },
+  {
+    "name": "Cupcake",
+    "ground": "#fbf1f2",
+    "ink": "#8b8198",
+    "accent": "#dcb16c",
+    "asks": "#d57e85",
+    "info": "#7297b9",
+    "ok": "#a3b367",
+    "works": "#ebb790"
+  },
+  {
+    "name": "Cupertino",
+    "ground": "#ffffff",
+    "ink": "#404040",
+    "accent": "#826b28",
+    "asks": "#c41a15",
+    "info": "#0000ff",
+    "ok": "#007400",
+    "works": "#eb8500"
+  },
+  {
+    "name": "Cyberdyne",
+    "ground": "#151144",
+    "ink": "#c0c0c0",
+    "accent": "#c1e3fe",
+    "asks": "#ff8272",
+    "info": "#0071cf",
+    "ok": "#00c172",
+    "works": "#d2a700"
+  },
+  {
+    "name": "Da One Black",
+    "ground": "#000000",
+    "ink": "#ffffff",
+    "accent": "#ff9470",
+    "asks": "#fa7883",
+    "info": "#6bb8ff",
+    "ok": "#98c379",
+    "works": "#ffc387"
+  },
+  {
+    "name": "Da One Gray",
+    "ground": "#181818",
+    "ink": "#ffffff",
+    "accent": "#ff9470",
+    "asks": "#fa7883",
+    "info": "#6bb8ff",
+    "ok": "#98c379",
+    "works": "#ffc387"
+  },
+  {
+    "name": "Da One Ocean",
+    "ground": "#171726",
+    "ink": "#ffffff",
+    "accent": "#ff9470",
+    "asks": "#fa7883",
+    "info": "#6bb8ff",
+    "ok": "#98c379",
+    "works": "#ffc387"
+  },
+  {
+    "name": "Da One Paper",
+    "ground": "#faf0dc",
+    "ink": "#181818",
+    "accent": "#b3684f",
+    "asks": "#de5d6e",
+    "info": "#5890f8",
+    "ok": "#76a85d",
+    "works": "#ff9470"
+  },
+  {
+    "name": "Da One Sea",
+    "ground": "#22273d",
+    "ink": "#ffffff",
+    "accent": "#ff9470",
+    "asks": "#fa7883",
+    "info": "#6bb8ff",
+    "ok": "#98c379",
+    "works": "#ffc387"
+  },
+  {
+    "name": "Da One White",
+    "ground": "#ffffff",
+    "ink": "#181818",
+    "accent": "#b3684f",
+    "asks": "#de5d6e",
+    "info": "#5890f8",
+    "ok": "#76a85d",
+    "works": "#ff9470"
+  },
+  {
+    "name": "DanQing",
+    "ground": "#2d302f",
+    "ink": "#e0f0ef",
+    "accent": "#f0c239",
+    "asks": "#f9906f",
+    "info": "#b0a4e3",
+    "ok": "#8ab361",
+    "works": "#b38a61"
+  },
+  {
+    "name": "DanQing Light",
+    "ground": "#fcfefd",
+    "ink": "#5a605d",
+    "accent": "#f0c239",
+    "asks": "#f9906f",
+    "info": "#b0a4e3",
+    "ok": "#8ab361",
+    "works": "#b38a61"
+  },
+  {
+    "name": "Darcula",
+    "ground": "#2b2b2b",
+    "ink": "#a9b7c6",
+    "accent": "#bbb529",
+    "asks": "#4eade5",
+    "info": "#9876aa",
+    "ok": "#6a8759",
+    "works": "#689757"
+  },
+  {
+    "name": "Dark Plus",
+    "ground": "#0e0e0e",
+    "ink": "#c5c5c5",
+    "accent": "#3b8eea",
+    "asks": "#cd3131",
+    "info": "#2472c8",
+    "ok": "#0dbc79",
+    "works": "#e5e510"
+  },
+  {
+    "name": "Dark Violet",
+    "ground": "#000000",
+    "ink": "#b08ae6",
+    "accent": "#f29df2",
+    "asks": "#a82ee6",
+    "info": "#4136d9",
+    "ok": "#4595e6",
+    "works": "#bb66cc"
+  },
+  {
+    "name": "darkmoss",
+    "ground": "#171e1f",
+    "ink": "#c7c7a5",
+    "accent": "#fdb11f",
+    "asks": "#ff4658",
+    "info": "#498091",
+    "ok": "#499180",
+    "works": "#e6db74"
+  },
+  {
+    "name": "Darktooth",
+    "ground": "#1d2021",
+    "ink": "#a89984",
+    "accent": "#fac03b",
+    "asks": "#fb543f",
+    "info": "#0d6678",
+    "ok": "#95c085",
+    "works": "#fe8625"
+  },
+  {
+    "name": "dawnfox",
+    "ground": "#faf4ed",
+    "ink": "#575279",
+    "accent": "#ea9d34",
+    "asks": "#b4637a",
+    "info": "#286983",
+    "ok": "#618774",
+    "works": "#d7827e"
+  },
+  {
+    "name": "dayfox",
+    "ground": "#f6f2ee",
+    "ink": "#3d2b5a",
+    "accent": "#ac5402",
+    "asks": "#a5222f",
+    "info": "#2848a9",
+    "ok": "#396847",
+    "works": "#955f61"
+  },
+  {
+    "name": "Decaf",
+    "ground": "#2d2d2d",
+    "ink": "#cccccc",
+    "accent": "#ffd67c",
+    "asks": "#ff7f7b",
+    "info": "#90bee1",
+    "ok": "#beda78",
+    "works": "#ffbf70"
+  },
+  {
+    "name": "deep",
+    "ground": "#080808",
+    "ink": "#bcbcbc",
+    "accent": "#9fa8fe",
+    "asks": "#d60005",
+    "info": "#5665fe",
+    "ok": "#1cd815",
+    "works": "#d9bc25"
+  },
+  {
+    "name": "Deep Oceanic Next",
+    "ground": "#001c1f",
+    "ink": "#d4e1e8",
+    "accent": "#f3b863",
+    "asks": "#d3464d",
+    "info": "#568ccf",
+    "ok": "#63b784",
+    "works": "#e37552"
+  },
+  {
+    "name": "Default Dark",
+    "ground": "#181818",
+    "ink": "#d8d8d8",
+    "accent": "#f7ca88",
+    "asks": "#ab4642",
+    "info": "#7cafc2",
+    "ok": "#a1b56c",
+    "works": "#dc9656"
+  },
+  {
+    "name": "Default Light",
+    "ground": "#f8f8f8",
+    "ink": "#383838",
+    "accent": "#f7ca88",
+    "asks": "#ab4642",
+    "info": "#7cafc2",
+    "ok": "#a1b56c",
+    "works": "#dc9656"
+  },
+  {
+    "name": "Desert",
+    "ground": "#333333",
+    "ink": "#cdbb9b",
+    "accent": "#87ceff",
+    "asks": "#ff2b2b",
+    "info": "#cd853f",
+    "ok": "#98fb98",
+    "works": "#f0e68c"
+  },
+  {
+    "name": "Digital Rain",
+    "ground": "#000000",
+    "ink": "#00ff00",
+    "accent": "#a67a50",
+    "asks": "#c85a46",
+    "info": "#5482af",
+    "ok": "#64c83c",
+    "works": "#c86428"
+  },
+  {
+    "name": "Dimmed Monokai",
+    "ground": "#1e1e1e",
+    "ink": "#acafac",
+    "accent": "#176ce3",
+    "asks": "#be3e48",
+    "info": "#4e76a1",
+    "ok": "#869a3a",
+    "works": "#c4a535"
+  },
+  {
+    "name": "dirtysea",
+    "ground": "#e0e0e0",
+    "ink": "#000000",
+    "accent": "#755b00",
+    "asks": "#840000",
+    "info": "#007300",
+    "ok": "#730073",
+    "works": "#006565"
+  },
+  {
+    "name": "Dracula",
+    "ground": "#282a36",
+    "ink": "#f8f8f2",
+    "accent": "#f1fa8c",
+    "asks": "#ff5555",
+    "info": "#bd93f9",
+    "ok": "#50fa7b",
+    "works": "#ffb86c"
+  },
+  {
+    "name": "duskfox",
+    "ground": "#232136",
+    "ink": "#e0def4",
+    "accent": "#f6c177",
+    "asks": "#eb6f92",
+    "info": "#569fba",
+    "ok": "#a3be8c",
+    "works": "#ea9a97"
+  },
+  {
+    "name": "Earthsong",
+    "ground": "#282420",
+    "ink": "#c5ab93",
+    "accent": "#5ed9ff",
+    "asks": "#c84134",
+    "info": "#1397b9",
+    "ok": "#84c44b",
+    "works": "#f4ae2e"
+  },
+  {
+    "name": "Edge Dark",
+    "ground": "#262729",
+    "ink": "#afb2b5",
+    "accent": "#dbb774",
+    "asks": "#e77171",
+    "info": "#73b3e7",
+    "ok": "#a1bf78",
+    "works": "#eba31a"
+  },
+  {
+    "name": "Edge Light",
+    "ground": "#fafafa",
+    "ink": "#474752",
+    "accent": "#ebcc1a",
+    "asks": "#db7070",
+    "info": "#6587bf",
+    "ok": "#7c9f4b",
+    "works": "#eba31a"
+  },
+  {
+    "name": "Eighties",
+    "ground": "#2d2d2d",
+    "ink": "#d3d0c8",
+    "accent": "#ffcc66",
+    "asks": "#f2777a",
+    "info": "#6699cc",
+    "ok": "#99cc99",
+    "works": "#f99157"
+  },
+  {
+    "name": "Eldritch",
+    "ground": "#212337",
+    "ink": "#ebfafa",
+    "accent": "#f1fc79",
+    "asks": "#f16c75",
+    "info": "#39ddfd",
+    "ok": "#37f499",
+    "works": "#f7c67f"
+  },
+  {
+    "name": "Elemental",
+    "ground": "#21211c",
+    "ink": "#756f68",
+    "accent": "#78d8d8",
+    "asks": "#97280f",
+    "info": "#497f7d",
+    "ok": "#479942",
+    "works": "#7f7110"
+  },
+  {
+    "name": "Elementary",
+    "ground": "#181818",
+    "ink": "#c5c5c5",
+    "accent": "#0855fe",
+    "asks": "#d61b15",
+    "info": "#053a8c",
+    "ok": "#59a413",
+    "works": "#fdb40b"
+  },
+  {
+    "name": "Embarcadero",
+    "ground": "#252a2f",
+    "ink": "#bcbdc0",
+    "accent": "#eb824d",
+    "asks": "#ed5d86",
+    "info": "#4080d0",
+    "ok": "#20c290",
+    "works": "#ffcb3d"
+  },
+  {
+    "name": "Embers",
+    "ground": "#16130f",
+    "ink": "#a39a90",
+    "accent": "#6d8257",
+    "asks": "#826d57",
+    "info": "#6d5782",
+    "ok": "#57826d",
+    "works": "#828257"
+  },
+  {
+    "name": "Embers Light",
+    "ground": "#dbd6d1",
+    "ink": "#433b32",
+    "accent": "#6d8257",
+    "asks": "#826d57",
+    "info": "#6d5782",
+    "ok": "#57826d",
+    "works": "#828257"
+  },
+  {
+    "name": "emil",
+    "ground": "#efefef",
+    "ink": "#313145",
+    "accent": "#ff669b",
+    "asks": "#f43979",
+    "info": "#471397",
+    "ok": "#0073a8",
+    "works": "#d22a8b"
+  },
+  {
+    "name": "ENCOM",
+    "ground": "#000000",
+    "ink": "#a1a1a1",
+    "accent": "#0000ff",
+    "asks": "#9f0000",
+    "info": "#0081ff",
+    "ok": "#008b00",
+    "works": "#ffcf00"
+  },
+  {
+    "name": "Equilibrium Dark",
+    "ground": "#0c1118",
+    "ink": "#afaba2",
+    "accent": "#bb8801",
+    "asks": "#f04339",
+    "info": "#008dd1",
+    "ok": "#7f8b00",
+    "works": "#df5923"
+  },
+  {
+    "name": "Equilibrium Gray Dark",
+    "ground": "#111111",
+    "ink": "#ababab",
+    "accent": "#bb8801",
+    "asks": "#f04339",
+    "info": "#008dd1",
+    "ok": "#7f8b00",
+    "works": "#df5923"
+  },
+  {
+    "name": "Equilibrium Gray Light",
+    "ground": "#f1f1f1",
+    "ink": "#474747",
+    "accent": "#9d6f00",
+    "asks": "#d02023",
+    "info": "#0073b5",
+    "ok": "#637200",
+    "works": "#bf3e05"
+  },
+  {
+    "name": "Equilibrium Light",
+    "ground": "#f5f0e7",
+    "ink": "#43474e",
+    "accent": "#9d6f00",
+    "asks": "#d02023",
+    "info": "#0073b5",
+    "ok": "#637200",
+    "works": "#bf3e05"
+  },
+  {
+    "name": "eris",
+    "ground": "#0a0920",
+    "ink": "#606bac",
+    "accent": "#f7d668",
+    "asks": "#f768a3",
+    "info": "#258fc4",
+    "ok": "#a2faa8",
+    "works": "#f78968"
+  },
+  {
+    "name": "Espresso",
+    "ground": "#2d2d2d",
+    "ink": "#cccccc",
+    "accent": "#ffc66d",
+    "asks": "#d25252",
+    "info": "#6c99bb",
+    "ok": "#a5c261",
+    "works": "#f9a959"
+  },
+  {
+    "name": "Espresso Libre",
+    "ground": "#2a211c",
+    "ink": "#b3b7b0",
+    "accent": "#43a8ed",
+    "asks": "#cc0000",
+    "info": "#0066ff",
+    "ok": "#1a921c",
+    "works": "#efe43a"
+  },
+  {
+    "name": "Eva",
+    "ground": "#2a3b4d",
+    "ink": "#9fa2a6",
+    "accent": "#ffff66",
+    "asks": "#c4676c",
+    "info": "#15f4ee",
+    "ok": "#66ff66",
+    "works": "#ff9966"
+  },
+  {
+    "name": "Eva Dim",
+    "ground": "#2a3b4d",
+    "ink": "#9fa2a6",
+    "accent": "#cfd05d",
+    "asks": "#c4676c",
+    "info": "#1ae1dc",
+    "ok": "#5de561",
+    "works": "#ff9966"
+  },
+  {
+    "name": "Evenok Dark",
+    "ground": "#000000",
+    "ink": "#d0d0d0",
+    "accent": "#b8a300",
+    "asks": "#f5708a",
+    "info": "#00aff2",
+    "ok": "#54bc5c",
+    "works": "#ee8122"
+  },
+  {
+    "name": "Everforest",
+    "ground": "#2d353b",
+    "ink": "#d3c6aa",
+    "accent": "#dbbc7f",
+    "asks": "#e67e80",
+    "info": "#7fbbb3",
+    "ok": "#a7c080",
+    "works": "#e69875"
+  },
+  {
+    "name": "Everforest Dark Hard",
+    "ground": "#272e33",
+    "ink": "#d3c6aa",
+    "accent": "#dbbc7f",
+    "asks": "#e67e80",
+    "info": "#7fbbb3",
+    "ok": "#a7c080",
+    "works": "#e69875"
+  },
+  {
+    "name": "Everforest Dark Medium",
+    "ground": "#2d353b",
+    "ink": "#859289",
+    "accent": "#dbbc7f",
+    "asks": "#e67e80",
+    "info": "#7fbbb3",
+    "ok": "#a7c080",
+    "works": "#e69875"
+  },
+  {
+    "name": "Everforest Dark Soft",
+    "ground": "#333c43",
+    "ink": "#d3c6aa",
+    "accent": "#dbbc7f",
+    "asks": "#e67e80",
+    "info": "#7fbbb3",
+    "ok": "#a7c080",
+    "works": "#e69875"
+  },
+  {
+    "name": "Everforest Light (Hard)",
+    "ground": "#fffbef",
+    "ink": "#5c6a72",
+    "accent": "#dfa000",
+    "asks": "#f85552",
+    "info": "#3a94c5",
+    "ok": "#8da101",
+    "works": "#f57d26"
+  },
+  {
+    "name": "Everforest Light (Medium)",
+    "ground": "#fdf6e3",
+    "ink": "#5c6a72",
+    "accent": "#dfa000",
+    "asks": "#f85552",
+    "info": "#3a94c5",
+    "ok": "#8da101",
+    "works": "#f57d26"
+  },
+  {
+    "name": "Everforest Light (Soft)",
+    "ground": "#f3ead3",
+    "ink": "#5c6a72",
+    "accent": "#dfa000",
+    "asks": "#f85552",
+    "info": "#3a94c5",
+    "ok": "#8da101",
+    "works": "#f57d26"
+  },
+  {
+    "name": "Fideloper",
+    "ground": "#282f32",
+    "ink": "#b1b1a3",
+    "accent": "#7c84c4",
+    "asks": "#ca1d2c",
+    "info": "#2e78c1",
+    "ok": "#edb7ab",
+    "works": "#b7aa9a"
+  },
+  {
+    "name": "Firefox Dev",
+    "ground": "#0e1011",
+    "ink": "#a5acae",
+    "accent": "#006fc0",
+    "asks": "#e63853",
+    "info": "#359ddf",
+    "ok": "#5eb83c",
+    "works": "#a57705"
+  },
+  {
+    "name": "Fish Tank",
+    "ground": "#222436",
+    "ink": "#ccc9c9",
+    "accent": "#b1bdf9",
+    "asks": "#c60049",
+    "info": "#525fb8",
+    "ok": "#abf157",
+    "works": "#fdcd5e"
+  },
+  {
+    "name": "Flat",
+    "ground": "#2c3e50",
+    "ink": "#e0e0e0",
+    "accent": "#f1c40f",
+    "asks": "#e74c3c",
+    "info": "#3498db",
+    "ok": "#2ecc71",
+    "works": "#e67e22"
+  },
+  {
+    "name": "Flatland",
+    "ground": "#1c1e20",
+    "ink": "#c5c6c4",
+    "accent": "#61b8d0",
+    "asks": "#f18238",
+    "info": "#4f96be",
+    "ok": "#9ed264",
+    "works": "#f3ef6d"
+  },
+  {
+    "name": "Flexoki Dark",
+    "ground": "#100f0f",
+    "ink": "#cecdc3",
+    "accent": "#d0a215",
+    "asks": "#d14d41",
+    "info": "#4385be",
+    "ok": "#879a39",
+    "works": "#da702c"
+  },
+  {
+    "name": "Flexoki Light",
+    "ground": "#fffcf0",
+    "ink": "#403e3c",
+    "accent": "#ad8301",
+    "asks": "#af3029",
+    "info": "#205ea6",
+    "ok": "#66800b",
+    "works": "#bc5215"
+  },
+  {
+    "name": "Floraverse",
+    "ground": "#0e0c15",
+    "ink": "#c3af9d",
+    "accent": "#40a4cf",
+    "asks": "#64002c",
+    "info": "#1d6da1",
+    "ok": "#5d731a",
+    "works": "#cd751c"
+  },
+  {
+    "name": "Forest Blue",
+    "ground": "#051519",
+    "ink": "#b8b1a9",
+    "accent": "#39a7a2",
+    "asks": "#f8818e",
+    "info": "#8ed0ce",
+    "ok": "#92d3a2",
+    "works": "#1a8d63"
+  },
+  {
+    "name": "Framer",
+    "ground": "#181818",
+    "ink": "#d0d0d0",
+    "accent": "#fecb6e",
+    "asks": "#fd886b",
+    "info": "#20bcfc",
+    "ok": "#32ccdc",
+    "works": "#fc4769"
+  },
+  {
+    "name": "Front End Delight",
+    "ground": "#1b1b1d",
+    "ink": "#98ac9c",
+    "accent": "#3393c9",
+    "asks": "#f8501a",
+    "info": "#2c70b7",
+    "ok": "#565746",
+    "works": "#f9761d"
+  },
+  {
+    "name": "Fruit Soda",
+    "ground": "#f1ecf1",
+    "ink": "#515151",
+    "accent": "#f7e203",
+    "asks": "#fe3e31",
+    "info": "#2931df",
+    "ok": "#47f74c",
+    "works": "#fe6d08"
+  },
+  {
+    "name": "Fun Forrest",
+    "ground": "#241200",
+    "ink": "#c5ab60",
+    "accent": "#7cc9ce",
+    "asks": "#d5252b",
+    "info": "#4698a2",
+    "ok": "#909b00",
+    "works": "#bd8a13"
+  },
+  {
+    "name": "Galaxy",
+    "ground": "#1c2836",
+    "ink": "#a1a1a1",
+    "accent": "#fdf029",
+    "asks": "#f9555f",
+    "info": "#589cf5",
+    "ok": "#20af89",
+    "works": "#fdba29"
+  },
+  {
+    "name": "Gigavolt",
+    "ground": "#202126",
+    "ink": "#e9e7e1",
+    "accent": "#ffdc2d",
+    "asks": "#ff661a",
+    "info": "#40bfff",
+    "ok": "#f2e6a9",
+    "works": "#19f988"
+  },
+  {
+    "name": "Github",
+    "ground": "#ffffff",
+    "ink": "#454c54",
+    "accent": "#9a6700",
+    "asks": "#cf222e",
+    "info": "#0969da",
+    "ok": "#116329",
+    "works": "#953800"
+  },
+  {
+    "name": "Github Dark",
+    "ground": "#0d1117",
+    "ink": "#d1d7e0",
+    "accent": "#d29922",
+    "asks": "#ff7b72",
+    "info": "#58a6ff",
+    "ok": "#3fb950",
+    "works": "#ffa657"
+  },
+  {
+    "name": "Github Dark Colorblind",
+    "ground": "#0d1117",
+    "ink": "#d1d7e0",
+    "accent": "#d29922",
+    "asks": "#f0883e",
+    "info": "#58a6ff",
+    "ok": "#58a6ff",
+    "works": "#ffa657"
+  },
+  {
+    "name": "Github Dark Dimmed",
+    "ground": "#0d1117",
+    "ink": "#d1d7e0",
+    "accent": "#c69026",
+    "asks": "#f47067",
+    "info": "#539bf5",
+    "ok": "#57ab5a",
+    "works": "#f69d50"
+  },
+  {
+    "name": "Github Dark High Contrast",
+    "ground": "#0d1117",
+    "ink": "#d1d7e0",
+    "accent": "#f0b72f",
+    "asks": "#ff9492",
+    "info": "#71b7ff",
+    "ok": "#28d751",
+    "works": "#ffb757"
+  },
+  {
+    "name": "Github Light",
+    "ground": "#ffffff",
+    "ink": "#454c54",
+    "accent": "#9a6700",
+    "asks": "#cf222e",
+    "info": "#0969da",
+    "ok": "#116329",
+    "works": "#953800"
+  },
+  {
+    "name": "Github Light Colorblind",
+    "ground": "#ffffff",
+    "ink": "#454c54",
+    "accent": "#9a6700",
+    "asks": "#bc4c00",
+    "info": "#0969da",
+    "ok": "#0550ae",
+    "works": "#953800"
+  },
+  {
+    "name": "Github Light High Contrast",
+    "ground": "#ffffff",
+    "ink": "#454c54",
+    "accent": "#603700",
+    "asks": "#a0111f",
+    "info": "#0349b4",
+    "ok": "#024c1a",
+    "works": "#702c00"
+  },
+  {
+    "name": "Google Dark",
+    "ground": "#1d1f21",
+    "ink": "#c5c8c6",
+    "accent": "#fba922",
+    "asks": "#cc342b",
+    "info": "#3971ed",
+    "ok": "#198844",
+    "works": "#f96a38"
+  },
+  {
+    "name": "Google Light",
+    "ground": "#ffffff",
+    "ink": "#373b41",
+    "accent": "#fba922",
+    "asks": "#cc342b",
+    "info": "#3971ed",
+    "ok": "#198844",
+    "works": "#f96a38"
+  },
+  {
+    "name": "Gotham",
+    "ground": "#0c1014",
+    "ink": "#599cab",
+    "accent": "#edb443",
+    "asks": "#c23127",
+    "info": "#195466",
+    "ok": "#33859e",
+    "works": "#d26937"
+  },
+  {
+    "name": "Grape",
+    "ground": "#161423",
+    "ink": "#8c8a92",
+    "accent": "#a9bbeb",
+    "asks": "#ec2160",
+    "info": "#487cf4",
+    "ok": "#1fa91b",
+    "works": "#8ddc1f"
+  },
+  {
+    "name": "Grayscale Dark",
+    "ground": "#101010",
+    "ink": "#b9b9b9",
+    "accent": "#a0a0a0",
+    "asks": "#7c7c7c",
+    "info": "#686868",
+    "ok": "#8e8e8e",
+    "works": "#999999"
+  },
+  {
+    "name": "Grayscale Light",
+    "ground": "#f7f7f7",
+    "ink": "#464646",
+    "accent": "#a0a0a0",
+    "asks": "#7c7c7c",
+    "info": "#686868",
+    "ok": "#8e8e8e",
+    "works": "#999999"
+  },
+  {
+    "name": "Green Screen",
+    "ground": "#001100",
+    "ink": "#00bb00",
+    "accent": "#007700",
+    "asks": "#007700",
+    "info": "#009900",
+    "ok": "#00bb00",
+    "works": "#009900"
+  },
+  {
+    "name": "Gruber",
+    "ground": "#181818",
+    "ink": "#f4f4ff",
+    "accent": "#ffdd33",
+    "asks": "#f43841",
+    "info": "#96a6c8",
+    "ok": "#73c936",
+    "works": "#c73c3f"
+  },
+  {
+    "name": "Gruvbox Dark Medium (Forest)",
+    "ground": "#282828",
+    "ink": "#d5c4a1",
+    "accent": "#fabd2f",
+    "asks": "#fb4934",
+    "info": "#b8bb26",
+    "ok": "#b8bb26",
+    "works": "#fe8019"
+  },
+  {
+    "name": "Gruvbox dark, hard",
+    "ground": "#1d2021",
+    "ink": "#d5c4a1",
+    "accent": "#fabd2f",
+    "asks": "#fb4934",
+    "info": "#83a598",
+    "ok": "#b8bb26",
+    "works": "#fe8019"
+  },
+  {
+    "name": "Gruvbox dark, medium",
+    "ground": "#282828",
+    "ink": "#d5c4a1",
+    "accent": "#fabd2f",
+    "asks": "#fb4934",
+    "info": "#83a598",
+    "ok": "#b8bb26",
+    "works": "#fe8019"
+  },
+  {
+    "name": "Gruvbox dark, pale",
+    "ground": "#262626",
+    "ink": "#dab997",
+    "accent": "#ffaf00",
+    "asks": "#d75f5f",
+    "info": "#83adad",
+    "ok": "#afaf00",
+    "works": "#ff8700"
+  },
+  {
+    "name": "Gruvbox dark, soft",
+    "ground": "#32302f",
+    "ink": "#d5c4a1",
+    "accent": "#fabd2f",
+    "asks": "#fb4934",
+    "info": "#83a598",
+    "ok": "#b8bb26",
+    "works": "#fe8019"
+  },
+  {
+    "name": "Gruvbox Light",
+    "ground": "#fbf1c7",
+    "ink": "#3c3836",
+    "accent": "#d79921",
+    "asks": "#cc241d",
+    "info": "#458588",
+    "ok": "#98971a",
+    "works": "#d65d0e"
+  },
+  {
+    "name": "Gruvbox light, hard",
+    "ground": "#f9f5d7",
+    "ink": "#504945",
+    "accent": "#b57614",
+    "asks": "#9d0006",
+    "info": "#076678",
+    "ok": "#79740e",
+    "works": "#af3a03"
+  },
+  {
+    "name": "Gruvbox light, medium",
+    "ground": "#fbf1c7",
+    "ink": "#504945",
+    "accent": "#b57614",
+    "asks": "#9d0006",
+    "info": "#076678",
+    "ok": "#79740e",
+    "works": "#af3a03"
+  },
+  {
+    "name": "Gruvbox light, soft",
+    "ground": "#f2e5bc",
+    "ink": "#504945",
+    "accent": "#b57614",
+    "asks": "#9d0006",
+    "info": "#076678",
+    "ok": "#79740e",
+    "works": "#af3a03"
+  },
+  {
+    "name": "Gruvbox Material Dark, Hard",
+    "ground": "#202020",
+    "ink": "#ddc7a1",
+    "accent": "#d8a657",
+    "asks": "#ea6962",
+    "info": "#7daea3",
+    "ok": "#a9b665",
+    "works": "#e78a4e"
+  },
+  {
+    "name": "Gruvbox Material Dark, Medium",
+    "ground": "#292828",
+    "ink": "#ddc7a1",
+    "accent": "#d8a657",
+    "asks": "#ea6962",
+    "info": "#7daea3",
+    "ok": "#a9b665",
+    "works": "#e78a4e"
+  },
+  {
+    "name": "Gruvbox Material Dark, Soft",
+    "ground": "#32302f",
+    "ink": "#ddc7a1",
+    "accent": "#d8a657",
+    "asks": "#ea6962",
+    "info": "#7daea3",
+    "ok": "#a9b665",
+    "works": "#e78a4e"
+  },
+  {
+    "name": "Gruvbox Material Light, Hard",
+    "ground": "#f9f5d7",
+    "ink": "#654735",
+    "accent": "#b47109",
+    "asks": "#c14a4a",
+    "info": "#45707a",
+    "ok": "#6c782e",
+    "works": "#c35e0a"
+  },
+  {
+    "name": "Gruvbox Material Light, Medium",
+    "ground": "#fbf1c7",
+    "ink": "#654735",
+    "accent": "#b47109",
+    "asks": "#c14a4a",
+    "info": "#45707a",
+    "ok": "#6c782e",
+    "works": "#c35e0a"
+  },
+  {
+    "name": "Gruvbox Material Light, Soft",
+    "ground": "#f2e5bc",
+    "ink": "#654735",
+    "accent": "#b47109",
+    "asks": "#c14a4a",
+    "info": "#45707a",
+    "ok": "#6c782e",
+    "works": "#c35e0a"
+  },
+  {
+    "name": "Hacktober",
+    "ground": "#141414",
+    "ink": "#bfbdb7",
+    "accent": "#5389c5",
+    "asks": "#b34538",
+    "info": "#206ec5",
+    "ok": "#587744",
+    "works": "#d08949"
+  },
+  {
+    "name": "Hardcore",
+    "ground": "#212121",
+    "ink": "#cdcdcd",
+    "accent": "#e6db74",
+    "asks": "#f92672",
+    "info": "#66d9ef",
+    "ok": "#a6e22e",
+    "works": "#fd971f"
+  },
+  {
+    "name": "Hardhacker",
+    "ground": "#211e2a",
+    "ink": "#e4dee9",
+    "accent": "#ebde76",
+    "asks": "#e965a5",
+    "info": "#95a6f4",
+    "ok": "#b1f2a7",
+    "works": "#f4b870"
+  },
+  {
+    "name": "Harmonic16 Dark",
+    "ground": "#0b1c2c",
+    "ink": "#cbd6e2",
+    "accent": "#8bbf56",
+    "asks": "#bf8b56",
+    "info": "#8b56bf",
+    "ok": "#56bf8b",
+    "works": "#bfbf56"
+  },
+  {
+    "name": "Harmonic16 Light",
+    "ground": "#f7f9fb",
+    "ink": "#405c79",
+    "accent": "#8bbf56",
+    "asks": "#bf8b56",
+    "info": "#8b56bf",
+    "ok": "#56bf8b",
+    "works": "#bfbf56"
+  },
+  {
+    "name": "Heetch Dark",
+    "ground": "#190134",
+    "ink": "#bdb6c5",
+    "accent": "#8f6c97",
+    "asks": "#27d9d5",
+    "info": "#bd0152",
+    "ok": "#c33678",
+    "works": "#5ba2b6"
+  },
+  {
+    "name": "Heetch Light",
+    "ground": "#feffff",
+    "ink": "#5a496e",
+    "accent": "#bd9701",
+    "asks": "#f80059",
+    "info": "#5ba2b6",
+    "ok": "#5bb66a",
+    "works": "#bd0152"
+  },
+  {
+    "name": "Helios",
+    "ground": "#1d2021",
+    "ink": "#d5d5d5",
+    "accent": "#f19d1a",
+    "asks": "#d72638",
+    "info": "#1e8bac",
+    "ok": "#88b92d",
+    "works": "#eb8413"
+  },
+  {
+    "name": "Helsinki",
+    "ground": "#f8fafe",
+    "ink": "#544d40",
+    "accent": "#2e70ad",
+    "asks": "#1faa9e",
+    "info": "#b55a0f",
+    "ok": "#733d9a",
+    "works": "#268da6"
+  },
+  {
+    "name": "Highway",
+    "ground": "#212224",
+    "ink": "#c8c5c4",
+    "accent": "#4fc2fd",
+    "asks": "#cf0d17",
+    "info": "#006ab3",
+    "ok": "#128033",
+    "works": "#ffca3d"
+  },
+  {
+    "name": "Hipster Green",
+    "ground": "#0f0a05",
+    "ink": "#a8a8a8",
+    "accent": "#0000ff",
+    "asks": "#b6204a",
+    "info": "#246db2",
+    "ok": "#00a600",
+    "works": "#bebe00"
+  },
+  {
+    "name": "Hivacruz",
+    "ground": "#132537",
+    "ink": "#8c92ac",
+    "accent": "#898ea4",
+    "asks": "#c94922",
+    "info": "#3d8fd1",
+    "ok": "#ac9739",
+    "works": "#c08b30"
+  },
+  {
+    "name": "Homebrew",
+    "ground": "#000000",
+    "ink": "#a8a8a8",
+    "accent": "#0000ff",
+    "asks": "#990000",
+    "info": "#0000b2",
+    "ok": "#00a600",
+    "works": "#999900"
+  },
+  {
+    "name": "Hopscotch",
+    "ground": "#322931",
+    "ink": "#b9b5b8",
+    "accent": "#fdcc59",
+    "asks": "#dd464c",
+    "info": "#1290bf",
+    "ok": "#8fc13e",
+    "works": "#fd8b19"
+  },
+  {
+    "name": "Horizon Dark",
+    "ground": "#1c1e26",
+    "ink": "#cbced0",
+    "accent": "#efb993",
+    "asks": "#e93c58",
+    "info": "#df5273",
+    "ok": "#efaf8e",
+    "works": "#e58d7d"
+  },
+  {
+    "name": "Horizon Light",
+    "ground": "#fdf0ed",
+    "ink": "#403c3d",
+    "accent": "#fbe0d9",
+    "asks": "#f7939b",
+    "info": "#da103f",
+    "ok": "#94e1b0",
+    "works": "#f6661e"
+  },
+  {
+    "name": "Horizon Terminal Dark",
+    "ground": "#1c1e26",
+    "ink": "#cbced0",
+    "accent": "#fac29a",
+    "asks": "#e95678",
+    "info": "#26bbd9",
+    "ok": "#29d398",
+    "works": "#fab795"
+  },
+  {
+    "name": "Horizon Terminal Light",
+    "ground": "#fdf0ed",
+    "ink": "#403c3d",
+    "accent": "#fadad1",
+    "asks": "#e95678",
+    "info": "#26bbd9",
+    "ok": "#29d398",
+    "works": "#f9cec3"
+  },
+  {
+    "name": "Humanoid dark",
+    "ground": "#232629",
+    "ink": "#f8f8f2",
+    "accent": "#ffb627",
+    "asks": "#f11235",
+    "info": "#00a6fb",
+    "ok": "#02d849",
+    "works": "#ff9505"
+  },
+  {
+    "name": "Humanoid light",
+    "ground": "#f8f8f2",
+    "ink": "#232629",
+    "accent": "#ffb627",
+    "asks": "#b0151a",
+    "info": "#0082c9",
+    "ok": "#388e3c",
+    "works": "#ff3d00"
+  },
+  {
+    "name": "Hurtado",
+    "ground": "#000000",
+    "ink": "#a1a1a1",
+    "accent": "#89bdff",
+    "asks": "#ff1b00",
+    "info": "#486387",
+    "ok": "#a5df55",
+    "works": "#fbe74a"
+  },
+  {
+    "name": "Hybrid",
+    "ground": "#161718",
+    "ink": "#8f9190",
+    "accent": "#4b6b88",
+    "asks": "#b74d50",
+    "info": "#6d90b0",
+    "ok": "#b3be5a",
+    "works": "#e3b55e"
+  },
+  {
+    "name": "iA Dark",
+    "ground": "#1a1a1a",
+    "ink": "#cccccc",
+    "accent": "#b99353",
+    "asks": "#d88568",
+    "info": "#8eccdd",
+    "ok": "#83a471",
+    "works": "#d86868"
+  },
+  {
+    "name": "iA Light",
+    "ground": "#f6f6f6",
+    "ink": "#181818",
+    "accent": "#c48218",
+    "asks": "#9c5a02",
+    "info": "#48bac2",
+    "ok": "#38781c",
+    "works": "#c43e18"
+  },
+  {
+    "name": "IC-Green-PPL",
+    "ground": "#2c2c2c",
+    "ink": "#add5b6",
+    "accent": "#2efaeb",
+    "asks": "#fe2635",
+    "info": "#2ec3b9",
+    "ok": "#41a638",
+    "works": "#76a830"
+  },
+  {
+    "name": "IC-Orange-PPL",
+    "ground": "#262626",
+    "ink": "#d9a971",
+    "accent": "#ffbd54",
+    "asks": "#c03900",
+    "info": "#bd6c00",
+    "ok": "#a3a900",
+    "works": "#caae00"
+  },
+  {
+    "name": "Icy Dark",
+    "ground": "#021012",
+    "ink": "#095b67",
+    "accent": "#80deea",
+    "asks": "#16c1d9",
+    "info": "#00bcd4",
+    "ok": "#4dd0e1",
+    "works": "#b3ebf2"
+  },
+  {
+    "name": "Idea",
+    "ground": "#202020",
+    "ink": "#515151",
+    "accent": "#6c9bed",
+    "asks": "#fb5255",
+    "info": "#437ee6",
+    "ok": "#98b61b",
+    "works": "#ccb343"
+  },
+  {
+    "name": "Idle Toes",
+    "ground": "#323232",
+    "ink": "#c7c7c5",
+    "accent": "#5eb7f7",
+    "asks": "#d25252",
+    "info": "#4098ff",
+    "ok": "#7fe173",
+    "works": "#ffc66d"
+  },
+  {
+    "name": "IR Black",
+    "ground": "#000000",
+    "ink": "#b5b3aa",
+    "accent": "#ffffb6",
+    "asks": "#ff6c60",
+    "info": "#96cbfe",
+    "ok": "#a8ff60",
+    "works": "#e9c062"
+  },
+  {
+    "name": "Isotope",
+    "ground": "#000000",
+    "ink": "#d0d0d0",
+    "accent": "#ff0099",
+    "asks": "#ff0000",
+    "info": "#0066ff",
+    "ok": "#33ff00",
+    "works": "#ff9900"
+  },
+  {
+    "name": "Jabuti",
+    "ground": "#292a37",
+    "ink": "#c0cbe3",
+    "accent": "#e1c697",
+    "asks": "#ec6a88",
+    "info": "#3fc6de",
+    "ok": "#3fdaa4",
+    "works": "#efb993"
+  },
+  {
+    "name": "Jackie Brown",
+    "ground": "#2c1c15",
+    "ink": "#a8a8a8",
+    "accent": "#0000ff",
+    "asks": "#ef5734",
+    "info": "#246db2",
+    "ok": "#2baf2b",
+    "works": "#bdbe00"
+  },
+  {
+    "name": "Japanesque",
+    "ground": "#1d1d1d",
+    "ink": "#d0d2ce",
+    "accent": "#135879",
+    "asks": "#ce3e60",
+    "info": "#4c99d3",
+    "ok": "#7bb75b",
+    "works": "#e8b32a"
+  },
+  {
+    "name": "Jellybeans",
+    "ground": "#121212",
+    "ink": "#d5d5d5",
+    "accent": "#ffdca0",
+    "asks": "#ffa1a1",
+    "info": "#b1d8f6",
+    "ok": "#bddeab",
+    "works": "#ffba7b"
+  },
+  {
+    "name": "Jet Brains Darcula",
+    "ground": "#202020",
+    "ink": "#979797",
+    "accent": "#6d9df1",
+    "asks": "#fa5355",
+    "info": "#4581eb",
+    "ok": "#126e00",
+    "works": "#c2c300"
+  },
+  {
+    "name": "Katy",
+    "ground": "#292d3e",
+    "ink": "#959dcb",
+    "accent": "#e0a557",
+    "asks": "#6e98e1",
+    "info": "#82aaff",
+    "ok": "#78c06e",
+    "works": "#f78c6c"
+  },
+  {
+    "name": "Kibble",
+    "ground": "#0e100a",
+    "ink": "#c0b3c0",
+    "accent": "#97a4f7",
+    "asks": "#c70031",
+    "info": "#3449d1",
+    "ok": "#29cf13",
+    "works": "#d8e30e"
+  },
+  {
+    "name": "Kimber",
+    "ground": "#222222",
+    "ink": "#dedee7",
+    "accent": "#d8b56d",
+    "asks": "#c88c8c",
+    "info": "#537c9c",
+    "ok": "#99c899",
+    "works": "#476c88"
+  },
+  {
+    "name": "Kissa Latte",
+    "ground": "#f5f4f0",
+    "ink": "#1f1c16",
+    "accent": "#7d6820",
+    "asks": "#9e3e3e",
+    "info": "#3468a8",
+    "ok": "#387050",
+    "works": "#8f5d22"
+  },
+  {
+    "name": "Kissa Macchiato",
+    "ground": "#1f1c16",
+    "ink": "#faf0e6",
+    "accent": "#eac67a",
+    "asks": "#e87777",
+    "info": "#7fa8d4",
+    "ok": "#8cb870",
+    "works": "#da9050"
+  },
+  {
+    "name": "Lab Fox",
+    "ground": "#2e2e2e",
+    "ink": "#cfd0d0",
+    "accent": "#db501f",
+    "asks": "#fc6d26",
+    "info": "#db3b21",
+    "ok": "#3eb383",
+    "works": "#fca121"
+  },
+  {
+    "name": "Lahabana",
+    "ground": "#19191a",
+    "ink": "#f7f1ff",
+    "accent": "#e5ff9d",
+    "asks": "#fc618d",
+    "info": "#fd9353",
+    "ok": "#7bd88f",
+    "works": "#f0b095"
+  },
+  {
+    "name": "Laser",
+    "ground": "#030d18",
+    "ink": "#d8d8d8",
+    "accent": "#f92883",
+    "asks": "#ff8272",
+    "info": "#fed300",
+    "ok": "#b4fa72",
+    "works": "#09b4bd"
+  },
+  {
+    "name": "Later This Evening",
+    "ground": "#212121",
+    "ink": "#a6a6a6",
+    "accent": "#e5d289",
+    "asks": "#d35a5f",
+    "info": "#a0b9d5",
+    "ok": "#afba66",
+    "works": "#e5af89"
+  },
+  {
+    "name": "Lavandula",
+    "ground": "#050014",
+    "ink": "#645d6f",
+    "accent": "#8e86df",
+    "asks": "#7c1525",
+    "info": "#4f4a7f",
+    "ok": "#337e6f",
+    "works": "#7f6f49"
+  },
+  {
+    "name": "Lavense",
+    "ground": "#4c143e",
+    "ink": "#bca3b2",
+    "accent": "#deb250",
+    "asks": "#f49ab6",
+    "info": "#a3b7f3",
+    "ok": "#80d16e",
+    "works": "#f3a286"
+  },
+  {
+    "name": "Lichen Chartreuse Dark",
+    "ground": "#151613",
+    "ink": "#e0e5da",
+    "accent": "#b2d084",
+    "asks": "#e28b82",
+    "info": "#78adc4",
+    "ok": "#83bda5",
+    "works": "#d5ad73"
+  },
+  {
+    "name": "Lichen Chartreuse Light",
+    "ground": "#f5f7f2",
+    "ink": "#2d302b",
+    "accent": "#506b29",
+    "asks": "#a34740",
+    "info": "#356e8a",
+    "ok": "#2f7462",
+    "works": "#8b5d27"
+  },
+  {
+    "name": "lime",
+    "ground": "#1a1a2f",
+    "ink": "#818175",
+    "accent": "#ffd15e",
+    "asks": "#ff662a",
+    "info": "#2b926f",
+    "ok": "#8cd97c",
+    "works": "#ff773a"
+  },
+  {
+    "name": "Linux VT",
+    "ground": "#000000",
+    "ink": "#aaaaaa",
+    "accent": "#ffff55",
+    "asks": "#aa0000",
+    "info": "#5555ff",
+    "ok": "#00aa00",
+    "works": "#ff5555"
+  },
+  {
+    "name": "London",
+    "ground": "#ffffff",
+    "ink": "#333333",
+    "accent": "#555555",
+    "asks": "#333333",
+    "info": "#666666",
+    "ok": "#444444",
+    "works": "#444444"
+  },
+  {
+    "name": "London Tube",
+    "ground": "#231f20",
+    "ink": "#d9d8d8",
+    "accent": "#ffd204",
+    "asks": "#ee2e24",
+    "info": "#009ddc",
+    "ok": "#00853e",
+    "works": "#f386a1"
+  },
+  {
+    "name": "Lovelace",
+    "ground": "#1d1f28",
+    "ink": "#ceced3",
+    "accent": "#556fff",
+    "asks": "#f37f97",
+    "info": "#8897f4",
+    "ok": "#5adecd",
+    "works": "#f2a272"
+  },
+  {
+    "name": "Lumina Aurora Dark",
+    "ground": "#041212",
+    "ink": "#d6e3e2",
+    "accent": "#e9d487",
+    "asks": "#d86f66",
+    "info": "#c5d8ed",
+    "ok": "#6cd79d",
+    "works": "#fcb07c"
+  },
+  {
+    "name": "Lumina Aurora Light",
+    "ground": "#f2faf9",
+    "ink": "#163236",
+    "accent": "#9f6116",
+    "asks": "#942a28",
+    "info": "#425b7a",
+    "ok": "#026d43",
+    "works": "#985022"
+  },
+  {
+    "name": "Lumina Canopy Dark",
+    "ground": "#0c1b10",
+    "ink": "#d8e3d6",
+    "accent": "#d1cca8",
+    "asks": "#d57068",
+    "info": "#9acaf1",
+    "ok": "#99d0a4",
+    "works": "#f6ae7c"
+  },
+  {
+    "name": "Lumina Canopy Light",
+    "ground": "#f1f9ef",
+    "ink": "#1e3323",
+    "accent": "#905705",
+    "asks": "#860c2c",
+    "info": "#046aa7",
+    "ok": "#337545",
+    "works": "#7b3c12"
+  },
+  {
+    "name": "Lumina Cherenkov Dark",
+    "ground": "#021129",
+    "ink": "#d7e7f5",
+    "accent": "#ead293",
+    "asks": "#db6c64",
+    "info": "#4ca1ff",
+    "ok": "#9ad8a6",
+    "works": "#fba26f"
+  },
+  {
+    "name": "Lumina Cherenkov Light",
+    "ground": "#f5f8ff",
+    "ink": "#1f2e53",
+    "accent": "#a35f00",
+    "asks": "#a32224",
+    "info": "#0a4fcc",
+    "ok": "#227a3e",
+    "works": "#b54a04"
+  },
+  {
+    "name": "Lumina Dusk Dark",
+    "ground": "#1a1825",
+    "ink": "#e0dcea",
+    "accent": "#efcb7b",
+    "asks": "#d0746c",
+    "info": "#9bbef2",
+    "ok": "#a0d1a9",
+    "works": "#f5b284"
+  },
+  {
+    "name": "Lumina Dusk Light",
+    "ground": "#f6f3fe",
+    "ink": "#2e2945",
+    "accent": "#9e611b",
+    "asks": "#872423",
+    "info": "#3163ad",
+    "ok": "#357545",
+    "works": "#8c491d"
+  },
+  {
+    "name": "Lumina Ember Dark",
+    "ground": "#171511",
+    "ink": "#e4ddd0",
+    "accent": "#e5cc88",
+    "asks": "#cb7870",
+    "info": "#94bedc",
+    "ok": "#a9cc97",
+    "works": "#e59b7c"
+  },
+  {
+    "name": "Lumina Ember Light",
+    "ground": "#f9f4ea",
+    "ink": "#372b1e",
+    "accent": "#a06116",
+    "asks": "#811d1d",
+    "info": "#256b99",
+    "ok": "#437329",
+    "works": "#864315"
+  },
+  {
+    "name": "Lumina Espresso Dark",
+    "ground": "#1e150e",
+    "ink": "#e5dfd6",
+    "accent": "#efca86",
+    "asks": "#cd766e",
+    "info": "#96bfe9",
+    "ok": "#95d3b1",
+    "works": "#d9bfa6"
+  },
+  {
+    "name": "Lumina Espresso Light",
+    "ground": "#fcf0e3",
+    "ink": "#39261b",
+    "accent": "#6d4e36",
+    "asks": "#842120",
+    "info": "#2868a3",
+    "ok": "#15744d",
+    "works": "#89461a"
+  },
+  {
+    "name": "Lumina Harbor Dark",
+    "ground": "#0d111d",
+    "ink": "#dde1eb",
+    "accent": "#eace8c",
+    "asks": "#d0756c",
+    "info": "#91c5ea",
+    "ok": "#9bd8b4",
+    "works": "#f4b285"
+  },
+  {
+    "name": "Lumina Harbor Light",
+    "ground": "#fbf5ec",
+    "ink": "#1c2d4f",
+    "accent": "#a25f06",
+    "asks": "#8c1c1d",
+    "info": "#0468a4",
+    "ok": "#19784d",
+    "works": "#9f501d"
+  },
+  {
+    "name": "Lumina Lagoon Dark",
+    "ground": "#042930",
+    "ink": "#d7e6e7",
+    "accent": "#e7cf94",
+    "asks": "#d3726a",
+    "info": "#8ec3f9",
+    "ok": "#9fd4a9",
+    "works": "#f9b283"
+  },
+  {
+    "name": "Lumina Lagoon Light",
+    "ground": "#e9fafa",
+    "ink": "#0b323b",
+    "accent": "#a1600d",
+    "asks": "#8f2121",
+    "info": "#185ca9",
+    "ok": "#2e6147",
+    "works": "#924918"
+  },
+  {
+    "name": "Lumina Nebula Dark",
+    "ground": "#161826",
+    "ink": "#dde1ec",
+    "accent": "#f3c085",
+    "asks": "#d57068",
+    "info": "#c6d6e8",
+    "ok": "#8fdcba",
+    "works": "#fab17e"
+  },
+  {
+    "name": "Lumina Nebula Light",
+    "ground": "#f8f4ff",
+    "ink": "#2d2c46",
+    "accent": "#955b01",
+    "asks": "#932222",
+    "info": "#3f5777",
+    "ok": "#007650",
+    "works": "#934916"
+  },
+  {
+    "name": "Lumina Olive Dark",
+    "ground": "#1a1b0c",
+    "ink": "#e1dfce",
+    "accent": "#ebc27c",
+    "asks": "#d3726a",
+    "info": "#a2c4f0",
+    "ok": "#b5d5c6",
+    "works": "#ffc39b"
+  },
+  {
+    "name": "Lumina Olive Light",
+    "ground": "#f7f6e5",
+    "ink": "#302e16",
+    "accent": "#a16010",
+    "asks": "#8a1f1f",
+    "info": "#3264a3",
+    "ok": "#30624e",
+    "works": "#a24113"
+  },
+  {
+    "name": "Lumina Oxblood Dark",
+    "ground": "#200f16",
+    "ink": "#e8d6dc",
+    "accent": "#f9c875",
+    "asks": "#db6c63",
+    "info": "#9ac3f8",
+    "ok": "#7dc797",
+    "works": "#fbac74"
+  },
+  {
+    "name": "Lumina Oxblood Light",
+    "ground": "#fef2f4",
+    "ink": "#42222f",
+    "accent": "#a1600a",
+    "asks": "#9b2827",
+    "info": "#3166a6",
+    "ok": "#237742",
+    "works": "#9e511f"
+  },
+  {
+    "name": "Lumina Parchment Dark",
+    "ground": "#2a2116",
+    "ink": "#efe5d0",
+    "accent": "#e0ba6a",
+    "asks": "#d47169",
+    "info": "#97bdf4",
+    "ok": "#92d3b9",
+    "works": "#ffbd90"
+  },
+  {
+    "name": "Lumina Parchment Light",
+    "ground": "#f9efda",
+    "ink": "#352516",
+    "accent": "#654935",
+    "asks": "#912918",
+    "info": "#2e5fb0",
+    "ok": "#2d7341",
+    "works": "#654935"
+  },
+  {
+    "name": "Lumina Polaire Dark",
+    "ground": "#0f1a21",
+    "ink": "#d7e1e8",
+    "accent": "#e2c682",
+    "asks": "#cd776f",
+    "info": "#aeccf2",
+    "ok": "#a9d6b1",
+    "works": "#f4c59d"
+  },
+  {
+    "name": "Lumina Polaire Light",
+    "ground": "#f0f9fa",
+    "ink": "#17323f",
+    "accent": "#965a1c",
+    "asks": "#882322",
+    "info": "#3e5372",
+    "ok": "#327645",
+    "works": "#8d481c"
+  },
+  {
+    "name": "Lumina Quartz Dark",
+    "ground": "#161719",
+    "ink": "#ccd0d3",
+    "accent": "#dfcfb0",
+    "asks": "#c57c74",
+    "info": "#b6ceed",
+    "ok": "#9dd7b7",
+    "works": "#f6be9a"
+  },
+  {
+    "name": "Lumina Quartz Light",
+    "ground": "#f5f7fa",
+    "ink": "#30353b",
+    "accent": "#9a642c",
+    "asks": "#7d2b28",
+    "info": "#446894",
+    "ok": "#217550",
+    "works": "#874c2a"
+  },
+  {
+    "name": "Lumina Rayleigh Dark",
+    "ground": "#091d30",
+    "ink": "#d4dfeb",
+    "accent": "#f1cc79",
+    "asks": "#d96d65",
+    "info": "#6fc3ff",
+    "ok": "#96d2a2",
+    "works": "#faac77"
+  },
+  {
+    "name": "Lumina Rayleigh Light",
+    "ground": "#edf8ff",
+    "ink": "#1d2f47",
+    "accent": "#a35f00",
+    "asks": "#94171b",
+    "info": "#0160a7",
+    "ok": "#1e773b",
+    "works": "#a14e14"
+  },
+  {
+    "name": "Lumina Vitrail Dark",
+    "ground": "#070912",
+    "ink": "#f1eee6",
+    "accent": "#fbca3f",
+    "asks": "#ff763b",
+    "info": "#7299ff",
+    "ok": "#76d983",
+    "works": "#ff9e56"
+  },
+  {
+    "name": "Lumina Vitrail Light",
+    "ground": "#fcfaf4",
+    "ink": "#0f141d",
+    "accent": "#7c4700",
+    "asks": "#752200",
+    "info": "#1729b2",
+    "ok": "#00490f",
+    "works": "#4c1f00"
+  },
+  {
+    "name": "Macintosh",
+    "ground": "#000000",
+    "ink": "#c0c0c0",
+    "accent": "#fbf305",
+    "asks": "#dd0907",
+    "info": "#0000d3",
+    "ok": "#1fb714",
+    "works": "#ff6403"
+  },
+  {
+    "name": "Madrid",
+    "ground": "#fafafa",
+    "ink": "#1a1a1a",
+    "accent": "#8a6408",
+    "asks": "#990026",
+    "info": "#007a9e",
+    "ok": "#007a28",
+    "works": "#923217"
+  },
+  {
+    "name": "Man Page",
+    "ground": "#fef49c",
+    "ink": "#b2b2b2",
+    "accent": "#0000ff",
+    "asks": "#cc0000",
+    "info": "#0000b2",
+    "ok": "#00a600",
+    "works": "#999900"
+  },
+  {
+    "name": "Marrakesh",
+    "ground": "#201602",
+    "ink": "#948e48",
+    "accent": "#a88339",
+    "asks": "#c35359",
+    "info": "#477ca1",
+    "ok": "#18974e",
+    "works": "#b36144"
+  },
+  {
+    "name": "Materia",
+    "ground": "#263238",
+    "ink": "#cdd3de",
+    "accent": "#ffcc00",
+    "asks": "#ec5f67",
+    "info": "#89ddff",
+    "ok": "#8bd649",
+    "works": "#ea9560"
+  },
+  {
+    "name": "Material",
+    "ground": "#263238",
+    "ink": "#eeffff",
+    "accent": "#ffcb6b",
+    "asks": "#f07178",
+    "info": "#82aaff",
+    "ok": "#c3e88d",
+    "works": "#f78c6c"
+  },
+  {
+    "name": "Material Dark",
+    "ground": "#222221",
+    "ink": "#c3c3c3",
+    "accent": "#53a4f3",
+    "asks": "#b7141e",
+    "info": "#134eb2",
+    "ok": "#457b23",
+    "works": "#f5971d"
+  },
+  {
+    "name": "Material Darker",
+    "ground": "#212121",
+    "ink": "#eeffff",
+    "accent": "#ffcb6b",
+    "asks": "#f07178",
+    "info": "#82aaff",
+    "ok": "#c3e88d",
+    "works": "#f78c6c"
+  },
+  {
+    "name": "Material Lighter",
+    "ground": "#fafafa",
+    "ink": "#80cbc4",
+    "accent": "#ffb62c",
+    "asks": "#ff5370",
+    "info": "#6182b8",
+    "ok": "#91b859",
+    "works": "#f76d47"
+  },
+  {
+    "name": "Material Palenight",
+    "ground": "#292d3e",
+    "ink": "#959dcb",
+    "accent": "#ffcb6b",
+    "asks": "#f07178",
+    "info": "#82aaff",
+    "ok": "#c3e88d",
+    "works": "#f78c6c"
+  },
+  {
+    "name": "Material Vivid",
+    "ground": "#202124",
+    "ink": "#80868b",
+    "accent": "#ffeb3b",
+    "asks": "#f44336",
+    "info": "#2196f3",
+    "ok": "#00e676",
+    "works": "#ff9800"
+  },
+  {
+    "name": "Mathias",
+    "ground": "#000000",
+    "ink": "#cacaca",
+    "accent": "#5555ff",
+    "asks": "#e52222",
+    "info": "#c48dff",
+    "ok": "#a6e32d",
+    "works": "#fc951e"
+  },
+  {
+    "name": "Measured Dark",
+    "ground": "#00211f",
+    "ink": "#dcdcdc",
+    "accent": "#bfac4e",
+    "asks": "#ce7e8e",
+    "info": "#88b0da",
+    "ok": "#56c16f",
+    "works": "#dca37c"
+  },
+  {
+    "name": "Measured Light",
+    "ground": "#fdf9f5",
+    "ink": "#292929",
+    "accent": "#645a00",
+    "asks": "#ac1f35",
+    "info": "#0158ad",
+    "ok": "#0c680c",
+    "works": "#ad5601"
+  },
+  {
+    "name": "Medallion",
+    "ground": "#1d1808",
+    "ink": "#aea578",
+    "accent": "#abb8ff",
+    "asks": "#b54c00",
+    "info": "#606baf",
+    "ok": "#7c8a16",
+    "works": "#d2bd25"
+  },
+  {
+    "name": "Mellow Purple",
+    "ground": "#1e0528",
+    "ink": "#ffeeff",
+    "accent": "#955ae7",
+    "asks": "#00d9e9",
+    "info": "#550068",
+    "ok": "#05cb0d",
+    "works": "#aa00a3"
+  },
+  {
+    "name": "Mexico Light",
+    "ground": "#f8f8f8",
+    "ink": "#383838",
+    "accent": "#f79a0e",
+    "asks": "#ab4642",
+    "info": "#7cafc2",
+    "ok": "#538947",
+    "works": "#dc9656"
+  },
+  {
+    "name": "Mezcal",
+    "ground": "#13110e",
+    "ink": "#e0d8c8",
+    "accent": "#d9a441",
+    "asks": "#da6e54",
+    "info": "#8aa6c0",
+    "ok": "#a8b84a",
+    "works": "#d9a441"
+  },
+  {
+    "name": "Miami",
+    "ground": "#000000",
+    "ink": "#f7f1ff",
+    "accent": "#ffd84c",
+    "asks": "#ff4c8b",
+    "info": "#00ffa8",
+    "ok": "#7fffd4",
+    "works": "#ff926c"
+  },
+  {
+    "name": "Mission Brogue",
+    "ground": "#283139",
+    "ink": "#93a5b4",
+    "accent": "#e0b88a",
+    "asks": "#efa9a9",
+    "info": "#a2c5fd",
+    "ok": "#8cd4b0",
+    "works": "#f2db78"
+  },
+  {
+    "name": "Misterioso",
+    "ground": "#2d3743",
+    "ink": "#bebebd",
+    "accent": "#23d7d7",
+    "asks": "#ff4242",
+    "info": "#338f86",
+    "ok": "#74af68",
+    "works": "#ffad29"
+  },
+  {
+    "name": "Mocha",
+    "ground": "#3b3228",
+    "ink": "#d0c8c6",
+    "accent": "#f4bc87",
+    "asks": "#cb6077",
+    "info": "#8ab3b5",
+    "ok": "#beb55b",
+    "works": "#d28b71"
+  },
+  {
+    "name": "Molokai",
+    "ground": "#121212",
+    "ink": "#a1a1a1",
+    "accent": "#00afff",
+    "asks": "#fa2573",
+    "info": "#0f7fcf",
+    "ok": "#97e123",
+    "works": "#dfd460"
+  },
+  {
+    "name": "Mona Lisa",
+    "ground": "#110b0d",
+    "ink": "#dab14e",
+    "accent": "#9eb2b3",
+    "asks": "#9b281b",
+    "info": "#515b5c",
+    "ok": "#626132",
+    "works": "#c26e27"
+  },
+  {
+    "name": "Monokai",
+    "ground": "#272822",
+    "ink": "#f8f8f2",
+    "accent": "#f4bf75",
+    "asks": "#f92672",
+    "info": "#66d9ef",
+    "ok": "#a6e22e",
+    "works": "#fd971f"
+  },
+  {
+    "name": "Monokai Vivid",
+    "ground": "#121212",
+    "ink": "#dfdfdf",
+    "accent": "#fef20a",
+    "asks": "#fa2834",
+    "info": "#0442fe",
+    "ok": "#97e123",
+    "works": "#fec50a"
+  },
+  {
+    "name": "Moonlight",
+    "ground": "#212337",
+    "ink": "#a3ace1",
+    "accent": "#ffc777",
+    "asks": "#ff5370",
+    "info": "#40ffff",
+    "ok": "#2df4c0",
+    "works": "#f67f81"
+  },
+  {
+    "name": "Mountain",
+    "ground": "#0f0f0f",
+    "ink": "#cacaca",
+    "accent": "#aca98a",
+    "asks": "#ac8a8c",
+    "info": "#8f8aac",
+    "ok": "#8aac8b",
+    "works": "#ceb188"
+  },
+  {
+    "name": "Nebula",
+    "ground": "#22273b",
+    "ink": "#a4a6a9",
+    "accent": "#4f9062",
+    "asks": "#777abc",
+    "info": "#4d6bb6",
+    "ok": "#6562a8",
+    "works": "#94929e"
+  },
+  {
+    "name": "Neovim Dark",
+    "ground": "#14161b",
+    "ink": "#e0e2ea",
+    "accent": "#fce094",
+    "asks": "#ffc0b9",
+    "info": "#a6dbff",
+    "ok": "#b3f6c0",
+    "works": "#ffa500"
+  },
+  {
+    "name": "Neovim Light",
+    "ground": "#e0e2ea",
+    "ink": "#14161b",
+    "accent": "#6b5300",
+    "asks": "#590008",
+    "info": "#004c73",
+    "ok": "#005523",
+    "works": "#8b4513"
+  },
+  {
+    "name": "Night Lion V1",
+    "ground": "#000000",
+    "ink": "#a1a1a1",
+    "accent": "#5555ff",
+    "asks": "#bb0000",
+    "info": "#266ad7",
+    "ok": "#5ede8f",
+    "works": "#f2f067"
+  },
+  {
+    "name": "Night Lion V2",
+    "ground": "#171717",
+    "ink": "#a1a1a1",
+    "accent": "#62cae7",
+    "asks": "#bb0000",
+    "info": "#63d0f0",
+    "ok": "#03f622",
+    "works": "#f2f067"
+  },
+  {
+    "name": "Night Owlish Light",
+    "ground": "#ffffff",
+    "ink": "#585b5b",
+    "accent": "#dac801",
+    "asks": "#d3423e",
+    "info": "#4876d6",
+    "ok": "#2aa298",
+    "works": "#daaa01"
+  },
+  {
+    "name": "nightfox",
+    "ground": "#192330",
+    "ink": "#cdcecf",
+    "accent": "#dbc074",
+    "asks": "#c94f6d",
+    "info": "#719cd6",
+    "ok": "#81b29a",
+    "works": "#f4a261"
+  },
+  {
+    "name": "Noche",
+    "ground": "#0c0e16",
+    "ink": "#cbd4ec",
+    "accent": "#d8c062",
+    "asks": "#e2727e",
+    "info": "#7aa0e8",
+    "ok": "#7cc596",
+    "works": "#82a6e0"
+  },
+  {
+    "name": "Nocturnal Winter",
+    "ground": "#0d0d17",
+    "ink": "#dcdcdc",
+    "accent": "#6095fe",
+    "asks": "#f12d52",
+    "info": "#3081df",
+    "ok": "#08cd7d",
+    "works": "#f5f079"
+  },
+  {
+    "name": "Nord",
+    "ground": "#2e3440",
+    "ink": "#e5e9f0",
+    "accent": "#ebcb8b",
+    "asks": "#bf616a",
+    "info": "#81a1c1",
+    "ok": "#a3be8c",
+    "works": "#d08770"
+  },
+  {
+    "name": "Nord Light",
+    "ground": "#e5e9f0",
+    "ink": "#2e3440",
+    "accent": "#9a7500",
+    "asks": "#99324b",
+    "info": "#3b6ea8",
+    "ok": "#4f894c",
+    "works": "#ac4426"
+  },
+  {
+    "name": "nordfox",
+    "ground": "#2e3440",
+    "ink": "#cdcecf",
+    "accent": "#ebcb8b",
+    "asks": "#bf616a",
+    "info": "#81a1c1",
+    "ok": "#a3be8c",
+    "works": "#c9826b"
+  },
+  {
+    "name": "Nova",
+    "ground": "#3c4c55",
+    "ink": "#c5d4dd",
+    "accent": "#a8ce93",
+    "asks": "#83afe5",
+    "info": "#83afe5",
+    "ok": "#7fc1ca",
+    "works": "#7fc1ca"
+  },
+  {
+    "name": "Obsidian",
+    "ground": "#273032",
+    "ink": "#a1a1a1",
+    "accent": "#a0d6ff",
+    "asks": "#a50001",
+    "info": "#399bda",
+    "ok": "#00bb00",
+    "works": "#fecc22"
+  },
+  {
+    "name": "Ocean",
+    "ground": "#2b303b",
+    "ink": "#c0c5ce",
+    "accent": "#ebcb8b",
+    "asks": "#bf616a",
+    "info": "#8fa1b3",
+    "ok": "#a3be8c",
+    "works": "#d08770"
+  },
+  {
+    "name": "Oceanic Material",
+    "ground": "#1c262b",
+    "ink": "#989898",
+    "accent": "#53a4f3",
+    "asks": "#ee2a29",
+    "info": "#1d80ef",
+    "ok": "#3fa33f",
+    "works": "#fee92e"
+  },
+  {
+    "name": "OceanicNext",
+    "ground": "#1b2b34",
+    "ink": "#c0c5ce",
+    "accent": "#fac863",
+    "asks": "#ec5f67",
+    "info": "#6699cc",
+    "ok": "#99c794",
+    "works": "#f99157"
+  },
+  {
+    "name": "Ocote",
+    "ground": "#14100c",
+    "ink": "#e7dcc6",
+    "accent": "#e8b43a",
+    "asks": "#e8635a",
+    "info": "#82a6e0",
+    "ok": "#7dc97a",
+    "works": "#e8843a"
+  },
+  {
+    "name": "Ollie",
+    "ground": "#212024",
+    "ink": "#7e7789",
+    "accent": "#4487ff",
+    "asks": "#ab2e30",
+    "info": "#2c56ab",
+    "ok": "#31ab60",
+    "works": "#ab4200"
+  },
+  {
+    "name": "One Black",
+    "ground": "#000000",
+    "ink": "#abb2bf",
+    "accent": "#e6b965",
+    "asks": "#e05561",
+    "info": "#4aa5f0",
+    "ok": "#8cc265",
+    "works": "#d18f52"
+  },
+  {
+    "name": "One Dark",
+    "ground": "#282c34",
+    "ink": "#abb2bf",
+    "accent": "#e6b965",
+    "asks": "#e05561",
+    "info": "#4aa5f0",
+    "ok": "#8cc265",
+    "works": "#d18f52"
+  },
+  {
+    "name": "One Half Light",
+    "ground": "#2a2b32",
+    "ink": "#cfd0d2",
+    "accent": "#c0aa00",
+    "asks": "#e45649",
+    "info": "#0084bc",
+    "ok": "#4fa14f",
+    "works": "#c08400"
+  },
+  {
+    "name": "One Light",
+    "ground": "#fafafa",
+    "ink": "#383a42",
+    "accent": "#c18401",
+    "asks": "#ca1243",
+    "info": "#4078f2",
+    "ok": "#50a14f",
+    "works": "#d75f00"
+  },
+  {
+    "name": "OneDark",
+    "ground": "#282c34",
+    "ink": "#abb2bf",
+    "accent": "#e5c07b",
+    "asks": "#e06c75",
+    "info": "#61afef",
+    "ok": "#98c379",
+    "works": "#d19a66"
+  },
+  {
+    "name": "OneDark Dark",
+    "ground": "#000000",
+    "ink": "#abb2bf",
+    "accent": "#e5c07b",
+    "asks": "#ef596f",
+    "info": "#61afef",
+    "ok": "#89ca78",
+    "works": "#d19a66"
+  },
+  {
+    "name": "Operator Mono Dark",
+    "ground": "#191919",
+    "ink": "#c0c4c0",
+    "accent": "#89d3f6",
+    "asks": "#ca372d",
+    "info": "#4387cf",
+    "ok": "#4d7b3a",
+    "works": "#d4d697"
+  },
+  {
+    "name": "Oslo",
+    "ground": "#3f4451",
+    "ink": "#abb2bf",
+    "accent": "#d18f52",
+    "asks": "#e05561",
+    "info": "#4aa5f0",
+    "ok": "#8cc265",
+    "works": "#d8725a"
+  },
+  {
+    "name": "Outrun Dark",
+    "ground": "#00002a",
+    "ink": "#d0d0fa",
+    "accent": "#f3e877",
+    "asks": "#ff4242",
+    "info": "#66b0ff",
+    "ok": "#59f176",
+    "works": "#fc8d28"
+  },
+  {
+    "name": "Oxocarbon Dark",
+    "ground": "#161616",
+    "ink": "#f2f4f8",
+    "accent": "#ff6f00",
+    "asks": "#ee5396",
+    "info": "#33b1ff",
+    "ok": "#42be65",
+    "works": "#ff7eb6"
+  },
+  {
+    "name": "Oxocarbon Light",
+    "ground": "#f2f4f8",
+    "ink": "#525f70",
+    "accent": "#ff6f00",
+    "asks": "#ff7eb6",
+    "info": "#0f62fe",
+    "ok": "#42be65",
+    "works": "#ee5396"
+  },
+  {
+    "name": "pandora",
+    "ground": "#131213",
+    "ink": "#f15c99",
+    "accent": "#ffcc00",
+    "asks": "#b00b69",
+    "info": "#008080",
+    "ok": "#9ddf69",
+    "works": "#ff9153"
+  },
+  {
+    "name": "Papel",
+    "ground": "#f5efe2",
+    "ink": "#3a2e20",
+    "accent": "#a8761a",
+    "asks": "#c0392b",
+    "info": "#2c6ca0",
+    "ok": "#5e7a28",
+    "works": "#c25c1f"
+  },
+  {
+    "name": "PaperColor Dark",
+    "ground": "#1c1c1c",
+    "ink": "#9e9e9e",
+    "accent": "#ffaf00",
+    "asks": "#ff5faf",
+    "info": "#5fafd7",
+    "ok": "#5faf5f",
+    "works": "#d7af5f"
+  },
+  {
+    "name": "PaperColor Light",
+    "ground": "#eeeeee",
+    "ink": "#5e5e5e",
+    "accent": "#d75f00",
+    "asks": "#d70000",
+    "info": "#005f87",
+    "ok": "#008700",
+    "works": "#d75f00"
+  },
+  {
+    "name": "Paraiso",
+    "ground": "#2f1e2e",
+    "ink": "#a39e9b",
+    "accent": "#fec418",
+    "asks": "#ef6155",
+    "info": "#06b6ef",
+    "ok": "#48b685",
+    "works": "#f99b15"
+  },
+  {
+    "name": "Paris",
+    "ground": "#1a0a30",
+    "ink": "#f7f1ff",
+    "accent": "#fce566",
+    "asks": "#fc618d",
+    "info": "#a3f3ff",
+    "ok": "#7bd88f",
+    "works": "#fca37a"
+  },
+  {
+    "name": "Pasque",
+    "ground": "#271c3a",
+    "ink": "#dedcdf",
+    "accent": "#804ead",
+    "asks": "#a92258",
+    "info": "#8e7dc6",
+    "ok": "#c6914b",
+    "works": "#918889"
+  },
+  {
+    "name": "Pastelón de Amarillos",
+    "ground": "#fff4d6",
+    "ink": "#432c3b",
+    "accent": "#946400",
+    "asks": "#bd3548",
+    "info": "#1e5da8",
+    "ok": "#167451",
+    "works": "#ad570f"
+  },
+  {
+    "name": "Pastelón de Amarillos Dark",
+    "ground": "#180d18",
+    "ink": "#ffe0a3",
+    "accent": "#ffc84a",
+    "asks": "#ff646a",
+    "info": "#5a9fe6",
+    "ok": "#3ccb83",
+    "works": "#f99a32"
+  },
+  {
+    "name": "Paul Millr",
+    "ground": "#000000",
+    "ink": "#a5a5a5",
+    "accent": "#709aed",
+    "asks": "#ff0000",
+    "info": "#386bd7",
+    "ok": "#79ff0f",
+    "works": "#e7bf00"
+  },
+  {
+    "name": "Pencil Dark",
+    "ground": "#212121",
+    "ink": "#b3b3b3",
+    "accent": "#20bbfc",
+    "asks": "#c30771",
+    "info": "#008ec4",
+    "ok": "#10a778",
+    "works": "#a89c14"
+  },
+  {
+    "name": "Pencil Light",
+    "ground": "#f1f1f1",
+    "ink": "#b3b3b3",
+    "accent": "#20bbfc",
+    "asks": "#c30771",
+    "info": "#008ec4",
+    "ok": "#10a778",
+    "works": "#a89c14"
+  },
+  {
+    "name": "Penumbra Dark",
+    "ground": "#2c2e31",
+    "ink": "#8b8b8b",
+    "accent": "#948a1d",
+    "asks": "#ba616a",
+    "info": "#0081b4",
+    "ok": "#4f9158",
+    "works": "#b3763e"
+  },
+  {
+    "name": "Penumbra Dark Contrast Plus",
+    "ground": "#1d2024",
+    "ink": "#999999",
+    "accent": "#a39720",
+    "asks": "#cd6b76",
+    "info": "#008fc6",
+    "ok": "#58a061",
+    "works": "#c58145"
+  },
+  {
+    "name": "Penumbra Dark Contrast Plus Plus",
+    "ground": "#101317",
+    "ink": "#a9a9a9",
+    "accent": "#b4a724",
+    "asks": "#e17782",
+    "info": "#009edb",
+    "ok": "#62b06c",
+    "works": "#d88f4c"
+  },
+  {
+    "name": "Penumbra Light",
+    "ground": "#efe8dd",
+    "ink": "#8b8b8b",
+    "accent": "#958a1c",
+    "asks": "#bb626b",
+    "info": "#0082b5",
+    "ok": "#509259",
+    "works": "#b4763e"
+  },
+  {
+    "name": "PhD",
+    "ground": "#061229",
+    "ink": "#b8bbc2",
+    "accent": "#fbd461",
+    "asks": "#d07346",
+    "info": "#5299bf",
+    "ok": "#99bf52",
+    "works": "#f0a000"
+  },
+  {
+    "name": "Piatto Light",
+    "ground": "#ffffff",
+    "ink": "#515151",
+    "accent": "#cda434",
+    "asks": "#b23771",
+    "info": "#3c5ea8",
+    "ok": "#66781e",
+    "works": "#cd6f34"
+  },
+  {
+    "name": "Pico",
+    "ground": "#000000",
+    "ink": "#5f574f",
+    "accent": "#fff024",
+    "asks": "#ff004d",
+    "info": "#83769c",
+    "ok": "#00e756",
+    "works": "#ffa300"
+  },
+  {
+    "name": "pinky",
+    "ground": "#171517",
+    "ink": "#f5f5f5",
+    "accent": "#20df6c",
+    "asks": "#ffa600",
+    "info": "#00ffff",
+    "ok": "#ff0066",
+    "works": "#00ff66"
+  },
+  {
+    "name": "Pnevma",
+    "ground": "#1c1c1c",
+    "ink": "#aeaead",
+    "accent": "#a1bdce",
+    "asks": "#a36666",
+    "info": "#7fa5bd",
+    "ok": "#90a57d",
+    "works": "#d7af87"
+  },
+  {
+    "name": "Pop",
+    "ground": "#000000",
+    "ink": "#d0d0d0",
+    "accent": "#f8ca12",
+    "asks": "#eb008a",
+    "info": "#0e5a94",
+    "ok": "#37b349",
+    "works": "#f29333"
+  },
+  {
+    "name": "Porple",
+    "ground": "#292c36",
+    "ink": "#d8d8d8",
+    "accent": "#efa16b",
+    "asks": "#f84547",
+    "info": "#8485ce",
+    "ok": "#95c76f",
+    "works": "#d28e5d"
+  },
+  {
+    "name": "Praha",
+    "ground": "#1a1a1a",
+    "ink": "#ffffff",
+    "accent": "#ffe4a3",
+    "asks": "#ff5555",
+    "info": "#bd93f9",
+    "ok": "#b8e6a0",
+    "works": "#ff9c7c"
+  },
+  {
+    "name": "Precious Dark Eleven",
+    "ground": "#1c1e20",
+    "ink": "#b8b7b6",
+    "accent": "#d0a543",
+    "asks": "#ff8782",
+    "info": "#68b0ee",
+    "ok": "#95b658",
+    "works": "#ea9755"
+  },
+  {
+    "name": "Precious Dark Fifteen",
+    "ground": "#23262b",
+    "ink": "#bab9b6",
+    "accent": "#cfa546",
+    "asks": "#ff8782",
+    "info": "#66b0ef",
+    "ok": "#95b659",
+    "works": "#e99857"
+  },
+  {
+    "name": "Precious Light Warm",
+    "ground": "#fff5e5",
+    "ink": "#4e5359",
+    "accent": "#876500",
+    "asks": "#b14745",
+    "info": "#246da5",
+    "ok": "#557300",
+    "works": "#a25600"
+  },
+  {
+    "name": "Precious Light White",
+    "ground": "#ffffff",
+    "ink": "#555555",
+    "accent": "#876500",
+    "asks": "#af4947",
+    "info": "#186daa",
+    "ok": "#557301",
+    "works": "#a0570d"
+  },
+  {
+    "name": "Primer Dark",
+    "ground": "#010409",
+    "ink": "#b1bac4",
+    "accent": "#d29922",
+    "asks": "#ff7b72",
+    "info": "#58a6ff",
+    "ok": "#3fb950",
+    "works": "#f0883e"
+  },
+  {
+    "name": "Primer Dark Dimmed",
+    "ground": "#1c2128",
+    "ink": "#909dab",
+    "accent": "#c69026",
+    "asks": "#f47067",
+    "info": "#539bf5",
+    "ok": "#57ab5a",
+    "works": "#e0823d"
+  },
+  {
+    "name": "Primer Light",
+    "ground": "#fafbfc",
+    "ink": "#2f363d",
+    "accent": "#ffd33d",
+    "asks": "#d73a49",
+    "info": "#0366d6",
+    "ok": "#28a745",
+    "works": "#f66a0a"
+  },
+  {
+    "name": "Pro",
+    "ground": "#000000",
+    "ink": "#a8a8a8",
+    "accent": "#0000ff",
+    "asks": "#990000",
+    "info": "#1f08db",
+    "ok": "#00a600",
+    "works": "#999900"
+  },
+  {
+    "name": "Pro Light",
+    "ground": "#feffff",
+    "ink": "#4f4f4f",
+    "accent": "#c5c340",
+    "asks": "#e4492b",
+    "info": "#3a75ff",
+    "ok": "#50d048",
+    "works": "#c58e40"
+  },
+  {
+    "name": "Purple Rain",
+    "ground": "#20084a",
+    "ink": "#d3d4d4",
+    "accent": "#00a5ff",
+    "asks": "#ff260d",
+    "info": "#00a1f9",
+    "ok": "#9ae204",
+    "works": "#ffc400"
+  },
+  {
+    "name": "Purpledream",
+    "ground": "#100510",
+    "ink": "#ddd0dd",
+    "accent": "#f000a0",
+    "asks": "#ff1d0d",
+    "info": "#00a0f0",
+    "ok": "#14cc64",
+    "works": "#ccae14"
+  },
+  {
+    "name": "Purplepeter",
+    "ground": "#2a1a4a",
+    "ink": "#c38e69",
+    "accent": "#79daed",
+    "asks": "#ff786c",
+    "info": "#66d9ef",
+    "ok": "#98b481",
+    "works": "#efdeab"
+  },
+  {
+    "name": "Qualia",
+    "ground": "#101010",
+    "ink": "#c0c0c0",
+    "accent": "#e6a3dc",
+    "asks": "#efa6a2",
+    "info": "#50cacd",
+    "ok": "#80c990",
+    "works": "#a3b8ef"
+  },
+  {
+    "name": "Railscasts",
+    "ground": "#2b2b2b",
+    "ink": "#e6e1dc",
+    "accent": "#ffc66d",
+    "asks": "#da4939",
+    "info": "#6d9cbe",
+    "ok": "#a5c261",
+    "works": "#cc7833"
+  },
+  {
+    "name": "Rebecca",
+    "ground": "#292a44",
+    "ink": "#f1eff8",
+    "accent": "#ae81ff",
+    "asks": "#a0a0c5",
+    "info": "#2de0a7",
+    "ok": "#6dfedf",
+    "works": "#efe4a1"
+  },
+  {
+    "name": "Red Alert",
+    "ground": "#762423",
+    "ink": "#aaaaaa",
+    "accent": "#65a9f0",
+    "asks": "#d52e4d",
+    "info": "#479bed",
+    "ok": "#71be6b",
+    "works": "#beb86b"
+  },
+  {
+    "name": "Red Planet",
+    "ground": "#222222",
+    "ink": "#a4998c",
+    "accent": "#60827e",
+    "asks": "#8c3432",
+    "info": "#69809e",
+    "ok": "#728271",
+    "works": "#e8bf6a"
+  },
+  {
+    "name": "Red Sands",
+    "ground": "#79241e",
+    "ink": "#a1a1a1",
+    "accent": "#0071ae",
+    "asks": "#ff3f00",
+    "info": "#0071ff",
+    "ok": "#00bb00",
+    "works": "#e7b000"
+  },
+  {
+    "name": "Rippedcasts",
+    "ground": "#2b2b2b",
+    "ink": "#a8a8a8",
+    "accent": "#86bdc9",
+    "asks": "#cdaf95",
+    "info": "#75a5b0",
+    "ok": "#a7ff60",
+    "works": "#bfbb1f"
+  },
+  {
+    "name": "Rosé Pine Moon",
+    "ground": "#232136",
+    "ink": "#e0def4",
+    "accent": "#ea9a97",
+    "asks": "#eb6f92",
+    "info": "#c4a7e7",
+    "ok": "#3e8fb0",
+    "works": "#f6c177"
+  },
+  {
+    "name": "Royal",
+    "ground": "#100814",
+    "ink": "#49425a",
+    "accent": "#8fb9f9",
+    "asks": "#90274b",
+    "info": "#6480af",
+    "ok": "#23801c",
+    "works": "#b49d27"
+  },
+  {
+    "name": "SAGA",
+    "ground": "#05080a",
+    "ink": "#dce2f7",
+    "accent": "#fbebc8",
+    "asks": "#ffd4e9",
+    "info": "#c9fff7",
+    "ok": "#f7ddff",
+    "works": "#fbcbae"
+  },
+  {
+    "name": "Sagelight",
+    "ground": "#f8f8f8",
+    "ink": "#383838",
+    "accent": "#ffdc61",
+    "asks": "#fa8480",
+    "info": "#a0a7d2",
+    "ok": "#a0d2c8",
+    "works": "#ffaa61"
+  },
+  {
+    "name": "Sakura",
+    "ground": "#feedf3",
+    "ink": "#564448",
+    "accent": "#c29461",
+    "asks": "#df2d52",
+    "info": "#006e93",
+    "ok": "#2e916d",
+    "works": "#f6661e"
+  },
+  {
+    "name": "Sandcastle",
+    "ground": "#282c34",
+    "ink": "#a89984",
+    "accent": "#a07e3b",
+    "asks": "#83a598",
+    "info": "#83a598",
+    "ok": "#528b8b",
+    "works": "#a07e3b"
+  },
+  {
+    "name": "Scarlet Protocol",
+    "ground": "#1b153c",
+    "ink": "#afafaf",
+    "accent": "#6871ff",
+    "asks": "#ff0051",
+    "info": "#0271b6",
+    "ok": "#00dc84",
+    "works": "#faf945"
+  },
+  {
+    "name": "Sea Shells",
+    "ground": "#08131a",
+    "ink": "#b79c7e",
+    "accent": "#1bbcdd",
+    "asks": "#d15023",
+    "info": "#1e4950",
+    "ok": "#027c9b",
+    "works": "#fca02f"
+  },
+  {
+    "name": "Seafoam Pastel",
+    "ground": "#243434",
+    "ink": "#cacaca",
+    "accent": "#79c3cf",
+    "asks": "#825d4d",
+    "info": "#4d7b82",
+    "ok": "#718c61",
+    "works": "#ada16d"
+  },
+  {
+    "name": "selenized-black",
+    "ground": "#181818",
+    "ink": "#b9b9b9",
+    "accent": "#dbb32d",
+    "asks": "#ed4a46",
+    "info": "#368aeb",
+    "ok": "#70b433",
+    "works": "#e67f43"
+  },
+  {
+    "name": "selenized-dark",
+    "ground": "#103c48",
+    "ink": "#adbcbc",
+    "accent": "#dbb32d",
+    "asks": "#fa5750",
+    "info": "#4695f7",
+    "ok": "#75b938",
+    "works": "#ed8649"
+  },
+  {
+    "name": "selenized-light",
+    "ground": "#fbf3db",
+    "ink": "#53676d",
+    "accent": "#a78300",
+    "asks": "#cc1729",
+    "info": "#006dce",
+    "ok": "#428b00",
+    "works": "#bc5819"
+  },
+  {
+    "name": "selenized-white",
+    "ground": "#ffffff",
+    "ink": "#474747",
+    "accent": "#af8500",
+    "asks": "#bf0000",
+    "info": "#0054cf",
+    "ok": "#008400",
+    "works": "#ba3700"
+  },
+  {
+    "name": "Sequoia Monochrome Dark",
+    "ground": "#0f1014",
+    "ink": "#868690",
+    "accent": "#d3d5de",
+    "asks": "#999eb2",
+    "info": "#7c829d",
+    "ok": "#626983",
+    "works": "#999eb2"
+  },
+  {
+    "name": "Sequoia Monochrome Light",
+    "ground": "#edeef2",
+    "ink": "#282930",
+    "accent": "#50535e",
+    "asks": "#525666",
+    "info": "#5f6370",
+    "ok": "#2e3038",
+    "works": "#525666"
+  },
+  {
+    "name": "Sequoia Moonlight Dark",
+    "ground": "#0f1014",
+    "ink": "#868690",
+    "accent": "#9898a6",
+    "asks": "#f58ee0",
+    "info": "#c58fff",
+    "ok": "#8eb6f5",
+    "works": "#f58ee0"
+  },
+  {
+    "name": "Sequoia Moonlight Light",
+    "ground": "#edeef2",
+    "ink": "#282930",
+    "accent": "#6a6a78",
+    "asks": "#c94da8",
+    "info": "#9a5fd9",
+    "ok": "#4a85d4",
+    "works": "#c94da8"
+  },
+  {
+    "name": "Sequoia Retro Dark",
+    "ground": "#0f1014",
+    "ink": "#868690",
+    "accent": "#da674b",
+    "asks": "#829fa7",
+    "info": "#5c87a4",
+    "ok": "#648f68",
+    "works": "#829fa7"
+  },
+  {
+    "name": "Sequoia Retro Light",
+    "ground": "#edeef2",
+    "ink": "#282930",
+    "accent": "#bf5238",
+    "asks": "#5f7982",
+    "info": "#456a82",
+    "ok": "#4a704e",
+    "works": "#5f7982"
+  },
+  {
+    "name": "Serendipity Midnight",
+    "ground": "#151726",
+    "ink": "#dee0ef",
+    "accent": "#a78bfa",
+    "asks": "#ee8679",
+    "info": "#94b8ff",
+    "ok": "#5ba2d0",
+    "works": "#ee8679"
+  },
+  {
+    "name": "Serendipity Morning",
+    "ground": "#f6f7fb",
+    "ink": "#3f4363",
+    "accent": "#785fd0",
+    "asks": "#c25a4d",
+    "info": "#6288d8",
+    "ok": "#2f7aab",
+    "works": "#c25a4d"
+  },
+  {
+    "name": "Serendipity Sunset",
+    "ground": "#202231",
+    "ink": "#dee0ef",
+    "accent": "#a392dc",
+    "asks": "#d1918f",
+    "info": "#a0b6e8",
+    "ok": "#709bbd",
+    "works": "#d1918f"
+  },
+  {
+    "name": "Seti UI",
+    "ground": "#151718",
+    "ink": "#d6d6d6",
+    "accent": "#e6cd69",
+    "asks": "#cd3f45",
+    "info": "#55b5db",
+    "ok": "#9fca56",
+    "works": "#db7b55"
+  },
+  {
+    "name": "Shades of Purple",
+    "ground": "#1e1e3f",
+    "ink": "#c7c7c7",
+    "accent": "#ffe700",
+    "asks": "#d90429",
+    "info": "#6943ff",
+    "ok": "#3ad900",
+    "works": "#f92a1c"
+  },
+  {
+    "name": "ShadeSmear Dark",
+    "ground": "#232323",
+    "ink": "#dbdbdb",
+    "accent": "#307878",
+    "asks": "#cc5450",
+    "info": "#376388",
+    "ok": "#71983b",
+    "works": "#a64270"
+  },
+  {
+    "name": "ShadeSmear Light",
+    "ground": "#dbdbdb",
+    "ink": "#232323",
+    "accent": "#307878",
+    "asks": "#cc5450",
+    "info": "#376388",
+    "ok": "#71983b",
+    "works": "#a64270"
+  },
+  {
+    "name": "Shaman",
+    "ground": "#001014",
+    "ink": "#3d5053",
+    "accent": "#61d4b9",
+    "asks": "#b12f2c",
+    "info": "#449985",
+    "ok": "#00a940",
+    "works": "#5d8aa9"
+  },
+  {
+    "name": "Shapeshifter",
+    "ground": "#f9f9f9",
+    "ink": "#102015",
+    "accent": "#dddd13",
+    "asks": "#e92f2f",
+    "info": "#3b48e3",
+    "ok": "#0ed839",
+    "works": "#e09448"
+  },
+  {
+    "name": "Silk Dark",
+    "ground": "#0e3c46",
+    "ink": "#c7dbdd",
+    "accent": "#fce380",
+    "asks": "#fb6953",
+    "info": "#46bddd",
+    "ok": "#73d8ad",
+    "works": "#fcab74"
+  },
+  {
+    "name": "Silk Light",
+    "ground": "#e9f1ef",
+    "ink": "#385156",
+    "accent": "#cfad25",
+    "asks": "#cf432e",
+    "info": "#39aac9",
+    "ok": "#6ca38c",
+    "works": "#d27f46"
+  },
+  {
+    "name": "Slate",
+    "ground": "#212121",
+    "ink": "#42d3e8",
+    "accent": "#79afd2",
+    "asks": "#e1a7bf",
+    "info": "#254a49",
+    "ok": "#80d778",
+    "works": "#c4c9bf"
+  },
+  {
+    "name": "Sleepy Hollow",
+    "ground": "#121213",
+    "ink": "#968684",
+    "accent": "#8085ef",
+    "asks": "#b93934",
+    "info": "#5e62b4",
+    "ok": "#90773e",
+    "works": "#b45600"
+  },
+  {
+    "name": "Smyck",
+    "ground": "#1b1b1b",
+    "ink": "#969696",
+    "accent": "#8dcff0",
+    "asks": "#b74131",
+    "info": "#62a3c4",
+    "ok": "#7da900",
+    "works": "#c4a400"
+  },
+  {
+    "name": "Snazzy",
+    "ground": "#282a36",
+    "ink": "#e2e4e5",
+    "accent": "#f3f99d",
+    "asks": "#ff5c57",
+    "info": "#57c7ff",
+    "ok": "#5af78e",
+    "works": "#ff9f43"
+  },
+  {
+    "name": "Soft Server",
+    "ground": "#211e2a",
+    "ink": "#e4dee9",
+    "accent": "#ebde76",
+    "asks": "#e965a5",
+    "info": "#95a6f4",
+    "ok": "#b1f2a7",
+    "works": "#f4b870"
+  },
+  {
+    "name": "Solar Flare",
+    "ground": "#18262f",
+    "ink": "#a6afb8",
+    "accent": "#e4b51c",
+    "asks": "#ef5253",
+    "info": "#33b5e1",
+    "ok": "#7cc844",
+    "works": "#e66b2b"
+  },
+  {
+    "name": "Solar Flare Light",
+    "ground": "#f5f7fa",
+    "ink": "#586875",
+    "accent": "#e4b51c",
+    "asks": "#ef5253",
+    "info": "#33b5e1",
+    "ok": "#7cc844",
+    "works": "#e66b2b"
+  },
+  {
+    "name": "Solarized Dark",
+    "ground": "#002b36",
+    "ink": "#93a1a1",
+    "accent": "#b58900",
+    "asks": "#dc322f",
+    "info": "#268bd2",
+    "ok": "#859900",
+    "works": "#cb4b16"
+  },
+  {
+    "name": "Solarized Dark Higher Contrast",
+    "ground": "#001e26",
+    "ink": "#aec2ba",
+    "accent": "#178dc7",
+    "asks": "#d01b24",
+    "info": "#2075c7",
+    "ok": "#6bbe6c",
+    "works": "#a57705"
+  },
+  {
+    "name": "Solarized Dark Patched",
+    "ground": "#001e26",
+    "ink": "#c0c0b0",
+    "accent": "#708183",
+    "asks": "#d01b24",
+    "info": "#2075c7",
+    "ok": "#728905",
+    "works": "#a57705"
+  },
+  {
+    "name": "Solarized Light",
+    "ground": "#fdf6e3",
+    "ink": "#586e75",
+    "accent": "#b58900",
+    "asks": "#dc322f",
+    "info": "#268bd2",
+    "ok": "#859900",
+    "works": "#cb4b16"
+  },
+  {
+    "name": "Space Gray Eighties",
+    "ground": "#212121",
+    "ink": "#c7c6c2",
+    "accent": "#4d83d0",
+    "asks": "#ec5f67",
+    "info": "#5485c0",
+    "ok": "#80a763",
+    "works": "#fdc253"
+  },
+  {
+    "name": "Space Gray Eighties Dull",
+    "ground": "#212121",
+    "ink": "#9a9fa6",
+    "accent": "#5485c0",
+    "asks": "#b14956",
+    "info": "#7b8fa4",
+    "ok": "#91b377",
+    "works": "#c6725a"
+  },
+  {
+    "name": "Spaceduck",
+    "ground": "#16172d",
+    "ink": "#ecf0c1",
+    "accent": "#f2ce00",
+    "asks": "#e33400",
+    "info": "#7a5ccc",
+    "ok": "#5ccc96",
+    "works": "#e39400"
+  },
+  {
+    "name": "Spacedust",
+    "ground": "#0a1e24",
+    "ink": "#cdc7a6",
+    "accent": "#67a0cd",
+    "asks": "#e35a00",
+    "info": "#0e548b",
+    "ok": "#5cab96",
+    "works": "#e3cd7b"
+  },
+  {
+    "name": "Spacemacs",
+    "ground": "#1f2022",
+    "ink": "#a3a3a3",
+    "accent": "#b1951d",
+    "asks": "#f2241f",
+    "info": "#4f97d7",
+    "ok": "#67b11d",
+    "works": "#ffa500"
+  },
+  {
+    "name": "Sparky",
+    "ground": "#072b31",
+    "ink": "#f4f5f0",
+    "accent": "#fbdd40",
+    "asks": "#ff585d",
+    "info": "#4698cb",
+    "ok": "#78d64b",
+    "works": "#ff8f1c"
+  },
+  {
+    "name": "Spiderman",
+    "ground": "#1b1d1e",
+    "ink": "#d3d3cd",
+    "accent": "#1d4fff",
+    "asks": "#e60712",
+    "info": "#2b3fff",
+    "ok": "#e22828",
+    "works": "#e24655"
+  },
+  {
+    "name": "Square",
+    "ground": "#1a1a1a",
+    "ink": "#bababa",
+    "accent": "#b6defb",
+    "asks": "#e9897c",
+    "info": "#a9cdeb",
+    "ok": "#b6377d",
+    "works": "#ecebbe"
+  },
+  {
+    "name": "standardized-dark",
+    "ground": "#222222",
+    "ink": "#c0c0c0",
+    "accent": "#e1b31a",
+    "asks": "#e15d67",
+    "info": "#00a3f2",
+    "ok": "#5db129",
+    "works": "#fc804e"
+  },
+  {
+    "name": "standardized-light",
+    "ground": "#ffffff",
+    "ink": "#444444",
+    "accent": "#ad8200",
+    "asks": "#d03e3e",
+    "info": "#3173c5",
+    "ok": "#31861f",
+    "works": "#d7691d"
+  },
+  {
+    "name": "Stella",
+    "ground": "#2b213c",
+    "ink": "#998bad",
+    "accent": "#c7c691",
+    "asks": "#c79987",
+    "info": "#a5aad4",
+    "ok": "#acc79b",
+    "works": "#8865c6"
+  },
+  {
+    "name": "Still Alive",
+    "ground": "#f0f0f0",
+    "ink": "#4c383b",
+    "accent": "#fff018",
+    "asks": "#d80000",
+    "info": "#365eff",
+    "ok": "#30a860",
+    "works": "#f0d848"
+  },
+  {
+    "name": "Stranger Theme Dimension X",
+    "ground": "#1e1a1a",
+    "ink": "#e8d5d5",
+    "accent": "#d19a66",
+    "asks": "#ff6b6b",
+    "info": "#c678dd",
+    "ok": "#8fae7e",
+    "works": "#ff6b6b"
+  },
+  {
+    "name": "Stranger Theme Hawkins",
+    "ground": "#2c2218",
+    "ink": "#e8dcc8",
+    "accent": "#ebcb8b",
+    "asks": "#bf616a",
+    "info": "#81a1c1",
+    "ok": "#a3be8c",
+    "works": "#d08770"
+  },
+  {
+    "name": "Stranger Theme Starcourt",
+    "ground": "#1a1a2e",
+    "ink": "#eaeaea",
+    "accent": "#ffd700",
+    "asks": "#ff6b6b",
+    "info": "#ba55d3",
+    "ok": "#00fa9a",
+    "works": "#ffb347"
+  },
+  {
+    "name": "Stranger Theme The Lab",
+    "ground": "#1a1d26",
+    "ink": "#e0e5ec",
+    "accent": "#ffdc00",
+    "asks": "#ff4136",
+    "info": "#7fdbff",
+    "ok": "#2ecc40",
+    "works": "#ff851b"
+  },
+  {
+    "name": "Stranger Theme Tigers",
+    "ground": "#181e18",
+    "ink": "#f5f5f5",
+    "accent": "#f0c674",
+    "asks": "#cc6666",
+    "info": "#81a2be",
+    "ok": "#b5bd68",
+    "works": "#de935f"
+  },
+  {
+    "name": "Stranger Theme Upside Down",
+    "ground": "#0d1117",
+    "ink": "#f8f8f2",
+    "accent": "#e5c07b",
+    "asks": "#e06c75",
+    "info": "#61afef",
+    "ok": "#98c379",
+    "works": "#d19a66"
+  },
+  {
+    "name": "summercamp",
+    "ground": "#1c1810",
+    "ink": "#736e55",
+    "accent": "#f2ff27",
+    "asks": "#e35142",
+    "info": "#489bf0",
+    "ok": "#5ceb5a",
+    "works": "#fba11b"
+  },
+  {
+    "name": "Summerfruit Dark",
+    "ground": "#151515",
+    "ink": "#d0d0d0",
+    "accent": "#aba800",
+    "asks": "#ff0086",
+    "info": "#3777e6",
+    "ok": "#00c918",
+    "works": "#fd8900"
+  },
+  {
+    "name": "Summerfruit Light",
+    "ground": "#ffffff",
+    "ink": "#101010",
+    "accent": "#aba800",
+    "asks": "#ff0086",
+    "info": "#3777e6",
+    "ok": "#00c918",
+    "works": "#fd8900"
+  },
+  {
+    "name": "Sundried",
+    "ground": "#1a1818",
+    "ink": "#a9a9a7",
+    "accent": "#7898f7",
+    "asks": "#a6463d",
+    "info": "#485a98",
+    "ok": "#577644",
+    "works": "#9c5f2a"
+  },
+  {
+    "name": "Swamp Dark",
+    "ground": "#242015",
+    "ink": "#d2c3a4",
+    "accent": "#a82d56",
+    "asks": "#db930d",
+    "info": "#c1666b",
+    "ok": "#7a7653",
+    "works": "#ebe0bb"
+  },
+  {
+    "name": "Swamp Light",
+    "ground": "#f1e3d1",
+    "ink": "#64513e",
+    "accent": "#993333",
+    "asks": "#d09700",
+    "info": "#bf7979",
+    "ok": "#908d6a",
+    "works": "#64513e"
+  },
+  {
+    "name": "Synth Midnight Terminal Dark",
+    "ground": "#050608",
+    "ink": "#c1c3c4",
+    "accent": "#c9d364",
+    "asks": "#b53b50",
+    "info": "#03aeff",
+    "ok": "#06ea61",
+    "works": "#ea770d"
+  },
+  {
+    "name": "Synth Midnight Terminal Light",
+    "ground": "#dddfe0",
+    "ink": "#28292a",
+    "accent": "#c9d364",
+    "asks": "#b53b50",
+    "info": "#03aeff",
+    "ok": "#06ea61",
+    "works": "#ea770d"
+  },
+  {
+    "name": "Tango",
+    "ground": "#2e3436",
+    "ink": "#d3d7cf",
+    "accent": "#c4a000",
+    "asks": "#cc0000",
+    "info": "#3465a4",
+    "ok": "#4e9a06",
+    "works": "#ef2929"
+  },
+  {
+    "name": "Tango Adapted",
+    "ground": "#feffff",
+    "ink": "#4f4f4f",
+    "accent": "#efca00",
+    "asks": "#ff0000",
+    "info": "#00a1ff",
+    "ok": "#59d500",
+    "works": "#ef9b00"
+  },
+  {
+    "name": "Tango Half Adapted",
+    "ground": "#feffff",
+    "ink": "#4f4f4f",
+    "accent": "#e2bf00",
+    "asks": "#ff0000",
+    "info": "#008df5",
+    "ok": "#4cc300",
+    "works": "#e28400"
+  },
+  {
+    "name": "tarot",
+    "ground": "#0e091d",
+    "ink": "#aa556f",
+    "accent": "#ff6565",
+    "asks": "#c53253",
+    "info": "#6e6080",
+    "ok": "#a68e5a",
+    "works": "#ea4d60"
+  },
+  {
+    "name": "tender",
+    "ground": "#282828",
+    "ink": "#eeeeee",
+    "accent": "#ffc24b",
+    "asks": "#f43753",
+    "info": "#b3deef",
+    "ok": "#c9d05c",
+    "works": "#dc9656"
+  },
+  {
+    "name": "terafox",
+    "ground": "#152528",
+    "ink": "#e6eaea",
+    "accent": "#fda47f",
+    "asks": "#e85c51",
+    "info": "#5a93aa",
+    "ok": "#7aa4a1",
+    "works": "#ff8349"
+  },
+  {
+    "name": "Terminal Basic",
+    "ground": "#ffffff",
+    "ink": "#a8a8a8",
+    "accent": "#0000ff",
+    "asks": "#990000",
+    "info": "#0000b2",
+    "ok": "#00a600",
+    "works": "#999900"
+  },
+  {
+    "name": "Terracotta",
+    "ground": "#efeae8",
+    "ink": "#473731",
+    "accent": "#ce943e",
+    "asks": "#a75045",
+    "info": "#625574",
+    "ok": "#7a894a",
+    "works": "#bd6942"
+  },
+  {
+    "name": "Terracotta Dark",
+    "ground": "#241d1a",
+    "ink": "#b8a59d",
+    "accent": "#ffc37a",
+    "asks": "#f6998f",
+    "info": "#b0a4c3",
+    "ok": "#b6c68a",
+    "works": "#ffa888"
+  },
+  {
+    "name": "Thayer Bright",
+    "ground": "#1b1d1e",
+    "ink": "#adada9",
+    "accent": "#3f78ff",
+    "asks": "#f92672",
+    "info": "#2656d6",
+    "ok": "#4df740",
+    "works": "#f3fd21"
+  },
+  {
+    "name": "The Hulk",
+    "ground": "#1b1d1e",
+    "ink": "#b6b6b1",
+    "accent": "#4f6a95",
+    "asks": "#259d1a",
+    "info": "#2424f4",
+    "ok": "#13ce2f",
+    "works": "#62e456"
+  },
+  {
+    "name": "Tinta",
+    "ground": "#101012",
+    "ink": "#d8d6d0",
+    "accent": "#c8b86a",
+    "asks": "#d0726a",
+    "info": "#8a9ab0",
+    "ok": "#9aa890",
+    "works": "#e8843a"
+  },
+  {
+    "name": "Tokio",
+    "ground": "#1c1c1d",
+    "ink": "#f7f1ff",
+    "accent": "#fce566",
+    "asks": "#fc618d",
+    "info": "#fd9353",
+    "ok": "#7bd88f",
+    "works": "#fca37a"
+  },
+  {
+    "name": "Tokyo City Dark",
+    "ground": "#171d23",
+    "ink": "#d8e2ec",
+    "accent": "#b7c5d3",
+    "asks": "#f7768e",
+    "info": "#7aa2f7",
+    "ok": "#9ece6a",
+    "works": "#ff9e64"
+  },
+  {
+    "name": "Tokyo City Light",
+    "ground": "#fbfbfd",
+    "ink": "#343b59",
+    "accent": "#4c505e",
+    "asks": "#8c4351",
+    "info": "#34548a",
+    "ok": "#485e30",
+    "works": "#965027"
+  },
+  {
+    "name": "Tokyo City Terminal Dark",
+    "ground": "#171d23",
+    "ink": "#d8e2ec",
+    "accent": "#ebbf83",
+    "asks": "#d95468",
+    "info": "#539afc",
+    "ok": "#8bd49c",
+    "works": "#ff9e64"
+  },
+  {
+    "name": "Tokyo City Terminal Light",
+    "ground": "#fbfbfd",
+    "ink": "#28323a",
+    "accent": "#8f5e15",
+    "asks": "#8c4351",
+    "info": "#34548a",
+    "ok": "#33635c",
+    "works": "#965027"
+  },
+  {
+    "name": "Tokyo Night Dark",
+    "ground": "#1a1b26",
+    "ink": "#a9b1d6",
+    "accent": "#0db9d7",
+    "asks": "#c0caf5",
+    "info": "#2ac3de",
+    "ok": "#9ece6a",
+    "works": "#a9b1d6"
+  },
+  {
+    "name": "Tokyo Night Light",
+    "ground": "#d5d6db",
+    "ink": "#343b59",
+    "accent": "#166775",
+    "asks": "#343b58",
+    "info": "#34548a",
+    "ok": "#485e30",
+    "works": "#965027"
+  },
+  {
+    "name": "Tokyo Night Moon",
+    "ground": "#222436",
+    "ink": "#828bb8",
+    "accent": "#ffdf77",
+    "asks": "#ff757f",
+    "info": "#82aaff",
+    "ok": "#c3e88d",
+    "works": "#ffc777"
+  },
+  {
+    "name": "Tokyo Night Storm",
+    "ground": "#24283b",
+    "ink": "#a9b1d6",
+    "accent": "#0db9d7",
+    "asks": "#c0caf5",
+    "info": "#2ac3de",
+    "ok": "#9ece6a",
+    "works": "#a9b1d6"
+  },
+  {
+    "name": "Tokyo Night Terminal Dark",
+    "ground": "#16161e",
+    "ink": "#787c99",
+    "accent": "#e0af68",
+    "asks": "#f7768e",
+    "info": "#7aa2f7",
+    "ok": "#41a6b5",
+    "works": "#ff9e64"
+  },
+  {
+    "name": "Tokyo Night Terminal Light",
+    "ground": "#d5d6db",
+    "ink": "#4c505e",
+    "accent": "#8f5e15",
+    "asks": "#8c4351",
+    "info": "#34548a",
+    "ok": "#33635c",
+    "works": "#965027"
+  },
+  {
+    "name": "Tokyo Night Terminal Storm",
+    "ground": "#24283b",
+    "ink": "#787c99",
+    "accent": "#e0af68",
+    "asks": "#f7768e",
+    "info": "#7aa2f7",
+    "ok": "#41a6b5",
+    "works": "#ff9e64"
+  },
+  {
+    "name": "Tokyodark",
+    "ground": "#11121d",
+    "ink": "#a0a8cd",
+    "accent": "#d7a65f",
+    "asks": "#ee6d85",
+    "info": "#7199ee",
+    "ok": "#95c561",
+    "works": "#f6955b"
+  },
+  {
+    "name": "Tokyodark Terminal",
+    "ground": "#11121d",
+    "ink": "#a0a8cd",
+    "accent": "#d7a65f",
+    "asks": "#ee6d85",
+    "info": "#7199ee",
+    "ok": "#95c561",
+    "works": "#f6955b"
+  },
+  {
+    "name": "Tomorrow",
+    "ground": "#ffffff",
+    "ink": "#373b41",
+    "accent": "#eab700",
+    "asks": "#c82829",
+    "info": "#4271ae",
+    "ok": "#718c00",
+    "works": "#f5871f"
+  },
+  {
+    "name": "Tomorrow Night",
+    "ground": "#1d1f21",
+    "ink": "#c5c8c6",
+    "accent": "#f0c674",
+    "asks": "#cc6666",
+    "info": "#81a2be",
+    "ok": "#b5bd68",
+    "works": "#de935f"
+  },
+  {
+    "name": "Tomorrow Night Eighties",
+    "ground": "#2d2d2d",
+    "ink": "#cccccc",
+    "accent": "#ffcc66",
+    "asks": "#f2777a",
+    "info": "#6699cc",
+    "ok": "#99cc99",
+    "works": "#f99157"
+  },
+  {
+    "name": "Toy Chest",
+    "ground": "#23364a",
+    "ink": "#27b684",
+    "accent": "#33a5d9",
+    "asks": "#be2d26",
+    "info": "#325d96",
+    "ok": "#199171",
+    "works": "#da8e26"
+  },
+  {
+    "name": "Treehouse",
+    "ground": "#191919",
+    "ink": "#695d47",
+    "accent": "#85cfec",
+    "asks": "#b1270e",
+    "info": "#578499",
+    "ok": "#44a900",
+    "works": "#a9810b"
+  },
+  {
+    "name": "Twilight",
+    "ground": "#1e1e1e",
+    "ink": "#a7a7a7",
+    "accent": "#f9ee98",
+    "asks": "#cf6a4c",
+    "info": "#7587a6",
+    "ok": "#8f9d6a",
+    "works": "#cda869"
+  },
+  {
+    "name": "Ubuntu",
+    "ground": "#300a24",
+    "ink": "#b3b7b0",
+    "accent": "#729fcf",
+    "asks": "#cc0000",
+    "info": "#3465a4",
+    "ok": "#4e9a06",
+    "works": "#c4a000"
+  },
+  {
+    "name": "Ultra Violet",
+    "ground": "#242728",
+    "ink": "#c1c2c2",
+    "accent": "#7febff",
+    "asks": "#ff0090",
+    "info": "#47dffb",
+    "ok": "#b5ff00",
+    "works": "#fff727"
+  },
+  {
+    "name": "Under The Sea",
+    "ground": "#001015",
+    "ink": "#3d5053",
+    "accent": "#61d4b9",
+    "asks": "#b12f2c",
+    "info": "#449985",
+    "ok": "#00a940",
+    "works": "#58809c"
+  },
+  {
+    "name": "Unikitty",
+    "ground": "#ff7ad3",
+    "ink": "#b9b1b8",
+    "accent": "#eedf4b",
+    "asks": "#a80f20",
+    "info": "#145fcd",
+    "ok": "#bafc8b",
+    "works": "#eeaa4b"
+  },
+  {
+    "name": "Unikitty Dark",
+    "ground": "#2e2a31",
+    "ink": "#bcbabe",
+    "accent": "#dc8a0e",
+    "asks": "#d8137f",
+    "info": "#796af5",
+    "ok": "#17ad98",
+    "works": "#d65407"
+  },
+  {
+    "name": "Unikitty Light",
+    "ground": "#ffffff",
+    "ink": "#6c696e",
+    "accent": "#dc8a0e",
+    "asks": "#d8137f",
+    "info": "#775dff",
+    "ok": "#17ad98",
+    "works": "#d65407"
+  },
+  {
+    "name": "Unikitty Reversible",
+    "ground": "#2e2a31",
+    "ink": "#c3c2c4",
+    "accent": "#dc8a0e",
+    "asks": "#d8137f",
+    "info": "#7864fa",
+    "ok": "#17ad98",
+    "works": "#d65407"
+  },
+  {
+    "name": "UwUnicorn",
+    "ground": "#241b26",
+    "ink": "#eed5d9",
+    "accent": "#a84a73",
+    "asks": "#877bb6",
+    "info": "#6a9eb5",
+    "ok": "#c965bf",
+    "works": "#de5b44"
+  },
+  {
+    "name": "Valua",
+    "ground": "#131f1f",
+    "ink": "#98c1a3",
+    "accent": "#dfe754",
+    "asks": "#d7586e",
+    "info": "#4ed2d2",
+    "ok": "#59d678",
+    "works": "#e6b466"
+  },
+  {
+    "name": "Vesper",
+    "ground": "#101010",
+    "ink": "#b7b7b7",
+    "accent": "#ffc799",
+    "asks": "#de6e6e",
+    "info": "#8eaaaa",
+    "ok": "#5f8787",
+    "works": "#dab083"
+  },
+  {
+    "name": "Vibrant Ink",
+    "ground": "#000000",
+    "ink": "#cdcdcd",
+    "accent": "#0000ff",
+    "asks": "#ff6600",
+    "info": "#44b3cc",
+    "ok": "#ccff04",
+    "works": "#ffcc00"
+  },
+  {
+    "name": "vice",
+    "ground": "#17191e",
+    "ink": "#8b9cbe",
+    "accent": "#f0ffaa",
+    "asks": "#ff29a8",
+    "info": "#00eaff",
+    "ok": "#0badff",
+    "works": "#85ffe0"
+  },
+  {
+    "name": "Violet Dark",
+    "ground": "#1b1d1f",
+    "ink": "#a7a59f",
+    "accent": "#2075c7",
+    "asks": "#c94c22",
+    "info": "#2e8bce",
+    "ok": "#85981c",
+    "works": "#b4881d"
+  },
+  {
+    "name": "Violet Light",
+    "ground": "#fcf4dc",
+    "ink": "#afaea9",
+    "accent": "#2075c7",
+    "asks": "#c94c22",
+    "info": "#2e8bce",
+    "ok": "#85981c",
+    "works": "#b4881d"
+  },
+  {
+    "name": "vulcan",
+    "ground": "#041523",
+    "ink": "#5b778c",
+    "accent": "#adb4b9",
+    "asks": "#818591",
+    "info": "#977d7c",
+    "ok": "#977d7c",
+    "works": "#9198a3"
+  },
+  {
+    "name": "Warm Neon",
+    "ground": "#3f3f3f",
+    "ink": "#dcc9ba",
+    "accent": "#7a90d5",
+    "asks": "#e24345",
+    "info": "#4260c5",
+    "ok": "#38b139",
+    "works": "#dae145"
+  },
+  {
+    "name": "Wez",
+    "ground": "#000000",
+    "ink": "#aeaeae",
+    "accent": "#5555ff",
+    "asks": "#cc5555",
+    "info": "#5455cb",
+    "ok": "#55cc55",
+    "works": "#cdcd55"
+  },
+  {
+    "name": "Wild Cherry",
+    "ground": "#1f1626",
+    "ink": "#bfe1d8",
+    "accent": "#2f8bb9",
+    "asks": "#d94085",
+    "info": "#883cdc",
+    "ok": "#2ab250",
+    "works": "#ffd16f"
+  },
+  {
+    "name": "Windows 10",
+    "ground": "#0c0c0c",
+    "ink": "#cccccc",
+    "accent": "#f9f1a5",
+    "asks": "#e74856",
+    "info": "#3b78ff",
+    "ok": "#16c60c",
+    "works": "#c19c00"
+  },
+  {
+    "name": "Windows 10 Light",
+    "ground": "#f2f2f2",
+    "ink": "#767676",
+    "accent": "#c19c00",
+    "asks": "#c50f1f",
+    "info": "#0037da",
+    "ok": "#13a10e",
+    "works": "#f9f1a5"
+  },
+  {
+    "name": "Windows 95",
+    "ground": "#000000",
+    "ink": "#a8a8a8",
+    "accent": "#fcfc54",
+    "asks": "#fc5454",
+    "info": "#5454fc",
+    "ok": "#54fc54",
+    "works": "#a85400"
+  },
+  {
+    "name": "Windows 95 Light",
+    "ground": "#fcfcfc",
+    "ink": "#545454",
+    "accent": "#a85400",
+    "asks": "#a80000",
+    "info": "#0000a8",
+    "ok": "#00a800",
+    "works": "#fcfc54"
+  },
+  {
+    "name": "Windows High Contrast",
+    "ground": "#000000",
+    "ink": "#c0c0c0",
+    "accent": "#fcfc54",
+    "asks": "#fc5454",
+    "info": "#5454fc",
+    "ok": "#54fc54",
+    "works": "#808000"
+  },
+  {
+    "name": "Windows High Contrast Light",
+    "ground": "#fcfcfc",
+    "ink": "#545454",
+    "accent": "#808000",
+    "asks": "#800000",
+    "info": "#000080",
+    "ok": "#008000",
+    "works": "#fcfc54"
+  },
+  {
+    "name": "Windows NT",
+    "ground": "#000000",
+    "ink": "#c0c0c0",
+    "accent": "#ffff00",
+    "asks": "#ff0000",
+    "info": "#0000ff",
+    "ok": "#00ff00",
+    "works": "#808000"
+  },
+  {
+    "name": "Windows NT Light",
+    "ground": "#ffffff",
+    "ink": "#808080",
+    "accent": "#808000",
+    "asks": "#800000",
+    "info": "#000080",
+    "ok": "#008000",
+    "works": "#ffff00"
+  },
+  {
+    "name": "Wombat",
+    "ground": "#171717",
+    "ink": "#b2afa6",
+    "accent": "#a5c7ff",
+    "asks": "#ff605a",
+    "info": "#5da9f6",
+    "ok": "#b1e869",
+    "works": "#ead89c"
+  },
+  {
+    "name": "Woodland",
+    "ground": "#231e18",
+    "ink": "#cabcb1",
+    "accent": "#e0ac16",
+    "asks": "#d35c5c",
+    "info": "#88a4d3",
+    "ok": "#b7ba53",
+    "works": "#ca7f32"
+  },
+  {
+    "name": "Wryan",
+    "ground": "#101010",
+    "ink": "#768488",
+    "accent": "#477ab3",
+    "asks": "#8c4665",
+    "info": "#395573",
+    "ok": "#287373",
+    "works": "#7c7c99"
+  },
+  {
+    "name": "X",
+    "ground": "#050505",
+    "ink": "#f7f1ff",
+    "accent": "#fce566",
+    "asks": "#fc618d",
+    "info": "#fd9353",
+    "ok": "#7bd88f",
+    "works": "#fca37a"
+  },
+  {
+    "name": "XCode Dusk",
+    "ground": "#282b35",
+    "ink": "#939599",
+    "accent": "#438288",
+    "asks": "#b21889",
+    "info": "#790ead",
+    "ok": "#df0002",
+    "works": "#786dc5"
+  },
+  {
+    "name": "Yesterday",
+    "ground": "#1d1f21",
+    "ink": "#d6d6d6",
+    "accent": "#eab700",
+    "asks": "#c82829",
+    "info": "#4271ae",
+    "ok": "#718c00",
+    "works": "#f5871f"
+  },
+  {
+    "name": "Yesterday Bright",
+    "ground": "#343d46",
+    "ink": "#dfe1e8",
+    "accent": "#e7c547",
+    "asks": "#d54e53",
+    "info": "#7aa6da",
+    "ok": "#b9ca4a",
+    "works": "#e78c45"
+  },
+  {
+    "name": "Yesterday Night",
+    "ground": "#343d46",
+    "ink": "#dfe1e8",
+    "accent": "#f0c674",
+    "asks": "#cc6666",
+    "info": "#81a2be",
+    "ok": "#b5bd68",
+    "works": "#de935f"
+  },
+  {
+    "name": "Zenbones",
+    "ground": "#191919",
+    "ink": "#b279a7",
+    "accent": "#8bae68",
+    "asks": "#3d3839",
+    "info": "#cf86c1",
+    "ok": "#d68c67",
+    "works": "#e8838f"
+  },
+  {
+    "name": "Zenburn",
+    "ground": "#383838",
+    "ink": "#dcdccc",
+    "accent": "#e0cf9f",
+    "asks": "#dca3a3",
+    "info": "#7cb8bb",
+    "ok": "#5f7f5f",
+    "works": "#dfaf8f"
+  }
+]

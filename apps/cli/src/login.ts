@@ -1,12 +1,12 @@
 import { createInterface } from "node:readline";
 
 import { autocomplete, log, password, select, text } from "@clack/prompts";
+import { clean } from "@udon/events";
 import { openModelAccess } from "@udon/session";
 import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from "@udon/session";
-import open from "open";
 
+import { openBrowser } from "./browser.ts";
 import { findHome, PLUGINS } from "./home.ts";
-import { clean } from "./screen.ts";
 
 type Question = Parameters<SignInDialog["prompt"]>[0];
 type News = Parameters<SignInDialog["notify"]>[0];
@@ -45,7 +45,8 @@ export async function connect(endpoint: Endpoint): Promise<void> {
 export async function showModels(id: string | undefined): Promise<void> {
   const access = await openModelAccess(findHome(), PLUGINS);
   const models = await access.models();
-  const wanted = models.filter((model) => id === undefined || model.startsWith(`${id}/`));
+  const ids = models.map((model) => model.id);
+  const wanted = ids.filter((model) => id === undefined || model.startsWith(`${id}/`));
   print(wanted.length === 0 ? "No models yet. Connect a provider: udon login" : wanted.join("\n"));
 }
 
@@ -146,18 +147,6 @@ function tell(news: News): void {
     default: {
       log.step(clean(news.message));
     }
-  }
-}
-
-/** The address is on the screen too, so a computer without a browser is no problem. */
-async function openBrowser(url: string): Promise<void> {
-  try {
-    const browser = await open(url);
-    browser.on("error", () => {
-      // The same: the address is on the screen.
-    });
-  } catch {
-    // The same: the address is on the screen.
   }
 }
 

@@ -6,6 +6,9 @@ import { decodeEvent } from "@udon/events";
 import type { UdonEvent } from "@udon/events";
 import type { FakeStep } from "@udon/model-fake";
 
+import { openTerminal } from "./terminal.fixture.ts";
+import type { UdonScreen } from "./terminal.fixture.ts";
+
 type UdonProcess = Bun.Subprocess<Blob | "ignore", "pipe", "pipe">;
 
 export interface Finished {
@@ -26,6 +29,8 @@ export interface Told {
 export interface Desk {
   readonly repo: string;
   readonly file: (name: string) => Bun.BunFile;
+  /** Opens the screen of Udon in a terminal. */
+  readonly open: (answers: readonly FakeStep[]) => Promise<UdonScreen>;
   /** Starts Udon with the answers that the model gives in this run. */
   readonly start: (args: readonly string[], answers: readonly FakeStep[]) => Promise<UdonProcess>;
   /** Runs Udon as a person does, and gives what the terminal shows. */
@@ -42,33 +47,39 @@ export async function createDesk(): Promise<Desk> {
   const command = Bun.fileURLToPath(new URL("main.ts", import.meta.url));
   let runs = 0;
 
+  const createEnv = async (
+    answers: readonly FakeStep[],
+  ): Promise<Record<string, string | undefined>> => {
+    runs += 1;
+    const script = path.join(root, `answers-${runs}.json`);
+    await Bun.write(script, JSON.stringify(answers));
+    return {
+      HOME: root,
+      PATH: Bun.env["PATH"],
+      TMPDIR: root,
+      UDON_FAKE_SCRIPT: script,
+      UDON_HOME: path.join(root, "home"),
+      UDON_MODEL: "fake/scripted",
+    };
+  };
   const launch = async (
     args: readonly string[],
     answers: readonly FakeStep[],
     input: Blob | "ignore" = "ignore",
-  ): Promise<UdonProcess> => {
-    runs += 1;
-    const script = path.join(root, `answers-${runs}.json`);
-    await Bun.write(script, JSON.stringify(answers));
-    return Bun.spawn([process.execPath, command, ...args], {
+  ): Promise<UdonProcess> =>
+    Bun.spawn([process.execPath, command, ...args], {
       cwd: repo,
-      env: {
-        HOME: root,
-        PATH: Bun.env["PATH"],
-        TMPDIR: root,
-        UDON_FAKE_SCRIPT: script,
-        UDON_HOME: path.join(root, "home"),
-        UDON_MODEL: "fake/scripted",
-      },
+      env: await createEnv(answers),
       stderr: "pipe",
       stdin: input,
       stdout: "pipe",
       windowsHide: true,
     });
-  };
   const start: Desk["start"] = async (args, answers) => launch([...args, "--json"], answers);
   return {
     file: (name) => Bun.file(path.join(repo, name)),
+    open: async (answers) =>
+      openTerminal([process.execPath, command], { cwd: repo, env: await createEnv(answers) }),
     repo,
     run: async (args, answers) => finish(await start(args, answers)),
     show: async (args, answers) => {

@@ -22,12 +22,15 @@ test("changes a file and reports each step", async () => {
   await expect(desk.file("add.ts").text()).resolves.toBe("export const add = (a, b) => a + b;\n");
   expect(events).toMatchObject([
     { resumed: false, type: "session_opened" },
+    { type: "context" },
     { target: "add.ts", tool: "edit", type: "tool_started" },
     { ok: true, type: "tool_ended" },
+    { type: "context" },
     { target: "exit 3", tool: "bash", type: "tool_started" },
-    { ok: false, type: "tool_ended" },
+    { ok: false, output: "(no output)\n[exit code 3]", type: "tool_ended" },
     { delta: "Fixed.", type: "text" },
     { type: "text_ended" },
+    { type: "context" },
     { outcome: "done", type: "turn_ended" },
   ]);
 });

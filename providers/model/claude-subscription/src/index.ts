@@ -15,16 +15,19 @@ export const claudeSubscription: ModelProvider = {
   },
   name: "claude-subscription",
   piName: "claude-bridge",
+  title: "Claude subscription",
 };
 
-/** The bridge reads its own files, so it cannot live inside the compiled Udon. */
+/**
+ * The bridge reads its own files, so it cannot live inside the compiled Udon.
+ * Udon looks at the files itself, because Bun downloads a package that its resolver cannot find.
+ */
 async function findBridge(home: string): Promise<string> {
   const plugins = path.join(home, "plugins");
-  for (const start of [plugins, import.meta.dir]) {
-    try {
-      return path.dirname(await Bun.resolve(`${BRIDGE}/package.json`, start));
-    } catch {
-      // Not installed here. Try the next place.
+  for (const root of [plugins, path.dirname(import.meta.dir)]) {
+    const folder = path.join(root, "node_modules", BRIDGE);
+    if (await Bun.file(path.join(folder, "package.json")).exists()) {
+      return folder;
     }
   }
   const own = Bun.file(path.join(plugins, "package.json"));

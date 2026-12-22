@@ -11,7 +11,7 @@ import type { JobRecord, SessionRow } from "@udon/workspace";
 import { createCommandTool, describeLeftovers, stopLeftovers } from "./commands.ts";
 import { createFileTools } from "./files.ts";
 import { openPi } from "./pi.ts";
-import { toUsage, translate } from "./translate.ts";
+import { toHistory, toUsage, translate } from "./translate.ts";
 
 const GO_ON = "Udon was stopped and started again. Go on with the work from where you were.";
 
@@ -32,6 +32,13 @@ export interface UdonSession extends AsyncDisposable {
   readonly id: string;
   /** Gives the agent a message and waits for the end of its turn. */
   readonly send: (message: string) => Promise<Outcome>;
+  /**
+   * Gives the agent a message while it works. It reads the message after the step that runs now.
+   * Gives false when the turn is already over. Then use `send`.
+   */
+  readonly steer: (message: string) => Promise<boolean>;
+  /** The conversation before this session was opened again. */
+  readonly history: readonly UdonEvent[];
   /** Tells the agent to go on after a stop. */
   readonly resume: () => Promise<Outcome>;
   /** Stops the turn and its commands. */
@@ -43,7 +50,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   const { home, onEvent, sandbox } = options;
   await using resources = new AsyncDisposableStack();
   const record = resources.use(await openRecord(home));
-  const { conversation, model, row } = findOrAddSession(record, options);
+  const { conversation, isNew, model, row } = findOrStartSession(record, options);
   resources.use(record.lockSession(row.id));
   const leftovers = await stopLeftovers(row.id, sandbox, record);
 
@@ -53,6 +60,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     conversation,
     home,
     model,
+    onEvent,
     providers,
     repo: row.repo,
     tools: [commandTool, ...createFileTools(row.repo)],
@@ -64,6 +72,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
 
   onEvent({
     model,
+    modelName: pi.model?.name ?? model,
     repo: row.repo,
     resumed: options.resume !== undefined,
     sessionId: row.id,
@@ -74,6 +83,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     onEvent({ ...leftover, type: "leftover_command" });
   }
   return createSession({
+    isNew,
     notice: describeLeftovers(leftovers),
     onEvent,
     pi,
@@ -87,6 +97,8 @@ interface SessionParts {
   readonly pi: AgentSession;
   readonly record: JobRecord;
   readonly row: SessionRow;
+  /** The record gets a new session with its first message, so it never holds an empty one. */
+  readonly isNew: boolean;
   readonly onEvent: OpenSessionOptions["onEvent"];
   /** What the agent must know before its next message. Empty when there is nothing. */
   readonly notice: string;
@@ -102,44 +114,85 @@ function createSession({
   row,
   ...parts
 }: SessionParts): UdonSession {
-  let { notice } = parts;
+  let { isNew, notice } = parts;
+  let isWorking = false;
+  const history = toHistory(pi.messages);
   resources.defer(
     pi.subscribe((event) => {
       const translated = translate(event);
       if (translated !== undefined) {
         onEvent(translated);
       }
+      if (event.type === "message_end" && event.message.role === "assistant") {
+        onEvent({ percent: pi.getContextUsage()?.percent ?? null, type: "context" });
+      }
     }),
   );
   const send = async (message: string): Promise<Outcome> => {
+    if (isNew) {
+      record.addSession(row);
+      isNew = false;
+    }
     record.noteUse(row.id);
     const text = notice + message;
     notice = "";
+    isWorking = true;
     const { outcome, reason } = await runTurn(pi, text);
+    isWorking = false;
     onEvent({ outcome, reason, type: "turn_ended", usage: toUsage(pi.getSessionStats()) });
     return outcome;
   };
   return {
     abort: async () => pi.abort(),
+    history,
     id: row.id,
     resume: async () => send(GO_ON),
     send,
+    steer: async (message) => {
+      if (!isWorking || !pi.isStreaming) {
+        return false;
+      }
+      await pi.prompt(message, { expandPromptTemplates: false, streamingBehavior: "steer" });
+      return true;
+    },
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
   };
+}
+
+export interface EarlierSession {
+  readonly id: string;
+  /** The first message of the developer. */
+  readonly title: string;
+  readonly usedAt: Date;
+}
+
+/** The earlier sessions of a repository, the last one first. */
+export async function listSessions(home: string, repo: string): Promise<readonly EarlierSession[]> {
+  const sessions = await SessionManager.list(repo, findTranscripts(home));
+  return sessions.map(({ firstMessage, id, modified }) => ({
+    id,
+    title: firstMessage,
+    usedAt: modified,
+  }));
+}
+
+function findTranscripts(home: string): string {
+  return path.join(home, "state", "transcripts");
 }
 
 interface FoundSession {
   readonly row: SessionRow;
   readonly model: string;
   readonly conversation: SessionManager;
+  readonly isNew: boolean;
 }
 
-function findOrAddSession(record: JobRecord, options: OpenSessionOptions): FoundSession {
-  const folder = path.join(options.home, "state", "transcripts");
+function findOrStartSession(record: JobRecord, options: OpenSessionOptions): FoundSession {
+  const folder = findTranscripts(options.home);
   if (options.resume !== undefined) {
     const row = findEarlier(record, options.repo, options.resume);
     const conversation = SessionManager.open(row.transcript, folder, row.repo);
-    return { conversation, model: options.model ?? row.model, row };
+    return { conversation, isNew: false, model: options.model ?? row.model, row };
   }
   const { model, repo } = options;
   if (model === undefined) {
@@ -151,8 +204,7 @@ function findOrAddSession(record: JobRecord, options: OpenSessionOptions): Found
     throw new Error("Pi gave no file for the conversation.");
   }
   const row = { id: conversation.getSessionId(), model, repo, transcript };
-  record.addSession(row);
-  return { conversation, model, row };
+  return { conversation, isNew: true, model, row };
 }
 
 function findEarlier(record: JobRecord, repo: string, wanted: string): SessionRow {

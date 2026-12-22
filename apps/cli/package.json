@@ -15,11 +15,15 @@
     "@udon/model-fake": "workspace:*",
     "@udon/sandbox-local": "workspace:*",
     "@udon/session": "workspace:*",
+    "@udon/tui": "workspace:*",
+    "clipboardy": "5.3.2",
     "commander": "15.1.0",
     "open": "11.0.4",
-    "xdg-basedir": "5.1.0"
+    "xdg-basedir": "5.1.0",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "catalog:"
+    "@types/bun": "catalog:",
+    "@xterm/headless": "6.0.0"
   }
 }

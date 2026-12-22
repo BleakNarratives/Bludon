@@ -1,0 +1,189 @@
+import { BoxRenderable, MarkdownRenderable, SyntaxStyle, TextRenderable } from "@opentui/core";
+import type { Renderable, RenderContext } from "@opentui/core";
+
+import { describeAction, kindOf, readDiff } from "./actions.ts";
+import { toStyledText } from "./text.ts";
+import type { Span } from "./text.ts";
+import { inkOf, STRENGTH, tintOf } from "./theme.ts";
+import type { Theme } from "./theme.ts";
+import type { Action, Answer, Item, Message, Note } from "./transcript.ts";
+
+/** What all parts of one chat share. */
+export interface ItemOptions {
+  readonly context: RenderContext;
+  readonly theme: Theme;
+  readonly syntax: SyntaxStyle;
+  readonly isOpen: boolean;
+  readonly onToggle: () => void;
+}
+
+const TINT = { changed: 0.16, detail: 0.05, message: 0.08 } as const;
+const VERB_WIDTH = 8;
+const DETAIL_LINES = 40;
+/** The reason of a failure is usually at the end. */
+const FAILURE_LINES = 12;
+const INDENT = 2;
+
+export function createItemView(item: Item, options: ItemOptions): Renderable {
+  switch (item.kind) {
+    case "message": {
+      return createMessage(item, options);
+    }
+    case "answer": {
+      return createAnswer(item, options);
+    }
+    case "action": {
+      return createAction(item, options);
+    }
+    case "note": {
+      return createNote(item, options);
+    }
+  }
+}
+
+function createMessage({ isWaiting, text }: Message, { context, theme }: ItemOptions): Renderable {
+  const box = new BoxRenderable(context, {
+    flexShrink: 0,
+    width: "100%",
+  });
+  const tinted = new BoxRenderable(context, {
+    backgroundColor: tintOf(theme, TINT.message),
+    paddingLeft: INDENT,
+    paddingRight: INDENT,
+  });
+  tinted.add(new TextRenderable(context, { content: text, fg: inkOf(theme) }));
+  box.add(tinted);
+  if (isWaiting) {
+    const content = "  Udon reads this after the step that runs now";
+    box.add(new TextRenderable(context, { content, fg: inkOf(theme, STRENGTH.faint) }));
+  }
+  return box;
+}
+
+function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Renderable {
+  const { context, syntax, theme } = options;
+  return new MarkdownRenderable(context, {
+    conceal: true,
+    content: text,
+    fg: inkOf(theme),
+    flexShrink: 0,
+    streaming: !isComplete,
+    syntaxStyle: syntax,
+    width: "100%",
+  });
+}
+
+function createNote({ isProblem, text }: Note, { context, theme }: ItemOptions): Renderable {
+  const color = isProblem ? inkOf(theme, STRENGTH.full, "asks") : inkOf(theme, STRENGTH.quiet);
+  return new TextRenderable(context, {
+    content: toStyledText([{ color, isBold: isProblem, text }]),
+    flexShrink: 0,
+    width: "100%",
+  });
+}
+
+function createAction(action: Action, options: ItemOptions): Renderable {
+  const { context, isOpen, onToggle, theme } = options;
+  const hasFailed = action.state === "failed";
+  const lines = isOpen || hasFailed ? readDetail(action) : [];
+  const box = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
+  const { more, target, verb } = describeAction(action);
+  const quiet = inkOf(theme, STRENGTH.faint);
+  const spans: Span[] = [
+    { color: quiet, text: lines.length > 0 ? "▾ " : "▸ " },
+    { color: quiet, text: verb.padEnd(VERB_WIDTH) },
+    { color: inkOf(theme), text: target },
+    {
+      color: hasFailed ? inkOf(theme, STRENGTH.full, "asks") : quiet,
+      isBold: hasFailed,
+      text: `  ${more}`,
+    },
+  ];
+  box.add(
+    new TextRenderable(context, {
+      content: toStyledText(spans),
+      height: 1,
+      onMouseUp: ({ isDragging = false }) => {
+        // The end of a selection is no click.
+        if (!isDragging) {
+          onToggle();
+        }
+      },
+      truncate: true,
+      width: "100%",
+      wrapMode: "none",
+    }),
+  );
+  if (lines.length > 0) {
+    box.add(createDetail(lines, options));
+  }
+  return box;
+}
+
+function readDetail({ calls, state, tool }: Action): readonly string[] {
+  if (tool === "read" && state !== "failed") {
+    return calls.map(({ target }) => target);
+  }
+  const text = calls.map(({ output }) => readDiff(output)).join("\n");
+  const lines = text.trimEnd().split("\n");
+  if (state === "failed") {
+    return lines.slice(-FAILURE_LINES);
+  }
+  const rest = lines.length - DETAIL_LINES;
+  return rest > 0 ? [...lines.slice(0, DETAIL_LINES), `${rest} more lines`] : lines;
+}
+
+/** Added and removed lines have their own ground, because some terminals change the color of text. */
+export function createDetail(
+  lines: readonly string[],
+  { context, theme }: Pick<ItemOptions, "context" | "theme">,
+): Renderable {
+  const box = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
+  const grounds = {
+    added: tintOf(theme, TINT.changed, "ok"),
+    other: tintOf(theme, TINT.detail),
+    removed: tintOf(theme, TINT.changed, "asks"),
+  };
+  for (const line of lines) {
+    const kind = kindOf(line);
+    const row = new BoxRenderable(context, {
+      backgroundColor: grounds[kind],
+      paddingLeft: INDENT,
+      paddingRight: 1,
+    });
+    const color = inkOf(theme, kind === "other" ? STRENGTH.quiet : STRENGTH.full);
+    row.add(new TextRenderable(context, { content: line === "" ? " " : line, fg: color }));
+    box.add(row);
+  }
+  return box;
+}
+
+/** The colors of Markdown and code. */
+export function createSyntax(context: RenderContext, theme: Theme): SyntaxStyle {
+  const ink = inkOf(theme);
+  const [accent, info, ok, works] = (["accent", "info", "ok", "works"] as const).map((role) => ({
+    fg: inkOf(theme, STRENGTH.full, role),
+  }));
+  const quiet = { fg: inkOf(theme, STRENGTH.quiet) };
+  return SyntaxStyle.fromStyles(
+    {
+      comment: { ...quiet, italic: true },
+      constant: { ...works },
+      default: { fg: ink },
+      function: { ...info },
+      keyword: { ...accent },
+      "markup.heading": { ...accent, bold: true },
+      "markup.italic": { fg: ink, italic: true },
+      "markup.link": { ...info, underline: true },
+      "markup.list": quiet,
+      "markup.quote": quiet,
+      "markup.raw": { ...ok },
+      "markup.strong": { bold: true, fg: ink },
+      number: { ...works },
+      punctuation: quiet,
+      string: { ...ok },
+      type: { ...info },
+    },
+    context.nativeScene,
+  );
+}

@@ -71,7 +71,9 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
-- The developer can write while Udon works. Udon reads the message after the step that runs now. Esc stops the work.
+- The developer can write while Udon works. Udon reads the message after the step that runs now. Esc stops the work. Ctrl+C stops the work first, and leaves when nothing runs.
+- A small agent, the next-prompt agent, reads the last message of each turn and writes the most logical next message of the developer.
+  The empty message box shows it in a faint colour. Tab or the right arrow puts it into the box, so the developer can change it or send it. Any other key ignores it. It never sends anything by itself.
 - Under the message box: the model, the branch, the context, and the limits of the subscription. Each limit fills its own label.
 
 The look:
@@ -535,6 +537,8 @@ Checked in the npm registry on 2026-12-22:
 | --------------------------------- | ------- | ---------- |
 | `@earendil-works/pi-coding-agent` | 1.11.0  | MIT        |
 | `@opentui/core`                   | 0.9.19  | MIT        |
+| `clipboardy`                      | 5.3.2   | MIT        |
+| `@xterm/headless` (tests)         | 6.0.0   | MIT        |
 | `pi-claude-bridge`                | 0.13.4  | MIT        |
 | `pi-lsp-adapter`                  | 0.2.1   | MIT        |
 | `pi-mcp-adapter`                  | 7.0.1   | MIT        |

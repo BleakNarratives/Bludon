@@ -1,5 +1,6 @@
 import { styleText } from "node:util";
 
+import { clean } from "@udon/events";
 import type { UdonEvent } from "@udon/events";
 
 const MAX_TARGET = 100;
@@ -53,6 +54,11 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
     case "turn_ended": {
       return describeEnd(event);
     }
+    case "context":
+    case "limits":
+    case "user_message": {
+      return undefined;
+    }
   }
 }
 
@@ -69,11 +75,6 @@ function dim(text: string): string {
 
 function red(text: string): string {
   return `${styleText("red", clean(text), { stream: process.stdout })}\n`;
-}
-
-/** Removes control characters, so that a model or a file cannot control the terminal. */
-export function clean(text: string): string {
-  return text.replaceAll(/[^\P{Cc}\n\t]/gu, "");
 }
 
 function shorten(text: string): string {

@@ -43,6 +43,7 @@ export const fakeModel: ModelProvider = {
   },
   name: "fake",
   piName: "fake",
+  title: "Fake",
 };
 
 function answer(step: FakeStep, messages: readonly Message[]): AssistantMessage {

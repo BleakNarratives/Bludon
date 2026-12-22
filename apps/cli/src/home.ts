@@ -7,6 +7,8 @@ import { xdgConfig } from "xdg-basedir";
 /** The model providers that Pi does not have. */
 export const PLUGINS = [claudeSubscription, fakeModel] as const;
 
+export const DEFAULT_MODEL = "claude-subscription/claude-opus-5-5";
+
 export function findHome(): string {
   const home = Bun.env["UDON_HOME"];
   if (home !== undefined && home !== "") {

@@ -1,0 +1,19 @@
+{
+  "name": "@udon/tui",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@opentui/core": "0.9.19",
+    "@udon/events": "workspace:*",
+    "web-tree-sitter": "0.25.10",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

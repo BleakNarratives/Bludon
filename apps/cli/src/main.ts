@@ -1,9 +1,10 @@
 import { Command, Option } from "@commander-js/extra-typings";
+import { clean } from "@udon/events";
 
 import manifest from "../package.json" with { type: "json" };
+import { DEFAULT_MODEL } from "./home.ts";
 import { connect, showModels, signIn, signOut } from "./login.ts";
-import { DEFAULT_MODEL, runSession } from "./run.ts";
-import { clean } from "./screen.ts";
+import { runSession } from "./run.ts";
 
 const program = new Command("udon")
   .description("A coding agent that one config file controls.")

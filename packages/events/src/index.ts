@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 1;
+export const STREAM_VERSION = 2;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -19,6 +19,8 @@ const outcome = z.enum(["aborted", "done", "failed"]);
 const udonEvent = z.discriminatedUnion("type", [
   z.strictObject({
     model: z.string(),
+    /** The name of the model for a person. */
+    modelName: z.string(),
     repo: z.string(),
     resumed: z.boolean(),
     sessionId: z.string(),
@@ -39,7 +41,23 @@ const udonEvent = z.discriminatedUnion("type", [
     tool: z.string(),
     type: z.literal("tool_started"),
   }),
-  z.strictObject({ callId: z.string(), ok: z.boolean(), type: z.literal("tool_ended") }),
+  z.strictObject({
+    callId: z.string(),
+    ok: z.boolean(),
+    /** What the agent got back. A long output is cut. */
+    output: z.string(),
+    type: z.literal("tool_ended"),
+  }),
+  /** A message of the developer. It comes only in the history, because a screen knows what it sends. */
+  z.strictObject({ text: z.string(), type: z.literal("user_message") }),
+  /** How full the memory of the model is. Null when the engine does not know it yet. */
+  z.strictObject({ percent: z.number().nullable(), type: z.literal("context") }),
+  /** How much of the subscription is used. A limit is missing when the provider does not name it. */
+  z.strictObject({
+    sessionPercent: z.number().optional(),
+    type: z.literal("limits"),
+    weekPercent: z.number().optional(),
+  }),
   z.strictObject({ attempt: z.number(), reason: z.string(), type: z.literal("retrying") }),
   z.strictObject({
     outcome,
@@ -48,6 +66,11 @@ const udonEvent = z.discriminatedUnion("type", [
     usage,
   }),
 ]);
+
+/** Removes colours and control characters, so that a model or a file cannot control the terminal. */
+export function clean(text: string): string {
+  return Bun.stripANSI(text).replaceAll(/[^\P{Cc}\n\t]/gu, "");
+}
 
 export type Usage = Readonly<z.infer<typeof usage>>;
 export type LeftoverState = z.infer<typeof leftoverState>;

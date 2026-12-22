@@ -3,13 +3,16 @@ import path from "node:path";
 import {
   createAgentSession,
   DefaultResourceLoader,
+  SessionManager,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
-import type { AgentSession, defineTool, SessionManager } from "@earendil-works/pi-coding-agent";
+import type { AgentSession, defineTool } from "@earendil-works/pi-coding-agent";
+import type { UdonEvent } from "@udon/events";
 import type { ModelProvider } from "@udon/provider-api";
 
-import { openPiHome, openRuntime } from "./models.ts";
+import { watchLimits } from "./limits.ts";
 import { SYSTEM_PROMPT } from "./prompt.ts";
+import { openPiHome, openRuntime } from "./runtime.ts";
 
 export interface PiOptions {
   readonly home: string;
@@ -19,11 +22,29 @@ export interface PiOptions {
   readonly providers: readonly ModelProvider[];
   /** They take the place of Pi's tools with the same name. */
   readonly tools: readonly ReturnType<typeof defineTool>[];
+  readonly onEvent: (event: UdonEvent) => void;
 }
 
 /** Starts Pi with one model provider. Nothing else of the developer's own Pi is used. */
 export async function openPi(options: PiOptions): Promise<AgentSession> {
   const chosen = chooseModel(options.model, options.providers);
+  const session = await startPi(chosen.plugin, options);
+  try {
+    await session.bindExtensions({});
+    await selectModel(session, chosen);
+    return session;
+  } catch (error) {
+    session.dispose();
+    throw error;
+  }
+}
+
+type StartOptions = Omit<PiOptions, "model" | "providers">;
+
+async function startPi(
+  plugin: ModelProvider | undefined,
+  options: StartOptions,
+): Promise<AgentSession> {
   const piHome = await openPiHome(options.home);
   // Extensions of Pi find their own files through this variable.
   Bun.env["PI_CODING_AGENT_DIR"] = piHome;
@@ -36,17 +57,46 @@ export async function openPi(options: PiOptions): Promise<AgentSession> {
     customTools: [...options.tools],
     cwd: options.repo,
     modelRuntime: await openRuntime(piHome),
-    resourceLoader: await loadProvider(chosen.plugin, settingsManager, { ...options, piHome }),
+    resourceLoader: await loadProvider(plugin, settingsManager, { ...options, piHome }),
     sessionManager: options.conversation,
     settingsManager,
   });
+  return session;
+}
+
+export interface PluginModel {
+  readonly id: string;
+  readonly name: string;
+  readonly source: string;
+}
+
+/**
+ * The models of a plugin exist only after Pi has loaded it. A plugin that cannot load has none.
+ * The session never starts, because a plugin can then keep the process alive.
+ */
+export async function listPluginModels(
+  plugin: ModelProvider,
+  home: string,
+): Promise<readonly PluginModel[]> {
   try {
-    await session.bindExtensions({});
-    await selectModel(session, chosen);
-    return session;
-  } catch (error) {
+    const session = await startPi(plugin, {
+      conversation: SessionManager.inMemory(home),
+      home,
+      onEvent: () => {
+        // Nobody talks to this session.
+      },
+      repo: home,
+      tools: [],
+    });
+    const models = session.modelRuntime.getModels(plugin.piName);
     session.dispose();
-    throw error;
+    return models.map(({ id, name }) => ({
+      id: `${plugin.name}/${id}`,
+      name,
+      source: plugin.title,
+    }));
+  } catch {
+    return [];
   }
 }
 
@@ -70,7 +120,7 @@ function chooseModel(model: string, plugins: readonly ModelProvider[]): ChosenMo
 async function loadProvider(
   plugin: ModelProvider | undefined,
   settingsManager: SettingsManager,
-  { home, piHome, repo }: PiOptions & { readonly piHome: string },
+  { home, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
 ): Promise<DefaultResourceLoader> {
   const { factories, paths } = (await plugin?.load(home)) ?? { factories: [], paths: [] };
   const loader = new DefaultResourceLoader({
@@ -79,7 +129,7 @@ async function loadProvider(
     additionalSkillPaths: [path.join(repo, ".agents", "skills")],
     agentDir: piHome,
     cwd: repo,
-    extensionFactories: [...factories],
+    extensionFactories: [...factories, watchLimits(onEvent)],
     // The repository must not add code to Udon through its own `.pi` folder.
     noExtensions: true,
     settingsManager,

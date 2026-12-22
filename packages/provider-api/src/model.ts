@@ -10,6 +10,8 @@ export interface ModelExtensions {
 export interface ModelProvider {
   /** The name in the config and in `--model <name>/<model>`. */
   readonly name: string;
+  /** The name for a person. */
+  readonly title: string;
   /** The name that Pi gives to the same provider. */
   readonly piName: string;
   readonly load: (home: string) => Promise<ModelExtensions>;

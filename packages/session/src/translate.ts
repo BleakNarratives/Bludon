@@ -1,8 +1,20 @@
-import type { AgentSessionEvent, SessionStats } from "@earendil-works/pi-coding-agent";
+import type {
+  AgentSession,
+  AgentSessionEvent,
+  SessionStats,
+} from "@earendil-works/pi-coding-agent";
 import type { UdonEvent, Usage } from "@udon/events";
+import { z } from "zod";
 
 /** The argument that says best what a tool call is about. */
 const TARGET_KEYS = ["command", "path", "pattern"] as const;
+
+/** Enough to understand a failure. The rest is in the file that the output names. */
+const MAX_OUTPUT_CHARS = 8000;
+
+const toolResult = z.object({
+  content: z.array(z.object({ text: z.string().optional(), type: z.string() })),
+});
 
 /** Turns an event of Pi into an event of Udon. Gives nothing for the events that no screen needs. */
 export function translate(event: AgentSessionEvent): UdonEvent | undefined {
@@ -23,7 +35,12 @@ export function translate(event: AgentSessionEvent): UdonEvent | undefined {
       };
     }
     case "tool_execution_end": {
-      return { callId: event.toolCallId, ok: !event.isError, type: "tool_ended" };
+      return {
+        callId: event.toolCallId,
+        ok: !event.isError,
+        output: readOutput(event.result),
+        type: "tool_ended",
+      };
     }
     case "auto_retry_start": {
       return { attempt: event.attempt, reason: event.errorMessage, type: "retrying" };
@@ -32,6 +49,45 @@ export function translate(event: AgentSessionEvent): UdonEvent | undefined {
       return undefined;
     }
   }
+}
+
+/** Tells an earlier conversation again, as the events that a screen knows. */
+export function toHistory(messages: AgentSession["messages"]): readonly UdonEvent[] {
+  return messages.flatMap((message): readonly UdonEvent[] => {
+    if (message.role === "user") {
+      const { content } = message;
+      const text = typeof content === "string" ? content : readOutput({ content });
+      return [{ text, type: "user_message" }];
+    }
+    if (message.role === "toolResult") {
+      const { isError, toolCallId } = message;
+      const output = readOutput(message);
+      return [{ callId: toolCallId, ok: !isError, output, type: "tool_ended" }];
+    }
+    return message.role === "assistant" ? message.content.flatMap(toAnswer) : [];
+  });
+}
+
+type AnswerPart = Extract<
+  AgentSession["messages"][number],
+  { role: "assistant" }
+>["content"][number];
+
+function toAnswer(part: AnswerPart): readonly UdonEvent[] {
+  if (part.type === "text") {
+    return [{ delta: part.text, type: "text" }, { type: "text_ended" }];
+  }
+  if (part.type === "toolCall") {
+    const target = describeTarget(part.arguments);
+    return [{ callId: part.id, target, tool: part.name, type: "tool_started" }];
+  }
+  return [];
+}
+
+function readOutput(result: unknown): string {
+  const { data } = toolResult.safeParse(result);
+  const text = (data?.content ?? []).map((part) => part.text ?? `[${part.type}]`).join("\n");
+  return text.length > MAX_OUTPUT_CHARS ? `${text.slice(0, MAX_OUTPUT_CHARS)}\n[…]` : text;
 }
 
 export function toUsage({ cost, tokens }: SessionStats): Usage {

@@ -1,16 +1,14 @@
 import { realpath } from "node:fs/promises";
 
-import { isCancel, text } from "@clack/prompts";
 import { encodeEvent } from "@udon/events";
 import type { Outcome } from "@udon/events";
 import { localSandbox } from "@udon/sandbox-local";
 import { openSession } from "@udon/session";
 import type { UdonSession } from "@udon/session";
 
-import { findHome, PLUGINS } from "./home.ts";
+import { DEFAULT_MODEL, findHome, PLUGINS } from "./home.ts";
+import { showScreen } from "./interactive.ts";
 import { createPlainScreen } from "./screen.ts";
-
-export const DEFAULT_MODEL = "claude-subscription/claude-opus-5-5";
 
 /** 130 is what a shell gives for a program that the developer stopped. */
 const EXIT_CODES = { aborted: 130, done: 0, failed: 1 } as const satisfies Record<Outcome, number>;
@@ -30,6 +28,10 @@ export async function runSession(options: RunOptions): Promise<number> {
   const interactive = resume === undefined && message === "";
   if (interactive && (json || !process.stdin.isTTY)) {
     throw new Error('Give a message: udon run "what to do"');
+  }
+  if (interactive) {
+    await showScreen(options.model);
+    return 0;
   }
   await using resources = new AsyncDisposableStack();
   const session = resources.use(
@@ -51,28 +53,11 @@ export async function runSession(options: RunOptions): Promise<number> {
     }),
   );
   resources.use(abortOnSignals(session));
-  if (interactive) {
-    return EXIT_CODES[await talk(session)];
-  }
   return EXIT_CODES[await (message === "" ? session.resume() : session.send(message))];
 }
 
 function print(line: string): void {
   process.stdout.write(line);
-}
-
-/** Asks for one message after the other, until the developer leaves the prompt. */
-async function talk(session: UdonSession): Promise<Outcome> {
-  let outcome: Outcome = "done";
-  for (;;) {
-    const message = await text({ message: "What should Udon do?", placeholder: "Ctrl+C to leave" });
-    if (isCancel(message)) {
-      return outcome;
-    }
-    if (message.trim() !== "") {
-      outcome = await session.send(message);
-    }
-  }
 }
 
 function abortOnSignals(session: UdonSession): Disposable {

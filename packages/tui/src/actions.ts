@@ -1,0 +1,90 @@
+import { toLine } from "./text.ts";
+import type { Action, Call, LiveCall } from "./transcript.ts";
+
+interface Verbs {
+  readonly done: string;
+  readonly live: string;
+}
+
+const VERBS = new Map<string, Verbs>([
+  ["bash", { done: "ran", live: "runs" }],
+  ["edit", { done: "changed", live: "changes" }],
+  ["read", { done: "read", live: "reads" }],
+  ["write", { done: "wrote", live: "writes" }],
+]);
+
+const NAMED_FILES = 3;
+
+export interface ActionLine {
+  readonly verb: string;
+  readonly target: string;
+  readonly more: string;
+}
+
+/** Says in one line what Udon did. */
+export function describeAction({ calls, state, tool }: Action): ActionLine {
+  const verb = VERBS.get(tool)?.done ?? tool;
+  const [first, ...others] = calls;
+  if (first === undefined) {
+    return { more: "", target: "", verb };
+  }
+  if (others.length > 0) {
+    const names = calls.slice(0, NAMED_FILES).map(({ target }) => getName(target));
+    const rest = calls.length - names.length;
+    const more = [...names, ...(rest > 0 ? [`${rest} more`] : [])].join(", ");
+    return { more, target: `${calls.length} files`, verb };
+  }
+  return { more: summarize(tool, state, first), target: toLine(first.target), verb };
+}
+
+export function describeLive(call: LiveCall | undefined): string {
+  if (call === undefined) {
+    return "thinks";
+  }
+  const verb = VERBS.get(call.tool)?.live ?? call.tool;
+  return `${verb} ${toLine(call.target)}`;
+}
+
+function summarize(tool: string, state: Action["state"], { output }: Call): string {
+  if (state === "stopped") {
+    return "stopped";
+  }
+  if (tool === "bash" && state === "failed") {
+    return /\[(?<reason>exit code \d+)\]\s*$/u.exec(output)?.groups?.["reason"] ?? "failed";
+  }
+  if (state === "failed") {
+    return "failed";
+  }
+  const { added, removed } = countChanges(output);
+  return tool === "edit" ? `+${added} -${removed}` : "";
+}
+
+export interface Changes {
+  readonly added: number;
+  readonly removed: number;
+}
+
+export function countChanges(diff: string): Changes {
+  const kinds = diff.split("\n").map((line) => kindOf(line));
+  return {
+    added: kinds.filter((kind) => kind === "added").length,
+    removed: kinds.filter((kind) => kind === "removed").length,
+  };
+}
+
+/** The diff of Pi has the sign and the number of the line at the start. */
+export function kindOf(line: string): "added" | "other" | "removed" {
+  if (/^\+\s*\d+ /u.test(line)) {
+    return "added";
+  }
+  return /^-\s*\d+ /u.test(line) ? "removed" : "other";
+}
+
+/** The lines of the diff, without the sentence that the agent reads. */
+export function readDiff(output: string): string {
+  return output.replace(/^Edited .*\n/u, "");
+}
+
+export function getName(path: string): string {
+  return path.split("/").at(-1) ?? path;
+}

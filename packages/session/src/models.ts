@@ -1,14 +1,11 @@
-import { mkdir } from "node:fs/promises";
-import path from "node:path";
-
-import { bedrockProviderModule } from "@earendil-works/pi-ai/bedrock-provider";
-import { registerBunOAuthFlows } from "@earendil-works/pi-ai/bun-oauth";
-import { setBedrockProviderModule } from "@earendil-works/pi-ai/compat";
-import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
+import { SettingsManager } from "@earendil-works/pi-coding-agent";
+import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import type { ModelProvider } from "@udon/provider-api";
 
 import { addEndpoint, removeEndpoint } from "./endpoints.ts";
 import type { Endpoint } from "./endpoints.ts";
+import { listPluginModels } from "./pi.ts";
+import { openPiHome, openRuntime } from "./runtime.ts";
 
 /** Questions and news of a sign-in. The screen shows them. */
 export type SignInDialog = Parameters<ModelRuntime["login"]>[2];
@@ -22,11 +19,19 @@ export interface ModelSource {
   readonly ways: readonly SignInWay[];
 }
 
+export interface ModelChoice {
+  /** `<provider>/<model>`. */
+  readonly id: string;
+  readonly name: string;
+  /** The name of the provider, for a person. */
+  readonly source: string;
+}
+
 /** Connects the providers that Pi has, and any API that is compatible with OpenAI or Anthropic. */
 export interface ModelAccess {
   readonly sources: () => readonly ModelSource[];
-  /** The models that the developer can use now, as `<provider>/<model>`. */
-  readonly models: () => Promise<readonly string[]>;
+  /** The models that the developer can use now. */
+  readonly models: () => Promise<readonly ModelChoice[]>;
   readonly signIn: (id: string, way: SignInWay, dialog: SignInDialog) => Promise<void>;
   /** Forgets the login, and the address when the developer added it. */
   readonly signOut: (id: string) => Promise<void>;
@@ -58,8 +63,16 @@ export async function openModelAccess(
       return ids.map((id) => `${endpoint.id}/${id}`);
     },
     models: async () => {
-      const models = await runtime.getAvailable();
-      return models.map(({ id, provider }) => `${provider}/${id}`);
+      const [available, ...fromPlugins] = await Promise.all([
+        runtime.getAvailable(),
+        ...plugins.map(async (plugin) => listPluginModels(plugin, home)),
+      ]);
+      const own = available.map(({ id, name, provider }) => ({
+        id: `${provider}/${id}`,
+        name,
+        source: runtime.getProvider(provider)?.name ?? provider,
+      }));
+      return [...fromPlugins.flat(), ...own];
     },
     signIn: async (id, way, dialog) => signIn({ dialog, id, piHome, runtime, way }),
     signOut: async (id) => {
@@ -125,29 +138,6 @@ function findSource(runtime: ModelRuntime, id: string): ModelSource {
     throw new Error(`Udon does not know the provider "${id}". See: udon login`);
   }
   return source;
-}
-
-/** The folder that Pi and its extensions use for their own files. */
-export async function openPiHome(home: string): Promise<string> {
-  const piHome = path.join(home, "pi");
-  await mkdir(piHome, { mode: 0o700, recursive: true });
-  return piHome;
-}
-
-/** Every use of a model goes through this, so the executable has all that Pi loads late. */
-export async function openRuntime(piHome: string): Promise<ModelRuntime> {
-  // Pi hides these imports from a compiler, so the executable would miss them.
-  registerBunOAuthFlows();
-  setBedrockProviderModule(bedrockProviderModule);
-  const runtime = await ModelRuntime.create({
-    authPath: path.join(piHome, "auth.json"),
-    modelsPath: path.join(piHome, "models.json"),
-  });
-  const problem = runtime.getError();
-  if (problem !== undefined) {
-    throw new Error(problem);
-  }
-  return runtime;
 }
 
 function listSources(runtime: ModelRuntime): readonly ModelSource[] {
