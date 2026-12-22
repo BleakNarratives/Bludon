@@ -1,0 +1,104 @@
+{
+  "lsp": {
+    "oxlint": {
+      "binary": {
+        "path": "bun",
+        "arguments": ["scripts/editor-server.ts"]
+      }
+    }
+  },
+  "languages": {
+    "TypeScript": {
+      "language_servers": ["oxlint", "!oxfmt", "!eslint", "..."],
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": false
+      },
+      "formatter": {
+        "external": {
+          "command": "bun",
+          "arguments": ["fmt", "--no-script", "--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    },
+    "JavaScript": {
+      "language_servers": ["oxlint", "!oxfmt", "!eslint", "..."],
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": false
+      },
+      "formatter": {
+        "external": {
+          "command": "bun",
+          "arguments": ["fmt", "--no-script", "--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    },
+    "JSON": {
+      "language_servers": ["!oxfmt", "..."],
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": false
+      },
+      "formatter": {
+        "external": {
+          "command": "bun",
+          "arguments": ["fmt", "--no-script", "--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    },
+    "JSONC": {
+      "language_servers": ["!oxfmt", "..."],
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": false
+      },
+      "formatter": {
+        "external": {
+          "command": "bun",
+          "arguments": ["fmt", "--no-script", "--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    },
+    "Markdown": {
+      "language_servers": ["!oxfmt", "..."],
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": false
+      },
+      "formatter": {
+        "external": {
+          "command": "bun",
+          "arguments": ["fmt", "--no-script", "--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    },
+    "YAML": {
+      "language_servers": ["!oxfmt", "..."],
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": false
+      },
+      "formatter": {
+        "external": {
+          "command": "bun",
+          "arguments": ["fmt", "--no-script", "--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    },
+    "TOML": {
+      "language_servers": ["!oxfmt", "..."],
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": false
+      },
+      "formatter": {
+        "external": {
+          "command": "bun",
+          "arguments": ["fmt", "--no-script", "--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    }
+  },
+  "file_scan_exclusions": ["**/.git", "**/.DS_Store", "**/node_modules", "**/dist", "**/coverage"]
+}

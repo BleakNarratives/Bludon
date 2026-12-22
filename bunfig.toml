@@ -97,6 +97,7 @@ all = "error"
     "@earendil-works/pi-ai/compat",
     "@earendil-works/pi-ai/providers/faux",
     "node:*/*",
+    "vscode-languageserver/node",
   ] }, # public exports of their packages
 ]
 "max-lines-per-function" = ["error", { max = 60, skipBlankLines = true, skipComments = true }]
@@ -222,6 +223,11 @@ all = "error"
 [[lint.overrides]]
 files = ["apps/cli/src/main.ts"]
 rules = { "bun/no-side-effects-on-import" = "off", "n/no-top-level-await" = "off" }
+
+# The editor starts this file. Nothing imports it.
+[[lint.overrides]]
+files = ["scripts/editor-server.ts"]
+rules = { "bun/no-side-effects-on-import" = "off" }
 
 # The local sandbox starts the shell and "ps" of macOS and Linux. Windows needs its own provider.
 [[lint.overrides]]

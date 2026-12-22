@@ -28,5 +28,5 @@
     "noUnusedParameters": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["apps", "packages", "providers"]
+  "include": ["apps", "packages", "providers", "scripts"]
 }

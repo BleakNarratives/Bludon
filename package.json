@@ -29,7 +29,11 @@
     "verify:types": "bun check"
   },
   "devDependencies": {
-    "@types/bun": "catalog:"
+    "@types/bun": "catalog:",
+    "diff": "9.0.0",
+    "vscode-languageserver": "11.0.2",
+    "vscode-languageserver-textdocument": "1.0.16",
+    "zod": "catalog:"
   },
   "engines": {
     "bun": ">=1.5.0"
