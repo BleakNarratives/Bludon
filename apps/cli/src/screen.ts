@@ -72,7 +72,7 @@ function red(text: string): string {
 }
 
 /** Removes control characters, so that a model or a file cannot control the terminal. */
-function clean(text: string): string {
+export function clean(text: string): string {
   return text.replaceAll(/[^\P{Cc}\n\t]/gu, "");
 }
 

@@ -3,6 +3,7 @@ import { Command, Option } from "@commander-js/extra-typings";
 import manifest from "../package.json" with { type: "json" };
 import { connect, showModels, signIn, signOut } from "./login.ts";
 import { DEFAULT_MODEL, runSession } from "./run.ts";
+import { clean } from "./screen.ts";
 
 const program = new Command("udon")
   .description("A coding agent that one config file controls.")
@@ -74,6 +75,6 @@ program
 try {
   await program.parseAsync();
 } catch (error) {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`${clean(error instanceof Error ? error.message : String(error))}\n`);
   process.exitCode = 1;
 }

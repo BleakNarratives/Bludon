@@ -73,16 +73,17 @@ async function askForModels(
   key: string,
 ): Promise<readonly FoundModel[]> {
   const address = `${baseUrl}${api === "anthropic" ? "/v1" : ""}/models`;
-  const headers = {
-    "anthropic-version": "2023-06-01",
-    authorization: `Bearer ${key}`,
-    "x-api-key": key,
-  };
+  const headers =
+    api === "anthropic"
+      ? { "anthropic-version": "2023-06-01", "x-api-key": key }
+      : { authorization: `Bearer ${key}` };
   const help = "Check the address and the key, or name the models with --model.";
   let answer: unknown;
   try {
     const response = await fetch(address, {
       headers: key === "" ? {} : headers,
+      // The key is only for this address, not for one that the server names.
+      redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {

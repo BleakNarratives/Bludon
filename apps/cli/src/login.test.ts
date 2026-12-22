@@ -61,3 +61,29 @@ test("lists the models of a provider after a sign-in with a key", async () => {
   expect(models.shown).toContain("deepseek/");
   expect(after.shown).not.toContain("deepseek/");
 });
+
+test("gives the key to no other address when the server points to one", async () => {
+  await using target = startModelServer("");
+  using server = Bun.serve({
+    fetch: () => Response.redirect(`${target.url}/models`),
+    port: 0,
+  });
+  const desk = await createDesk();
+
+  const { exitCode } = await desk.tell(["connect", "mine", server.url.href], "a-key");
+
+  expect(exitCode).toBe(1);
+});
+
+test("does not let the model names of a server control the terminal", async () => {
+  using server = Bun.serve({
+    fetch: () => Response.json({ data: [{ id: "small\u001B[2J-model" }] }),
+    port: 0,
+  });
+  const desk = await createDesk();
+
+  const { shown } = await desk.tell(["connect", "mine", server.url.href], "");
+
+  expect(shown).toContain("model");
+  expect(shown).not.toContain("\u001B");
+});

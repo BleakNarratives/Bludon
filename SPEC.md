@@ -602,6 +602,8 @@ Built: `udon run` and `udon resume`, the event stream (`--json`), the job record
 - `udon login` connects a provider with an account or a key, `udon logout` forgets it, and `udon models` lists what works now.
   `udon connect <name> <url>` adds any API that is compatible with OpenAI or Anthropic, and asks the server for its models.
   The screens for this in the TUI come with step 1 and use the same functions.
+- The page that the browser shows after a sign-in is ours. `patches/` changes that one file of Pi, because Pi has no option for it for most providers.
+  The patch names one version of Pi. Make it again after each update of Pi, or Pi's page comes back. The look is a first draft: step 1 looks at it again with the TUI.
 - Udon does not offer Pi's own login for a Claude subscription, because Anthropic does not allow it. The plugin stays the only way.
 - Pi runs a stored key that starts with `!` as a command. Udon stores a key only as text.
 - Logins are in `~/.config/udon/pi/auth.json`, which only the user can read. Until the sandbox of step 1 exists, a command of the agent runs as the user and can read it too.

@@ -3,8 +3,10 @@ import { createInterface } from "node:readline";
 import { autocomplete, log, password, select, text } from "@clack/prompts";
 import { openModelAccess } from "@udon/session";
 import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from "@udon/session";
+import open from "open";
 
 import { findHome, PLUGINS } from "./home.ts";
+import { clean } from "./screen.ts";
 
 type Question = Parameters<SignInDialog["prompt"]>[0];
 type News = Parameters<SignInDialog["notify"]>[0];
@@ -127,20 +129,35 @@ function createLineReader(): SignInDialog["prompt"] {
 function tell(news: News): void {
   switch (news.type) {
     case "auth_url": {
-      log.info(`Open this page and sign in:\n${news.url}\n${news.instructions ?? ""}`);
+      log.info(
+        clean(`Sign in in your browser. If it does not open, use this address:\n${news.url}`),
+      );
+      void openBrowser(news.url);
       return;
     }
     case "device_code": {
-      log.info(`Open ${news.verificationUri} and enter this code: ${news.userCode}`);
+      log.info(clean(`Open ${news.verificationUri} and enter this code: ${news.userCode}`));
       return;
     }
     case "info": {
-      log.info([news.message, ...(news.links ?? []).map(({ url }) => url)].join("\n"));
+      log.info(clean([news.message, ...(news.links ?? []).map(({ url }) => url)].join("\n")));
       return;
     }
     default: {
-      log.step(news.message);
+      log.step(clean(news.message));
     }
+  }
+}
+
+/** The address is on the screen too, so a computer without a browser is no problem. */
+async function openBrowser(url: string): Promise<void> {
+  try {
+    const browser = await open(url);
+    browser.on("error", () => {
+      // The same: the address is on the screen.
+    });
+  } catch {
+    // The same: the address is on the screen.
   }
 }
 
@@ -152,5 +169,5 @@ function answered<T extends string>(answer: T | symbol): T {
 }
 
 function print(line: string): void {
-  process.stdout.write(`${line}\n`);
+  process.stdout.write(`${clean(line)}\n`);
 }

@@ -34,5 +34,8 @@
   "engines": {
     "bun": ">=1.5.0"
   },
-  "packageManager": "bun@1.5.0"
+  "packageManager": "bun@1.5.0",
+  "patchedDependencies": {
+    "@earendil-works/pi-ai@1.11.0": "patches/@earendil-works%2Fpi-ai@1.11.0.patch"
+  }
 }

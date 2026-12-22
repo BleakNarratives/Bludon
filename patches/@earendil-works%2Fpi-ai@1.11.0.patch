@@ -1,0 +1,154 @@
+diff --git a/dist/utils/oauth-page.js b/dist/utils/oauth-page.js
+index 1894655488b04ddc553e1a5acf8ab70846df61ab..9fa714d496e5bf7528ea7d5942689fb88ed1e547 100644
+--- a/dist/utils/oauth-page.js
++++ b/dist/utils/oauth-page.js
+@@ -1,4 +1,7 @@
+-const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" aria-hidden="true"><path fill="#F09082" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path fill="#4D9ABF" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path fill="#F1BE58" d="M517.36 400H634.72V634.72H517.36Z"/></svg>`;
++// Changed for Udon: our own look, and the address bar loses the sign-in code.
++/** One noodle that joins two ends, or a noodle that is cut. */
++const JOINED = '<path pathLength="1" d="M20 70H120C190 70 190 20 150 20S110 70 180 70S250 20 210 20S170 70 240 70H340"/>';
++const CUT = '<path pathLength="1" d="M20 70H110C160 70 160 30 130 30"/><path pathLength="1" d="M340 70H250C200 70 200 110 230 110"/>';
+ function escapeHtml(value) {
+     return value
+         .replaceAll("&", "&amp;")
+@@ -11,105 +14,72 @@ function escapeHtml(value) {
+  * Content-Security-Policy allows it by this text's hash. */
+ export const OAUTH_PAGE_STYLE = `
+     :root {
+-      --text: #18181b;
+-      --text-dim: #52525b;
+-      --page-bg: #fafafa;
+-      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
++      color-scheme: light dark;
++      --ground: light-dark(#e9eef0, #10191d);
++      --ink: light-dark(#14242b, #e8eff1);
++      --quiet: light-dark(#4b626c, #93a8b1);
++      --noodle: light-dark(#fffdf6, #f3ead2);
++      --edge: light-dark(#b9c6cb, #10191d);
+     }
+-    @media (prefers-color-scheme: dark) {
+-      :root {
+-        --text: #fafafa;
+-        --text-dim: #a1a1aa;
+-        --page-bg: #09090b;
+-      }
+-    }
+-    * { box-sizing: border-box; }
+-    html { color-scheme: light dark; }
++    * { margin: 0; box-sizing: border-box; }
+     body {
+-      margin: 0;
+-      min-height: 100vh;
+-      display: flex;
+-      align-items: center;
+-      justify-content: center;
+-      padding: 24px;
+-      background: var(--page-bg);
+-      color: var(--text);
+-      font-family: var(--font-sans);
++      min-height: 100svh;
++      display: grid;
++      align-content: center;
++      justify-items: center;
++      padding: 32px 24px 12vh;
++      background: var(--ground);
++      color: var(--ink);
++      font: 17px/1.5 ui-rounded, system-ui, sans-serif;
+       text-align: center;
+     }
+-    main {
+-      width: 100%;
+-      max-width: 560px;
+-      display: flex;
+-      flex-direction: column;
+-      align-items: center;
+-      justify-content: center;
+-    }
+-    .logo {
+-      width: 72px;
+-      height: 72px;
+-      display: block;
+-      margin-bottom: 24px;
+-    }
+-    h1 {
+-      margin: 0 0 10px;
+-      font-size: 28px;
+-      line-height: 1.15;
+-      font-weight: 650;
+-      color: var(--text);
+-    }
+-    p {
+-      margin: 0;
+-      line-height: 1.7;
+-      color: var(--text-dim);
+-      font-size: 15px;
+-    }
+-    .details {
+-      margin-top: 16px;
+-      font-family: var(--font-mono);
+-      font-size: 13px;
+-      color: var(--text-dim);
+-      white-space: pre-wrap;
+-      word-break: break-word;
+-    }
++    svg { width: min(360px, 100%); fill: none; stroke-linecap: round; }
++    .edge { stroke: var(--edge); stroke-width: 19; }
++    .noodle { stroke: var(--noodle); stroke-width: 15; }
++    path { stroke-dasharray: 1; animation: pull 900ms cubic-bezier(.3, 0, .1, 1) backwards; }
++    h1 { margin-top: 28px; font-size: 30px; line-height: 1.2; font-weight: 650; text-wrap: balance; }
++    p { margin-top: 10px; max-width: 44ch; color: var(--quiet); text-wrap: balance; }
++    .details { font-size: 15px; overflow-wrap: anywhere; }
++    @keyframes pull { from { stroke-dashoffset: 1; } }
++    @media (prefers-reduced-motion: reduce) { path { animation: none; } }
+   `;
+-/** Renders the OAuth landing page with Pi's logo and the given texts. */
++/** Renders the OAuth landing page with the given texts. */
+ export function oauthPageHtml(options) {
+     const title = escapeHtml(options.title);
+     const heading = escapeHtml(options.heading);
+     const message = escapeHtml(options.message);
+     const details = options.details ? escapeHtml(options.details) : undefined;
++    const noodle = options.failed ? CUT : JOINED;
+     return `<!doctype html>
+ <html lang="en">
+ <head>
+   <meta charset="utf-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1" />
+   <meta name="color-scheme" content="light dark" />
+-  <title>${title}</title>
++  <title>${title} · Udon</title>
+   <style>${OAUTH_PAGE_STYLE}</style>
+ </head>
+ <body>
+-  <main>
+-    <div class="logo">${LOGO_SVG}</div>
++  <svg viewBox="0 0 360 125" aria-hidden="true"><g class="edge">${noodle}</g><g class="noodle">${noodle}</g></svg>
+     <h1>${heading}</h1>
+     <p>${message}</p>
+-    ${details ? `<div class="details">${details}</div>` : ""}
+-  </main>
++    ${details ? `<p class="details">${details}</p>` : ""}
++  <script>history.replaceState(null, "", location.pathname)</script>
+ </body>
+ </html>`;
+ }
+ export function oauthSuccessHtml(message) {
+     return oauthPageHtml({
+-        title: "Authentication successful",
+-        heading: "Authentication successful",
++        title: "Back to your terminal",
++        heading: "Back to your terminal",
+         message,
+     });
+ }
+ export function oauthErrorHtml(message, details) {
+     return oauthPageHtml({
+-        title: "Authentication failed",
+-        heading: "Authentication failed",
++        title: "The sign-in did not work",
++        heading: "The sign-in did not work",
++        failed: true,
+         message,
+         details,
+     });
