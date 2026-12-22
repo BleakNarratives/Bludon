@@ -12,7 +12,15 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - License: MIT. Our own team uses it first. Then we release it to everyone.
 - Udon is provider independent. Each user picks a subscription or an API key.
 - Foundation: Pi, used as a framework. OpenCode is rejected.
-- The TUI has its own custom look.
+- The TUI has its own custom look. The user chose the draft "Broth" on 2026-12-22, from three drafts:
+  - The background is one soft light. Its colour shows the state: amber while agents work, red when Udon waits for an answer, green when nothing waits.
+  - The screen tells the work in plain sentences. The changes and the full log are one key away.
+  - Three effects: grain, vignette and bloom. The grain is a picture under the text and needs the Kitty graphics protocol. The other two need 24-bit colour.
+  - Udon asks the terminal what it supports. Where an effect is not supported, it does not appear, and a coloured bar on the left shows the state.
+  - Udon supports well-known themes, such as Kanagawa and Rosé Pine. A theme also gives the colours of the light.
+    The user picks one from a list with search, and the screen shows it at once. The themes come from `tinted-theming/schemes` (MIT). Text that is hard to read gets more contrast.
+  - A new session starts with a small logo at the top, next to the version, the model and the folder. The logo is a bowl with a face.
+  - Each new screen follows the same look.
 - The harness runs on the developer's computer by default. The developer can choose another environment for a session.
 - A session is durable: it continues after a crash, a restart or a closed laptop.
 - The developer sees the agents' changes live in their own editor, and can edit at the same time.
@@ -546,7 +554,7 @@ Review the source of each third-party package and pin its version before you ins
 
 ## Open questions
 
-- What does the TUI look like? Ask for a reference, or draw three options.
+- Which package draws the TUI? Proposal: OpenTUI in place of `pi-tui`. It is MIT, has vignette and bloom, and works in a compiled binary.
 - Do backend and frontend run in sequence or in parallel? Proposal: sequence by default, parallel in the config.
 - Is the "ask first" list above right?
 
