@@ -8,6 +8,8 @@ export interface Conversation {
   readonly send: (message: string) => Promise<Outcome>;
   /** Gives false when the turn is already over. */
   readonly steer: (message: string) => Promise<boolean>;
+  /** The most logical next message of the developer. Gives nothing when there is no clear one. */
+  readonly suggest: () => Promise<string | undefined>;
   readonly abort: () => Promise<void>;
   readonly close: () => Promise<void>;
 }

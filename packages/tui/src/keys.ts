@@ -27,6 +27,9 @@ export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTa
   if (view.pressMenu(key.name)) {
     return true;
   }
+  if ((key.name === "tab" || key.name === "right") && view.takeSuggestion()) {
+    return true;
+  }
   if (key.name === "escape") {
     stop();
     return true;

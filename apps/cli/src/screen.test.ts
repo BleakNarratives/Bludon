@@ -8,6 +8,7 @@ setDefaultTimeout(30_000);
 
 const ENTER = "\r";
 const ESCAPE = "\u001B";
+const BACKSPACE = "\u007F";
 const CONTROL_C = "\u0003";
 const SLOW = { args: { command: "sleep 2" }, tool: "bash" } as const;
 
@@ -46,6 +47,31 @@ test("gives a message to the agent while it works", async () => {
 
   // Once as the message, and once in the answer that repeats what the agent got.
   expect(shown.split("and one more thing")).toHaveLength(3);
+});
+
+test("suggests the next message, and sends it only when the developer does", async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([
+    { text: "The parser is ready." },
+    { suggest: "<next>now write the tests</next>" },
+    { repeat: "messages" },
+  ]);
+  await screen.waitFor("What should we make?");
+  await screen.press(`write a parser${ENTER}`);
+  await screen.waitFor("now write the tests");
+  await screen.press("x");
+  await screen.waitUntilGone("now write the tests");
+  await screen.press(BACKSPACE);
+  await screen.waitFor("tab writes it");
+
+  await screen.press("\t");
+  await screen.waitFor("enter sends");
+  await screen.press(` too${ENTER}`);
+  await screen.waitUntilGone("enter sends");
+  const shown = await screen.waitFor("What is next?");
+
+  // Once as the message, and once in the answer that repeats what the agent got.
+  expect(shown.split("now write the tests too")).toHaveLength(3);
 });
 
 test("stops with Esc, and goes on in the same session after a restart", async () => {

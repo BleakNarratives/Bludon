@@ -44,7 +44,9 @@ export function openTerminal(
   const read = (): string =>
     [...Array.from({ length: emulator.rows }).keys()]
       .map((row) => emulator.buffer.active.getLine(row)?.translateToString(true))
-      .join("\n");
+      .join("\n")
+      // A label on an edge uses hard spaces.
+      .replaceAll("\u00A0", " ");
   const waitUntil = async (isReady: (shown: string) => boolean, what: string): Promise<string> => {
     const deadline = performance.now() + WAIT_MS;
     while (!isReady(read())) {

@@ -72,8 +72,12 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
 - The developer can write while Udon works. Udon reads the message after the step that runs now. Esc stops the work. Ctrl+C stops the work first, and leaves when nothing runs.
+- Planned: Udon also answers a message at once while it works, and the work does not stop.
+  The Claude Code desktop app does this since December 2026. News articles say that its answer uses the conversation so far and no tools.
+  First study how it behaves: when it answers, when the message changes the work instead, and what the working agent learns of the answer. Then write our own code.
 - A small agent, the next-prompt agent, reads the last message of each turn and writes the most logical next message of the developer.
   The empty message box shows it in a faint colour. Tab or the right arrow puts it into the box, so the developer can change it or send it. Any other key ignores it. It never sends anything by itself.
+  It uses the cheapest small model of the same provider and the same maker, for example Haiku for a Claude session. Without one, it uses the model of the session.
 - Under the message box: the model, the branch, the context, and the limits of the subscription. Each limit fills its own label.
 
 The look:

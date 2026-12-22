@@ -51,6 +51,20 @@ export function translate(event: AgentSessionEvent): UdonEvent | undefined {
   }
 }
 
+/** All text of a message, without its thoughts and its tool calls. */
+export function readText(message: AgentSession["messages"][number]): string {
+  if (!("content" in message)) {
+    return "";
+  }
+  const { content } = message;
+  return typeof content === "string"
+    ? content
+    : content
+        .filter((part) => part.type === "text")
+        .map(({ text }) => text)
+        .join("\n");
+}
+
 /** Tells an earlier conversation again, as the events that a screen knows. */
 export function toHistory(messages: AgentSession["messages"]): readonly UdonEvent[] {
   return messages.flatMap((message): readonly UdonEvent[] => {

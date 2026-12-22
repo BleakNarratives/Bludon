@@ -10,6 +10,7 @@ import type { JobRecord, SessionRow } from "@udon/workspace";
 
 import { createCommandTool, describeLeftovers, stopLeftovers } from "./commands.ts";
 import { createFileTools } from "./files.ts";
+import { createSuggester } from "./next-prompt.ts";
 import { openPi } from "./pi.ts";
 import { toHistory, toUsage, translate } from "./translate.ts";
 
@@ -41,6 +42,11 @@ export interface UdonSession extends AsyncDisposable {
   readonly history: readonly UdonEvent[];
   /** Tells the agent to go on after a stop. */
   readonly resume: () => Promise<Outcome>;
+  /**
+   * The most logical next message of the developer, from a small model. The conversation does not get it.
+   * Gives nothing when there is no clear one, or when the developer was faster.
+   */
+  readonly suggest: () => Promise<string | undefined>;
   /** Stops the turn and its commands. */
   readonly abort: () => Promise<void>;
 }
@@ -116,6 +122,8 @@ function createSession({
 }: SessionParts): UdonSession {
   let { isNew, notice } = parts;
   let isWorking = false;
+  const { suggest, stop: stopSuggesting } = createSuggester(pi);
+  resources.defer(stopSuggesting);
   const history = toHistory(pi.messages);
   resources.defer(
     pi.subscribe((event) => {
@@ -129,6 +137,7 @@ function createSession({
     }),
   );
   const send = async (message: string): Promise<Outcome> => {
+    stopSuggesting();
     if (isNew) {
       record.addSession(row);
       isNew = false;
@@ -155,6 +164,7 @@ function createSession({
       await pi.prompt(message, { expandPromptTemplates: false, streamingBehavior: "steer" });
       return true;
     },
+    suggest,
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
   };
 }

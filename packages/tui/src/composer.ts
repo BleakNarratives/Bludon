@@ -27,6 +27,8 @@ export interface ComposerState {
   /** A short message, for example after a copy. */
   readonly news: string;
   readonly runsCommand: boolean;
+  /** The most logical next message. Empty when there is none. */
+  readonly suggestion: string;
 }
 
 export interface ComposerEvents {
@@ -127,11 +129,14 @@ export class Composer {
     this.#input.cursorColor = inkOf(theme);
   }
 
-  #describeKeys({ isNew, mood, news, runsCommand }: ComposerState): string {
+  #describeKeys({ isNew, mood, news, runsCommand, suggestion }: ComposerState): string {
     if (news !== "") {
       return ` ${news} `;
     }
     if (this.text === "") {
+      if (suggestion !== "") {
+        return " tab writes it ";
+      }
       return isNew ? " / commands " : "";
     }
     if (runsCommand) {
@@ -141,9 +146,12 @@ export class Composer {
   }
 }
 
-function describeInput({ isNew, mood }: ComposerState): string {
+function describeInput({ isNew, mood, suggestion }: ComposerState): string {
   if (mood === "works") {
     return "Write at any time";
+  }
+  if (suggestion !== "") {
+    return suggestion;
   }
   return isNew ? "What should we make?" : "What is next?";
 }

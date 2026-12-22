@@ -12,6 +12,7 @@ export class Talk {
   #model: string | undefined;
   #sessionId: string | undefined;
   #isWorking = false;
+  #suggestion = "";
 
   public constructor(backend: Backend, model: string | undefined, onChange: () => void) {
     this.#backend = backend;
@@ -21,6 +22,11 @@ export class Talk {
 
   public get isWorking(): boolean {
     return this.#isWorking;
+  }
+
+  /** The most logical next message. Empty when there is none. */
+  public get suggestion(): string {
+    return this.#suggestion;
   }
 
   public get isNew(): boolean {
@@ -94,15 +100,29 @@ export class Talk {
 
   async #runTurns(...messages: readonly string[]): Promise<void> {
     let next = messages;
+    let outcome = "";
     this.#isWorking = true;
+    this.#suggestion = "";
     this.#onChange();
     while (next.length > 0) {
-      const outcome = await this.#runTurn(next.join("\n\n"));
+      outcome = await this.#runTurn(next.join("\n\n"));
       // After a stop, the developer decides what comes next.
       next = outcome === "done" ? this.#unread.splice(0) : [];
     }
     this.#isWorking = false;
     this.#onChange();
+    if (outcome === "done") {
+      await this.#suggest();
+    }
+  }
+
+  async #suggest(): Promise<void> {
+    const conversation = await this.#conversation;
+    const suggestion = await conversation?.suggest();
+    // The developer can be faster.
+    if (!this.#isWorking) {
+      this.#suggestion = suggestion ?? "";
+    }
   }
 
   async #runTurn(message: string): Promise<string> {

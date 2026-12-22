@@ -127,6 +127,16 @@ export class SessionView {
     }
   }
 
+  /** Puts the suggested message into the empty box. Gives false when there is nothing to put. */
+  public takeSuggestion(): boolean {
+    const { isWorking, suggestion } = this.#talk;
+    if (this.composer.text !== "" || isWorking || suggestion === "") {
+      return false;
+    }
+    this.composer.text = suggestion;
+    return true;
+  }
+
   /** Gives true when the menu used the key. */
   public pressMenu(name: string): boolean {
     if (!this.isMenuOpen) {
@@ -158,7 +168,7 @@ export class SessionView {
 
   public tick(isAsking: boolean): Mood {
     this.#now += 1;
-    const { isNew, isWorking, transcript } = this.#talk;
+    const { isNew, isWorking, suggestion, transcript } = this.#talk;
     if (this.#wasWorking && !isWorking) {
       this.#turnEndedAt = this.#now;
     }
@@ -179,6 +189,7 @@ export class SessionView {
       news: this.#now - this.#news.at < NEWS_TICKS ? this.#news.text : "",
       now: this.#now,
       runsCommand: this.isMenuOpen,
+      suggestion,
     });
     return mood;
   }
