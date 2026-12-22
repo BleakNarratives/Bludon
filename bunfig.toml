@@ -89,7 +89,13 @@ all = "error"
 "import/extensions" = ["error", "always", { ignorePackages = true }]
 "import/no-internal-modules" = [
   "error",
-  { allow = ["@earendil-works/pi-ai/providers/faux", "node:*/*"] },
+  { allow = [
+    "@earendil-works/pi-ai/bedrock-provider",
+    "@earendil-works/pi-ai/bun-oauth",
+    "@earendil-works/pi-ai/compat",
+    "@earendil-works/pi-ai/providers/faux",
+    "node:*/*",
+  ] }, # public exports of their packages
 ]
 "max-lines-per-function" = ["error", { max = 60, skipBlankLines = true, skipComments = true }]
 "max-statements" = ["error", 20]

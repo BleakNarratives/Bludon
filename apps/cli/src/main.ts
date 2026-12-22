@@ -1,6 +1,7 @@
-import { Command } from "@commander-js/extra-typings";
+import { Command, Option } from "@commander-js/extra-typings";
 
 import manifest from "../package.json" with { type: "json" };
+import { connect, showModels, signIn, signOut } from "./login.ts";
 import { DEFAULT_MODEL, runSession } from "./run.ts";
 
 const program = new Command("udon")
@@ -36,6 +37,39 @@ program
       resume: session,
     });
   });
+
+program
+  .command("login")
+  .description("connect a model provider with a subscription or a key")
+  .argument("[provider]", "Udon shows a list when it is missing")
+  .action(signIn);
+
+program
+  .command("logout")
+  .description("forget the login of a provider, or an address that you added")
+  .argument("<provider>")
+  .action(signOut);
+
+program
+  .command("connect")
+  .description("add any API that is compatible with OpenAI or Anthropic")
+  .argument("<name>", "your name for it")
+  .argument("<url>", "for example http://localhost:11434/v1")
+  .addOption(
+    new Option("--api <kind>", "what the API is compatible with")
+      .choices(["openai", "anthropic"] as const)
+      .default("openai" as const),
+  )
+  .option("--model <id...>", "its models; Udon asks the server when they are missing")
+  .action(async (id, url, { api, model = [] }) => {
+    await connect({ api, id, models: model, url });
+  });
+
+program
+  .command("models")
+  .description("list the models that you can use now")
+  .argument("[provider]")
+  .action(showModels);
 
 try {
   await program.parseAsync();

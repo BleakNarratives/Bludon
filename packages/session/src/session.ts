@@ -1,4 +1,3 @@
-import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
 import { SessionManager } from "@earendil-works/pi-coding-agent";
@@ -48,15 +47,12 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   resources.use(record.lockSession(row.id));
   const leftovers = await stopLeftovers(row.id, sandbox, record);
 
-  const piHome = path.join(home, "pi");
-  await mkdir(piHome, { mode: 0o700, recursive: true });
   const commandTool = createCommandTool({ record, repo: row.repo, sandbox, sessionId: row.id });
   const { providers } = options;
   const pi = await openPi({
     conversation,
     home,
     model,
-    piHome,
     providers,
     repo: row.repo,
     tools: [commandTool, ...createFileTools(row.repo)],

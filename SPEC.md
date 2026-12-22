@@ -589,7 +589,7 @@ At each step, give the same job to one agent alone and compare time, cost and qu
 
 ## Step 0, state on 2026-12-22
 
-Built: `udon run` and `udon resume`, the event stream (`--json`), the job record with a format number, the local sandbox, the fake model, the Claude subscription, and `UDON_HOME`.
+Built: `udon run` and `udon resume`, the event stream (`--json`), the job record with a format number, the local sandbox, the fake model, the Claude subscription, all model providers of Pi, and `UDON_HOME`.
 
 - The bash tool starts each command behind a gate. The record knows the process group before the command starts, so a crash cannot hide a command.
 - At the next start, Udon stops the commands that are still running and tells the agent.
@@ -598,6 +598,13 @@ Built: `udon run` and `udon resume`, the event stream (`--json`), the job record
   Pi's own files live inside the folder of Udon (`~/.config/udon/pi`). Udon never touches `~/.pi`.
 - The agent reads `AGENTS.md` and `.agents/skills` of the repository. Both are only text.
 - The screen removes control characters from everything that a model or a file wrote.
+
+- `udon login` connects a provider with an account or a key, `udon logout` forgets it, and `udon models` lists what works now.
+  `udon connect <name> <url>` adds any API that is compatible with OpenAI or Anthropic, and asks the server for its models.
+  The screens for this in the TUI come with step 1 and use the same functions.
+- Udon does not offer Pi's own login for a Claude subscription, because Anthropic does not allow it. The plugin stays the only way.
+- Pi runs a stored key that starts with `!` as a command. Udon stores a key only as text.
+- Logins are in `~/.config/udon/pi/auth.json`, which only the user can read. Until the sandbox of step 1 exists, a command of the agent runs as the user and can read it too.
 
 First real job: one past bug from a large private repository, in a copy without its later history. Udon with Claude Opus 5.5 fixed it in 69 seconds.
 The tests of the original fix passed on the result. Before the fix, one of them failed.

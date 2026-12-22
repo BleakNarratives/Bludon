@@ -54,7 +54,12 @@ async function readEnds(file: Bun.BunFile): Promise<string> {
 
 /** Keeps what a terminal shows of a progress bar: the last state of the line. */
 function collapseProgress(text: string): string {
-  return text.replaceAll("\r\n", "\n").replaceAll(/[^\n]*\r(?=[^\n])/gu, "");
+  // No regular expression: a search for "\r" takes too long in a line of a million characters.
+  return text
+    .replaceAll("\r\n", "\n")
+    .split("\n")
+    .map((line) => line.slice(line.lastIndexOf("\r") + 1))
+    .join("\n");
 }
 
 function cutMiddle(text: string, file: string): string {

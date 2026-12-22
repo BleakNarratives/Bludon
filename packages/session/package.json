@@ -8,10 +8,12 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-coding-agent": "catalog:",
     "@udon/events": "workspace:*",
     "@udon/provider-api": "workspace:*",
-    "@udon/workspace": "workspace:*"
+    "@udon/workspace": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:"

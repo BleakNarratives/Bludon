@@ -1,16 +1,13 @@
 import { realpath } from "node:fs/promises";
-import path from "node:path";
 
 import { isCancel, text } from "@clack/prompts";
 import { encodeEvent } from "@udon/events";
 import type { Outcome } from "@udon/events";
-import { claudeSubscription } from "@udon/model-claude-subscription";
-import { fakeModel } from "@udon/model-fake";
 import { localSandbox } from "@udon/sandbox-local";
 import { openSession } from "@udon/session";
 import type { UdonSession } from "@udon/session";
-import { xdgConfig } from "xdg-basedir";
 
+import { findHome, PLUGINS } from "./home.ts";
 import { createPlainScreen } from "./screen.ts";
 
 export const DEFAULT_MODEL = "claude-subscription/claude-opus-5-5";
@@ -47,7 +44,7 @@ export async function runSession(options: RunOptions): Promise<number> {
             print(encodeEvent(event));
           }
         : createPlainScreen(print),
-      providers: [claudeSubscription, fakeModel],
+      providers: PLUGINS,
       repo: await realpath(process.cwd()),
       resume,
       sandbox: localSandbox,
@@ -62,17 +59,6 @@ export async function runSession(options: RunOptions): Promise<number> {
 
 function print(line: string): void {
   process.stdout.write(line);
-}
-
-function findHome(): string {
-  const home = Bun.env["UDON_HOME"];
-  if (home !== undefined && home !== "") {
-    return path.resolve(home);
-  }
-  if (xdgConfig === undefined) {
-    throw new Error("Udon cannot find your home folder. Set UDON_HOME.");
-  }
-  return path.join(xdgConfig, "udon");
 }
 
 /** Asks for one message after the other, until the developer leaves the prompt. */

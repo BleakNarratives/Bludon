@@ -6,7 +6,7 @@ import { decodeEvent } from "@udon/events";
 import type { UdonEvent } from "@udon/events";
 import type { FakeStep } from "@udon/model-fake";
 
-type UdonProcess = Bun.Subprocess<"ignore", "pipe", "pipe">;
+type UdonProcess = Bun.Subprocess<Blob | "ignore", "pipe", "pipe">;
 
 export interface Finished {
   readonly exitCode: number;
@@ -14,6 +14,12 @@ export interface Finished {
   readonly problem: string;
   /** All that the model said. */
   readonly text: string;
+}
+
+export interface Told {
+  readonly exitCode: number;
+  /** All that the terminal shows. */
+  readonly shown: string;
 }
 
 /** A repository and a home folder of their own, and the real `udon` command. */
@@ -24,6 +30,8 @@ export interface Desk {
   readonly start: (args: readonly string[], answers: readonly FakeStep[]) => Promise<UdonProcess>;
   /** Runs Udon as a person does, and gives what the terminal shows. */
   readonly show: (args: readonly string[], answers: readonly FakeStep[]) => Promise<string>;
+  /** Runs a command that asks for lines, and answers with these. */
+  readonly tell: (args: readonly string[], input: string) => Promise<Told>;
   readonly run: (args: readonly string[], answers: readonly FakeStep[]) => Promise<Finished>;
 }
 
@@ -34,7 +42,11 @@ export async function createDesk(): Promise<Desk> {
   const command = Bun.fileURLToPath(new URL("main.ts", import.meta.url));
   let runs = 0;
 
-  const launch: Desk["start"] = async (args, answers) => {
+  const launch = async (
+    args: readonly string[],
+    answers: readonly FakeStep[],
+    input: Blob | "ignore" = "ignore",
+  ): Promise<UdonProcess> => {
     runs += 1;
     const script = path.join(root, `answers-${runs}.json`);
     await Bun.write(script, JSON.stringify(answers));
@@ -49,7 +61,7 @@ export async function createDesk(): Promise<Desk> {
         UDON_MODEL: "fake/scripted",
       },
       stderr: "pipe",
-      stdin: "ignore",
+      stdin: input,
       stdout: "pipe",
       windowsHide: true,
     });
@@ -64,6 +76,15 @@ export async function createDesk(): Promise<Desk> {
       return udon.stdout.text();
     },
     start,
+    tell: async (args, input) => {
+      const udon = await launch(args, [], new Blob([input]));
+      const [output, problem, exitCode] = await Promise.all([
+        udon.stdout.text(),
+        udon.stderr.text(),
+        udon.exited,
+      ]);
+      return { exitCode, shown: output + problem };
+    },
   };
 }
 
