@@ -18,9 +18,12 @@ export interface Finished {
 
 /** A repository and a home folder of their own, and the real `udon` command. */
 export interface Desk {
+  readonly repo: string;
   readonly file: (name: string) => Bun.BunFile;
   /** Starts Udon with the answers that the model gives in this run. */
   readonly start: (args: readonly string[], answers: readonly FakeStep[]) => Promise<UdonProcess>;
+  /** Runs Udon as a person does, and gives what the terminal shows. */
+  readonly show: (args: readonly string[], answers: readonly FakeStep[]) => Promise<string>;
   readonly run: (args: readonly string[], answers: readonly FakeStep[]) => Promise<Finished>;
 }
 
@@ -31,11 +34,11 @@ export async function createDesk(): Promise<Desk> {
   const command = Bun.fileURLToPath(new URL("main.ts", import.meta.url));
   let runs = 0;
 
-  const start: Desk["start"] = async (args, answers) => {
+  const launch: Desk["start"] = async (args, answers) => {
     runs += 1;
     const script = path.join(root, `answers-${runs}.json`);
     await Bun.write(script, JSON.stringify(answers));
-    return Bun.spawn([process.execPath, command, ...args, "--json"], {
+    return Bun.spawn([process.execPath, command, ...args], {
       cwd: repo,
       env: {
         HOME: root,
@@ -50,9 +53,15 @@ export async function createDesk(): Promise<Desk> {
       windowsHide: true,
     });
   };
+  const start: Desk["start"] = async (args, answers) => launch([...args, "--json"], answers);
   return {
     file: (name) => Bun.file(path.join(repo, name)),
+    repo,
     run: async (args, answers) => finish(await start(args, answers)),
+    show: async (args, answers) => {
+      const udon = await launch(args, answers);
+      return udon.stdout.text();
+    },
     start,
   };
 }

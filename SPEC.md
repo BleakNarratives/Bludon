@@ -592,7 +592,10 @@ Built: `udon run` and `udon resume`, the event stream (`--json`), the job record
 - The bash tool starts each command behind a gate. The record knows the process group before the command starts, so a crash cannot hide a command.
 - At the next start, Udon stops the commands that are still running and tells the agent.
 - A lock allows one Udon per session. The system frees it when the process dies.
-- Udon loads no Pi extension from the repository.
+- The folder of a project is `.udon`, never `.pi`. Udon ignores `.pi` in the repository, also its settings: they can name a command that Pi runs at the start.
+  Pi's own files live inside the folder of Udon (`~/.config/udon/pi`). Udon never touches `~/.pi`.
+- The agent reads `AGENTS.md` and `.agents/skills` of the repository. Both are only text.
+- The screen removes control characters from everything that a model or a file wrote.
 
 First real job: one past bug from a large private repository, in a copy without its later history. Udon with Claude Opus 5.5 fixed it in 69 seconds.
 The tests of the original fix passed on the result. Before the fix, one of them failed.

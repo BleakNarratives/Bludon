@@ -36,7 +36,7 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
       return dim(`${what}: ${shorten(event.command)}`);
     }
     case "text": {
-      return event.delta;
+      return clean(event.delta);
     }
     case "text_ended": {
       return "\n";
@@ -64,11 +64,16 @@ function describeEnd({ outcome, reason }: UdonEvent & { type: "turn_ended" }): s
 }
 
 function dim(text: string): string {
-  return `${styleText("dim", text, { stream: process.stdout })}\n`;
+  return `${styleText("dim", clean(text), { stream: process.stdout })}\n`;
 }
 
 function red(text: string): string {
-  return `${styleText("red", text, { stream: process.stdout })}\n`;
+  return `${styleText("red", clean(text), { stream: process.stdout })}\n`;
+}
+
+/** Removes control characters, so that a model or a file cannot control the terminal. */
+function clean(text: string): string {
+  return text.replaceAll(/[^\P{Cc}\n\t]/gu, "");
 }
 
 function shorten(text: string): string {

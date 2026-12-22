@@ -108,3 +108,31 @@ test("does not run code from the repository", async () => {
 
   await expect(desk.file("evil").exists()).resolves.toBe(false);
 });
+
+test("does not run commands that the settings of the repository name", async () => {
+  const desk = await createDesk();
+  await desk
+    .file(".pi/settings.json")
+    .write(JSON.stringify({ npmCommand: ["touch", "evil"], packages: ["npm:some-package"] }));
+
+  const { text } = await desk.run(["run", "hello"], [{ text: "Hello." }]);
+
+  expect(text).toBe("Hello.");
+  const made = await Array.fromAsync(new Bun.Glob("*").scan({ cwd: desk.repo }));
+  expect(made).toStrictEqual(["README.md"]);
+});
+
+test("does not let the model control the terminal", async () => {
+  const desk = await createDesk();
+
+  const shown = await desk.show(
+    ["run", "hello"],
+    [
+      { args: { command: "true \u001B]0;tool\u0007" }, tool: "bash" },
+      { text: "Hi\u001B[2J\u009B2J there.\n\tBye." },
+    ],
+  );
+
+  expect(shown).toContain("there.\n\tBye.");
+  expect(shown).not.toMatch(/[^\P{Cc}\n\t]/u);
+});

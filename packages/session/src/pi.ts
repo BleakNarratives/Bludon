@@ -1,4 +1,10 @@
-import { createAgentSession, DefaultResourceLoader } from "@earendil-works/pi-coding-agent";
+import path from "node:path";
+
+import {
+  createAgentSession,
+  DefaultResourceLoader,
+  SettingsManager,
+} from "@earendil-works/pi-coding-agent";
 import type { AgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
 import type { ModelProvider } from "@udon/provider-api";
 
@@ -20,12 +26,17 @@ export async function openPi(options: PiOptions): Promise<AgentSession> {
   const { provider, modelId } = findProvider(options.model, options.providers);
   // Extensions of Pi find their own files through this variable.
   Bun.env["PI_CODING_AGENT_DIR"] = options.piHome;
+  // The settings of a repository can name commands and packages, and Pi would run them at the start.
+  const settingsManager = SettingsManager.create(options.repo, options.piHome, {
+    projectTrusted: false,
+  });
   const { session } = await createAgentSession({
     agentDir: options.piHome,
     customTools: [options.commandTool],
     cwd: options.repo,
-    resourceLoader: await loadProvider(provider, options),
+    resourceLoader: await loadProvider(provider, settingsManager, options),
     sessionManager: options.conversation,
+    settingsManager,
   });
   try {
     await session.bindExtensions({});
@@ -53,16 +64,20 @@ function findProvider(
 
 async function loadProvider(
   provider: ModelProvider,
+  settingsManager: SettingsManager,
   { home, piHome, repo }: PiOptions,
 ): Promise<DefaultResourceLoader> {
   const { factories, paths } = await provider.load(home);
   const loader = new DefaultResourceLoader({
     additionalExtensionPaths: [...paths],
+    // Skills are text, like AGENTS.md, so the agent may read those of the repository.
+    additionalSkillPaths: [path.join(repo, ".agents", "skills")],
     agentDir: piHome,
     cwd: repo,
     extensionFactories: [...factories],
     // The repository must not add code to Udon through its own `.pi` folder.
     noExtensions: true,
+    settingsManager,
   });
   await loader.reload();
   const [problem] = loader.getExtensions().errors;
