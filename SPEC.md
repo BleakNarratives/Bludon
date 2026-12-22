@@ -4,7 +4,7 @@ Udon is a coding-agent harness that one config file controls.
 The developer describes the work. The main agent delegates it to specialist agents.
 Advisors watch the work all the time. The developer approves at decision points.
 
-Status: step 0 of the build order exists. The rest is design. Small trials ran for the file layer ("Where the files live") and for Pi ("Test first").
+Status: step 0 of the build order is complete. The rest is design. Small trials ran for the file layer ("Where the files live") and for Pi ("Test first").
 
 ## Decided by the user
 
@@ -628,11 +628,21 @@ The user approved this on 2026-12-22. A new part, such as planning, parallel age
 - Compare only with the same model. A result with another model says nothing about Udon.
 - Not used: SWE-bench Verified and Pro. OpenAI stopped using the first (models know the tasks) and found about 30% of the second broken.
 
+### Results
+
+Our own 12 tasks with Claude Opus 5.5, one run each, on 2026-12-22:
+
+| Version                       | Solved | Tool calls | Output tokens |
+| ----------------------------- | ------ | ---------- | ------------- |
+| First version, plain Pi tools | 11     | 259        | 116,260       |
+| With the ideas of Oppi        | 12     | 182        | 73,387        |
+
+Almost all of the difference comes from two tasks. The other ten are equal: 155 and 153 calls. So the new version is not worse, but one run does not prove that it is better.
+The times are left out, because other work loaded the computer.
+
+The tasks are nearly all solved now, so they show if something breaks. To show that a new part helps, we need harder tasks, such as RoadmapBench.
+
 ## Next step
 
-The user approved this order on 2026-12-22.
-
-1. Run the first measurement on our own tasks.
-2. Take over what makes Oppi (Apache-2.0) better than plain Pi, and measure it on the same tasks. Oppi is Pi with other tools and another system prompt, and it leads the Harness Leaderboard.
-3. Connect the model providers of Pi: the subscriptions, and the OpenAI-compatible and Anthropic-compatible APIs.
-4. Start step 1 with the TUI. The sandbox follows.
+Step 0 is complete. The user approved this order on 2026-12-22: start step 1 with the TUI, and the sandbox follows.
+The TUI also gets the screens for the model providers, and the sign-in page gets a second look.
