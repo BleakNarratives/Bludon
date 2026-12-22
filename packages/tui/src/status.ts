@@ -1,9 +1,9 @@
-import { Renderable } from "@opentui/core";
-import type { OptimizedBuffer, RenderContext } from "@opentui/core";
+import { Renderable } from '@opentui/core';
+import type { OptimizedBuffer, RenderContext } from '@opentui/core';
 
-import { drawSpan } from "./text.ts";
-import { inkOf, tintOf } from "./theme.ts";
-import type { Role, Theme } from "./theme.ts";
+import { drawSpan } from './text.ts';
+import { inkOf, tintOf } from './theme.ts';
+import type { Role, Theme } from './theme.ts';
 
 export interface Label {
   readonly text: string;
@@ -24,7 +24,7 @@ export class Status extends Renderable {
   #labels: readonly Label[] = [];
 
   public constructor(context: RenderContext, theme: Theme) {
-    super(context, { flexShrink: 0, height: 1, width: "100%" });
+    super(context, { flexShrink: 0, height: 1, width: '100%' });
     this.#theme = theme;
   }
 
@@ -54,7 +54,7 @@ export class Status extends Renderable {
 
   #draw(buffer: OptimizedBuffer, { percent, role, text }: Label, left: number): void {
     const width = text.length + SIDES * PADDING;
-    const color = (percent ?? 0) >= HIGH_PERCENT ? "asks" : role;
+    const color = (percent ?? 0) >= HIGH_PERCENT ? 'asks' : role;
     const ground = { ...this.#theme.colors, ink: this.#theme.ground };
     buffer.fillRect(
       left,

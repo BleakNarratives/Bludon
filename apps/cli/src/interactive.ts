@@ -1,15 +1,15 @@
-import { realpath } from "node:fs/promises";
-import path from "node:path";
+import { realpath } from 'node:fs/promises';
+import path from 'node:path';
 
-import { localSandbox } from "@udon/sandbox-local";
-import { listSessions, openSession } from "@udon/session";
-import type { Backend } from "@udon/tui";
-import clipboard from "clipboardy";
-import { z } from "zod";
+import { localSandbox } from '@udon/sandbox-local';
+import { listSessions, openSession } from '@udon/session';
+import type { Backend } from '@udon/tui';
+import clipboard from 'clipboardy';
+import { z } from 'zod';
 
-import manifest from "../package.json" with { type: "json" };
-import { DEFAULT_MODEL, findHome, PLUGINS } from "./home.ts";
-import { createModelBackend } from "./model-backend.ts";
+import manifest from '../package.json' with { type: 'json' };
+import { DEFAULT_MODEL, findHome, PLUGINS } from './home.ts';
+import { createModelBackend } from './model-backend.ts';
 
 const savedModel = z.object({ model: z.string() });
 
@@ -17,11 +17,11 @@ const savedModel = z.object({ model: z.string() });
 export async function showScreen(model: string | undefined): Promise<void> {
   const home = findHome();
   const repo = await realpath(process.cwd());
-  const settingsFile = Bun.file(path.join(home, "state", "screen.json"));
+  const settingsFile = Bun.file(path.join(home, 'state', 'screen.json'));
   const settings = await readSettings(settingsFile);
   const chosen = savedModel.safeParse(settings).data?.model;
   // Only the screen needs its native library, so the other commands do not load it.
-  const { openScreen } = await import("@udon/tui");
+  const { openScreen } = await import('@udon/tui');
   await openScreen({
     backend: {
       ...createModelBackend(home),
@@ -41,7 +41,7 @@ export async function showScreen(model: string | undefined): Promise<void> {
       settings,
       version: manifest.version,
     },
-    model: model ?? Bun.env["UDON_MODEL"] ?? chosen ?? DEFAULT_MODEL,
+    model: model ?? Bun.env['UDON_MODEL'] ?? chosen ?? DEFAULT_MODEL,
   });
 }
 
@@ -54,7 +54,7 @@ async function readSettings(file: Bun.BunFile): Promise<unknown> {
   }
 }
 
-function createSessionBackend(home: string, repo: string): Pick<Backend, "listSessions" | "open"> {
+function createSessionBackend(home: string, repo: string): Pick<Backend, 'listSessions' | 'open'> {
   return {
     listSessions: async () => listSessions(home, repo),
     open: async ({ model, session }, onEvent) => {
@@ -80,22 +80,22 @@ function createSessionBackend(home: string, repo: string): Pick<Backend, "listSe
 /** The branch of the repository. Nothing when the folder is no repository. */
 async function readBranch(repo: string): Promise<string | undefined> {
   try {
-    const git = Bun.spawn(["git", "branch", "--show-current"], {
+    const git = Bun.spawn(['git', 'branch', '--show-current'], {
       cwd: repo,
-      stderr: "ignore",
-      stdin: "ignore",
+      stderr: 'ignore',
+      stdin: 'ignore',
       windowsHide: true,
     });
     const output = await git.stdout.text();
     const name = output.trim();
-    return name === "" ? undefined : name;
+    return name === '' ? undefined : name;
   } catch {
     return undefined;
   }
 }
 
 function shorten(folder: string): string {
-  const own = Bun.env["HOME"];
+  const own = Bun.env['HOME'];
   return own !== undefined && folder.startsWith(`${own}${path.sep}`)
     ? `~${folder.slice(own.length)}`
     : folder;

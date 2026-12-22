@@ -1,8 +1,8 @@
-import { AskPanel } from "./ask-panel.ts";
-import type { Backend, ModelChoice } from "./backend.ts";
-import { ListPanel } from "./list-panel.ts";
-import { createModelMenu } from "./model-menu.ts";
-import type { PanelHost } from "./panel.ts";
+import { AskPanel } from './ask-panel.ts';
+import type { Backend, ModelChoice } from './backend.ts';
+import { ListPanel } from './list-panel.ts';
+import { createModelMenu } from './model-menu.ts';
+import type { PanelHost } from './panel.ts';
 
 export interface ModelPanelOptions {
   readonly backend: Backend;
@@ -25,11 +25,11 @@ export async function openModels(host: PanelHost, options: ModelPanelOptions): P
     }
   };
   const panel = new ListPanel(host.context, host.theme, {
-    keys: "enter chooses   esc closes",
+    keys: 'enter chooses   esc closes',
     onChoose: ({ id }) => {
       void choose(id);
     },
-    title: "Models",
+    title: 'Models',
   });
   host.open(panel);
   entries = await createModelMenu({
@@ -46,6 +46,6 @@ export async function openModels(host: PanelHost, options: ModelPanelOptions): P
     },
   });
   if (host.isOpen(panel)) {
-    panel.show(entries, entries.find(({ hint }) => hint === "in use")?.id);
+    panel.show(entries, entries.find(({ hint }) => hint === 'in use')?.id);
   }
 }

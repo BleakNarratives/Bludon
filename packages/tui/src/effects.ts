@@ -1,16 +1,16 @@
-import type { OptimizedBuffer } from "@opentui/core";
+import type { OptimizedBuffer } from '@opentui/core';
 
-import { strengthOf } from "./look.ts";
-import type { Look } from "./look.ts";
-import type { Theme } from "./theme.ts";
+import { strengthOf } from './look.ts';
+import type { Look } from './look.ts';
+import type { Theme } from './theme.ts';
 
-type Cells = Parameters<Parameters<OptimizedBuffer["withBuffers"]>[0]>[0];
+type Cells = Parameters<Parameters<OptimizedBuffer['withBuffers']>[0]>[0];
 
 const CHANNELS = 4;
 const COLORS = 3;
 const SPACE = 32;
 const BOLD_STEP = 2;
-const HALF_BLOCKS = new Set(["▀", "▄"].map((char) => char.codePointAt(0)));
+const HALF_BLOCKS = new Set(['▀', '▄'].map((char) => char.codePointAt(0)));
 
 const VIGNETTE = { dark: 0.2, light: 0.07, max: 0.75 } as const;
 /** The vignette starts here, on the way from the middle to a corner. */
@@ -24,7 +24,7 @@ const GLOW = { columns: 16, power: 3, rows: 7, spread: 0.12 } as const;
 
 /** Vignette and bloom. They change the finished picture, so no other part knows them. */
 export function applyEffects(buffer: OptimizedBuffer, look: Look, theme: Theme): void {
-  const vignette = strengthOf(look.effects.vignette) * VIGNETTE[theme.isLight ? "light" : "dark"];
+  const vignette = strengthOf(look.effects.vignette) * VIGNETTE[theme.isLight ? 'light' : 'dark'];
   const bloom = strengthOf(look.effects.bloom) * BLOOM;
   if (vignette === 0 && bloom === 0) {
     return;
@@ -85,7 +85,7 @@ function shine(cells: Cells, { colors }: Theme, strength: number): void {
 function isGlowing(
   { attributes, char, fg }: Cells,
   index: number,
-  color: Theme["ground"],
+  color: Theme['ground'],
 ): boolean {
   // Bold is the lowest bit of the attributes.
   const isBold = (attributes[index] ?? 0) % BOLD_STEP === 1;

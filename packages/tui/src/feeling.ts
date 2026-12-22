@@ -1,5 +1,5 @@
-import type { Feeling } from "./face.ts";
-import type { Transcript } from "./transcript.ts";
+import type { Feeling } from './face.ts';
+import type { Transcript } from './transcript.ts';
 
 /** Ticks since each thing happened. */
 export interface Since {
@@ -23,32 +23,32 @@ export interface Situation {
 /** What the face shows. */
 export function chooseFeeling({ isAsking, isWorking, since, transcript }: Situation): Feeling {
   if (since.tickle < LAUGH_TICKS) {
-    return "laughs";
+    return 'laughs';
   }
   if (isAsking) {
-    return "asks";
+    return 'asks';
   }
   if (isWorking) {
-    const last = transcript.items.findLast((item) => item.kind === "action");
-    return last?.state === "failed" && transcript.live === undefined ? "sad" : "works";
+    const last = transcript.items.findLast((item) => item.kind === 'action');
+    return last?.state === 'failed' && transcript.live === undefined ? 'sad' : 'works';
   }
   if (since.touch > SLEEP_TICKS) {
-    return "sleeps";
+    return 'sleeps';
   }
   switch (transcript.lastOutcome) {
-    case "aborted": {
-      return "sleeps";
+    case 'aborted': {
+      return 'sleeps';
     }
-    case "failed": {
-      return "sad";
+    case 'failed': {
+      return 'sad';
     }
-    case "done": {
-      return since.turnEnd < JOY_TICKS ? "laughs" : "happy";
+    case 'done': {
+      return since.turnEnd < JOY_TICKS ? 'laughs' : 'happy';
     }
     case undefined: {
-      return transcript.items.some((item) => item.kind === "note" && item.isProblem)
-        ? "sad"
-        : "calm";
+      return transcript.items.some((item) => item.kind === 'note' && item.isProblem)
+        ? 'sad'
+        : 'calm';
     }
   }
 }

@@ -1,6 +1,6 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 // The rules for the output come from Oppi (Apache-2.0), https://github.com/huggingface/oppi.
 
@@ -22,8 +22,8 @@ export interface OutputFile {
 
 export async function openOutputFile(): Promise<OutputFile> {
   // The temporary folder can be shared. Only the developer can open a folder from mkdtemp.
-  const folder = await mkdtemp(path.join(tmpdir(), "udon-output-"));
-  const name = path.join(folder, "output.log");
+  const folder = await mkdtemp(path.join(tmpdir(), 'udon-output-'));
+  const name = path.join(folder, 'output.log');
   const file = Bun.file(name);
   const writer = file.writer();
   return {
@@ -56,16 +56,16 @@ async function readEnds(file: Bun.BunFile): Promise<string> {
 function collapseProgress(text: string): string {
   // No regular expression: a search for "\r" takes too long in a line of a million characters.
   return text
-    .replaceAll("\r\n", "\n")
-    .split("\n")
-    .map((line) => line.slice(line.lastIndexOf("\r") + 1))
-    .join("\n");
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+    .map((line) => line.slice(line.lastIndexOf('\r') + 1))
+    .join('\n');
 }
 
 function cutMiddle(text: string, file: string): string {
-  const head = text.slice(0, text.lastIndexOf("\n", HEAD_CHARS) + 1 || HEAD_CHARS);
+  const head = text.slice(0, text.lastIndexOf('\n', HEAD_CHARS) + 1 || HEAD_CHARS);
   const start = text.length - TAIL_CHARS;
-  const nextLine = text.indexOf("\n", start) + 1;
+  const nextLine = text.indexOf('\n', start) + 1;
   const tail = text.slice(nextLine > 0 && nextLine < start + MAX_LINE_CHARS ? nextLine : start);
   return `${head.trimEnd()}\n[The middle is left out. All of it is in ${file}. Search it with grep -n, or print lines with sed -n 'START,ENDp'.]\n${tail.trimEnd()}`;
 }

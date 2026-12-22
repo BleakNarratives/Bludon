@@ -1,6 +1,6 @@
-import { z } from "zod";
+import { z } from 'zod';
 
-export const EFFECTS = ["grain", "vignette", "bloom"] as const;
+export const EFFECTS = ['grain', 'vignette', 'bloom'] as const;
 export type EffectName = (typeof EFFECTS)[number];
 
 export const MAX_AMOUNT = 100;
@@ -15,7 +15,7 @@ const look = z.object({
   effects: z
     .object({ bloom: effect, grain: effect, vignette: effect })
     .default({ bloom: usualEffect, grain: usualEffect, vignette: usualEffect }),
-  theme: z.string().default("Udon"),
+  theme: z.string().default('Udon'),
 });
 
 export type Effect = Readonly<z.infer<typeof effect>>;

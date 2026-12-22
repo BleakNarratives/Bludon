@@ -1,26 +1,26 @@
-import { ScrollBoxRenderable, TextRenderable } from "@opentui/core";
-import type { Renderable, RenderContext } from "@opentui/core";
+import { ScrollBoxRenderable, TextRenderable } from '@opentui/core';
+import type { Renderable, RenderContext } from '@opentui/core';
 
-import { countChanges, readDiff } from "./actions.ts";
-import { createDetail } from "./item-view.ts";
-import { Frame, PANEL_PADDING } from "./panel.ts";
-import type { Panel } from "./panel.ts";
-import { toLine, toStyledText } from "./text.ts";
-import { inkOf, STRENGTH } from "./theme.ts";
-import type { Theme } from "./theme.ts";
-import type { Item } from "./transcript.ts";
+import { countChanges, readDiff } from './actions.ts';
+import { createDetail } from './item-view.ts';
+import { Frame, PANEL_PADDING } from './panel.ts';
+import type { Panel } from './panel.ts';
+import { toLine, toStyledText } from './text.ts';
+import { inkOf, STRENGTH } from './theme.ts';
+import type { Theme } from './theme.ts';
+import type { Item } from './transcript.ts';
 
 const LINE_WIDTH = 8;
 const KEYS = [
-  ["/", "all commands"],
-  ["enter", "send, also while Udon works"],
-  ["shift+enter", "new line, also with ctrl+j"],
-  ["esc", "stop Udon, or close a panel"],
-  ["tab", "complete a command"],
-  ["↑ ↓", "scroll, the mouse wheel too"],
-  ["click", "open the details of a line"],
-  ["mouse", "select text to copy it"],
-  ["ctrl+c", "leave"],
+  ['/', 'all commands'],
+  ['enter', 'send, also while Udon works'],
+  ['shift+enter', 'new line, also with ctrl+j'],
+  ['esc', 'stop Udon, or close a panel'],
+  ['tab', 'complete a command'],
+  ['↑ ↓', 'scroll, the mouse wheel too'],
+  ['click', 'open the details of a line'],
+  ['mouse', 'select text to copy it'],
+  ['ctrl+c', 'leave'],
 ] as const;
 const KEY_WIDTH = 13;
 
@@ -42,7 +42,7 @@ export class TextPanel implements Panel {
   ) {
     this.#context = context;
     this.#createContent = content;
-    this.#frame = new Frame(context, theme, { keys: "esc closes", title });
+    this.#frame = new Frame(context, theme, { keys: 'esc closes', title });
     this.root = this.#frame.root;
     this.#box = new ScrollBoxRenderable(context, {
       flexGrow: 1,
@@ -78,14 +78,14 @@ export function createHelp(context: RenderContext, theme: Theme): readonly Rende
 export function createLog(items: readonly Item[]): Content {
   return (context, theme) => {
     const lines = items
-      .filter((item) => item.kind === "action")
+      .filter((item) => item.kind === 'action')
       .flatMap(({ calls, state, tool }) =>
         calls.map(({ target }) => {
-          const name = state === "failed" ? `${tool} x` : tool;
+          const name = state === 'failed' ? `${tool} x` : tool;
           return createLine(context, theme, [name.padEnd(LINE_WIDTH), toLine(target)]);
         }),
       );
-    return lines.length > 0 ? lines : [createLine(context, theme, ["", "Nothing yet"])];
+    return lines.length > 0 ? lines : [createLine(context, theme, ['', 'Nothing yet'])];
   };
 }
 
@@ -93,19 +93,19 @@ export function createLog(items: readonly Item[]): Content {
 export function createChanges(items: readonly Item[]): Content {
   return (context, theme) => {
     const files = new Map<string, string[]>();
-    for (const { calls, state, tool } of items.filter((item) => item.kind === "action")) {
-      if ((tool === "edit" || tool === "write") && state !== "failed") {
+    for (const { calls, state, tool } of items.filter((item) => item.kind === 'action')) {
+      if ((tool === 'edit' || tool === 'write') && state !== 'failed') {
         for (const { output, target } of calls) {
           files.set(target, [...(files.get(target) ?? []), readDiff(output).trimEnd()]);
         }
       }
     }
     if (files.size === 0) {
-      return [createLine(context, theme, ["", "Nothing yet"])];
+      return [createLine(context, theme, ['', 'Nothing yet'])];
     }
     return [...files].flatMap(([file, diffs]) => {
-      const { added, removed } = countChanges(diffs.join("\n"));
-      const lines = diffs.flatMap((diff) => diff.split("\n"));
+      const { added, removed } = countChanges(diffs.join('\n'));
+      const lines = diffs.flatMap((diff) => diff.split('\n'));
       return [
         createLine(context, theme, [file, `  +${added} -${removed}`]),
         createDetail(lines, { context, theme }),
@@ -125,6 +125,6 @@ function createLine(
       { color: inkOf(theme, STRENGTH.quiet), text: value },
     ]),
     flexShrink: 0,
-    width: "100%",
+    width: '100%',
   });
 }

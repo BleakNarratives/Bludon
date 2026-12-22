@@ -1,5 +1,5 @@
-import { bold, fg, RGBA, StyledText, TextAttributes } from "@opentui/core";
-import type { OptimizedBuffer } from "@opentui/core";
+import { bold, fg, RGBA, StyledText, TextAttributes } from '@opentui/core';
+import type { OptimizedBuffer } from '@opentui/core';
 
 export interface Point {
   readonly column: number;
@@ -33,7 +33,7 @@ export function drawSpan(
 
 /** Shows in one line what a call is about. */
 export function toLine(text: string): string {
-  return text.replaceAll(/\s+/gu, " ").trim();
+  return text.replaceAll(/\s+/gu, ' ').trim();
 }
 
 export function cut(text: string, width: number): string {

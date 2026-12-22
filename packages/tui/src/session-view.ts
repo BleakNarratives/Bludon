@@ -1,18 +1,18 @@
-import { BoxRenderable } from "@opentui/core";
-import type { RenderContext } from "@opentui/core";
+import { BoxRenderable } from '@opentui/core';
+import type { RenderContext } from '@opentui/core';
 
-import { ChatView } from "./chat-view.ts";
-import type { Title } from "./chat-view.ts";
-import { findCommands, readCommand } from "./commands.ts";
-import type { CommandName } from "./commands.ts";
-import { Composer } from "./composer.ts";
-import { chooseFeeling } from "./feeling.ts";
-import { List } from "./list.ts";
-import { Status } from "./status.ts";
-import type { Label } from "./status.ts";
-import type { Talk } from "./talk.ts";
-import type { Point } from "./text.ts";
-import type { Mood, Theme } from "./theme.ts";
+import { ChatView } from './chat-view.ts';
+import type { Title } from './chat-view.ts';
+import { findCommands, readCommand } from './commands.ts';
+import type { CommandName } from './commands.ts';
+import { Composer } from './composer.ts';
+import { chooseFeeling } from './feeling.ts';
+import { List } from './list.ts';
+import { Status } from './status.ts';
+import type { Label } from './status.ts';
+import type { Talk } from './talk.ts';
+import type { Point } from './text.ts';
+import type { Mood, Theme } from './theme.ts';
 
 const NEWS_TICKS = 16;
 const LONG_AGO = -1000;
@@ -35,7 +35,7 @@ export class SessionView {
   #touchedAt = 0;
   #turnEndedAt = LONG_AGO;
   #wasWorking = false;
-  #news = { at: LONG_AGO, text: "" };
+  #news = { at: LONG_AGO, text: '' };
 
   public constructor(
     context: RenderContext,
@@ -49,7 +49,7 @@ export class SessionView {
         this.#showMenu(text);
       },
       onSend: (text) => {
-        this.composer.text = "";
+        this.composer.text = '';
         const command = readCommand(text);
         if (command !== undefined) {
           onCommand(command.name);
@@ -62,14 +62,14 @@ export class SessionView {
     });
     this.#menu = new List(context, theme, {
       onChoose: ({ id }) => {
-        this.composer.text = "";
+        this.composer.text = '';
         const command = readCommand(`/${id}`);
         if (command !== undefined) {
           onCommand(command.name);
         }
       },
     });
-    this.#menuBox = new BoxRenderable(context, { flexShrink: 0, visible: false, width: "100%" });
+    this.#menuBox = new BoxRenderable(context, { flexShrink: 0, visible: false, width: '100%' });
     this.#menuBox.add(this.#menu);
     this.#status = new Status(context, theme);
   }
@@ -130,7 +130,7 @@ export class SessionView {
   /** Puts the suggested message into the empty box. Gives false when there is nothing to put. */
   public takeSuggestion(): boolean {
     const { isWorking, suggestion } = this.#talk;
-    if (this.composer.text !== "" || isWorking || suggestion === "") {
+    if (this.composer.text !== '' || isWorking || suggestion === '') {
       return false;
     }
     this.composer.text = suggestion;
@@ -143,20 +143,20 @@ export class SessionView {
       return false;
     }
     switch (name) {
-      case "up":
-      case "down": {
-        this.#menu.move(name === "up" ? -1 : 1);
+      case 'up':
+      case 'down': {
+        this.#menu.move(name === 'up' ? -1 : 1);
         return true;
       }
-      case "tab": {
-        this.composer.text = `/${this.#menu.chosen?.id ?? ""}`;
+      case 'tab': {
+        this.composer.text = `/${this.#menu.chosen?.id ?? ''}`;
         return true;
       }
-      case "escape": {
-        this.composer.text = "";
+      case 'escape': {
+        this.composer.text = '';
         return true;
       }
-      case "return": {
+      case 'return': {
         this.#menu.accept();
         return true;
       }
@@ -186,7 +186,7 @@ export class SessionView {
       face: this.chat.drawSmallFace(feeling, this.#now),
       isNew,
       mood,
-      news: this.#now - this.#news.at < NEWS_TICKS ? this.#news.text : "",
+      news: this.#now - this.#news.at < NEWS_TICKS ? this.#news.text : '',
       now: this.#now,
       runsCommand: this.isMenuOpen,
       suggestion,
@@ -206,7 +206,7 @@ export class SessionView {
 
 function chooseMood(isAsking: boolean, isWorking: boolean): Mood {
   if (isAsking) {
-    return "asks";
+    return 'asks';
   }
-  return isWorking ? "works" : "calm";
+  return isWorking ? 'works' : 'calm';
 }

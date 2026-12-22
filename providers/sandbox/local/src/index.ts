@@ -1,11 +1,11 @@
-import { open, rm } from "node:fs/promises";
-import type { FileHandle } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { open, rm } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
-import type { CommandRequest, Sandbox } from "@udon/provider-api";
+import type { CommandRequest, Sandbox } from '@udon/provider-api';
 
-import { groupMembers, identify, isStillRunning, parseIdentity, signalGroup } from "./processes.ts";
+import { groupMembers, identify, isStillRunning, parseIdentity, signalGroup } from './processes.ts';
 
 /** The shell waits for one line, so the caller can save the handle before the command starts. */
 const GATE = 'IFS= read -r go || exit 125; exec "$1" -c "$2" </dev/null';
@@ -17,23 +17,23 @@ const STOP_POLL_MS = 50;
 const STOP_POLLS = 40;
 
 /** Runs commands on this computer, with the rights of the developer. */
-export const localSandbox: Sandbox = { name: "local", run, stop };
+export const localSandbox: Sandbox = { name: 'local', run, stop };
 
 async function run(request: CommandRequest): Promise<number> {
   if (request.signal?.aborted === true) {
-    throw new Error("aborted");
+    throw new Error('aborted');
   }
   await using output = await openOutput();
   const child = spawnBehindGate(request, output.fd);
   try {
     request.onReady(JSON.stringify(await identify(child.pid)));
   } catch (error) {
-    signalGroup(child.pid, "SIGKILL");
+    signalGroup(child.pid, 'SIGKILL');
     throw error;
   }
 
   using stopper = createStopper(request);
-  await child.stdin.write("go\n");
+  await child.stdin.write('go\n');
   await child.stdin.end();
 
   const result = await follow(output, waitForEnd(child, stopper.stopped), request.onOutput);
@@ -44,7 +44,7 @@ async function run(request: CommandRequest): Promise<number> {
 }
 
 async function waitForEnd(
-  child: Pick<Bun.Subprocess, "exited" | "pid">,
+  child: Pick<Bun.Subprocess, 'exited' | 'pid'>,
   stopped: Promise<Error>,
 ): Promise<Error | number> {
   const result = await Promise.race([child.exited, stopped]);
@@ -76,7 +76,7 @@ async function follow<T>(
  */
 async function openOutput(): Promise<FileHandle> {
   const name = path.join(tmpdir(), `udon-${Bun.randomUUIDv7()}`);
-  const file = await open(name, "wx+", PRIVATE_FILE);
+  const file = await open(name, 'wx+', PRIVATE_FILE);
   await rm(name);
   return file;
 }
@@ -84,15 +84,15 @@ async function openOutput(): Promise<FileHandle> {
 function spawnBehindGate(
   request: CommandRequest,
   output: number,
-): Bun.Subprocess<"pipe", number, number> {
-  const shell = Bun.which("bash") ?? "/bin/sh";
-  return Bun.spawn(["/bin/sh", "-c", GATE, "udon", shell, request.command], {
+): Bun.Subprocess<'pipe', number, number> {
+  const shell = Bun.which('bash') ?? '/bin/sh';
+  return Bun.spawn(['/bin/sh', '-c', GATE, 'udon', shell, request.command], {
     cwd: request.cwd,
     // The command gets its own process group. One signal then reaches all its children.
     detached: true,
     env: request.env,
     stderr: output,
-    stdin: "pipe",
+    stdin: 'pipe',
     stdout: output,
     windowsHide: true,
   });
@@ -105,9 +105,9 @@ function createStopper({
 }: CommandRequest): Disposable & { readonly stopped: Promise<Error> } {
   const { promise, resolve } = Promise.withResolvers<Error>();
   const onAbort = (): void => {
-    resolve(new Error("aborted"));
+    resolve(new Error('aborted'));
   };
-  signal?.addEventListener("abort", onAbort, { once: true });
+  signal?.addEventListener('abort', onAbort, { once: true });
   if (signal?.aborted === true) {
     onAbort();
   }
@@ -120,7 +120,7 @@ function createStopper({
   return {
     [Symbol.dispose]: () => {
       clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
+      signal?.removeEventListener('abort', onAbort);
     },
     stopped: promise,
   };
@@ -161,7 +161,7 @@ async function stop(handle: string): Promise<boolean> {
 
 /** Asks the group to end, then forces it. Gives false when the group was already empty. */
 async function stopGroup(group: number): Promise<boolean> {
-  if (!signalGroup(group, "SIGTERM")) {
+  if (!signalGroup(group, 'SIGTERM')) {
     return false;
   }
   for (let poll = 0; poll < STOP_POLLS; poll += 1) {
@@ -171,6 +171,6 @@ async function stopGroup(group: number): Promise<boolean> {
     }
     await Bun.sleep(STOP_POLL_MS);
   }
-  signalGroup(group, "SIGKILL");
+  signalGroup(group, 'SIGKILL');
   return true;
 }

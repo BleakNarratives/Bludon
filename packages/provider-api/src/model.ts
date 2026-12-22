@@ -1,4 +1,4 @@
-import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
+import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 
 /** What Pi must load before the models of a provider exist. */
 export interface ModelExtensions {

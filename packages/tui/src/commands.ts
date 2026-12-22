@@ -1,17 +1,17 @@
 export const COMMANDS = [
-  { hint: "themes, grain, vignette and bloom", name: "theme" },
-  { hint: "choose or connect a model", name: "model" },
-  { hint: "what Udon changed", name: "changes" },
-  { hint: "each command and file", name: "log" },
-  { hint: "open or close all details in the chat", name: "details" },
-  { hint: "go on with an earlier session", name: "sessions" },
-  { hint: "start a new session", name: "new" },
-  { hint: "keys", name: "help" },
-  { hint: "leave", name: "exit" },
+  { hint: 'themes, grain, vignette and bloom', name: 'theme' },
+  { hint: 'choose or connect a model', name: 'model' },
+  { hint: 'what Udon changed', name: 'changes' },
+  { hint: 'each command and file', name: 'log' },
+  { hint: 'open or close all details in the chat', name: 'details' },
+  { hint: 'go on with an earlier session', name: 'sessions' },
+  { hint: 'start a new session', name: 'new' },
+  { hint: 'keys', name: 'help' },
+  { hint: 'leave', name: 'exit' },
 ] as const;
 
 export type Command = (typeof COMMANDS)[number];
-export type CommandName = Command["name"];
+export type CommandName = Command['name'];
 
 /** The command with exactly this name. */
 export function readCommand(text: string): Command | undefined {
@@ -20,7 +20,7 @@ export function readCommand(text: string): Command | undefined {
 
 /** The commands that fit what stands after the slash. Nothing when the text is a message. */
 export function findCommands(text: string): readonly Command[] | undefined {
-  const word = /^\/(?<word>\w*)$/u.exec(text)?.groups?.["word"];
+  const word = /^\/(?<word>\w*)$/u.exec(text)?.groups?.['word'];
   return word === undefined
     ? undefined
     : COMMANDS.filter(({ name }) => name.startsWith(word.toLowerCase()));

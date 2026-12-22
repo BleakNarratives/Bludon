@@ -1,9 +1,9 @@
-import { createBashToolDefinition, defineTool } from "@earendil-works/pi-coding-agent";
-import type { LeftoverState } from "@udon/events";
-import type { CommandRequest, Sandbox } from "@udon/provider-api";
-import type { JobRecord } from "@udon/workspace";
+import { createBashToolDefinition, defineTool } from '@earendil-works/pi-coding-agent';
+import type { LeftoverState } from '@udon/events';
+import type { CommandRequest, Sandbox } from '@udon/provider-api';
+import type { JobRecord } from '@udon/workspace';
 
-import { openOutputFile } from "./output.ts";
+import { openOutputFile } from './output.ts';
 
 export interface Leftover {
   readonly command: string;
@@ -40,16 +40,16 @@ export function createCommandTool(options: CommandToolOptions): ReturnType<typeo
         timeoutSeconds,
       });
       const seconds = Math.round((performance.now() - start) / MS_PER_SECOND);
-      const text = (await output.finish()) || "(no output)";
+      const text = (await output.finish()) || '(no output)';
       const notes = [
         describeEnd(end, timeoutSeconds),
-        seconds >= SLOW_SECONDS ? `[It took ${seconds} seconds.]` : "",
+        seconds >= SLOW_SECONDS ? `[It took ${seconds} seconds.]` : '',
       ];
-      const answer = [text, ...notes].filter((line) => line !== "").join("\n");
+      const answer = [text, ...notes].filter((line) => line !== '').join('\n');
       if (end !== 0) {
         throw new Error(answer);
       }
-      return { content: [{ text: answer, type: "text" }], details: undefined };
+      return { content: [{ text: answer, type: 'text' }], details: undefined };
     },
   });
 }
@@ -57,7 +57,7 @@ export function createCommandTool(options: CommandToolOptions): ReturnType<typeo
 /** Gives the exit code, or the reason why the command did not come to its end. */
 async function runCommand(
   { record, repo, sandbox, sessionId }: CommandToolOptions,
-  request: Pick<CommandRequest, "command" | "onOutput" | "signal" | "timeoutSeconds">,
+  request: Pick<CommandRequest, 'command' | 'onOutput' | 'signal' | 'timeoutSeconds'>,
 ): Promise<number | string> {
   let id: number | undefined;
   let exitCode: number | null = null;
@@ -82,12 +82,12 @@ async function runCommand(
 
 function describeEnd(end: number | string, timeoutSeconds: number): string {
   if (end === 0) {
-    return "";
+    return '';
   }
-  if (typeof end === "number") {
+  if (typeof end === 'number') {
     return `[exit code ${end}]`;
   }
-  return end.startsWith("timeout:")
+  return end.startsWith('timeout:')
     ? `[Udon stopped the command and all that it started after ${timeoutSeconds} seconds. If it needs longer, set a larger timeout. Start a server in the background, in a call of its own.]`
     : `[${end}]`;
 }
@@ -105,7 +105,7 @@ export async function stopLeftovers(
     record.unfinishedCommands(sessionId).map(async ({ command, handle, id }) => {
       const stopped = await sandbox.stop(handle);
       record.endCommand(id, null);
-      return { command, state: stopped ? "stopped" : "gone" } as const;
+      return { command, state: stopped ? 'stopped' : 'gone' } as const;
     }),
   );
 }
@@ -113,12 +113,12 @@ export async function stopLeftovers(
 /** Tells the agent what it cannot see: which commands have no result, and why. */
 export function describeLeftovers(leftovers: readonly Leftover[]): string {
   if (leftovers.length === 0) {
-    return "";
+    return '';
   }
   const lines = leftovers.map(({ command, state }) =>
-    state === "stopped"
+    state === 'stopped'
       ? `- Udon stopped it before the end: ${command}`
       : `- It ended, but its result is lost: ${command}`,
   );
-  return `[Udon] Udon was interrupted while these commands were running:\n${lines.join("\n")}\nThey may have changed files. Check the real state before you run them again.\n\n`;
+  return `[Udon] Udon was interrupted while these commands were running:\n${lines.join('\n')}\nThey may have changed files. Check the real state before you run them again.\n\n`;
 }

@@ -1,15 +1,15 @@
-import { SettingsManager } from "@earendil-works/pi-coding-agent";
-import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
-import type { ModelProvider } from "@udon/provider-api";
+import { SettingsManager } from '@earendil-works/pi-coding-agent';
+import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
+import type { ModelProvider } from '@udon/provider-api';
 
-import { addEndpoint, removeEndpoint } from "./endpoints.ts";
-import type { Endpoint } from "./endpoints.ts";
-import { listPluginModels } from "./pi.ts";
-import { openPiHome, openRuntime } from "./runtime.ts";
+import { addEndpoint, removeEndpoint } from './endpoints.ts';
+import type { Endpoint } from './endpoints.ts';
+import { listPluginModels } from './pi.ts';
+import { openPiHome, openRuntime } from './runtime.ts';
 
 /** Questions and news of a sign-in. The screen shows them. */
-export type SignInDialog = Parameters<ModelRuntime["login"]>[2];
-export type SignInWay = Parameters<ModelRuntime["login"]>[1];
+export type SignInDialog = Parameters<ModelRuntime['login']>[2];
+export type SignInWay = Parameters<ModelRuntime['login']>[1];
 
 export interface ModelSource {
   readonly id: string;
@@ -57,7 +57,7 @@ export async function openModelAccess(
         );
       }
       const ids = await addEndpoint(piHome, endpoint, key);
-      if (key !== "") {
+      if (key !== '') {
         await saveKey(piHome, endpoint.id, key);
       }
       return ids.map((id) => `${endpoint.id}/${id}`);
@@ -95,18 +95,18 @@ interface SignInRequest {
 async function signIn({ dialog, id, piHome, runtime, way }: SignInRequest): Promise<void> {
   if (!findSource(runtime, id).ways.includes(way)) {
     throw new Error(
-      way === "oauth"
+      way === 'oauth'
         ? `"${id}" has no sign-in with an account. Use a key.`
         : `"${id}" takes no key. Run this in a terminal and sign in with an account.`,
     );
   }
-  const prompt: SignInDialog["prompt"] = async (question) => {
+  const prompt: SignInDialog['prompt'] = async (question) => {
     const answer = await dialog.prompt(question);
-    if (way === "oauth" || question.type !== "secret") {
+    if (way === 'oauth' || question.type !== 'secret') {
       return answer;
     }
-    if (answer.trim() === "") {
-      throw new Error("The key is empty. Nothing changed.");
+    if (answer.trim() === '') {
+      throw new Error('The key is empty. Nothing changed.');
     }
     return escapeKey(answer);
   };
@@ -115,7 +115,7 @@ async function signIn({ dialog, id, piHome, runtime, way }: SignInRequest): Prom
     id,
     way,
     { ...dialog, prompt },
-    { agentName: "Udon", getDeviceId: () => settings.getOrCreateDeviceId() },
+    { agentName: 'Udon', getDeviceId: () => settings.getOrCreateDeviceId() },
   );
   await settings.flush();
 }
@@ -124,7 +124,7 @@ async function signIn({ dialog, id, piHome, runtime, way }: SignInRequest): Prom
 async function saveKey(piHome: string, id: string, key: string): Promise<void> {
   const runtime = await openRuntime(piHome);
   const answer = Promise.resolve(escapeKey(key));
-  await runtime.login(id, "api_key", {
+  await runtime.login(id, 'api_key', {
     notify: () => {
       // There is no news in the login with a key.
     },
@@ -144,11 +144,11 @@ function listSources(runtime: ModelRuntime): readonly ModelSource[] {
   return runtime.getProviders().map(({ auth, id, name }) => {
     const ways: SignInWay[] = [];
     // Anthropic does not allow the login of a Claude subscription in other products. See SPEC.md.
-    if (auth.oauth !== undefined && id !== "anthropic") {
-      ways.push("oauth");
+    if (auth.oauth !== undefined && id !== 'anthropic') {
+      ways.push('oauth');
     }
     if (auth.apiKey?.login !== undefined) {
-      ways.push("api_key");
+      ways.push('api_key');
     }
     return { id, isConnected: runtime.hasConfiguredAuth(id), name, ways };
   });
@@ -156,5 +156,5 @@ function listSources(runtime: ModelRuntime): readonly ModelSource[] {
 
 /** Pi runs a stored key that starts with `!` as a command and fills in `$NAME`. A key is only text. */
 function escapeKey(key: string): string {
-  return key.trim().replaceAll("$", "$$$$").replace(/^!/u, "$!");
+  return key.trim().replaceAll('$', '$$$$').replace(/^!/u, '$!');
 }

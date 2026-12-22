@@ -1,20 +1,20 @@
-import path from "node:path";
+import path from 'node:path';
 
-import { SessionManager } from "@earendil-works/pi-coding-agent";
-import type { AgentSession } from "@earendil-works/pi-coding-agent";
-import { STREAM_VERSION } from "@udon/events";
-import type { Outcome, UdonEvent } from "@udon/events";
-import type { ModelProvider, Sandbox } from "@udon/provider-api";
-import { openRecord } from "@udon/workspace";
-import type { JobRecord, SessionRow } from "@udon/workspace";
+import { SessionManager } from '@earendil-works/pi-coding-agent';
+import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import { STREAM_VERSION } from '@udon/events';
+import type { Outcome, UdonEvent } from '@udon/events';
+import type { ModelProvider, Sandbox } from '@udon/provider-api';
+import { openRecord } from '@udon/workspace';
+import type { JobRecord, SessionRow } from '@udon/workspace';
 
-import { createCommandTool, describeLeftovers, stopLeftovers } from "./commands.ts";
-import { createFileTools } from "./files.ts";
-import { openHelpers } from "./helpers.ts";
-import { openPi } from "./pi.ts";
-import { toHistory, toUsage, translate } from "./translate.ts";
+import { createCommandTool, describeLeftovers, stopLeftovers } from './commands.ts';
+import { createFileTools } from './files.ts';
+import { openHelpers } from './helpers.ts';
+import { openPi } from './pi.ts';
+import { toHistory, toUsage, translate } from './translate.ts';
 
-const GO_ON = "Udon was stopped and started again. Go on with the work from where you were.";
+const GO_ON = 'Udon was stopped and started again. Go on with the work from where you were.';
 
 export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
@@ -85,11 +85,11 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     repo: row.repo,
     resumed: options.resume !== undefined,
     sessionId: row.id,
-    type: "session_opened",
+    type: 'session_opened',
     version: STREAM_VERSION,
   });
   for (const leftover of leftovers) {
-    onEvent({ ...leftover, type: "leftover_command" });
+    onEvent({ ...leftover, type: 'leftover_command' });
   }
   return createSession({
     isNew,
@@ -108,7 +108,7 @@ interface SessionParts {
   readonly row: SessionRow;
   /** The record gets a new session with its first message, so it never holds an empty one. */
   readonly isNew: boolean;
-  readonly onEvent: OpenSessionOptions["onEvent"];
+  readonly onEvent: OpenSessionOptions['onEvent'];
   /** What the agent must know before its next message. Empty when there is nothing. */
   readonly notice: string;
   /** Everything that must close with the session. */
@@ -134,8 +134,8 @@ function createSession({
       if (translated !== undefined) {
         onEvent(translated);
       }
-      if (event.type === "message_end" && event.message.role === "assistant") {
-        onEvent({ percent: pi.getContextUsage()?.percent ?? null, type: "context" });
+      if (event.type === 'message_end' && event.message.role === 'assistant') {
+        onEvent({ percent: pi.getContextUsage()?.percent ?? null, type: 'context' });
       }
     }),
   );
@@ -147,11 +147,11 @@ function createSession({
     }
     record.noteUse(row.id);
     const text = notice + message;
-    notice = "";
+    notice = '';
     isWorking = true;
     const { outcome, reason } = await runTurn(pi, text);
     isWorking = false;
-    onEvent({ outcome, reason, type: "turn_ended", usage: toUsage(pi.getSessionStats()) });
+    onEvent({ outcome, reason, type: 'turn_ended', usage: toUsage(pi.getSessionStats()) });
     return outcome;
   };
   return {
@@ -191,7 +191,7 @@ export async function listSessions(home: string, repo: string): Promise<readonly
 }
 
 function findTranscripts(home: string): string {
-  return path.join(home, "state", "transcripts");
+  return path.join(home, 'state', 'transcripts');
 }
 
 interface FoundSession {
@@ -210,19 +210,19 @@ function findOrStartSession(record: JobRecord, options: OpenSessionOptions): Fou
   }
   const { model, repo } = options;
   if (model === undefined) {
-    throw new Error("Name a model with --model <provider>/<model>.");
+    throw new Error('Name a model with --model <provider>/<model>.');
   }
   const conversation = SessionManager.create(repo, folder);
   const transcript = conversation.getSessionFile();
   if (transcript === undefined) {
-    throw new Error("Pi gave no file for the conversation.");
+    throw new Error('Pi gave no file for the conversation.');
   }
   const row = { id: conversation.getSessionId(), model, repo, transcript };
   return { conversation, isNew: true, model, row };
 }
 
 function findEarlier(record: JobRecord, repo: string, wanted: string): SessionRow {
-  if (wanted === "latest") {
+  if (wanted === 'latest') {
     const latest = record.latestSession(repo);
     if (latest === null) {
       throw new Error(`There is no session for ${repo}.`);
@@ -245,19 +245,19 @@ async function runTurn(pi: AgentSession, text: string): Promise<TurnResult> {
   try {
     await pi.prompt(text, { expandPromptTemplates: false });
   } catch (error) {
-    return { outcome: "failed", reason: error instanceof Error ? error.message : String(error) };
+    return { outcome: 'failed', reason: error instanceof Error ? error.message : String(error) };
   }
-  const answer = pi.messages.findLast((message) => message.role === "assistant");
+  const answer = pi.messages.findLast((message) => message.role === 'assistant');
   switch (answer?.stopReason) {
-    case "stop": {
-      return { outcome: "done" };
+    case 'stop': {
+      return { outcome: 'done' };
     }
-    case "aborted": {
-      return { outcome: "aborted" };
+    case 'aborted': {
+      return { outcome: 'aborted' };
     }
     default: {
-      const reason = answer?.errorMessage ?? "The model stopped before the end of its answer.";
-      return { outcome: "failed", reason };
+      const reason = answer?.errorMessage ?? 'The model stopped before the end of its answer.';
+      return { outcome: 'failed', reason };
     }
   }
 }

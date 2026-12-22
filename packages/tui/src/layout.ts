@@ -1,5 +1,5 @@
-import { BoxRenderable } from "@opentui/core";
-import type { Renderable, RenderContext } from "@opentui/core";
+import { BoxRenderable } from '@opentui/core';
+import type { Renderable, RenderContext } from '@opentui/core';
 
 const PANEL_WIDTH = 54;
 /** Below this, a panel covers the whole screen. */
@@ -18,22 +18,22 @@ export class Layout {
   public constructor(context: RenderContext, children: readonly Renderable[]) {
     this.#context = context;
     this.root = new BoxRenderable(context, {
-      flexDirection: "row",
-      height: "100%",
+      flexDirection: 'row',
+      height: '100%',
       left: 0,
-      position: "absolute",
+      position: 'absolute',
       top: 0,
-      width: "100%",
+      width: '100%',
     });
     this.#chat = new BoxRenderable(context, {
       flexGrow: 1,
       flexShrink: 1,
-      height: "100%",
+      height: '100%',
       paddingTop: 1,
     });
     this.#side = new BoxRenderable(context, {
       flexShrink: 0,
-      height: "100%",
+      height: '100%',
       visible: false,
       width: PANEL_WIDTH,
     });

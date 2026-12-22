@@ -1,17 +1,17 @@
-import { TextRenderable } from "@opentui/core";
-import type { KeyEvent, Renderable, RenderContext } from "@opentui/core";
+import { TextRenderable } from '@opentui/core';
+import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 
-import { Finder } from "./finder.ts";
-import type { Row } from "./list.ts";
-import type { EffectName, Look } from "./look.ts";
-import { Frame, PANEL_PADDING } from "./panel.ts";
-import type { Panel } from "./panel.ts";
-import { Sliders } from "./sliders.ts";
-import { inkOf } from "./theme.ts";
-import type { Theme } from "./theme.ts";
+import { Finder } from './finder.ts';
+import type { Row } from './list.ts';
+import type { EffectName, Look } from './look.ts';
+import { Frame, PANEL_PADDING } from './panel.ts';
+import type { Panel } from './panel.ts';
+import { Sliders } from './sliders.ts';
+import { inkOf } from './theme.ts';
+import type { Theme } from './theme.ts';
 
-const THEME_KEYS = "enter keeps   tab effects   esc back";
-const EFFECT_KEYS = "←→ amount   space on/off   tab themes";
+const THEME_KEYS = 'enter keeps   tab effects   esc back';
+const EFFECT_KEYS = '←→ amount   space on/off   tab themes';
 
 export interface ThemePanelOptions {
   readonly look: Look;
@@ -37,7 +37,7 @@ export class ThemePanel implements Panel {
   public constructor(context: RenderContext, theme: Theme, options: ThemePanelOptions) {
     this.#options = options;
     this.#look = options.look;
-    this.#frame = new Frame(context, theme, { keys: THEME_KEYS, title: "Themes" });
+    this.#frame = new Frame(context, theme, { keys: THEME_KEYS, title: 'Themes' });
     this.root = this.#frame.root;
     this.#finder = new Finder(context, theme, {
       onChoose: () => {
@@ -48,7 +48,7 @@ export class ThemePanel implements Panel {
       },
     });
     this.#heading = new TextRenderable(context, {
-      content: "Effects",
+      content: 'Effects',
       flexShrink: 0,
       marginBottom: 1,
       marginLeft: PANEL_PADDING,
@@ -73,11 +73,11 @@ export class ThemePanel implements Panel {
   }
 
   public press(key: KeyEvent): boolean {
-    if (key.name === "tab") {
+    if (key.name === 'tab') {
       this.#switch();
       return true;
     }
-    if (key.name === "return") {
+    if (key.name === 'return') {
       this.#options.onKeep();
       return true;
     }
@@ -104,7 +104,7 @@ export class ThemePanel implements Panel {
       this.#finder.focus();
     }
     const keys = this.#sliders.isActive ? EFFECT_KEYS : THEME_KEYS;
-    this.#frame.setText({ keys, title: "Themes" });
+    this.#frame.setText({ keys, title: 'Themes' });
   }
 
   #try(look: Look): void {

@@ -1,5 +1,5 @@
-import type { Backend, Dialog, ModelChoice, ModelSource } from "./backend.ts";
-import type { Row } from "./list.ts";
+import type { Backend, Dialog, ModelChoice, ModelSource } from './backend.ts';
+import type { Row } from './list.ts';
 
 interface Entry extends Row {
   readonly run: () => Promise<void>;
@@ -22,7 +22,7 @@ export async function createModelMenu(options: ModelMenuOptions): Promise<readon
   const [models, sources] = await Promise.all([backend.listModels(), backend.listSources()]);
   return [
     ...models.map((model) => ({
-      hint: model.id === current ? "in use" : model.source,
+      hint: model.id === current ? 'in use' : model.source,
       id: model.id,
       run: async () => onUse(model),
       text: model.name,
@@ -32,22 +32,22 @@ export async function createModelMenu(options: ModelMenuOptions): Promise<readon
       // Most people have a subscription.
       .toSorted((one, other) => Number(hasAccount(other)) - Number(hasAccount(one)))
       .map((source) => ({
-        hint: hasAccount(source) ? "sign in" : "add a key",
+        hint: hasAccount(source) ? 'sign in' : 'add a key',
         id: `connect ${source.id}`,
         run: async () => signIn(source, options),
         text: source.name,
       })),
     {
-      hint: "add",
-      id: "connect",
+      hint: 'add',
+      id: 'connect',
       run: async () => connect(options),
-      text: "Your own address",
+      text: 'Your own address',
     },
   ];
 }
 
 function hasAccount({ ways }: ModelSource): boolean {
-  return ways.includes("oauth");
+  return ways.includes('oauth');
 }
 
 async function signIn(
@@ -55,41 +55,41 @@ async function signIn(
   { backend, onConnected, openDialog }: ModelMenuOptions,
 ): Promise<void> {
   const dialog = openDialog(name);
-  const [first = "api_key"] = ways;
+  const [first = 'api_key'] = ways;
   const answer =
     ways.length > 1
       ? await dialog.ask({
           choices: [
-            { id: "oauth", label: "With an account or a subscription" },
-            { id: "api_key", label: "With a key" },
+            { id: 'oauth', label: 'With an account or a subscription' },
+            { id: 'api_key', label: 'With a key' },
           ],
-          message: "How do you want to sign in?",
+          message: 'How do you want to sign in?',
         })
       : first;
-  await backend.signIn(id, answer === "oauth" ? "oauth" : "api_key", dialog);
+  await backend.signIn(id, answer === 'oauth' ? 'oauth' : 'api_key', dialog);
   await onConnected();
 }
 
 async function connect({ backend, onConnected, openDialog }: ModelMenuOptions): Promise<void> {
-  const dialog = openDialog("Your own address");
-  const id = await dialog.ask({ message: "A name for it", placeholder: "for example local" });
+  const dialog = openDialog('Your own address');
+  const id = await dialog.ask({ message: 'A name for it', placeholder: 'for example local' });
   const url = await dialog.ask({
-    message: "The address",
-    placeholder: "http://localhost:11434/v1",
+    message: 'The address',
+    placeholder: 'http://localhost:11434/v1',
   });
   const api = await dialog.ask({
     choices: [
-      { id: "openai", label: "OpenAI" },
-      { id: "anthropic", label: "Anthropic" },
+      { id: 'openai', label: 'OpenAI' },
+      { id: 'anthropic', label: 'Anthropic' },
     ],
-    message: "What is it compatible with?",
+    message: 'What is it compatible with?',
   });
   const key = await dialog.ask({
     isSecret: true,
-    message: "Its key (leave it empty when it needs none)",
+    message: 'Its key (leave it empty when it needs none)',
   });
   const endpoint = {
-    api: api === "anthropic" ? "anthropic" : "openai",
+    api: api === 'anthropic' ? 'anthropic' : 'openai',
     id: id.trim(),
     url: url.trim(),
   } as const;

@@ -1,14 +1,14 @@
-import type { RGBA } from "@opentui/core";
+import type { RGBA } from '@opentui/core';
 
-import { BLACK, contrast, luminance, mix, parseColor, toRgba } from "./color.ts";
-import type { Rgb } from "./color.ts";
-import collection from "./themes.json" with { type: "json" };
+import { BLACK, contrast, luminance, mix, parseColor, toRgba } from './color.ts';
+import type { Rgb } from './color.ts';
+import collection from './themes.json' with { type: 'json' };
 
 /** What a color says: `asks` waits for the developer, `works` is busy, `ok` is good. */
-export type Role = "accent" | "asks" | "info" | "ink" | "ok" | "works";
+export type Role = 'accent' | 'asks' | 'info' | 'ink' | 'ok' | 'works';
 
 /** The state of the session. The light behind the screen shows it. */
-export type Mood = "asks" | "calm" | "works";
+export type Mood = 'asks' | 'calm' | 'works';
 
 /** The light from the far corner to its source. */
 export type Light = readonly [far: Rgb, middle: Rgb, near: Rgb];
@@ -23,7 +23,7 @@ export interface Theme {
 
 type Source = (typeof collection)[number];
 
-const WHITE: Rgb = parseColor("#ffffff");
+const WHITE: Rgb = parseColor('#ffffff');
 /** WCAG AAA. */
 const INK_CONTRAST = 7;
 const CONTRAST_STEP = 0.05;
@@ -36,21 +36,21 @@ const LIGHT_THEME_LIGHT = { middle: 0.22, near: 0.55 } as const;
 /** Udon's own colors. Each state has a ground of its own. */
 const OWN: Theme = {
   colors: {
-    accent: parseColor("#fbeecb"),
-    asks: parseColor("#ff8a66"),
-    info: parseColor("#8cc4d8"),
-    ink: parseColor("#fff4e4"),
-    ok: parseColor("#9fd3a0"),
-    works: parseColor("#eab565"),
+    accent: parseColor('#fbeecb'),
+    asks: parseColor('#ff8a66'),
+    info: parseColor('#8cc4d8'),
+    ink: parseColor('#fff4e4'),
+    ok: parseColor('#9fd3a0'),
+    works: parseColor('#eab565'),
   },
-  ground: parseColor("#0e1412"),
+  ground: parseColor('#0e1412'),
   isLight: false,
   lights: {
-    asks: [parseColor("#1a0d0b"), parseColor("#7c1f12"), parseColor("#f0532b")],
-    calm: [parseColor("#0e1412"), parseColor("#1d3b33"), parseColor("#5f8f6b")],
-    works: [parseColor("#150f0a"), parseColor("#5a3413"), parseColor("#d9923b")],
+    asks: [parseColor('#1a0d0b'), parseColor('#7c1f12'), parseColor('#f0532b')],
+    calm: [parseColor('#0e1412'), parseColor('#1d3b33'), parseColor('#5f8f6b')],
+    works: [parseColor('#150f0a'), parseColor('#5a3413'), parseColor('#d9923b')],
   },
-  name: "Udon",
+  name: 'Udon',
 };
 
 /** Udon's own colors, then the best-known themes, then the rest by name. */
@@ -105,13 +105,13 @@ const PANEL_INK = 0.07;
 const LIGHT_THEME_FLOOR = 0.4;
 
 /** The color of text. */
-export function inkOf(theme: Theme, strength: number = STRENGTH.full, role: Role = "ink"): RGBA {
+export function inkOf(theme: Theme, strength: number = STRENGTH.full, role: Role = 'ink'): RGBA {
   const opacity = theme.isLight ? LIGHT_THEME_FLOOR + strength * (1 - LIGHT_THEME_FLOOR) : strength;
   return toRgba(theme.colors[role], opacity);
 }
 
 /** A thin layer of color over the ground, so the light still shows. */
-export function tintOf(theme: Theme, opacity: number, role: Role = "ink"): RGBA {
+export function tintOf(theme: Theme, opacity: number, role: Role = 'ink'): RGBA {
   return toRgba(theme.colors[role], opacity);
 }
 

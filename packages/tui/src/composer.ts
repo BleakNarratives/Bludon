@@ -1,16 +1,16 @@
-import { BoxRenderable, TextareaRenderable } from "@opentui/core";
-import type { KeyBinding, RenderContext } from "@opentui/core";
+import { BoxRenderable, TextareaRenderable } from '@opentui/core';
+import type { KeyBinding, RenderContext } from '@opentui/core';
 
-import { Edge } from "./edge.ts";
-import type { Point } from "./text.ts";
-import { inkOf, STRENGTH } from "./theme.ts";
-import type { Mood, Theme } from "./theme.ts";
+import { Edge } from './edge.ts';
+import type { Point } from './text.ts';
+import { inkOf, STRENGTH } from './theme.ts';
+import type { Mood, Theme } from './theme.ts';
 
 const KEYS: KeyBinding[] = [
-  { action: "submit", name: "return" },
-  { action: "newline", name: "return", shift: true },
-  { action: "newline", meta: true, name: "return" },
-  { action: "newline", ctrl: true, name: "j" },
+  { action: 'submit', name: 'return' },
+  { action: 'newline', name: 'return', shift: true },
+  { action: 'newline', meta: true, name: 'return' },
+  { action: 'newline', ctrl: true, name: 'j' },
 ];
 
 const MAX_LINES = 8;
@@ -51,12 +51,12 @@ export class Composer {
       paddingLeft: PADDING,
       paddingRight: PADDING,
       paddingTop: 1,
-      width: "100%",
+      width: '100%',
     });
     this.#edge = new Edge(context, theme);
     this.#input = new TextareaRenderable(context, {
-      backgroundColor: "transparent",
-      focusedBackgroundColor: "transparent",
+      backgroundColor: 'transparent',
+      focusedBackgroundColor: 'transparent',
       keyBindings: KEYS,
       maxHeight: MAX_LINES,
       minHeight: 1,
@@ -65,12 +65,12 @@ export class Composer {
       },
       onSubmit: () => {
         const text = this.#input.plainText.trim();
-        if (text !== "") {
+        if (text !== '') {
           onSend(text);
         }
       },
-      width: "100%",
-      wrapMode: "word",
+      width: '100%',
+      wrapMode: 'word',
     });
     this.root.add(this.#edge);
     this.root.add(this.#input);
@@ -114,7 +114,7 @@ export class Composer {
     this.#edge.show({
       mood,
       now,
-      over: face === "" ? "" : ` ${face} `,
+      over: face === '' ? '' : ` ${face} `,
       under: this.#describeKeys(state),
     });
     this.#input.placeholder = describeInput(state);
@@ -130,28 +130,28 @@ export class Composer {
   }
 
   #describeKeys({ isNew, mood, news, runsCommand, suggestion }: ComposerState): string {
-    if (news !== "") {
+    if (news !== '') {
       return ` ${news} `;
     }
-    if (this.text === "") {
-      if (suggestion !== "") {
-        return " tab writes it ";
+    if (this.text === '') {
+      if (suggestion !== '') {
+        return ' tab writes it ';
       }
-      return isNew ? " / commands " : "";
+      return isNew ? ' / commands ' : '';
     }
     if (runsCommand) {
-      return " enter runs ";
+      return ' enter runs ';
     }
-    return mood === "works" ? " enter adds " : " enter sends ";
+    return mood === 'works' ? ' enter adds ' : ' enter sends ';
   }
 }
 
 function describeInput({ isNew, mood, suggestion }: ComposerState): string {
-  if (mood === "works") {
-    return "Write at any time";
+  if (mood === 'works') {
+    return 'Write at any time';
   }
-  if (suggestion !== "") {
+  if (suggestion !== '') {
     return suggestion;
   }
-  return isNew ? "What should we make?" : "What is next?";
+  return isNew ? 'What should we make?' : 'What is next?';
 }

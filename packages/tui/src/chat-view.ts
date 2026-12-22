@@ -3,20 +3,20 @@ import {
   MarkdownRenderable,
   ScrollBoxRenderable,
   TextRenderable,
-} from "@opentui/core";
-import type { Renderable, RenderContext, SyntaxStyle } from "@opentui/core";
+} from '@opentui/core';
+import type { Renderable, RenderContext, SyntaxStyle } from '@opentui/core';
 
-import { describeLive } from "./actions.ts";
-import { drawSmallFace, Face, FACE_HEIGHT } from "./face.ts";
-import type { Feeling } from "./face.ts";
-import { createItemView, createSyntax } from "./item-view.ts";
-import type { Point } from "./text.ts";
-import { toStyledText } from "./text.ts";
-import { inkOf, STRENGTH } from "./theme.ts";
-import type { Theme } from "./theme.ts";
-import type { Item, Transcript } from "./transcript.ts";
+import { describeLive } from './actions.ts';
+import { drawSmallFace, Face, FACE_HEIGHT } from './face.ts';
+import type { Feeling } from './face.ts';
+import { createItemView, createSyntax } from './item-view.ts';
+import type { Point } from './text.ts';
+import { toStyledText } from './text.ts';
+import { inkOf, STRENGTH } from './theme.ts';
+import type { Theme } from './theme.ts';
+import type { Item, Transcript } from './transcript.ts';
 
-const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+const SPINNER = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 const TICKS_IN_SECOND = 8;
 /** Before that, the seconds say nothing. */
 const SLOW_SECONDS = 3;
@@ -51,7 +51,7 @@ export class ChatView {
   #theme: Theme;
   #syntax: SyntaxStyle;
   #areAllOpen = false;
-  #liveText = "";
+  #liveText = '';
   #liveTicks = 0;
 
   public constructor(context: RenderContext, theme: Theme, transcript: Transcript) {
@@ -66,31 +66,31 @@ export class ChatView {
       flexShrink: 1,
       focusable: false,
       stickyScroll: true,
-      stickyStart: "bottom",
+      stickyStart: 'bottom',
       verticalScrollbarOptions: { visible: false },
-      width: "100%",
+      width: '100%',
     });
     this.#face = new Face(context, theme);
     this.#title = new TextRenderable(context, {
       flexShrink: 1,
       marginTop: TITLE_TOP,
       truncate: true,
-      wrapMode: "none",
+      wrapMode: 'none',
     });
-    this.#list = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
-    this.#waiting = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
+    this.#list = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
+    this.#waiting = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
     this.#live = new TextRenderable(context, {
       height: 1,
       marginTop: 1,
       visible: false,
-      width: "100%",
+      width: '100%',
     });
     const logo = new BoxRenderable(context, {
       columnGap: LOGO_GAP,
-      flexDirection: "row",
+      flexDirection: 'row',
       flexShrink: 0,
       height: FACE_HEIGHT,
-      width: "100%",
+      width: '100%',
     });
     logo.add(this.#face);
     logo.add(this.#title);
@@ -109,13 +109,13 @@ export class ChatView {
   /** A small face for when the chat has scrolled the bowl away. Empty while the bowl is there. */
   public drawSmallFace(feeling: Feeling, now: number): string {
     const isBowlVisible = this.#face.screenY + FACE_HEIGHT > this.root.screenY + 1;
-    return isBowlVisible ? "" : drawSmallFace(feeling, now);
+    return isBowlVisible ? '' : drawSmallFace(feeling, now);
   }
 
   public setTitle({ folder, model, version }: Title): void {
     const quiet = inkOf(this.#theme, STRENGTH.quiet);
     this.#title.content = toStyledText([
-      { color: inkOf(this.#theme), isBold: true, text: "Udon" },
+      { color: inkOf(this.#theme), isBold: true, text: 'Udon' },
       { color: quiet, text: ` ${version}\n${model}\n${folder}` },
     ]);
   }
@@ -162,7 +162,7 @@ export class ChatView {
   }
 
   public scrollPage(direction: -1 | 1): void {
-    this.root.scrollBy(direction, "viewport");
+    this.root.scrollBy(direction, 'viewport');
   }
 
   public scrollToEnd(): void {
@@ -186,14 +186,14 @@ export class ChatView {
     const seconds = Math.floor(this.#liveTicks / TICKS_IN_SECOND);
     this.#live.content = toStyledText([
       {
-        color: inkOf(this.#theme, STRENGTH.full, "works"),
+        color: inkOf(this.#theme, STRENGTH.full, 'works'),
         isBold: true,
         text: `${SPINNER.charAt(now % SPINNER.length)} `,
       },
       { color: inkOf(this.#theme), text },
       {
         color: inkOf(this.#theme, STRENGTH.faint),
-        text: `${seconds < SLOW_SECONDS ? "" : `  ${seconds}s`}  ${this.#transcript.hasWaiting ? "esc reads your message now" : "esc stops"}`,
+        text: `${seconds < SLOW_SECONDS ? '' : `  ${seconds}s`}  ${this.#transcript.hasWaiting ? 'esc reads your message now' : 'esc stops'}`,
       },
     ]);
   }
@@ -201,7 +201,7 @@ export class ChatView {
   #show(index: number, item: Item, isOpen: boolean): void {
     const old = this.#shown[index];
     const { view } = old ?? {};
-    if (item.kind === "answer" && view instanceof MarkdownRenderable) {
+    if (item.kind === 'answer' && view instanceof MarkdownRenderable) {
       view.content = item.text;
       view.streaming = !item.isComplete;
       this.#shown[index] = { isOpen, item, view };
@@ -217,13 +217,13 @@ export class ChatView {
       theme: this.#theme,
     });
     // The live line shows a call until it has ended.
-    next.visible = item.kind !== "action" || item.calls.length > 0;
+    next.visible = item.kind !== 'action' || item.calls.length > 0;
     // The things that Udon did stand together. All others have air.
-    const isNext = item.kind === "action" && this.#transcript.items[index - 1]?.kind === "action";
+    const isNext = item.kind === 'action' && this.#transcript.items[index - 1]?.kind === 'action';
     next.marginTop = isNext ? 0 : 1;
-    if (item.kind === "message" && item.isWaiting) {
+    if (item.kind === 'message' && item.isWaiting) {
       const first = this.#transcript.items.findIndex(
-        (other) => other.kind === "message" && other.isWaiting,
+        (other) => other.kind === 'message' && other.isWaiting,
       );
       this.#waiting.add(next, index - first);
     } else {

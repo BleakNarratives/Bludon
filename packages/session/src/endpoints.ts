@@ -1,8 +1,8 @@
-import path from "node:path";
+import path from 'node:path';
 
-import { z } from "zod";
+import { z } from 'zod';
 
-const APIS = { anthropic: "anthropic-messages", openai: "openai-completions" } as const;
+const APIS = { anthropic: 'anthropic-messages', openai: 'openai-completions' } as const;
 const TIMEOUT_MS = 15_000;
 
 export interface Endpoint {
@@ -20,7 +20,7 @@ const modelsFile = z.looseObject({
 
 const modelList = z.object({ data: z.array(z.looseObject({ id: z.string() })) });
 /** Servers name the size of the context in different ways. */
-const CONTEXT_KEYS = ["context_length", "max_model_len", "max_input_tokens"] as const;
+const CONTEXT_KEYS = ['context_length', 'max_model_len', 'max_input_tokens'] as const;
 
 interface FoundModel {
   readonly id: string;
@@ -39,9 +39,9 @@ export async function addEndpoint(
     );
   }
   // The Anthropic API adds /v1 itself, and people copy addresses with it.
-  const trimmed = endpoint.url.replace(/\/+$/u, "");
-  const baseUrl = endpoint.api === "anthropic" ? trimmed.replace(/\/v1$/u, "") : trimmed;
-  if (!/^https?:$/u.test(URL.parse(baseUrl)?.protocol ?? "")) {
+  const trimmed = endpoint.url.replace(/\/+$/u, '');
+  const baseUrl = endpoint.api === 'anthropic' ? trimmed.replace(/\/v1$/u, '') : trimmed;
+  if (!/^https?:$/u.test(URL.parse(baseUrl)?.protocol ?? '')) {
     throw new Error(`"${endpoint.url}" is not an address that starts with http:// or https://.`);
   }
   const models: readonly FoundModel[] =
@@ -54,7 +54,7 @@ export async function addEndpoint(
     baseUrl,
     models,
     // Pi hides models without a key, and a local server often needs none.
-    ...(key === "" && { apiKey: "none" }),
+    ...(key === '' && { apiKey: 'none' }),
   };
   await writeModelsFile(piHome, content);
   return models.map(({ id }) => id);
@@ -68,22 +68,22 @@ export async function removeEndpoint(piHome: string, id: string): Promise<void> 
 }
 
 async function askForModels(
-  api: Endpoint["api"],
+  api: Endpoint['api'],
   baseUrl: string,
   key: string,
 ): Promise<readonly FoundModel[]> {
-  const address = `${baseUrl}${api === "anthropic" ? "/v1" : ""}/models`;
+  const address = `${baseUrl}${api === 'anthropic' ? '/v1' : ''}/models`;
   const headers =
-    api === "anthropic"
-      ? { "anthropic-version": "2023-06-01", "x-api-key": key }
+    api === 'anthropic'
+      ? { 'anthropic-version': '2023-06-01', 'x-api-key': key }
       : { authorization: `Bearer ${key}` };
-  const help = "Check the address and the key, or name the models with --model.";
+  const help = 'Check the address and the key, or name the models with --model.';
   let answer: unknown;
   try {
     const response = await fetch(address, {
-      headers: key === "" ? {} : headers,
+      headers: key === '' ? {} : headers,
       // The key is only for this address, not for one that the server names.
-      redirect: "error",
+      redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -99,7 +99,7 @@ async function askForModels(
     throw new Error(`${address} gave no list of models. ${help}`);
   }
   return list.data.data.map((model) => ({
-    contextWindow: CONTEXT_KEYS.map((name) => model[name]).find((size) => typeof size === "number"),
+    contextWindow: CONTEXT_KEYS.map((name) => model[name]).find((size) => typeof size === 'number'),
     id: model.id,
   }));
 }
@@ -110,9 +110,9 @@ async function readModelsFile(piHome: string): Promise<z.infer<typeof modelsFile
 }
 
 async function writeModelsFile(piHome: string, content: unknown): Promise<void> {
-  await findModelsFile(piHome).write(`${JSON.stringify(content, null, "  ")}\n`);
+  await findModelsFile(piHome).write(`${JSON.stringify(content, null, '  ')}\n`);
 }
 
 function findModelsFile(piHome: string): Bun.BunFile {
-  return Bun.file(path.join(piHome, "models.json"));
+  return Bun.file(path.join(piHome, 'models.json'));
 }

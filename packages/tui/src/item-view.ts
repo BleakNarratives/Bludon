@@ -1,12 +1,12 @@
-import { BoxRenderable, MarkdownRenderable, SyntaxStyle, TextRenderable } from "@opentui/core";
-import type { Renderable, RenderContext } from "@opentui/core";
+import { BoxRenderable, MarkdownRenderable, SyntaxStyle, TextRenderable } from '@opentui/core';
+import type { Renderable, RenderContext } from '@opentui/core';
 
-import { describeAction, kindOf, readDiff } from "./actions.ts";
-import { toStyledText } from "./text.ts";
-import type { Span } from "./text.ts";
-import { inkOf, STRENGTH, tintOf } from "./theme.ts";
-import type { Theme } from "./theme.ts";
-import type { Action, Answer, Item, Message, Note } from "./transcript.ts";
+import { describeAction, kindOf, readDiff } from './actions.ts';
+import { toStyledText } from './text.ts';
+import type { Span } from './text.ts';
+import { inkOf, STRENGTH, tintOf } from './theme.ts';
+import type { Theme } from './theme.ts';
+import type { Action, Answer, Item, Message, Note } from './transcript.ts';
 
 /** What all parts of one chat share. */
 export interface ItemOptions {
@@ -28,16 +28,16 @@ const ASIDE = { left: 4, who: 6 } as const;
 
 export function createItemView(item: Item, options: ItemOptions): Renderable {
   switch (item.kind) {
-    case "message": {
+    case 'message': {
       return createMessage(item, options);
     }
-    case "answer": {
+    case 'answer': {
       return createAnswer(item, options);
     }
-    case "action": {
+    case 'action': {
       return createAction(item, options);
     }
-    case "note": {
+    case 'note': {
       return createNote(item, options);
     }
   }
@@ -53,7 +53,7 @@ function createMessage(message: Message, options: ItemOptions): Renderable {
     flexShrink: 0,
     paddingLeft: INDENT,
     paddingRight: INDENT,
-    width: "100%",
+    width: '100%',
   });
   box.add(new TextRenderable(context, { content: message.text, fg: inkOf(theme) }));
   return box;
@@ -65,42 +65,42 @@ function createAside(
   { context, theme }: ItemOptions,
 ): Renderable {
   const card = new BoxRenderable(context, {
-    flexDirection: "row",
+    flexDirection: 'row',
     flexShrink: 0,
     marginLeft: ASIDE.left,
   });
   const body = new BoxRenderable(context, {
-    backgroundColor: tintOf(theme, TINT.aside, "info"),
+    backgroundColor: tintOf(theme, TINT.aside, 'info'),
     flexGrow: 1,
     flexShrink: 1,
     paddingLeft: INDENT,
     paddingRight: INDENT,
   });
   const faint = inkOf(theme, STRENGTH.faint);
-  const state = isWaiting ? "  the work goes on" : "";
-  const title = [{ color: inkOf(theme, STRENGTH.quiet), isBold: true, text: "meanwhile" }];
+  const state = isWaiting ? '  the work goes on' : '';
+  const title = [{ color: inkOf(theme, STRENGTH.quiet), isBold: true, text: 'meanwhile' }];
   body.add(
     new TextRenderable(context, {
       content: toStyledText([...title, { color: faint, text: state }]),
     }),
   );
   const addLine = (who: string, said: string, fg = inkOf(theme)): void => {
-    const line = new BoxRenderable(context, { flexDirection: "row", flexShrink: 0 });
+    const line = new BoxRenderable(context, { flexDirection: 'row', flexShrink: 0 });
     line.add(
       new TextRenderable(context, { content: who, fg: faint, flexShrink: 0, width: ASIDE.who }),
     );
     line.add(new TextRenderable(context, { content: said, fg, flexGrow: 1, flexShrink: 1 }));
     body.add(line);
   };
-  addLine("you", text);
+  addLine('you', text);
   if (quickAnswer !== undefined) {
-    addLine("udon", quickAnswer);
+    addLine('udon', quickAnswer);
   } else if (isWaiting) {
-    addLine("udon", "…", faint);
+    addLine('udon', '…', faint);
   }
   card.add(
     new BoxRenderable(context, {
-      backgroundColor: tintOf(theme, TINT.bar, "info"),
+      backgroundColor: tintOf(theme, TINT.bar, 'info'),
       flexShrink: 0,
       width: 1,
     }),
@@ -118,32 +118,32 @@ function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Rende
     flexShrink: 0,
     streaming: !isComplete,
     syntaxStyle: syntax,
-    width: "100%",
+    width: '100%',
   });
 }
 
 function createNote({ isProblem, text }: Note, { context, theme }: ItemOptions): Renderable {
-  const color = isProblem ? inkOf(theme, STRENGTH.full, "asks") : inkOf(theme, STRENGTH.quiet);
+  const color = isProblem ? inkOf(theme, STRENGTH.full, 'asks') : inkOf(theme, STRENGTH.quiet);
   return new TextRenderable(context, {
     content: toStyledText([{ color, isBold: isProblem, text }]),
     flexShrink: 0,
-    width: "100%",
+    width: '100%',
   });
 }
 
 function createAction(action: Action, options: ItemOptions): Renderable {
   const { context, isOpen, onToggle, theme } = options;
-  const hasFailed = action.state === "failed";
+  const hasFailed = action.state === 'failed';
   const lines = isOpen || hasFailed ? readDetail(action) : [];
-  const box = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
+  const box = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
   const { more, target, verb } = describeAction(action);
   const quiet = inkOf(theme, STRENGTH.faint);
   const spans: Span[] = [
-    { color: quiet, text: lines.length > 0 ? "▾ " : "▸ " },
+    { color: quiet, text: lines.length > 0 ? '▾ ' : '▸ ' },
     { color: quiet, text: verb.padEnd(VERB_WIDTH) },
     { color: inkOf(theme), text: target },
     {
-      color: hasFailed ? inkOf(theme, STRENGTH.full, "asks") : quiet,
+      color: hasFailed ? inkOf(theme, STRENGTH.full, 'asks') : quiet,
       isBold: hasFailed,
       text: `  ${more}`,
     },
@@ -159,8 +159,8 @@ function createAction(action: Action, options: ItemOptions): Renderable {
         }
       },
       truncate: true,
-      width: "100%",
-      wrapMode: "none",
+      width: '100%',
+      wrapMode: 'none',
     }),
   );
   if (lines.length > 0) {
@@ -170,12 +170,12 @@ function createAction(action: Action, options: ItemOptions): Renderable {
 }
 
 function readDetail({ calls, state, tool }: Action): readonly string[] {
-  if (tool === "read" && state !== "failed") {
+  if (tool === 'read' && state !== 'failed') {
     return calls.map(({ target }) => target);
   }
-  const text = calls.map(({ output }) => readDiff(output)).join("\n");
-  const lines = text.trimEnd().split("\n");
-  if (state === "failed") {
+  const text = calls.map(({ output }) => readDiff(output)).join('\n');
+  const lines = text.trimEnd().split('\n');
+  if (state === 'failed') {
     return lines.slice(-FAILURE_LINES);
   }
   const rest = lines.length - DETAIL_LINES;
@@ -185,13 +185,13 @@ function readDetail({ calls, state, tool }: Action): readonly string[] {
 /** Added and removed lines have their own ground, because some terminals change the color of text. */
 export function createDetail(
   lines: readonly string[],
-  { context, theme }: Pick<ItemOptions, "context" | "theme">,
+  { context, theme }: Pick<ItemOptions, 'context' | 'theme'>,
 ): Renderable {
-  const box = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
+  const box = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
   const grounds = {
-    added: tintOf(theme, TINT.changed, "ok"),
+    added: tintOf(theme, TINT.changed, 'ok'),
     other: tintOf(theme, TINT.detail),
-    removed: tintOf(theme, TINT.changed, "asks"),
+    removed: tintOf(theme, TINT.changed, 'asks'),
   };
   for (const line of lines) {
     const kind = kindOf(line);
@@ -200,8 +200,8 @@ export function createDetail(
       paddingLeft: INDENT,
       paddingRight: 1,
     });
-    const color = inkOf(theme, kind === "other" ? STRENGTH.quiet : STRENGTH.full);
-    row.add(new TextRenderable(context, { content: line === "" ? " " : line, fg: color }));
+    const color = inkOf(theme, kind === 'other' ? STRENGTH.quiet : STRENGTH.full);
+    row.add(new TextRenderable(context, { content: line === '' ? ' ' : line, fg: color }));
     box.add(row);
   }
   return box;
@@ -210,7 +210,7 @@ export function createDetail(
 /** The colors of Markdown and code. */
 export function createSyntax(context: RenderContext, theme: Theme): SyntaxStyle {
   const ink = inkOf(theme);
-  const [accent, info, ok, works] = (["accent", "info", "ok", "works"] as const).map((role) => ({
+  const [accent, info, ok, works] = (['accent', 'info', 'ok', 'works'] as const).map((role) => ({
     fg: inkOf(theme, STRENGTH.full, role),
   }));
   const quiet = { fg: inkOf(theme, STRENGTH.quiet) };
@@ -221,13 +221,13 @@ export function createSyntax(context: RenderContext, theme: Theme): SyntaxStyle 
       default: { fg: ink },
       function: { ...info },
       keyword: { ...accent },
-      "markup.heading": { ...accent, bold: true },
-      "markup.italic": { fg: ink, italic: true },
-      "markup.link": { ...info, underline: true },
-      "markup.list": quiet,
-      "markup.quote": quiet,
-      "markup.raw": { ...ok },
-      "markup.strong": { bold: true, fg: ink },
+      'markup.heading': { ...accent, bold: true },
+      'markup.italic': { fg: ink, italic: true },
+      'markup.link': { ...info, underline: true },
+      'markup.list': quiet,
+      'markup.quote': quiet,
+      'markup.raw': { ...ok },
+      'markup.strong': { bold: true, fg: ink },
       number: { ...works },
       punctuation: quiet,
       string: { ...ok },

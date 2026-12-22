@@ -24,6 +24,8 @@ randomize = true
 
 [fmt]
 printWidth = 100
+semi = true
+singleQuote = true
 sortPackageJson = { sortScripts = true }
 
 [fmt.sortImports]

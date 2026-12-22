@@ -1,4 +1,4 @@
-import type { Outcome, UdonEvent } from "@udon/events";
+import type { Outcome, UdonEvent } from '@udon/events';
 
 /** A session of the engine. */
 export interface Conversation {
@@ -34,7 +34,7 @@ export interface ModelChoice {
   readonly source: string;
 }
 
-export type SignInWay = "api_key" | "oauth";
+export type SignInWay = 'api_key' | 'oauth';
 
 export interface ModelSource {
   readonly id: string;
@@ -68,7 +68,7 @@ export interface Dialog {
 export interface Endpoint {
   readonly id: string;
   readonly url: string;
-  readonly api: "anthropic" | "openai";
+  readonly api: 'anthropic' | 'openai';
 }
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */

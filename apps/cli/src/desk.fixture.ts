@@ -1,15 +1,15 @@
-import { mkdtemp, realpath } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { mkdtemp, realpath } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
-import { decodeEvent } from "@udon/events";
-import type { UdonEvent } from "@udon/events";
-import type { FakeStep } from "@udon/model-fake";
+import { decodeEvent } from '@udon/events';
+import type { UdonEvent } from '@udon/events';
+import type { FakeStep } from '@udon/model-fake';
 
-import { openTerminal } from "./terminal.fixture.ts";
-import type { UdonScreen } from "./terminal.fixture.ts";
+import { openTerminal } from './terminal.fixture.ts';
+import type { UdonScreen } from './terminal.fixture.ts';
 
-type UdonProcess = Bun.Subprocess<Blob | "ignore", "pipe", "pipe">;
+type UdonProcess = Bun.Subprocess<Blob | 'ignore', 'pipe', 'pipe'>;
 
 export interface Finished {
   readonly exitCode: number;
@@ -41,10 +41,10 @@ export interface Desk {
 }
 
 export async function createDesk(): Promise<Desk> {
-  const root = await realpath(await mkdtemp(path.join(tmpdir(), "udon-test-")));
-  const repo = path.join(root, "repo");
-  await Bun.write(path.join(repo, "README.md"), "# A project\n");
-  const command = Bun.fileURLToPath(new URL("main.ts", import.meta.url));
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'udon-test-')));
+  const repo = path.join(root, 'repo');
+  await Bun.write(path.join(repo, 'README.md'), '# A project\n');
+  const command = Bun.fileURLToPath(new URL('main.ts', import.meta.url));
   let runs = 0;
 
   const createEnv = async (
@@ -55,27 +55,27 @@ export async function createDesk(): Promise<Desk> {
     await Bun.write(script, JSON.stringify(answers));
     return {
       HOME: root,
-      PATH: Bun.env["PATH"],
+      PATH: Bun.env['PATH'],
       TMPDIR: root,
       UDON_FAKE_SCRIPT: script,
-      UDON_HOME: path.join(root, "home"),
-      UDON_MODEL: "fake/scripted",
+      UDON_HOME: path.join(root, 'home'),
+      UDON_MODEL: 'fake/scripted',
     };
   };
   const launch = async (
     args: readonly string[],
     answers: readonly FakeStep[],
-    input: Blob | "ignore" = "ignore",
+    input: Blob | 'ignore' = 'ignore',
   ): Promise<UdonProcess> =>
     Bun.spawn([process.execPath, command, ...args], {
       cwd: repo,
       env: await createEnv(answers),
-      stderr: "pipe",
+      stderr: 'pipe',
       stdin: input,
-      stdout: "pipe",
+      stdout: 'pipe',
       windowsHide: true,
     });
-  const start: Desk["start"] = async (args, answers) => launch([...args, "--json"], answers);
+  const start: Desk['start'] = async (args, answers) => launch([...args, '--json'], answers);
   return {
     file: (name) => Bun.file(path.join(repo, name)),
     open: async (answers) =>
@@ -106,13 +106,13 @@ export async function finish(udon: UdonProcess): Promise<Finished> {
     udon.exited,
   ]);
   const events = output
-    .split("\n")
-    .filter((line) => line !== "")
+    .split('\n')
+    .filter((line) => line !== '')
     .map((line) => decodeEvent(line));
   const text = events
-    .filter((event) => event.type === "text")
+    .filter((event) => event.type === 'text')
     .map((event) => event.delta)
-    .join("");
+    .join('');
   return { events, exitCode, problem, text };
 }
 

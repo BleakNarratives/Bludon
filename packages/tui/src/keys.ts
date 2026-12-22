@@ -1,7 +1,7 @@
-import type { KeyEvent } from "@opentui/core";
+import type { KeyEvent } from '@opentui/core';
 
-import type { Panel } from "./panel.ts";
-import type { SessionView } from "./session-view.ts";
+import type { Panel } from './panel.ts';
+import type { SessionView } from './session-view.ts';
 
 export interface KeyTargets {
   readonly view: SessionView;
@@ -13,7 +13,7 @@ export interface KeyTargets {
 /** Gives a key to the part that it belongs to. Gives false when the message box should have it. */
 export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTargets): boolean {
   if (panel !== undefined && (panel.ownsKeys || !view.isMenuOpen)) {
-    if (key.name === "escape") {
+    if (key.name === 'escape') {
       closePanel();
       return true;
     }
@@ -27,10 +27,10 @@ export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTa
   if (view.pressMenu(key.name)) {
     return true;
   }
-  if ((key.name === "tab" || key.name === "right") && view.takeSuggestion()) {
+  if ((key.name === 'tab' || key.name === 'right') && view.takeSuggestion()) {
     return true;
   }
-  if (key.name === "escape") {
+  if (key.name === 'escape') {
     stop();
     return true;
   }
@@ -38,13 +38,13 @@ export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTa
 }
 
 function scroll({ name }: KeyEvent, { chat, composer }: SessionView): boolean {
-  if (name === "pageup" || name === "pagedown") {
-    chat.scrollPage(name === "pageup" ? -1 : 1);
+  if (name === 'pageup' || name === 'pagedown') {
+    chat.scrollPage(name === 'pageup' ? -1 : 1);
     return true;
   }
   // In a longer message, these keys move the cursor.
-  if ((name === "up" || name === "down") && composer.text === "") {
-    chat.scroll(name === "up" ? -1 : 1);
+  if ((name === 'up' || name === 'down') && composer.text === '') {
+    chat.scroll(name === 'up' ? -1 : 1);
     return true;
   }
   return false;

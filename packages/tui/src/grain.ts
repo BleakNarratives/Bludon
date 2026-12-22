@@ -1,13 +1,13 @@
-import { promisify } from "node:util";
-import { deflate } from "node:zlib";
+import { promisify } from 'node:util';
+import { deflate } from 'node:zlib';
 
-import type { CliRenderer } from "@opentui/core";
+import type { CliRenderer } from '@opentui/core';
 
 // The Kitty graphics protocol: https://sw.kovidgoyal.net/kitty/graphics-protocol/
 // OpenTUI draws a picture only instead of text, never under it. So Udon sends this one itself.
 
-const START = "\u001B_G";
-const END = "\u001B\\";
+const START = '\u001B_G';
+const END = '\u001B\\';
 const PICTURE = 77;
 /** The longest piece of data that the protocol allows. */
 const MAX_PIECE = 4096;
@@ -26,20 +26,20 @@ export class Grain {
   readonly #renderer: CliRenderer;
   readonly #write: (text: string) => void;
   #strength = 0;
-  #next = "";
+  #next = '';
   #isSent = false;
 
   public constructor(renderer: CliRenderer, write: (text: string) => void) {
     this.#renderer = renderer;
     this.#write = write;
     // Between two frames, so that it never lands inside another command to the terminal.
-    renderer.on("frame", () => {
-      if (this.#next !== "") {
+    renderer.on('frame', () => {
+      if (this.#next !== '') {
         this.#write(this.#next);
-        this.#next = "";
+        this.#next = '';
       }
     });
-    renderer.on("resize", () => {
+    renderer.on('resize', () => {
       void this.#draw();
     });
   }
@@ -69,7 +69,7 @@ export class Grain {
       return;
     }
     const strength = this.#strength;
-    const picture = strength === 0 ? "" : await this.#createPicture(strength);
+    const picture = strength === 0 ? '' : await this.#createPicture(strength);
     if (strength === this.#strength) {
       this.#isSent = true;
       this.#next = command(`a=d,d=I,i=${PICTURE}`) + picture;
@@ -84,7 +84,7 @@ export class Grain {
     const size = { height: TILE.rows * cellHeight, width: TILE.columns * cellWidth };
     const pixels = createNoise(size.width * size.height, strength * STRENGTH);
     const data = await compress(pixels);
-    let text = send(data.toString("base64"), size);
+    let text = send(data.toString('base64'), size);
     for (let row = 0; row < height; row += TILE.rows) {
       for (let column = 0; column < width; column += TILE.columns) {
         const columns = Math.min(TILE.columns, width - column);
@@ -110,15 +110,15 @@ function createNoise(count: number, strength: number): Uint8Array {
 }
 
 function send(data: string, { height, width }: { height: number; width: number }): string {
-  const pieces = data.match(new RegExp(`.{1,${MAX_PIECE}}`, "gu")) ?? [];
+  const pieces = data.match(new RegExp(`.{1,${MAX_PIECE}}`, 'gu')) ?? [];
   return pieces
     .map((piece, index) => {
-      const head = index === 0 ? `a=t,i=${PICTURE},f=32,o=z,s=${width},v=${height},` : "";
+      const head = index === 0 ? `a=t,i=${PICTURE},f=32,o=z,s=${width},v=${height},` : '';
       return command(`${head}m=${index === pieces.length - 1 ? 0 : 1}`, piece);
     })
-    .join("");
+    .join('');
 }
 
-function command(keys: string, data = ""): string {
+function command(keys: string, data = ''): string {
   return `${START}${keys},q=2;${data}${END}`;
 }

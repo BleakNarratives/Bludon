@@ -1,4 +1,4 @@
-import { Terminal } from "@xterm/headless";
+import { Terminal } from '@xterm/headless';
 
 const WAIT_MS = 10_000;
 const SIZE = { cols: 130, rows: 40 } as const;
@@ -23,11 +23,11 @@ export function openTerminal(
   options: { readonly cwd: string; readonly env: Record<string, string | undefined> },
 ): UdonScreen {
   const emulator = new Terminal({ ...SIZE, allowProposedApi: true });
-  let output = "";
+  let output = '';
   const decoder = new TextDecoder();
   const udon = Bun.spawn([...command], {
     ...options,
-    env: { ...options.env, COLORTERM: "truecolor", TERM: "xterm-256color" },
+    env: { ...options.env, COLORTERM: 'truecolor', TERM: 'xterm-256color' },
     terminal: {
       ...SIZE,
       data: (...[, data]) => {
@@ -44,9 +44,9 @@ export function openTerminal(
   const read = (): string =>
     [...Array.from({ length: emulator.rows }).keys()]
       .map((row) => emulator.buffer.active.getLine(row)?.translateToString(true))
-      .join("\n")
+      .join('\n')
       // A label on an edge uses hard spaces.
-      .replaceAll("\u00A0", " ");
+      .replaceAll('\u00A0', ' ');
   const waitUntil = async (isReady: (shown: string) => boolean, what: string): Promise<string> => {
     const deadline = performance.now() + WAIT_MS;
     while (!isReady(read())) {

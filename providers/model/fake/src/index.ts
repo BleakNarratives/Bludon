@@ -1,12 +1,12 @@
-import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
+import type { AssistantMessage, Message } from '@earendil-works/pi-ai';
 import {
   fauxAssistantMessage,
   fauxProvider,
   fauxText,
   fauxToolCall,
-} from "@earendil-works/pi-ai/providers/faux";
-import type { ModelProvider } from "@udon/provider-api";
-import { z } from "zod";
+} from '@earendil-works/pi-ai/providers/faux';
+import type { ModelProvider } from '@udon/provider-api';
+import { z } from 'zod';
 
 /** The answers of the model, in order. Text ends the turn, a tool call does not. */
 const script = z.array(
@@ -14,7 +14,7 @@ const script = z.array(
     /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
     z.strictObject({ text: z.string(), tokensPerSecond: z.number().optional() }),
     /** Answers with every message or every tool result so far, so a test sees what reached the model. */
-    z.strictObject({ repeat: z.enum(["messages", "results"]) }),
+    z.strictObject({ repeat: z.enum(['messages', 'results']) }),
     /** What the small model says. It has its own order, and is not a part of the conversation. */
     z.strictObject({ small: z.string() }),
     z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
@@ -26,28 +26,28 @@ export type FakeStep = z.infer<typeof script>[number];
 /** Gives answers that are written in advance, so a test needs no login, no network and no money. */
 export const fakeModel: ModelProvider = {
   load: async () => {
-    const file = Bun.env["UDON_FAKE_SCRIPT"];
+    const file = Bun.env['UDON_FAKE_SCRIPT'];
     if (file === undefined) {
       throw new Error(
-        "The fake model needs UDON_FAKE_SCRIPT, the path of a JSON file with its answers.",
+        'The fake model needs UDON_FAKE_SCRIPT, the path of a JSON file with its answers.',
       );
     }
     const steps = script.parse(await Bun.file(file).json());
-    const slow = steps.find((step) => "text" in step && step.tokensPerSecond !== undefined);
+    const slow = steps.find((step) => 'text' in step && step.tokensPerSecond !== undefined);
     const faux = fauxProvider({
-      models: [{ id: "scripted" }],
-      provider: "fake",
-      ...(slow !== undefined && "text" in slow && { tokensPerSecond: slow.tokensPerSecond ?? 0 }),
+      models: [{ id: 'scripted' }],
+      provider: 'fake',
+      ...(slow !== undefined && 'text' in slow && { tokensPerSecond: slow.tokensPerSecond ?? 0 }),
     });
-    const small = fauxProvider({ models: [{ id: "scripted-mini" }], provider: "fake" });
+    const small = fauxProvider({ models: [{ id: 'scripted-mini' }], provider: 'fake' });
     faux.setResponses(
       steps.flatMap((step) =>
-        "small" in step ? [] : [(context) => answer(step, context.messages)],
+        'small' in step ? [] : [(context) => answer(step, context.messages)],
       ),
     );
     small.setResponses(
       steps
-        .filter((step) => "small" in step)
+        .filter((step) => 'small' in step)
         .map((step) => fauxAssistantMessage(fauxText(step.small))),
     );
     return {
@@ -57,36 +57,36 @@ export const fakeModel: ModelProvider = {
             ...faux.provider,
             getModels: () => [...faux.models, ...small.models],
             streamSimple: (model, ...rest) =>
-              (model.id === "scripted" ? faux : small).provider.streamSimple(model, ...rest),
+              (model.id === 'scripted' ? faux : small).provider.streamSimple(model, ...rest),
           });
         },
       ],
       paths: [],
     };
   },
-  name: "fake",
-  piName: "fake",
-  title: "Fake",
+  name: 'fake',
+  piName: 'fake',
+  title: 'Fake',
 };
 
 type Answer = Exclude<FakeStep, { readonly small: string }>;
 
 function answer(step: Answer, messages: readonly Message[]): AssistantMessage {
-  if ("tool" in step) {
-    return fauxAssistantMessage(fauxToolCall(step.tool, step.args), { stopReason: "toolUse" });
+  if ('tool' in step) {
+    return fauxAssistantMessage(fauxToolCall(step.tool, step.args), { stopReason: 'toolUse' });
   }
-  return fauxAssistantMessage(fauxText("text" in step ? step.text : repeat(messages, step.repeat)));
+  return fauxAssistantMessage(fauxText('text' in step ? step.text : repeat(messages, step.repeat)));
 }
 
-function repeat(messages: readonly Message[], what: "messages" | "results"): string {
-  const role = what === "messages" ? "user" : "toolResult";
+function repeat(messages: readonly Message[], what: 'messages' | 'results'): string {
+  const role = what === 'messages' ? 'user' : 'toolResult';
   return messages
-    .filter((message) => message.role === "user" || message.role === "toolResult")
+    .filter((message) => message.role === 'user' || message.role === 'toolResult')
     .filter((message) => message.role === role)
     .flatMap(({ content }) =>
-      typeof content === "string"
+      typeof content === 'string'
         ? [content]
-        : content.filter((part) => part.type === "text").map((part) => part.text),
+        : content.filter((part) => part.type === 'text').map((part) => part.text),
     )
-    .join("\n");
+    .join('\n');
 }

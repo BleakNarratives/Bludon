@@ -1,9 +1,9 @@
-import { BoxRenderable, TextRenderable } from "@opentui/core";
-import type { KeyEvent, Renderable, RenderContext } from "@opentui/core";
+import { BoxRenderable, TextRenderable } from '@opentui/core';
+import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 
-import { toStyledText } from "./text.ts";
-import { inkOf, panelOf, STRENGTH } from "./theme.ts";
-import type { Theme } from "./theme.ts";
+import { toStyledText } from './text.ts';
+import { inkOf, panelOf, STRENGTH } from './theme.ts';
+import type { Theme } from './theme.ts';
 
 /** What opens on the right after a slash command. Esc closes it. */
 export interface Panel {
@@ -50,8 +50,8 @@ export class Frame {
   public constructor(context: RenderContext, theme: Theme, text: FrameText) {
     this.#theme = theme;
     this.#text = text;
-    this.root = new BoxRenderable(context, { height: "100%", paddingTop: 1, width: "100%" });
-    this.body = new BoxRenderable(context, { flexGrow: 1, flexShrink: 1, width: "100%" });
+    this.root = new BoxRenderable(context, { height: '100%', paddingTop: 1, width: '100%' });
+    this.body = new BoxRenderable(context, { flexGrow: 1, flexShrink: 1, width: '100%' });
     this.#title = createLine(context);
     this.#title.marginBottom = 1;
     this.#keys = createLine(context);

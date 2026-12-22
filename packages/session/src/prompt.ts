@@ -1,5 +1,5 @@
-import { DEFAULT_TIMEOUT_SECONDS } from "./commands.ts";
-import { MAX_OUTPUT_CHARS } from "./output.ts";
+import { DEFAULT_TIMEOUT_SECONDS } from './commands.ts';
+import { MAX_OUTPUT_CHARS } from './output.ts';
 
 /** Takes the place of Pi's own text. Pi still adds AGENTS.md, the skills, the model and the folder. */
 export const SYSTEM_PROMPT = `You are Udon, a coding agent. You work in the repository of a developer. Work until the task is done, check the result, then answer with a short summary. Ask only when you cannot go on without the answer.

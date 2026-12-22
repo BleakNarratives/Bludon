@@ -1,12 +1,12 @@
-import { Renderable } from "@opentui/core";
-import type { MouseEvent, OptimizedBuffer, RenderContext } from "@opentui/core";
+import { Renderable } from '@opentui/core';
+import type { MouseEvent, OptimizedBuffer, RenderContext } from '@opentui/core';
 
-import { toRgba } from "./color.ts";
-import type { Rgb } from "./color.ts";
-import { cut, drawSpan } from "./text.ts";
-import type { Span } from "./text.ts";
-import { inkOf, STRENGTH, tintOf } from "./theme.ts";
-import type { Theme } from "./theme.ts";
+import { toRgba } from './color.ts';
+import type { Rgb } from './color.ts';
+import { cut, drawSpan } from './text.ts';
+import type { Span } from './text.ts';
+import { inkOf, STRENGTH, tintOf } from './theme.ts';
+import type { Theme } from './theme.ts';
 
 export interface Row {
   readonly id: string;
@@ -38,7 +38,7 @@ export class List extends Renderable {
     theme: Theme,
     events: { onChoose: (row: Row) => void; onMove?: (row: Row) => void },
   ) {
-    super(context, { flexGrow: 1, flexShrink: 1, width: "100%" });
+    super(context, { flexGrow: 1, flexShrink: 1, width: '100%' });
     this.#theme = theme;
     this.#onChoose = events.onChoose;
     this.#onMove =
@@ -95,11 +95,11 @@ export class List extends Renderable {
   }
 
   protected override onMouseEvent(event: MouseEvent): void {
-    if (event.type === "scroll") {
-      this.move(event.scroll?.direction === "up" ? -1 : 1);
+    if (event.type === 'scroll') {
+      this.move(event.scroll?.direction === 'up' ? -1 : 1);
       event.stopPropagation();
     }
-    if (event.type === "down") {
+    if (event.type === 'down') {
       const index = this.#first + event.y - this.screenY;
       if (index === this.#index) {
         this.accept();
@@ -122,7 +122,7 @@ export class List extends Renderable {
       drawSpan(
         buffer,
         { column: this.screenX + PADDING, row: this.screenY },
-        { color: ink, text: "Nothing here" },
+        { color: ink, text: 'Nothing here' },
       );
     }
   }
@@ -137,7 +137,7 @@ export class List extends Renderable {
 
   #draw(
     buffer: OptimizedBuffer,
-    { colors = [], detail = "", hint = "", text }: Row,
+    { colors = [], detail = '', hint = '', text }: Row,
     { isChosen, top }: { readonly isChosen: boolean; readonly top: number },
   ): void {
     if (isChosen) {

@@ -1,18 +1,18 @@
-import path from "node:path";
+import path from 'node:path';
 
 import {
   createAgentSession,
   DefaultResourceLoader,
   SessionManager,
   SettingsManager,
-} from "@earendil-works/pi-coding-agent";
-import type { AgentSession, defineTool } from "@earendil-works/pi-coding-agent";
-import type { UdonEvent } from "@udon/events";
-import type { ModelProvider } from "@udon/provider-api";
+} from '@earendil-works/pi-coding-agent';
+import type { AgentSession, defineTool } from '@earendil-works/pi-coding-agent';
+import type { UdonEvent } from '@udon/events';
+import type { ModelProvider } from '@udon/provider-api';
 
-import { watchLimits } from "./limits.ts";
-import { SYSTEM_PROMPT } from "./prompt.ts";
-import { openPiHome, openRuntime } from "./runtime.ts";
+import { watchLimits } from './limits.ts';
+import { SYSTEM_PROMPT } from './prompt.ts';
+import { openPiHome, openRuntime } from './runtime.ts';
 
 export interface PiOptions {
   readonly home: string;
@@ -39,7 +39,7 @@ export async function openPi(options: PiOptions): Promise<AgentSession> {
   }
 }
 
-type StartOptions = Omit<PiOptions, "model" | "providers">;
+type StartOptions = Omit<PiOptions, 'model' | 'providers'>;
 
 async function startPi(
   plugin: ModelProvider | undefined,
@@ -47,7 +47,7 @@ async function startPi(
 ): Promise<AgentSession> {
   const piHome = await openPiHome(options.home);
   // Extensions of Pi find their own files through this variable.
-  Bun.env["PI_CODING_AGENT_DIR"] = piHome;
+  Bun.env['PI_CODING_AGENT_DIR'] = piHome;
   // The settings of a repository can name commands and packages, and Pi would run them at the start.
   const settingsManager = SettingsManager.create(options.repo, piHome, {
     projectTrusted: false,
@@ -108,7 +108,7 @@ interface ChosenModel {
 }
 
 function chooseModel(model: string, plugins: readonly ModelProvider[]): ChosenModel {
-  const slash = model.indexOf("/");
+  const slash = model.indexOf('/');
   if (slash <= 0) {
     throw new Error(`"${model}" is not a model. Write it as <provider>/<model>. See: udon models`);
   }
@@ -126,7 +126,7 @@ async function loadProvider(
   const loader = new DefaultResourceLoader({
     additionalExtensionPaths: [...paths],
     // Skills are text, like AGENTS.md, so the agent may read those of the repository.
-    additionalSkillPaths: [path.join(repo, ".agents", "skills")],
+    additionalSkillPaths: [path.join(repo, '.agents', 'skills')],
     agentDir: piHome,
     cwd: repo,
     extensionFactories: [...factories, watchLimits(onEvent)],
@@ -155,7 +155,7 @@ async function selectModel(
   const model = runtime.getModel(piName, modelId);
   if (model === undefined) {
     const known = runtime.getModels(piName).map((entry) => entry.id);
-    throw new Error(`"${providerName}" has no model "${modelId}". It has: ${known.join(", ")}.`);
+    throw new Error(`"${providerName}" has no model "${modelId}". It has: ${known.join(', ')}.`);
   }
   // A plugin knows best if its login works.
   if (plugin === undefined && !runtime.hasConfiguredAuth(piName)) {

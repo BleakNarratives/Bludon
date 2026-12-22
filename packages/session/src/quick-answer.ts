@@ -1,9 +1,9 @@
-import type { AgentSession } from "@earendil-works/pi-coding-agent";
-import { clean } from "@udon/events";
-import type { UdonEvent } from "@udon/events";
+import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import { clean } from '@udon/events';
+import type { UdonEvent } from '@udon/events';
 
-import { askSmallModel } from "./small-model.ts";
-import { describeTarget, joinAnswer, readText } from "./translate.ts";
+import { askSmallModel } from './small-model.ts';
+import { describeTarget, joinAnswer, readText } from './translate.ts';
 
 const MS_PER_SECOND = 1000;
 /** Enough to know the task and the last steps. */
@@ -47,18 +47,18 @@ export function openMailbox(pi: AgentSession, onEvent: (event: UdonEvent) => voi
   const unread = new Map<unknown, Unread>();
   const steps = new Map<string, Step>();
   const stopListening = pi.subscribe((event) => {
-    if (event.type === "tool_execution_start") {
+    if (event.type === 'tool_execution_start') {
       const name = `${event.toolName}: ${describeTarget(event.args)}`;
       steps.set(event.toolCallId, { name, startedAt: performance.now() });
-    } else if (event.type === "tool_execution_end") {
+    } else if (event.type === 'tool_execution_end') {
       steps.delete(event.toolCallId);
-    } else if (event.type === "message_start") {
+    } else if (event.type === 'message_start') {
       // The agent has the message now, and answers it itself.
       const message = unread.get(event.message);
       if (message !== undefined) {
         message.controller.abort();
         unread.delete(event.message);
-        onEvent({ message: message.text, type: "message_read" });
+        onEvent({ message: message.text, type: 'message_read' });
       }
     }
   });
@@ -66,13 +66,13 @@ export function openMailbox(pi: AgentSession, onEvent: (event: UdonEvent) => voi
     const message = part.text;
     const content = describeWork(pi, [...steps.values()], message);
     const reply = await askSmallModel(pi, { content, signal, systemPrompt: SYSTEM_PROMPT });
-    const text = clean(reply ?? "")
+    const text = clean(reply ?? '')
       .trim()
       .slice(0, MAX_ANSWER_CHARS);
-    if (text !== "" && !signal.aborted) {
+    if (text !== '' && !signal.aborted) {
       // The message still waits in the queue of Pi, so the agent reads it with this note.
       setText(part, joinAnswer(message, text));
-      onEvent({ message, text, type: "quick_answer" });
+      onEvent({ message, text, type: 'quick_answer' });
     }
   };
   return {
@@ -83,8 +83,8 @@ export function openMailbox(pi: AgentSession, onEvent: (event: UdonEvent) => voi
       }
     },
     deliver: (text) => {
-      const part = { text, type: "text" as const };
-      const message = { content: [part], role: "user" as const, timestamp: Date.now() };
+      const part = { text, type: 'text' as const };
+      const message = { content: [part], role: 'user' as const, timestamp: Date.now() };
       const controller = new AbortController();
       unread.set(message, { controller, text });
       // `pi.prompt` waits before it queues, and gives no message that can still get a note.
@@ -109,12 +109,12 @@ function setText(part: { text: string }, text: string): void {
 
 function describeWork(pi: AgentSession, running: readonly Step[], question: string): string {
   const { messages } = pi;
-  const start = messages.findLastIndex(({ role }) => role === "user");
+  const start = messages.findLastIndex(({ role }) => role === 'user');
   const task = messages[start];
   const done = messages
     .slice(start + 1)
     .map((message) => describeStep(message))
-    .join("\n");
+    .join('\n');
   const now = running.map(({ name, startedAt }) => {
     const seconds = Math.round((performance.now() - startedAt) / MS_PER_SECOND);
     return `${name} (for ${seconds} s)`;
@@ -123,23 +123,23 @@ function describeWork(pi: AgentSession, running: readonly Step[], question: stri
   const id = Bun.randomUUIDv7();
   const wrap = (name: string, text: string): string => `<${name}-${id}>\n${text}\n</${name}-${id}>`;
   return [
-    wrap("task", task === undefined ? "" : readText(task).slice(0, MAX_TASK_CHARS)),
-    wrap("steps", done.slice(-MAX_STEPS_CHARS)),
-    wrap("runs_now", now.length > 0 ? now.join("\n") : "I think about the next step."),
-    wrap("message", question),
-    "Write the reply to the message.",
-  ].join("\n\n");
+    wrap('task', task === undefined ? '' : readText(task).slice(0, MAX_TASK_CHARS)),
+    wrap('steps', done.slice(-MAX_STEPS_CHARS)),
+    wrap('runs_now', now.length > 0 ? now.join('\n') : 'I think about the next step.'),
+    wrap('message', question),
+    'Write the reply to the message.',
+  ].join('\n\n');
 }
 
-function describeStep(message: AgentSession["messages"][number]): string {
-  if (message.role === "toolResult") {
+function describeStep(message: AgentSession['messages'][number]): string {
+  if (message.role === 'toolResult') {
     return `Result: ${readText(message).slice(-MAX_RESULT_CHARS)}`;
   }
   const calls =
-    message.role === "assistant"
+    message.role === 'assistant'
       ? message.content
-          .filter((part) => part.type === "toolCall")
+          .filter((part) => part.type === 'toolCall')
           .map((call) => `I call ${call.name}: ${describeTarget(call.arguments)}`)
       : [];
-  return [readText(message), ...calls].filter((line) => line !== "").join("\n");
+  return [readText(message), ...calls].filter((line) => line !== '').join('\n');
 }

@@ -1,7 +1,7 @@
-import type { Api, Model } from "@earendil-works/pi-ai";
-import type { AgentSession } from "@earendil-works/pi-coding-agent";
+import type { Api, Model } from '@earendil-works/pi-ai';
+import type { AgentSession } from '@earendil-works/pi-coding-agent';
 
-import { readText } from "./translate.ts";
+import { readText } from './translate.ts';
 
 const TIMEOUT_MS = 20_000;
 
@@ -32,14 +32,14 @@ export async function askSmallModel(
   try {
     const answer = await runtime.completeSimple(
       chooseSmallModel(model, await runtime.getAvailable(model.provider)),
-      { messages: [{ content, role: "user", timestamp: Date.now() }], systemPrompt },
+      { messages: [{ content, role: 'user', timestamp: Date.now() }], systemPrompt },
       // Without a cache, the Claude bridge keeps this call out of the conversation.
       {
-        cacheRetention: "none",
+        cacheRetention: 'none',
         signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
       },
     );
-    return answer.stopReason === "stop" ? readText(answer) : undefined;
+    return answer.stopReason === 'stop' ? readText(answer) : undefined;
   } catch {
     return undefined;
   }
@@ -61,5 +61,5 @@ function chooseSmallModel(own: Model<Api>, models: readonly Model<Api>[]): Model
 
 /** `claude` for `claude-opus-5-6`, and `openai/gpt` for `openai/gpt-6`. */
 function readMaker({ id }: Model<Api>): string | undefined {
-  return id.split("-", 1)[0];
+  return id.split('-', 1)[0];
 }

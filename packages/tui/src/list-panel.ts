@@ -1,11 +1,11 @@
-import type { KeyEvent, Renderable, RenderContext } from "@opentui/core";
+import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 
-import { Finder } from "./finder.ts";
-import type { FinderEvents } from "./finder.ts";
-import type { Row } from "./list.ts";
-import { Frame } from "./panel.ts";
-import type { FrameText, Panel } from "./panel.ts";
-import type { Theme } from "./theme.ts";
+import { Finder } from './finder.ts';
+import type { FinderEvents } from './finder.ts';
+import type { Row } from './list.ts';
+import { Frame } from './panel.ts';
+import type { FrameText, Panel } from './panel.ts';
+import type { Theme } from './theme.ts';
 
 /** A panel with one list, for example the models or the sessions. */
 export class ListPanel implements Panel {

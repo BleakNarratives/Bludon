@@ -1,4 +1,4 @@
-import { RGBA } from "@opentui/core";
+import { RGBA } from '@opentui/core';
 
 export type Rgb = readonly [red: number, green: number, blue: number];
 
@@ -7,7 +7,7 @@ export const BLACK: Rgb = [0, 0, 0];
 const FULL = 255;
 
 export function parseColor(hex: string): Rgb {
-  const color = Bun.color(hex, "[rgb]");
+  const color = Bun.color(hex, '[rgb]');
   if (color === null) {
     throw new Error(`"${hex}" is not a color.`);
   }

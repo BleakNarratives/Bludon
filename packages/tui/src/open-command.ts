@@ -1,13 +1,13 @@
-import type { Backend, ModelChoice } from "./backend.ts";
-import type { CommandName } from "./commands.ts";
-import { openModels } from "./model-panel.ts";
-import type { PanelHost } from "./panel.ts";
-import { openSessions } from "./session-panel.ts";
-import type { SessionView } from "./session-view.ts";
-import type { Stage } from "./stage.ts";
-import type { Talk } from "./talk.ts";
-import { createChanges, createHelp, createLog, TextPanel } from "./text-panel.ts";
-import { ThemePanel } from "./theme-panel.ts";
+import type { Backend, ModelChoice } from './backend.ts';
+import type { CommandName } from './commands.ts';
+import { openModels } from './model-panel.ts';
+import type { PanelHost } from './panel.ts';
+import { openSessions } from './session-panel.ts';
+import type { SessionView } from './session-view.ts';
+import type { Stage } from './stage.ts';
+import type { Talk } from './talk.ts';
+import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
+import { ThemePanel } from './theme-panel.ts';
 
 /** What a slash command can do. */
 export interface CommandHost extends PanelHost {
@@ -24,11 +24,11 @@ export interface CommandHost extends PanelHost {
 
 export function openCommand(command: CommandName, host: CommandHost): void {
   switch (command) {
-    case "theme": {
+    case 'theme': {
       openThemes(host);
       break;
     }
-    case "model": {
+    case 'model': {
       void openModels(host, {
         backend: host.backend,
         current: host.model.id,
@@ -36,38 +36,38 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       });
       break;
     }
-    case "changes":
-    case "help":
-    case "log": {
+    case 'changes':
+    case 'help':
+    case 'log': {
       openText(command, host);
       break;
     }
-    case "details": {
+    case 'details': {
       host.view.chat.toggleDetails();
       break;
     }
-    case "sessions": {
+    case 'sessions': {
       void openSessions(host, host.backend, host.startSession);
       break;
     }
-    case "new": {
+    case 'new': {
       host.close();
       void host.startSession();
       break;
     }
-    case "exit": {
+    case 'exit': {
       host.leave();
       break;
     }
   }
 }
 
-function openText(command: "changes" | "help" | "log", host: CommandHost): void {
+function openText(command: 'changes' | 'help' | 'log', host: CommandHost): void {
   const { items } = host.talk.transcript;
   const { content, title } = {
-    changes: { content: createChanges(items), title: "Changes" },
-    help: { content: createHelp, title: "Keys" },
-    log: { content: createLog(items), title: "Log" },
+    changes: { content: createChanges(items), title: 'Changes' },
+    help: { content: createHelp, title: 'Keys' },
+    log: { content: createLog(items), title: 'Log' },
   }[command];
   host.open(new TextPanel(host.context, host.theme, { content, title }));
 }

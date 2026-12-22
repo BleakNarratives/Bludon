@@ -3,7 +3,7 @@ import {
   createReadToolDefinition,
   createWriteToolDefinition,
   defineTool,
-} from "@earendil-works/pi-coding-agent";
+} from '@earendil-works/pi-coding-agent';
 
 // What the results say comes from Oppi (Apache-2.0), https://github.com/huggingface/oppi.
 
@@ -22,7 +22,7 @@ function createReadTool(repo: string): ReturnType<typeof defineTool> {
       const result = await base.execute(id, input, ...rest);
       // Without the name, the agent mixes up two images.
       const content = result.content.map((part) =>
-        part.type === "text"
+        part.type === 'text'
           ? { ...part, text: part.text.replace(/^Read image file/u, `Image ${input.path}`) }
           : part,
       );
@@ -37,14 +37,14 @@ function createEditTool(repo: string): ReturnType<typeof defineTool> {
     ...base,
     execute: async (id, input, ...rest) => {
       const result = await base.execute(id, input, ...rest);
-      const diff = result.details?.diff ?? "";
+      const diff = result.details?.diff ?? '';
       const shown =
         diff.length > MAX_DIFF_CHARS
           ? `${diff.slice(0, MAX_DIFF_CHARS)}\n[The rest is left out. Read the file to see it.]`
           : diff;
       return {
         ...result,
-        content: [{ text: `Edited ${input.path}. Changed lines:\n${shown}`, type: "text" }],
+        content: [{ text: `Edited ${input.path}. Changed lines:\n${shown}`, type: 'text' }],
       };
     },
   });
@@ -59,7 +59,7 @@ function createWriteTool(repo: string): ReturnType<typeof defineTool> {
       const size = Buffer.byteLength(input.content);
       return {
         ...result,
-        content: [{ text: `Wrote ${input.path} (${size} bytes).`, type: "text" }],
+        content: [{ text: `Wrote ${input.path} (${size} bytes).`, type: 'text' }],
       };
     },
   });

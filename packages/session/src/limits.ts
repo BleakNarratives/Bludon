@@ -1,16 +1,16 @@
-import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
-import type { UdonEvent } from "@udon/events";
+import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
+import type { UdonEvent } from '@udon/events';
 
 const PERCENT = 100;
 
 /** Reports how much of a subscription is used, when the provider says so in its answers. */
 export function watchLimits(onEvent: (event: UdonEvent) => void): ExtensionFactory {
   return (pi) => {
-    pi.on("after_provider_response", ({ headers }) => {
-      const sessionPercent = readLimit(headers, "5h", "primary");
-      const weekPercent = readLimit(headers, "7d", "secondary");
+    pi.on('after_provider_response', ({ headers }) => {
+      const sessionPercent = readLimit(headers, '5h', 'primary');
+      const weekPercent = readLimit(headers, '7d', 'secondary');
       if (sessionPercent !== undefined || weekPercent !== undefined) {
-        onEvent({ sessionPercent, type: "limits", weekPercent });
+        onEvent({ sessionPercent, type: 'limits', weekPercent });
       }
     });
   };

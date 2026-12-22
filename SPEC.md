@@ -422,12 +422,12 @@ A snapshot belongs to one provider and nobody can review it. A recipe works with
 tools: { bun: 1.5.0, node: 24 }
 install:
   run: bun install --frozen-lockfile
-  when-changed: [bun.lock, "**/package.json"]
+  when-changed: [bun.lock, '**/package.json']
 services:
   database: { run: postgres, ready: pg_isready }
 prepare: bun run db:migrate && bun run db:seed
 servers:
-  web: { run: bun run dev, port: 3000, ready: "http://localhost:3000/health" }
+  web: { run: bun run dev, port: 3000, ready: 'http://localhost:3000/health' }
 secrets: [DATABASE_URL, STRIPE_TEST_KEY]
 check: bun run verify
 ```
@@ -625,7 +625,7 @@ agents:
     tools: [shell, edit, lsp]
 advisors:
   security:
-    task: "Watch permissions and data access"
+    task: 'Watch permissions and data access'
     model: copilot/gpt
     every: 5m
 narrator:

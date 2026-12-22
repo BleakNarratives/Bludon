@@ -1,16 +1,16 @@
-import { decodePasteBytes } from "@opentui/core";
-import type { CliRenderer, KeyEvent, MouseEvent, RenderContext, Selection } from "@opentui/core";
+import { decodePasteBytes } from '@opentui/core';
+import type { CliRenderer, KeyEvent, MouseEvent, RenderContext, Selection } from '@opentui/core';
 
-import type { Backend, ModelChoice } from "./backend.ts";
-import { pressKey } from "./keys.ts";
-import { Layout } from "./layout.ts";
-import { openCommand } from "./open-command.ts";
-import type { CommandHost } from "./open-command.ts";
-import type { Panel } from "./panel.ts";
-import { SessionView } from "./session-view.ts";
-import { Stage } from "./stage.ts";
-import { Talk } from "./talk.ts";
-import type { Theme } from "./theme.ts";
+import type { Backend, ModelChoice } from './backend.ts';
+import { pressKey } from './keys.ts';
+import { Layout } from './layout.ts';
+import { openCommand } from './open-command.ts';
+import type { CommandHost } from './open-command.ts';
+import type { Panel } from './panel.ts';
+import { SessionView } from './session-view.ts';
+import { Stage } from './stage.ts';
+import { Talk } from './talk.ts';
+import type { Theme } from './theme.ts';
 
 const TICK_MS = 125;
 
@@ -39,7 +39,7 @@ export class Screen implements CommandHost {
     this.#renderer = renderer;
     this.context = renderer.root.ctx;
     this.backend = backend;
-    this.#model = { id: model, name: model, source: "" };
+    this.#model = { id: model, name: model, source: '' };
     this.stage = new Stage(renderer, backend.settings, (theme) => {
       this.view.repaint(theme);
       this.#panel?.repaint(theme);
@@ -69,7 +69,7 @@ export class Screen implements CommandHost {
   }
 
   /** The model of this session. A new session takes the one that the developer chose last. */
-  public get model(): Pick<ModelChoice, "id" | "name"> {
+  public get model(): Pick<ModelChoice, 'id' | 'name'> {
     const { model } = this.#talk.transcript.facts;
     return model === undefined || model.id === this.#model.id ? this.#model : model;
   }
@@ -150,35 +150,35 @@ export class Screen implements CommandHost {
 
   #listen(): void {
     const { keyInput, root } = this.#renderer;
-    keyInput.on("keypress", (key) => {
+    keyInput.on('keypress', (key) => {
       this.#press(key);
     });
-    keyInput.on("paste", (event) => {
+    keyInput.on('paste', (event) => {
       if (this.#panel?.paste?.(decodePasteBytes(event.bytes)) === true) {
         event.preventDefault();
       }
     });
     root.onMouse = (event: MouseEvent) => {
       const point = { column: event.x, row: event.y };
-      if (event.type === "down") {
+      if (event.type === 'down') {
         this.view.click(point);
       } else {
         this.view.look(point);
       }
     };
-    this.#renderer.on("selection", (selection: Selection) => {
+    this.#renderer.on('selection', (selection: Selection) => {
       void this.#copy(selection.getSelectedText());
     });
     // The terminal was closed, or somebody stopped the program.
-    this.#renderer.on("destroy", this.leave);
-    this.#renderer.on("resize", () => {
+    this.#renderer.on('destroy', this.leave);
+    this.#renderer.on('resize', () => {
       this.#fit();
     });
   }
 
   #press(key: KeyEvent): void {
     this.view.type();
-    if (key.ctrl && key.name === "c") {
+    if (key.ctrl && key.name === 'c') {
       key.preventDefault();
       this.#interrupt();
       return;
@@ -201,7 +201,7 @@ export class Screen implements CommandHost {
   /** The first Ctrl+C stops the work, so that nobody loses it by accident. */
   #interrupt(): void {
     if (this.#talk.isWorking) {
-      this.view.tell("ctrl+c again leaves");
+      this.view.tell('ctrl+c again leaves');
       void this.#stopAll();
       return;
     }
@@ -211,7 +211,7 @@ export class Screen implements CommandHost {
   async #stopAll(): Promise<void> {
     const { composer } = this.view;
     const unread = await this.#talk.stop();
-    composer.text = [...unread, composer.text].filter((text) => text !== "").join("\n");
+    composer.text = [...unread, composer.text].filter((text) => text !== '').join('\n');
   }
 
   #tick(): void {
@@ -222,13 +222,13 @@ export class Screen implements CommandHost {
     this.#wasWorking = isWorking;
     this.stage.tick(this.view.tick(this.#panel?.isAsking ?? false));
     const { contextPercent = 0, sessionPercent, weekPercent } = transcript.facts;
-    const branch = this.#branch === undefined ? [] : [{ role: "ok", text: this.#branch } as const];
+    const branch = this.#branch === undefined ? [] : [{ role: 'ok', text: this.#branch } as const];
     this.view.showStatus([
-      { role: "info", text: this.model.name },
+      { role: 'info', text: this.model.name },
       ...branch,
-      createLimit("context", contextPercent, "works"),
-      ...(sessionPercent === undefined ? [] : [createLimit("session", sessionPercent)]),
-      ...(weekPercent === undefined ? [] : [createLimit("week", weekPercent)]),
+      createLimit('context', contextPercent, 'works'),
+      ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
+      ...(weekPercent === undefined ? [] : [createLimit('week', weekPercent)]),
     ]);
   }
 
@@ -240,15 +240,15 @@ export class Screen implements CommandHost {
   #showTitle(): void {
     const { folder, version } = this.backend;
     const { name } = this.model;
-    const source = name === this.#model.name ? this.#model.source : "";
-    this.view.setTitle({ folder, model: source === "" ? name : `${name} with ${source}`, version });
+    const source = name === this.#model.name ? this.#model.source : '';
+    this.view.setTitle({ folder, model: source === '' ? name : `${name} with ${source}`, version });
   }
 
   async #copy(text: string): Promise<void> {
-    if (text.trim() !== "") {
+    if (text.trim() !== '') {
       this.#renderer.copyToClipboardOSC52(text);
       await this.backend.copy(text);
-      this.view.tell("copied");
+      this.view.tell('copied');
     }
   }
 
@@ -270,7 +270,7 @@ export class Screen implements CommandHost {
 function createLimit(
   name: string,
   percent: number,
-  role: "ink" | "works" = "ink",
-): { readonly percent: number; readonly role: "ink" | "works"; readonly text: string } {
+  role: 'ink' | 'works' = 'ink',
+): { readonly percent: number; readonly role: 'ink' | 'works'; readonly text: string } {
   return { percent, role, text: `${name} ${Math.round(percent)}%` };
 }

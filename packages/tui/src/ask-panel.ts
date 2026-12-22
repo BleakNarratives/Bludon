@@ -1,15 +1,15 @@
-import { InputRenderable, TextRenderable } from "@opentui/core";
-import type { KeyEvent, Renderable, RenderContext } from "@opentui/core";
+import { InputRenderable, TextRenderable } from '@opentui/core';
+import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 
-import type { Dialog, Question } from "./backend.ts";
-import { Finder } from "./finder.ts";
-import { Frame, PANEL_PADDING } from "./panel.ts";
-import type { Panel } from "./panel.ts";
-import { toStyledText } from "./text.ts";
-import { inkOf, STRENGTH } from "./theme.ts";
-import type { Theme } from "./theme.ts";
+import type { Dialog, Question } from './backend.ts';
+import { Finder } from './finder.ts';
+import { Frame, PANEL_PADDING } from './panel.ts';
+import type { Panel } from './panel.ts';
+import { toStyledText } from './text.ts';
+import { inkOf, STRENGTH } from './theme.ts';
+import type { Theme } from './theme.ts';
 
-const HIDDEN = "•";
+const HIDDEN = '•';
 
 interface Open {
   readonly question: Question;
@@ -30,12 +30,12 @@ export class AskPanel implements Panel, Dialog {
   #finder: Finder | undefined;
   #theme: Theme;
   #open: Open | undefined;
-  #secret = "";
+  #secret = '';
 
   public constructor(context: RenderContext, theme: Theme, title: string) {
     this.#context = context;
     this.#theme = theme;
-    this.#frame = new Frame(context, theme, { keys: "enter answers   esc stops", title });
+    this.#frame = new Frame(context, theme, { keys: 'enter answers   esc stops', title });
     this.root = this.#frame.root;
     const place = {
       flexShrink: 0,
@@ -43,12 +43,12 @@ export class AskPanel implements Panel, Dialog {
       marginLeft: PANEL_PADDING,
       marginRight: PANEL_PADDING,
     };
-    this.#news = new TextRenderable(context, { ...place, visible: false, wrapMode: "char" });
+    this.#news = new TextRenderable(context, { ...place, visible: false, wrapMode: 'char' });
     this.#message = new TextRenderable(context, { ...place, visible: false });
     this.#input = new InputRenderable(context, {
       ...place,
-      backgroundColor: "transparent",
-      focusedBackgroundColor: "transparent",
+      backgroundColor: 'transparent',
+      focusedBackgroundColor: 'transparent',
       visible: false,
     });
     this.#dots = new TextRenderable(context, { ...place, height: 1, visible: false });
@@ -71,8 +71,8 @@ export class AskPanel implements Panel, Dialog {
   public readonly ask = async (question: Question): Promise<string> => {
     const { promise, reject, resolve } = Promise.withResolvers<string>();
     this.#open = { answer: resolve, question, stop: reject };
-    question.signal?.addEventListener("abort", () => {
-      reject(new Error("The answer came another way."));
+    question.signal?.addEventListener('abort', () => {
+      reject(new Error('The answer came another way.'));
     });
     this.#show(question);
     try {
@@ -89,7 +89,7 @@ export class AskPanel implements Panel, Dialog {
     if (this.#finder !== undefined) {
       return this.#finder.press(key);
     }
-    if (key.name === "return") {
+    if (key.name === 'return') {
       const { answer, question } = this.#open;
       answer(question.isSecret === true ? this.#secret : this.#input.value);
       return true;
@@ -97,7 +97,7 @@ export class AskPanel implements Panel, Dialog {
     if (this.#open.question.isSecret !== true) {
       return false;
     }
-    if (key.name === "backspace") {
+    if (key.name === 'backspace') {
       this.#setSecret(this.#secret.slice(0, -1));
     } else if (!key.ctrl && !key.meta && /^[^\p{C}]+$/u.test(key.sequence)) {
       this.#setSecret(this.#secret + key.sequence);
@@ -127,11 +127,11 @@ export class AskPanel implements Panel, Dialog {
   }
 
   public close(): void {
-    this.#open?.stop(new Error("Stopped. Nothing changed."));
+    this.#open?.stop(new Error('Stopped. Nothing changed.'));
     this.root.destroyRecursively();
   }
 
-  #show({ choices, isSecret = false, message, placeholder = "" }: Question): void {
+  #show({ choices, isSecret = false, message, placeholder = '' }: Question): void {
     this.#message.content = toStyledText([
       { color: inkOf(this.#theme), isBold: true, text: message },
     ]);
@@ -141,14 +141,14 @@ export class AskPanel implements Panel, Dialog {
         onChoose: ({ id }) => this.#open?.answer(id),
       });
       this.#frame.body.add(this.#finder.root);
-      this.#finder.show(choices.map(({ hint = "", id, label }) => ({ hint, id, text: label })));
+      this.#finder.show(choices.map(({ hint = '', id, label }) => ({ hint, id, text: label })));
       this.#finder.focus();
       return;
     }
-    this.#setSecret("");
+    this.#setSecret('');
     this.#dots.visible = isSecret;
     this.#input.visible = !isSecret;
-    this.#input.value = "";
+    this.#input.value = '';
     this.#input.placeholder = placeholder;
     if (isSecret) {
       this.#input.blur();
@@ -159,7 +159,7 @@ export class AskPanel implements Panel, Dialog {
 
   #hide(): void {
     this.#open = undefined;
-    this.#secret = "";
+    this.#secret = '';
     if (this.root.isDestroyed) {
       return;
     }

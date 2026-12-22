@@ -1,6 +1,6 @@
-import { Database } from "bun:sqlite";
-import { mkdir } from "node:fs/promises";
-import path from "node:path";
+import { Database } from 'bun:sqlite';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
 
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
 const RECORD_FORMAT = 1;
@@ -55,13 +55,13 @@ export interface JobRecord extends Disposable {
 
 /** Opens the record of all sessions in `home`, and creates it the first time. */
 export async function openRecord(home: string): Promise<JobRecord> {
-  const folder = path.join(home, "state");
+  const folder = path.join(home, 'state');
   await mkdir(folder, { mode: 0o700, recursive: true });
-  const database = new Database(path.join(folder, "record.db"), { create: true, strict: true });
+  const database = new Database(path.join(folder, 'record.db'), { create: true, strict: true });
   try {
-    database.run("PRAGMA busy_timeout = 5000");
-    database.run("PRAGMA journal_mode = WAL");
-    database.run("PRAGMA foreign_keys = ON");
+    database.run('PRAGMA busy_timeout = 5000');
+    database.run('PRAGMA journal_mode = WAL');
+    database.run('PRAGMA foreign_keys = ON');
     prepareTables(database);
   } catch (error) {
     database.close();
@@ -74,7 +74,7 @@ function prepareTables(database: Database): void {
   database
     .transaction(() => {
       const row = database
-        .query<{ format: number }, []>("SELECT user_version AS format FROM pragma_user_version")
+        .query<{ format: number }, []>('SELECT user_version AS format FROM pragma_user_version')
         .get();
       const format = row?.format ?? 0;
       if (format === RECORD_FORMAT) {
@@ -92,18 +92,18 @@ function prepareTables(database: Database): void {
 }
 
 function createRecord(database: Database, folder: string): JobRecord {
-  const columns = "id, repo, model, transcript";
+  const columns = 'id, repo, model, transcript';
   return {
     addSession: ({ id, model, repo, transcript }) => {
       database
         .query(
-          "INSERT INTO sessions (id, repo, model, transcript, used_at) VALUES ($id, $repo, $model, $transcript, $now)",
+          'INSERT INTO sessions (id, repo, model, transcript, used_at) VALUES ($id, $repo, $model, $transcript, $now)',
         )
         .run({ id, model, now: Date.now(), repo, transcript });
     },
     endCommand: (id, exitCode) => {
       database
-        .query("UPDATE commands SET exit_code = $exitCode, ended_at = $now WHERE id = $id")
+        .query('UPDATE commands SET exit_code = $exitCode, ended_at = $now WHERE id = $id')
         .run({ exitCode, id, now: Date.now() });
     },
     findSession: (id) =>
@@ -119,13 +119,13 @@ function createRecord(database: Database, folder: string): JobRecord {
     lockSession: (id) => lock(path.join(folder, `${id}.lock`)),
     noteUse: (id) => {
       database
-        .query("UPDATE sessions SET used_at = $now WHERE id = $id")
+        .query('UPDATE sessions SET used_at = $now WHERE id = $id')
         .run({ id, now: Date.now() });
     },
     startCommand: (sessionId, command, handle) => {
       const { lastInsertRowid } = database
         .query(
-          "INSERT INTO commands (session_id, command, handle) VALUES ($sessionId, $command, $handle)",
+          'INSERT INTO commands (session_id, command, handle) VALUES ($sessionId, $command, $handle)',
         )
         .run({ command, handle, sessionId });
       return Number(lastInsertRowid);
@@ -136,7 +136,7 @@ function createRecord(database: Database, folder: string): JobRecord {
     unfinishedCommands: (sessionId) =>
       database
         .query<UnfinishedCommand, { sessionId: string }>(
-          "SELECT id, command, handle FROM commands WHERE session_id = $sessionId AND ended_at IS NULL ORDER BY id",
+          'SELECT id, command, handle FROM commands WHERE session_id = $sessionId AND ended_at IS NULL ORDER BY id',
         )
         .all({ sessionId }),
   };
@@ -146,10 +146,10 @@ function createRecord(database: Database, folder: string): JobRecord {
 function lock(file: string): Disposable {
   const database = new Database(file, { create: true });
   try {
-    database.run("BEGIN EXCLUSIVE");
+    database.run('BEGIN EXCLUSIVE');
   } catch (error) {
     database.close();
-    throw new Error("Another Udon has this session open.", { cause: error });
+    throw new Error('Another Udon has this session open.', { cause: error });
   }
   return {
     [Symbol.dispose]: () => {

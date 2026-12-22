@@ -1,12 +1,12 @@
-import type { CliRenderer } from "@opentui/core";
+import type { CliRenderer } from '@opentui/core';
 
-import { Backdrop } from "./backdrop.ts";
-import { applyEffects } from "./effects.ts";
-import { Grain } from "./grain.ts";
-import { parseLook, strengthOf } from "./look.ts";
-import type { EffectName, Look } from "./look.ts";
-import { listThemes } from "./theme.ts";
-import type { Mood, Theme } from "./theme.ts";
+import { Backdrop } from './backdrop.ts';
+import { applyEffects } from './effects.ts';
+import { Grain } from './grain.ts';
+import { parseLook, strengthOf } from './look.ts';
+import type { EffectName, Look } from './look.ts';
+import { listThemes } from './theme.ts';
+import type { Mood, Theme } from './theme.ts';
 
 /** What stands behind the text: the theme, the light and the effects. */
 export class Stage {
@@ -33,11 +33,11 @@ export class Stage {
         applyEffects(buffer, this.#look, this.#theme);
       }
     });
-    renderer.on("resize", (width: number, height: number) => {
+    renderer.on('resize', (width: number, height: number) => {
       this.#backdrop.fit(width, height);
     });
     // The terminal answers a moment after the start.
-    renderer.on("capabilities", () => {
+    renderer.on('capabilities', () => {
       this.#backdrop.setPlain(!this.#hasColors);
       this.#showGrain();
     });
@@ -54,8 +54,8 @@ export class Stage {
 
   public get supported(): ReadonlySet<EffectName> {
     return new Set<EffectName>([
-      ...(this.#hasColors ? (["bloom", "vignette"] as const) : []),
-      ...(this.#grain.isSupported ? (["grain"] as const) : []),
+      ...(this.#hasColors ? (['bloom', 'vignette'] as const) : []),
+      ...(this.#grain.isSupported ? (['grain'] as const) : []),
     ]);
   }
 
@@ -90,7 +90,7 @@ export class Stage {
   #findTheme(): Theme {
     const found = this.themes.find(({ name }) => name === this.#look.theme) ?? this.themes[0];
     if (found === undefined) {
-      throw new Error("Udon has no themes.");
+      throw new Error('Udon has no themes.');
     }
     return found;
   }

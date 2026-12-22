@@ -1,5 +1,5 @@
-import type { Backend, Conversation, ModelChoice } from "./backend.ts";
-import { Transcript } from "./transcript.ts";
+import type { Backend, Conversation, ModelChoice } from './backend.ts';
+import { Transcript } from './transcript.ts';
 
 /** One session on the screen. It opens the engine with the first message. */
 export class Talk {
@@ -12,7 +12,7 @@ export class Talk {
   #model: string | undefined;
   #sessionId: string | undefined;
   #isWorking = false;
-  #suggestion = "";
+  #suggestion = '';
 
   public constructor(backend: Backend, model: string | undefined, onChange: () => void) {
     this.#backend = backend;
@@ -30,7 +30,7 @@ export class Talk {
   }
 
   public get isNew(): boolean {
-    return !this.transcript.items.some((item) => item.kind === "message");
+    return !this.transcript.items.some((item) => item.kind === 'message');
   }
 
   /** Opens an earlier session and shows what was said. */
@@ -116,17 +116,17 @@ export class Talk {
 
   async #runTurns(...messages: readonly string[]): Promise<void> {
     let next = messages;
-    let outcome = "";
+    let outcome = '';
     this.#isWorking = true;
-    this.#suggestion = "";
+    this.#suggestion = '';
     this.#onChange();
     while (next.length > 0) {
-      outcome = await this.#runTurn(next.join("\n\n"));
-      next = outcome === "failed" ? [] : this.#takeUnread(await this.#conversation);
+      outcome = await this.#runTurn(next.join('\n\n'));
+      next = outcome === 'failed' ? [] : this.#takeUnread(await this.#conversation);
     }
     this.#isWorking = false;
     this.#onChange();
-    if (outcome === "done") {
+    if (outcome === 'done') {
       await this.#suggest();
     }
   }
@@ -136,7 +136,7 @@ export class Talk {
     const suggestion = await conversation?.suggest();
     // The developer can be faster.
     if (!this.#isWorking) {
-      this.#suggestion = suggestion ?? "";
+      this.#suggestion = suggestion ?? '';
     }
   }
 
@@ -147,7 +147,7 @@ export class Talk {
       return await conversation.send(message);
     } catch (error) {
       this.#fail(error);
-      return "failed";
+      return 'failed';
     }
   }
 

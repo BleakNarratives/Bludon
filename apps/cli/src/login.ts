@@ -1,15 +1,15 @@
-import { createInterface } from "node:readline";
+import { createInterface } from 'node:readline';
 
-import { autocomplete, log, password, select, text } from "@clack/prompts";
-import { clean } from "@udon/events";
-import { openModelAccess } from "@udon/session";
-import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from "@udon/session";
+import { autocomplete, log, password, select, text } from '@clack/prompts';
+import { clean } from '@udon/events';
+import { openModelAccess } from '@udon/session';
+import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from '@udon/session';
 
-import { openBrowser } from "./browser.ts";
-import { findHome, PLUGINS } from "./home.ts";
+import { openBrowser } from './browser.ts';
+import { findHome, PLUGINS } from './home.ts';
 
-type Question = Parameters<SignInDialog["prompt"]>[0];
-type News = Parameters<SignInDialog["notify"]>[0];
+type Question = Parameters<SignInDialog['prompt']>[0];
+type News = Parameters<SignInDialog['notify']>[0];
 
 export async function signIn(id: string | undefined): Promise<void> {
   const access = await openModelAccess(findHome(), PLUGINS);
@@ -35,11 +35,11 @@ export async function signOut(id: string): Promise<void> {
 export async function connect(endpoint: Endpoint): Promise<void> {
   const access = await openModelAccess(findHome(), PLUGINS);
   const key = await createDialog().prompt({
-    message: "Key (leave it empty when the server needs none)",
-    type: "secret",
+    message: 'Key (leave it empty when the server needs none)',
+    type: 'secret',
   });
   const models = await access.connect(endpoint, key.trim());
-  print(`Connected ${endpoint.id}. Its models:\n${models.join("\n")}`);
+  print(`Connected ${endpoint.id}. Its models:\n${models.join('\n')}`);
 }
 
 export async function showModels(id: string | undefined): Promise<void> {
@@ -47,18 +47,18 @@ export async function showModels(id: string | undefined): Promise<void> {
   const models = await access.models();
   const ids = models.map((model) => model.id);
   const wanted = ids.filter((model) => id === undefined || model.startsWith(`${id}/`));
-  print(wanted.length === 0 ? "No models yet. Connect a provider: udon login" : wanted.join("\n"));
+  print(wanted.length === 0 ? 'No models yet. Connect a provider: udon login' : wanted.join('\n'));
 }
 
 async function pickSource(access: ModelAccess): Promise<string> {
   if (!process.stdin.isTTY) {
-    throw new Error("Name a provider: udon login <provider>");
+    throw new Error('Name a provider: udon login <provider>');
   }
-  const plugins = PLUGINS.filter(({ name }) => name !== "fake");
+  const plugins = PLUGINS.filter(({ name }) => name !== 'fake');
   return answered(
     await autocomplete({
       maxItems: 12,
-      message: "Which provider?",
+      message: 'Which provider?',
       options: [
         ...plugins.map(({ name }) => ({ label: name, value: name })),
         ...access.sources().map(({ id, isConnected, name }) => ({
@@ -75,17 +75,17 @@ async function pickSource(access: ModelAccess): Promise<string> {
 async function pickWay(source: ModelSource | undefined): Promise<SignInWay> {
   const ways = source?.ways ?? [];
   if (!process.stdin.isTTY) {
-    return "api_key";
+    return 'api_key';
   }
-  const [first = "api_key"] = ways;
+  const [first = 'api_key'] = ways;
   if (ways.length <= 1) {
     return first;
   }
   return answered<SignInWay>(
     await select<SignInWay>({
-      message: "How do you want to sign in?",
+      message: 'How do you want to sign in?',
       options: ways.map((way) => ({
-        label: way === "oauth" ? "With an account or a subscription" : "With a key",
+        label: way === 'oauth' ? 'With an account or a subscription' : 'With a key',
         value: way,
       })),
     }),
@@ -100,48 +100,48 @@ async function ask(question: Question): Promise<string> {
   const { message } = question;
   const signal = question.signal ?? new AbortController().signal;
   switch (question.type) {
-    case "secret": {
+    case 'secret': {
       return answered(await password({ message, signal }));
     }
-    case "select": {
-      const options = question.options.map(({ description = "", id, label }) => ({
+    case 'select': {
+      const options = question.options.map(({ description = '', id, label }) => ({
         hint: description,
         label,
         value: id,
       }));
-      const initialValue = question.default ?? question.options[0]?.id ?? "";
+      const initialValue = question.default ?? question.options[0]?.id ?? '';
       return answered(await select({ initialValue, message, options, signal }));
     }
     default: {
-      return answered(await text({ message, placeholder: question.placeholder ?? "", signal }));
+      return answered(await text({ message, placeholder: question.placeholder ?? '', signal }));
     }
   }
 }
 
 /** Gives one line of the input to each question. */
-function createLineReader(): SignInDialog["prompt"] {
+function createLineReader(): SignInDialog['prompt'] {
   const input = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
   return async () => {
     const line = await input.next();
-    return line.done === true ? "" : line.value;
+    return line.done === true ? '' : line.value;
   };
 }
 
 function tell(news: News): void {
   switch (news.type) {
-    case "auth_url": {
+    case 'auth_url': {
       log.info(
         clean(`Sign in in your browser. If it does not open, use this address:\n${news.url}`),
       );
       void openBrowser(news.url);
       return;
     }
-    case "device_code": {
+    case 'device_code': {
       log.info(clean(`Open ${news.verificationUri} and enter this code: ${news.userCode}`));
       return;
     }
-    case "info": {
-      log.info(clean([news.message, ...(news.links ?? []).map(({ url }) => url)].join("\n")));
+    case 'info': {
+      log.info(clean([news.message, ...(news.links ?? []).map(({ url }) => url)].join('\n')));
       return;
     }
     default: {
@@ -151,8 +151,8 @@ function tell(news: News): void {
 }
 
 function answered<T extends string>(answer: T | symbol): T {
-  if (typeof answer === "symbol") {
-    throw new TypeError("Stopped. Nothing changed.");
+  if (typeof answer === 'symbol') {
+    throw new TypeError('Stopped. Nothing changed.');
   }
   return answer;
 }

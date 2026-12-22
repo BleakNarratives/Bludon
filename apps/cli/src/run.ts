@@ -1,14 +1,14 @@
-import { realpath } from "node:fs/promises";
+import { realpath } from 'node:fs/promises';
 
-import { encodeEvent } from "@udon/events";
-import type { Outcome } from "@udon/events";
-import { localSandbox } from "@udon/sandbox-local";
-import { openSession } from "@udon/session";
-import type { UdonSession } from "@udon/session";
+import { encodeEvent } from '@udon/events';
+import type { Outcome } from '@udon/events';
+import { localSandbox } from '@udon/sandbox-local';
+import { openSession } from '@udon/session';
+import type { UdonSession } from '@udon/session';
 
-import { DEFAULT_MODEL, findHome, PLUGINS } from "./home.ts";
-import { showScreen } from "./interactive.ts";
-import { createPlainScreen } from "./screen.ts";
+import { DEFAULT_MODEL, findHome, PLUGINS } from './home.ts';
+import { showScreen } from './interactive.ts';
+import { createPlainScreen } from './screen.ts';
 
 /** 130 is what a shell gives for a program that the developer stopped. */
 const EXIT_CODES = { aborted: 130, done: 0, failed: 1 } as const satisfies Record<Outcome, number>;
@@ -25,7 +25,7 @@ export interface RunOptions {
 /** Runs one session in the current folder and gives the exit code. */
 export async function runSession(options: RunOptions): Promise<number> {
   const { json, message, resume } = options;
-  const interactive = resume === undefined && message === "";
+  const interactive = resume === undefined && message === '';
   if (interactive && (json || !process.stdin.isTTY)) {
     throw new Error('Give a message: udon run "what to do"');
   }
@@ -39,7 +39,7 @@ export async function runSession(options: RunOptions): Promise<number> {
       home: findHome(),
       model:
         options.model ??
-        Bun.env["UDON_MODEL"] ??
+        Bun.env['UDON_MODEL'] ??
         (resume === undefined ? DEFAULT_MODEL : undefined),
       onEvent: json
         ? (event) => {
@@ -53,7 +53,7 @@ export async function runSession(options: RunOptions): Promise<number> {
     }),
   );
   resources.use(abortOnSignals(session));
-  return EXIT_CODES[await (message === "" ? session.resume() : session.send(message))];
+  return EXIT_CODES[await (message === '' ? session.resume() : session.send(message))];
 }
 
 function print(line: string): void {
@@ -64,12 +64,12 @@ function abortOnSignals(session: UdonSession): Disposable {
   const stop = (): void => {
     void session.abort();
   };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
   return {
     [Symbol.dispose]: () => {
-      process.off("SIGINT", stop);
-      process.off("SIGTERM", stop);
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
     },
   };
 }

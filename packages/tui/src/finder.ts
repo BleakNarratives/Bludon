@@ -1,11 +1,11 @@
-import { BoxRenderable, InputRenderable, InputRenderableEvents } from "@opentui/core";
-import type { KeyEvent, RenderContext } from "@opentui/core";
+import { BoxRenderable, InputRenderable, InputRenderableEvents } from '@opentui/core';
+import type { KeyEvent, RenderContext } from '@opentui/core';
 
-import { List } from "./list.ts";
-import type { Row } from "./list.ts";
-import { PANEL_PADDING } from "./panel.ts";
-import { inkOf, STRENGTH } from "./theme.ts";
-import type { Theme } from "./theme.ts";
+import { List } from './list.ts';
+import type { Row } from './list.ts';
+import { PANEL_PADDING } from './panel.ts';
+import { inkOf, STRENGTH } from './theme.ts';
+import type { Theme } from './theme.ts';
 
 const PAGE = 10;
 
@@ -20,20 +20,20 @@ export class Finder {
   public readonly root: BoxRenderable;
   readonly #input: InputRenderable;
   readonly #list: List;
-  readonly #onMove: FinderEvents["onMove"];
+  readonly #onMove: FinderEvents['onMove'];
   #rows: readonly Row[] = [];
 
   public constructor(context: RenderContext, theme: Theme, events: FinderEvents) {
     this.#onMove = events.onMove;
-    this.root = new BoxRenderable(context, { flexGrow: 1, flexShrink: 1, width: "100%" });
+    this.root = new BoxRenderable(context, { flexGrow: 1, flexShrink: 1, width: '100%' });
     this.#input = new InputRenderable(context, {
-      backgroundColor: "transparent",
+      backgroundColor: 'transparent',
       flexShrink: 0,
-      focusedBackgroundColor: "transparent",
+      focusedBackgroundColor: 'transparent',
       marginBottom: 1,
       marginLeft: PANEL_PADDING,
       marginRight: PANEL_PADDING,
-      placeholder: "Search",
+      placeholder: 'Search',
     });
     this.#input.on(InputRenderableEvents.INPUT, () => {
       this.#filter(this.#list.chosen?.id);
@@ -66,17 +66,17 @@ export class Finder {
 
   public press({ name }: KeyEvent): boolean {
     switch (name) {
-      case "up":
-      case "down": {
-        this.#list.move(name === "up" ? -1 : 1);
+      case 'up':
+      case 'down': {
+        this.#list.move(name === 'up' ? -1 : 1);
         return true;
       }
-      case "pageup":
-      case "pagedown": {
-        this.#list.move(name === "pageup" ? -PAGE : PAGE);
+      case 'pageup':
+      case 'pagedown': {
+        this.#list.move(name === 'pageup' ? -PAGE : PAGE);
         return true;
       }
-      case "return": {
+      case 'return': {
         this.#list.accept();
         return true;
       }
@@ -95,8 +95,8 @@ export class Finder {
   }
 
   #filter(chosenId: string | undefined): void {
-    const words = simplify(this.#input.value).split(" ");
-    const fitting = this.#rows.filter(({ hint = "", text }) => {
+    const words = simplify(this.#input.value).split(' ');
+    const fitting = this.#rows.filter(({ hint = '', text }) => {
       const row = simplify(`${text} ${hint}`);
       return words.every((word) => row.includes(word));
     });
@@ -106,5 +106,5 @@ export class Finder {
 
 /** "rose" finds "Rosé". */
 function simplify(text: string): string {
-  return text.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
+  return text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 }

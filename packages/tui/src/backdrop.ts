@@ -1,8 +1,8 @@
-import { FrameBufferRenderable } from "@opentui/core";
-import type { RenderContext } from "@opentui/core";
+import { FrameBufferRenderable } from '@opentui/core';
+import type { RenderContext } from '@opentui/core';
 
-import { mix, toRgba } from "./color.ts";
-import type { Light, Mood, Theme } from "./theme.ts";
+import { mix, toRgba } from './color.ts';
+import type { Light, Mood, Theme } from './theme.ts';
 
 /** The light changes its color in this many ticks. */
 const TURN_TICKS = 12;
@@ -16,14 +16,14 @@ const MIDDLE = 0.5;
 export class Backdrop extends FrameBufferRenderable {
   #isPlain: boolean;
   #theme: Theme;
-  #mood: Mood = "calm";
-  #before: Mood = "calm";
+  #mood: Mood = 'calm';
+  #before: Mood = 'calm';
   #turn = TURN_TICKS;
   #drift = 0;
 
   public constructor(context: RenderContext, theme: Theme, isPlain: boolean) {
     const { height, width } = context;
-    super(context, { height, left: 0, position: "absolute", top: 0, width });
+    super(context, { height, left: 0, position: 'absolute', top: 0, width });
     this.#theme = theme;
     this.#isPlain = isPlain;
     this.#paint();
@@ -39,10 +39,10 @@ export class Backdrop extends FrameBufferRenderable {
     if (isTurning) {
       this.#turn += 1;
     }
-    if (mood === "works") {
+    if (mood === 'works') {
       this.#drift += 1;
     }
-    const isDrifting = mood === "works" && !this.#isPlain && this.#drift % DRIFT.pause === 0;
+    const isDrifting = mood === 'works' && !this.#isPlain && this.#drift % DRIFT.pause === 0;
     if (isTurning || isDrifting) {
       this.#paint();
     }

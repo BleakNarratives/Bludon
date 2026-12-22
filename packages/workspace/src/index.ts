@@ -1,2 +1,2 @@
-export { openRecord } from "./record.ts";
-export type { JobRecord, SessionRow, UnfinishedCommand } from "./record.ts";
+export { openRecord } from './record.ts';
+export type { JobRecord, SessionRow, UnfinishedCommand } from './record.ts';

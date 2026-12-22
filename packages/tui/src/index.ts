@@ -1,7 +1,7 @@
-import { createCliRenderer } from "@opentui/core";
+import { createCliRenderer } from '@opentui/core';
 
-import { Screen } from "./screen.ts";
-import type { ScreenOptions } from "./screen.ts";
+import { Screen } from './screen.ts';
+import type { ScreenOptions } from './screen.ts';
 
 export type {
   Backend,
@@ -14,18 +14,18 @@ export type {
   OpenOptions,
   Question,
   SignInWay,
-} from "./backend.ts";
-export type { ScreenOptions } from "./screen.ts";
+} from './backend.ts';
+export type { ScreenOptions } from './screen.ts';
 
 /** Opens the screen of a session, until the developer leaves. */
 export async function openScreen(options: ScreenOptions): Promise<void> {
   const renderer = await createCliRenderer({
     // A click must not take the cursor out of the message box.
     autoFocus: false,
-    consoleMode: "disabled",
+    consoleMode: 'disabled',
     enableMouseMovement: true,
     exitOnCtrlC: false,
-    screenMode: "alternate-screen",
+    screenMode: 'alternate-screen',
     useMouse: true,
   });
   try {

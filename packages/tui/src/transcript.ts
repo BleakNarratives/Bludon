@@ -1,5 +1,5 @@
-import { clean } from "@udon/events";
-import type { Outcome, UdonEvent } from "@udon/events";
+import { clean } from '@udon/events';
+import type { Outcome, UdonEvent } from '@udon/events';
 
 export interface Call {
   readonly target: string;
@@ -7,7 +7,7 @@ export interface Call {
 }
 
 export interface Message {
-  readonly kind: "message";
+  readonly kind: 'message';
   readonly text: string;
   /** Udon works and has not read the message yet. */
   readonly isWaiting: boolean;
@@ -18,22 +18,22 @@ export interface Message {
 }
 
 export interface Answer {
-  readonly kind: "answer";
+  readonly kind: 'answer';
   readonly text: string;
   readonly isComplete: boolean;
 }
 
 /** One thing that Udon did. Several files that it reads one after the other are one thing. */
 export interface Action {
-  readonly kind: "action";
+  readonly kind: 'action';
   readonly tool: string;
   readonly calls: readonly Call[];
   /** `stopped` means that the developer stopped it. */
-  readonly state: "failed" | "ok" | "runs" | "stopped";
+  readonly state: 'failed' | 'ok' | 'runs' | 'stopped';
 }
 
 export interface Note {
-  readonly kind: "note";
+  readonly kind: 'note';
   readonly text: string;
   readonly isProblem: boolean;
 }
@@ -53,7 +53,7 @@ export interface LiveCall {
   readonly target: string;
 }
 
-type EventOf<T extends UdonEvent["type"]> = Extract<UdonEvent, { type: T }>;
+type EventOf<T extends UdonEvent['type']> = Extract<UdonEvent, { type: T }>;
 
 /** The session as a list of things to show. It changes with each event. */
 export class Transcript {
@@ -79,7 +79,7 @@ export class Transcript {
   public get live(): LiveCall | undefined {
     const call = [...this.#running.values()].at(-1);
     const item = this.#items[call?.index ?? -1];
-    return call !== undefined && item?.kind === "action"
+    return call !== undefined && item?.kind === 'action'
       ? { target: call.target, tool: item.tool }
       : undefined;
   }
@@ -100,57 +100,57 @@ export class Transcript {
   }
 
   public say(text: string, isWaiting: boolean): void {
-    this.#items.push({ isAside: isWaiting, isWaiting, kind: "message", text: clean(text) });
+    this.#items.push({ isAside: isWaiting, isWaiting, kind: 'message', text: clean(text) });
   }
 
   /** The developer chose another model. */
-  public setModel(model: NonNullable<Facts["model"]>): void {
+  public setModel(model: NonNullable<Facts['model']>): void {
     this.#facts = { ...this.#facts, model };
   }
 
   public note(text: string, isProblem = false): void {
-    this.#add({ isProblem, kind: "note", text: clean(text) });
+    this.#add({ isProblem, kind: 'note', text: clean(text) });
   }
 
   public apply(event: UdonEvent): void {
     switch (event.type) {
-      case "leftover_command":
-      case "retrying": {
+      case 'leftover_command':
+      case 'retrying': {
         this.note(describeNews(event));
         break;
       }
-      case "user_message": {
+      case 'user_message': {
         this.say(event.text, false);
         break;
       }
-      case "message_read":
-      case "quick_answer": {
+      case 'message_read':
+      case 'quick_answer': {
         this.#updateAside(event);
         break;
       }
-      case "text": {
+      case 'text': {
         this.#addText(event.delta);
         break;
       }
-      case "text_ended": {
+      case 'text_ended': {
         this.#endText();
         break;
       }
-      case "tool_started": {
+      case 'tool_started': {
         this.#startCall(event);
         break;
       }
-      case "tool_ended": {
+      case 'tool_ended': {
         this.#endCall(event);
         break;
       }
-      case "context":
-      case "limits":
-      case "session_opened": {
+      case 'context':
+      case 'limits':
+      case 'session_opened': {
         this.#facts = { ...this.#facts, ...readFacts(event) };
         break;
       }
-      case "turn_ended": {
+      case 'turn_ended': {
         this.#endTurn(event);
         break;
       }
@@ -164,16 +164,16 @@ export class Transcript {
     return index;
   }
 
-  #updateAside(event: EventOf<"message_read" | "quick_answer">): void {
+  #updateAside(event: EventOf<'message_read' | 'quick_answer'>): void {
     const said = clean(event.message);
-    const isSame = (item: Item): boolean => item.kind === "message" && item.text === said;
+    const isSame = (item: Item): boolean => item.kind === 'message' && item.text === said;
     // The agent reads the oldest message first.
     const waiting = this.#items.findIndex((item) => isSame(item) && waits(item));
     const index = waiting === -1 ? this.#items.findLastIndex((item) => isSame(item)) : waiting;
     const item = this.#items[index];
-    if (item?.kind === "message") {
+    if (item?.kind === 'message') {
       this.#items[index] =
-        event.type === "message_read"
+        event.type === 'message_read'
           ? { ...item, isWaiting: false }
           : { ...item, isAside: true, quickAnswer: clean(event.text) };
     }
@@ -182,69 +182,69 @@ export class Transcript {
   #addText(delta: string): void {
     const index = this.#lastIndex;
     const last = this.#items[index];
-    if (last?.kind === "answer" && !last.isComplete) {
+    if (last?.kind === 'answer' && !last.isComplete) {
       this.#items[index] = { ...last, text: last.text + clean(delta) };
       return;
     }
-    this.#add({ isComplete: false, kind: "answer", text: clean(delta) });
+    this.#add({ isComplete: false, kind: 'answer', text: clean(delta) });
   }
 
   #endText(): void {
-    const index = this.#items.findLastIndex((item) => item.kind === "answer");
+    const index = this.#items.findLastIndex((item) => item.kind === 'answer');
     const item = this.#items[index];
-    if (item?.kind === "answer") {
+    if (item?.kind === 'answer') {
       this.#items[index] = { ...item, isComplete: true };
     }
   }
 
-  #startCall({ callId, target, tool }: EventOf<"tool_started">): void {
+  #startCall({ callId, target, tool }: EventOf<'tool_started'>): void {
     this.#lastOutcome = undefined;
     let index = this.#lastIndex;
     const last = this.#items[index];
-    const canJoin = tool === "read" && last?.kind === "action" && last.tool === "read";
-    if (canJoin && last.state !== "failed") {
-      this.#items[index] = { ...last, state: "runs" };
+    const canJoin = tool === 'read' && last?.kind === 'action' && last.tool === 'read';
+    if (canJoin && last.state !== 'failed') {
+      this.#items[index] = { ...last, state: 'runs' };
     } else {
-      index = this.#add({ calls: [], kind: "action", state: "runs", tool });
+      index = this.#add({ calls: [], kind: 'action', state: 'runs', tool });
     }
     this.#running.set(callId, { index, target: clean(target) });
   }
 
-  #endCall({ callId, ok, output }: EventOf<"tool_ended">): void {
+  #endCall({ callId, ok, output }: EventOf<'tool_ended'>): void {
     const call = this.#running.get(callId);
     this.#running.delete(callId);
     const item = this.#items[call?.index ?? -1];
-    if (call === undefined || item?.kind !== "action") {
+    if (call === undefined || item?.kind !== 'action') {
       return;
     }
     const isBusy = this.#running.values().some(({ index }) => index === call.index);
-    const good = isBusy ? "runs" : "ok";
+    const good = isBusy ? 'runs' : 'ok';
     this.#items[call.index] = {
       ...item,
       calls: [...item.calls, { output: clean(output), target: call.target }],
-      state: ok && item.state !== "failed" ? good : readFailure(output),
+      state: ok && item.state !== 'failed' ? good : readFailure(output),
     };
   }
 
-  #endTurn({ outcome, reason }: EventOf<"turn_ended">): void {
+  #endTurn({ outcome, reason }: EventOf<'turn_ended'>): void {
     // A message that waits is the next thing that Udon does, also after a stop.
     const goesOn = this.hasWaiting;
     this.#endAsides();
     this.#endText();
     this.#running.clear();
     this.#lastOutcome = outcome;
-    if (outcome === "failed") {
-      this.note(reason ?? "Udon stopped, and nobody said why.", true);
+    if (outcome === 'failed') {
+      this.note(reason ?? 'Udon stopped, and nobody said why.', true);
     }
-    if (outcome === "aborted" && !goesOn) {
-      this.note("Stopped. Write to go on.");
+    if (outcome === 'aborted' && !goesOn) {
+      this.note('Stopped. Write to go on.');
     }
   }
 
   /** A message that nobody has read starts the next turn, so it is no aside without an answer. */
   #endAsides(): void {
     for (const [index, item] of this.#items.entries()) {
-      if (item.kind === "message" && item.isWaiting) {
+      if (item.kind === 'message' && item.isWaiting) {
         this.#items[index] = {
           ...item,
           isAside: item.quickAnswer !== undefined,
@@ -256,34 +256,34 @@ export class Transcript {
 }
 
 function waits(item: Item): boolean {
-  return item.kind === "message" && item.isWaiting;
+  return item.kind === 'message' && item.isWaiting;
 }
 
-function describeNews(event: EventOf<"leftover_command" | "retrying">): string {
-  if (event.type === "retrying") {
+function describeNews(event: EventOf<'leftover_command' | 'retrying'>): string {
+  if (event.type === 'retrying') {
     return `Trying again (${event.attempt}): ${event.reason}`;
   }
   const what =
-    event.state === "stopped"
-      ? "Stopped a command that was still running"
-      : "Lost the result of a command";
+    event.state === 'stopped'
+      ? 'Stopped a command that was still running'
+      : 'Lost the result of a command';
   return `${what}: ${event.command}`;
 }
 
 /** The command tool ends its output with this when the turn was stopped. */
-function readFailure(output: string): Action["state"] {
-  return output.trimEnd().endsWith("[aborted]") ? "stopped" : "failed";
+function readFailure(output: string): Action['state'] {
+  return output.trimEnd().endsWith('[aborted]') ? 'stopped' : 'failed';
 }
 
-function readFacts(event: EventOf<"context" | "limits" | "session_opened">): Facts {
+function readFacts(event: EventOf<'context' | 'limits' | 'session_opened'>): Facts {
   switch (event.type) {
-    case "session_opened": {
+    case 'session_opened': {
       return { model: { id: event.model, name: event.modelName } };
     }
-    case "context": {
+    case 'context': {
       return event.percent === null ? {} : { contextPercent: event.percent };
     }
-    case "limits": {
+    case 'limits': {
       const { sessionPercent, weekPercent } = event;
       return {
         ...(sessionPercent !== undefined && { sessionPercent }),

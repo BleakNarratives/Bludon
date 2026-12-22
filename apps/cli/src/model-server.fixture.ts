@@ -2,7 +2,7 @@ export interface ModelServer extends AsyncDisposable {
   readonly url: string;
 }
 
-const HELLO = "Hello from the server";
+const HELLO = 'Hello from the server';
 const MODELS = '{"data":[{"id":"small-model","context_length":32000}]}';
 const OPENAI_STREAM = `data: {"id":"1","object":"chat.completion.chunk","created":0,"model":"small-model","choices":[{"index":0,"delta":{"role":"assistant","content":"${HELLO}"}}]}
 
@@ -37,23 +37,23 @@ export function startModelServer(key: string): ModelServer {
     fetch: (request) => {
       const { pathname } = new URL(request.url);
       const given =
-        request.headers.get("x-api-key") ??
-        request.headers.get("authorization")?.slice("Bearer ".length);
-      if (key !== "" && given !== key) {
-        return new Response("wrong key", { status: 401 });
+        request.headers.get('x-api-key') ??
+        request.headers.get('authorization')?.slice('Bearer '.length);
+      if (key !== '' && given !== key) {
+        return new Response('wrong key', { status: 401 });
       }
       switch (pathname) {
-        case "/v1/models": {
+        case '/v1/models': {
           return new Response(MODELS);
         }
-        case "/v1/chat/completions": {
+        case '/v1/chat/completions': {
           return stream(OPENAI_STREAM);
         }
-        case "/v1/messages": {
+        case '/v1/messages': {
           return stream(ANTHROPIC_STREAM);
         }
         default: {
-          return new Response("not found", { status: 404 });
+          return new Response('not found', { status: 404 });
         }
       }
     },
@@ -61,10 +61,10 @@ export function startModelServer(key: string): ModelServer {
   });
   return {
     [Symbol.asyncDispose]: async () => server.stop(true),
-    url: new URL("/v1", server.url).href,
+    url: new URL('/v1', server.url).href,
   };
 }
 
 function stream(body: string): Response {
-  return new Response(body, { headers: { "content-type": "text/event-stream" } });
+  return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
 }
