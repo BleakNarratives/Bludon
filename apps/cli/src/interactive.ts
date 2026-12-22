@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
-import { localSandbox } from '@udon/sandbox-local';
+import { localRunner } from '@udon/sandbox-local';
 import { listSessions, openSession } from '@udon/session';
 import type { Backend } from '@udon/tui';
 import clipboard from 'clipboardy';
@@ -65,7 +65,7 @@ function createSessionBackend(home: string, repo: string): Pick<Backend, 'listSe
         providers: PLUGINS,
         repo,
         resume: session,
-        sandbox: localSandbox,
+        runner: localRunner,
       });
       return {
         ...opened,

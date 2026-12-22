@@ -30,20 +30,26 @@ export function parseIdentity(handle: string): ProcessIdentity {
 }
 
 /**
- * Says if the process group of this process still runs.
+ * Gives those whose process group still runs.
  * The first process of the group can be gone while its children go on. The system does not give
  * its id to a new process as long as the group exists.
  */
-export async function isStillRunning(identity: ProcessIdentity): Promise<boolean> {
+export async function findRunning(
+  identities: readonly ProcessIdentity[],
+): Promise<readonly ProcessIdentity[]> {
+  if (identities.length === 0) {
+    return [];
+  }
   const rows = await listProcesses();
-  if (bootTime(rows) !== identity.bootedAt) {
-    return false;
-  }
-  const leader = rows.find((row) => row.pid === identity.pid);
-  if (leader !== undefined) {
-    return leader.startedAt === identity.startedAt;
-  }
-  return rows.some((row) => row.group === identity.pid);
+  const bootedAt = bootTime(rows);
+  return identities.filter((identity) => {
+    const leader = rows.find((row) => row.pid === identity.pid);
+    const isSame =
+      leader === undefined
+        ? rows.some((row) => row.group === identity.pid)
+        : leader.startedAt === identity.startedAt;
+    return identity.bootedAt === bootedAt && isSame;
+  });
 }
 
 export async function groupMembers(group: number): Promise<readonly number[]> {

@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 
 import { encodeEvent } from '@udon/events';
 import type { Outcome } from '@udon/events';
-import { localSandbox } from '@udon/sandbox-local';
+import { localRunner } from '@udon/sandbox-local';
 import { openSession } from '@udon/session';
 import type { UdonSession } from '@udon/session';
 
@@ -49,7 +49,7 @@ export async function runSession(options: RunOptions): Promise<number> {
       providers: PLUGINS,
       repo: await realpath(process.cwd()),
       resume,
-      sandbox: localSandbox,
+      runner: localRunner,
     }),
   );
   resources.use(abortOnSignals(session));

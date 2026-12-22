@@ -4,7 +4,7 @@ import { SessionManager } from '@earendil-works/pi-coding-agent';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import { STREAM_VERSION } from '@udon/events';
 import type { Outcome, UdonEvent } from '@udon/events';
-import type { ModelProvider, Sandbox } from '@udon/provider-api';
+import type { CommandRunner, ModelProvider } from '@udon/provider-api';
 import { openRecord } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
@@ -23,7 +23,8 @@ export interface OpenSessionOptions {
   /** `<provider>/<model>`. A resumed session keeps its own model when this is missing. */
   readonly model?: string | undefined;
   readonly providers: readonly ModelProvider[];
-  readonly sandbox: Sandbox;
+  /** Where the commands of the agent run. */
+  readonly runner: CommandRunner;
   /** The id of a session, or `latest` for the last one in this repository. */
   readonly resume?: string | undefined;
   readonly onEvent: (event: UdonEvent) => void;
@@ -56,14 +57,14 @@ export interface UdonSession extends AsyncDisposable {
 
 /** Opens a new session, or an earlier one. This is the only way into the engine for a screen. */
 export async function openSession(options: OpenSessionOptions): Promise<UdonSession> {
-  const { home, onEvent, sandbox } = options;
+  const { home, onEvent, runner } = options;
   await using resources = new AsyncDisposableStack();
   const record = resources.use(await openRecord(home));
   const { conversation, isNew, model, row } = findOrStartSession(record, options);
   resources.use(record.lockSession(row.id));
-  const leftovers = await stopLeftovers(row.id, sandbox, record);
+  const leftovers = await stopLeftovers(row.id, runner, record);
 
-  const commandTool = createCommandTool({ record, repo: row.repo, sandbox, sessionId: row.id });
+  const commandTool = createCommandTool({ record, repo: row.repo, runner, sessionId: row.id });
   const { providers } = options;
   const pi = await openPi({
     conversation,

@@ -119,7 +119,8 @@ These come from the old plan. The user approved them on 2026-12-22.
 - We write the workflow engine, the state on disk, the decision list, the setup wizard and the sandbox providers.
 - The workflow engine owns the stage order and the approvals, not an agent. State on disk lets a run resume.
 - Roles point to model levels (`simple`, `normal`, `hard`). Each user maps the levels to their own accounts.
-- Sandbox contract in `provider-api`: create, run a command with streamed output, read and write files, destroy.
+- Sandbox contract in `provider-api`: create, reopen by id, run a command with streamed output, stop it, read and write a file, destroy.
+  A command never gets the variables of the developer. Whoever starts it gives each one by name.
   Each provider lists its extra capabilities, such as a port URL or a snapshot. The engine never names a provider.
   The first version ships two providers: Sail and the local machine. The second one proves that the contract is not shaped around Sail.
   The local machine gives no isolation. The wizard says so.
@@ -174,7 +175,8 @@ udon/
     rules/                    inform, warn, block, waivers
     config/                   schema, project and personal files, project detection
     events/                   the event stream that every screen reads
-    provider-api/             one contract per provider kind, and its shared contract tests
+    provider-api/             one contract per provider kind
+    provider-tests/           what each provider of a kind must do, as tests that the provider runs
   providers/
     sandbox/
       local/
@@ -207,7 +209,7 @@ udon/
 - `providers/<kind>/<name>` is one package. The kind folder holds no code and no `package.json`.
   The workspace pattern is `providers/*/*`. The package name is `@udon/<kind>-<name>`, for example `@udon/sandbox-sail`.
   `provider-api` has one contract file per kind, with the same name as the kind folder.
-- Providers import only `provider-api`. No engine package imports a provider or a screen.
+- Providers import only `provider-api`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
 - Each package has one public entry file. Other packages never import its inner files.
 - Packages export TypeScript source, so no package needs its own build step.
 - Do not add a `core`, `shared`, `common` or `utils` package. Put a helper in the package that owns its topic.
@@ -485,7 +487,7 @@ What they share is small: create, run a command, write a file, stop. So the desi
 7. **Keys stay outside when the provider can do it.** The provider adds the key to an HTTPS request on its way out. This does not work for a database password, so those are values for test databases only.
 8. **Ports are private.** An open port of Sail is public unless we limit it. Udon uses a forward to `localhost` where the provider has one, else an address with a token.
 
-The contract has a small required part: create, find by id, run with streamed output and cancel, write and read a file, destroy.
+The contract has a small required part: create, reopen by id, run with streamed output and cancel, write and read a file, destroy.
 The optional part is `snapshot` (with or without memory), `forward a port` and `inject a secret`. Snapshots of steps, `ready` checks and the archive are in the core, so an adapter stays small.
 
 Measured on Sail on 2026-12-23, with a made-up Next.js project, 677 packages (475 MB) and Postgres. Two copies of each kind, all four at the same time:

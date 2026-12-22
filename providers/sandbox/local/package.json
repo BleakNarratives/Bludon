@@ -12,6 +12,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "catalog:"
+    "@types/bun": "catalog:",
+    "@udon/provider-tests": "workspace:*"
   }
 }

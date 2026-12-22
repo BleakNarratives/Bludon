@@ -1,6 +1,6 @@
 import { createBashToolDefinition, defineTool } from '@earendil-works/pi-coding-agent';
 import type { LeftoverState } from '@udon/events';
-import type { CommandRequest, Sandbox } from '@udon/provider-api';
+import type { CommandRequest, CommandRunner } from '@udon/provider-api';
 import type { JobRecord } from '@udon/workspace';
 
 import { openOutputFile } from './output.ts';
@@ -18,11 +18,11 @@ const MS_PER_SECOND = 1000;
 interface CommandToolOptions {
   readonly record: JobRecord;
   readonly repo: string;
-  readonly sandbox: Sandbox;
+  readonly runner: CommandRunner;
   readonly sessionId: string;
 }
 
-/** The bash tool of the agent. It runs in the sandbox, and the record knows each command that runs. */
+/** The bash tool of the agent. The runner runs it, and the record knows each command that runs. */
 export function createCommandTool(options: CommandToolOptions): ReturnType<typeof defineTool> {
   const base = createBashToolDefinition(options.repo);
   return defineTool({
@@ -56,13 +56,13 @@ export function createCommandTool(options: CommandToolOptions): ReturnType<typeo
 
 /** Gives the exit code, or the reason why the command did not come to its end. */
 async function runCommand(
-  { record, repo, sandbox, sessionId }: CommandToolOptions,
+  { record, repo, runner, sessionId }: CommandToolOptions,
   request: Pick<CommandRequest, 'command' | 'onOutput' | 'signal' | 'timeoutSeconds'>,
 ): Promise<number | string> {
   let id: number | undefined;
   let exitCode: number | null = null;
   try {
-    exitCode = await sandbox.run({
+    exitCode = await runner.run({
       ...request,
       cwd: repo,
       env: { ...Bun.env, PI_CODING_AGENT_DIR: undefined },
@@ -98,12 +98,12 @@ function describeEnd(end: number | string, timeoutSeconds: number): string {
  */
 export async function stopLeftovers(
   sessionId: string,
-  sandbox: Sandbox,
+  runner: CommandRunner,
   record: JobRecord,
 ): Promise<readonly Leftover[]> {
   return Promise.all(
     record.unfinishedCommands(sessionId).map(async ({ command, handle, id }) => {
-      const stopped = await sandbox.stop(handle);
+      const stopped = await runner.stop(handle);
       record.endCommand(id, null);
       return { command, state: stopped ? 'stopped' : 'gone' } as const;
     }),

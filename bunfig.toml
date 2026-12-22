@@ -119,6 +119,7 @@ all = "error"
   { zones = [
     { target = "./packages/events", from = ["./packages/provider-api", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
     { target = "./packages/provider-api", from = ["./packages/events", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/provider-tests", from = ["./packages/events", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
     { target = "./packages/workspace", from = ["./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
     { target = "./packages/session", from = ["./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
     { target = "./packages/tui", from = ["./packages/provider-api", "./packages/workspace", "./packages/session", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },

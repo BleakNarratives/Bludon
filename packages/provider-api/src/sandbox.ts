@@ -1,5 +1,6 @@
 export interface CommandRequest {
   readonly command: string;
+  /** An absolute path. */
   readonly cwd: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly signal?: AbortSignal | undefined;
@@ -7,14 +8,13 @@ export interface CommandRequest {
   readonly onOutput: (chunk: Buffer) => void;
   /**
    * Runs before the command starts. The handle can find the command again after a restart,
-   * so the caller saves it here. When this throws, the command never starts.
+   * so the caller saves it here. When this fails, the command never starts.
    */
-  readonly onReady: (handle: string) => void;
+  readonly onReady: (handle: string) => Promise<void> | void;
 }
 
-export interface Sandbox {
-  /** The name in the config. */
-  readonly name: string;
+/** A place that runs commands. */
+export interface CommandRunner {
   /**
    * Runs a command and gives its exit code.
    * Rejects with the message `aborted` or `timeout:<seconds>`, which Pi shows to the agent.
@@ -22,4 +22,32 @@ export interface Sandbox {
   readonly run: (request: CommandRequest) => Promise<number>;
   /** Stops a command from an earlier process. Gives false when nothing of it runs any more. */
   readonly stop: (handle: string) => Promise<boolean>;
+}
+
+/**
+ * A machine or folder for one job, apart from the files of the developer.
+ * Its commands get the variables of the request and what a shell needs, never those of the developer.
+ */
+export interface Sandbox extends CommandRunner {
+  /** `reopen` finds the sandbox by it after a restart. */
+  readonly id: string;
+  /** The absolute path of the folder for the project. It exists and is empty at the start. */
+  readonly folder: string;
+  /**
+   * Writes a file and creates the folders above it.
+   * A path is absolute or starts from `folder`. Many files travel faster as one archive.
+   */
+  readonly writeFile: (path: string, content: Uint8Array) => Promise<void>;
+  /** Gives undefined when there is no such file. */
+  readonly readFile: (path: string) => Promise<Uint8Array | undefined>;
+  /** Stops all commands and deletes all files. Does nothing the second time. */
+  readonly destroy: () => Promise<void>;
+}
+
+export interface SandboxProvider {
+  /** The name in the config. */
+  readonly name: string;
+  readonly create: () => Promise<Sandbox>;
+  /** Finds a sandbox from an earlier process. Gives undefined when it does not exist any more. */
+  readonly reopen: (id: string) => Promise<Sandbox | undefined>;
 }

@@ -55,6 +55,16 @@
         "@types/bun": "catalog:",
       },
     },
+    "packages/provider-tests": {
+      "name": "@udon/provider-tests",
+      "version": "0.0.0",
+      "dependencies": {
+        "@udon/provider-api": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/session": {
       "name": "@udon/session",
       "version": "0.0.0",
@@ -125,6 +135,7 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@udon/provider-tests": "workspace:*",
       },
     },
   },
@@ -297,6 +308,8 @@
     "@udon/model-fake": ["@udon/model-fake@workspace:providers/model/fake"],
 
     "@udon/provider-api": ["@udon/provider-api@workspace:packages/provider-api"],
+
+    "@udon/provider-tests": ["@udon/provider-tests@workspace:packages/provider-tests"],
 
     "@udon/sandbox-local": ["@udon/sandbox-local@workspace:providers/sandbox/local"],
 
