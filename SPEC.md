@@ -25,7 +25,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Several jobs can run at the same time.
 - Quick mode: a small question or fix does not enter a workflow.
 - Udon reads the `AGENTS.md` and the skills that a project already has.
-- Work runs in an ephemeral sandbox. The first command that needs it creates it. The end of the session deletes it.
+- Work runs in an ephemeral sandbox. Udon prepares it while the developer writes the first message (the user chose this on 2026-12-23). The end of the session deletes it.
 - Every external connection is provider independent, not only the models: sandbox, search, code host, security audit, memory storage, company tools.
   Sail, Exa and GitHub are providers, not parts of the core.
 - No `core` package. Each part of the engine is its own package.
@@ -392,6 +392,131 @@ https://delta.dev/blog/escaping-the-tyranny-of-worktrees, https://delta.dev/docs
 
 Open point: `pi-lsp-adapter` starts language servers on its own machine. They can read a synced checkout there. Test it.
 
+## How the environment gets ready
+
+The user asked for this on 2026-12-23, with boxes.dev as the example. The design is proposed, not confirmed by the user.
+
+An empty sandbox cannot run the project. It needs the tools, the dependencies, the databases, the secrets and the servers.
+
+### How boxes.dev does it
+
+Read in its public help pages on 2026-12-23. We did not try it.
+
+1. An agent on the developer's computer inspects the project. It only reads: tools, environment files, local databases, and the commands that start the application.
+   It writes a plan, and the developer approves each file and each database copy before the upload.
+2. A second agent works on one cloud machine, the Template box. It installs everything and makes sure that the application really runs there.
+3. A snapshot saves the disk and the memory of that machine. A database that runs as a system service is still running in each copy.
+4. Each task gets a new machine from the snapshot. It takes the newest code of the branch, then a short startup script runs (at most 120 s) and starts the servers.
+5. A maintenance script updates the Template box, for example after a lockfile changed. A run that succeeds saves a new snapshot.
+6. The values of the secrets stay in the project settings and go to each machine from there. A snapshot can still hold an old secret file, and their help pages warn about it.
+7. A port of the cloud machine appears on the same port of `localhost`.
+8. An idle machine sleeps with its memory after about five minutes, so its servers go on when it wakes.
+
+### How Udon does it
+
+The main idea is the same: an agent does the setup once, proves it, and later sandboxes start from the result. One thing is different: **a recipe in git is the truth, and a snapshot is only a cache of it.**
+A snapshot belongs to one provider and nobody can review it. A recipe works with every provider, a teammate can read it, and Udon can build it again.
+
+```yaml
+# .udon/environment.yaml, written by the setup agent
+tools: { bun: 1.5.0, node: 24 }
+install:
+  run: bun install --frozen-lockfile
+  when-changed: [bun.lock, "**/package.json"]
+services:
+  database: { run: postgres, ready: pg_isready }
+prepare: bun run db:migrate && bun run db:seed
+servers:
+  web: { run: bun run dev, port: 3000, ready: "http://localhost:3000/health" }
+secrets: [DATABASE_URL, STRIPE_TEST_KEY]
+check: bun run verify
+```
+
+1. **Detect.** The first job in a project without a recipe starts the setup agent. It reads what exists before it guesses: `Dockerfile`, Compose file, `devcontainer.json`, CI workflow, version files, lockfiles, `README`.
+   The CI workflow is often the best source, because it already sets up an empty machine.
+2. **Approve.** The developer sees the recipe and the list of what leaves the computer. No secret and no data leaves it without a yes.
+3. **Prove.** The agent runs the recipe in an empty sandbox until each service is ready and `check` passes. A recipe that did not pass is not saved.
+4. **Save.** The recipe goes to git. The sandbox that proved it becomes a snapshot, when the provider can make one.
+   Only this builder sandbox becomes a snapshot, never the sandbox of a session: that one holds secrets and unfinished code, and some providers stop a sandbox when they save it.
+5. **Start.** A new sandbox starts from the best snapshot, then runs only the steps that the snapshot does not cover. See "One solution for every provider".
+   The file sync brings the code. Then Udon starts what does not run yet and waits until each service and server is ready.
+6. **Stay fresh.** When a file in `when-changed` changes, Udon runs `install` again in the running sandbox. A builder makes the new snapshot in the background. Nobody has to remember it.
+7. **Repair.** When a step fails later, the agent gets the error, fixes the recipe and proves it again. The change is in the decision list.
+
+Rules:
+
+- The recipe holds the names of the secrets, never the values. Udon gives the values when the sandbox starts, and makes a snapshot before it gives them.
+- Use test keys and test data. A copy of a local database is a separate question to the developer, and the default is seed data.
+- A recipe can run commands, so a recipe from an unknown repository needs approval on first use.
+- A server runs in the background with its own log. The agent can read the log, restart the server and see which port it uses.
+- The port of a server appears on `localhost` of the developer. When the port is taken, Udon picks another one and says so.
+- The local provider skips all of this: the developer's computer is ready already.
+
+### One solution for every provider
+
+The user asked for a common and fast solution on 2026-12-23. We read the docs of 11 more providers. Only Sail was tried.
+
+| Provider   | A new sandbox starts from    | A snapshot lives                | Key stays outside the sandbox |
+| ---------- | ---------------------------- | ------------------------------- | ----------------------------- |
+| Sail       | disk and memory              | 7 days, can be longer           | yes                           |
+| E2B        | disk and memory              | not found                       | yes                           |
+| Blaxel     | disk and memory              | after its sandbox is deleted    | yes, preview                  |
+| Freestyle  | disk and memory              | not found                       | not found                     |
+| Daytona    | disk, memory only for VMs    | not found                       | yes                           |
+| Modal      | disk, memory is experimental | disk 30 days, memory 7 days     | yes                           |
+| Morph      | snapshot, memory not checked | can have a time limit           | not found                     |
+| Vercel     | disk                         | 30 days after the last use      | yes                           |
+| Cloudflare | disk, beta                   | not found                       | yes                           |
+| Sprites    | disk                         | not found                       | yes                           |
+| Runloop    | disk                         | until we delete it              | yes                           |
+| Namespace  | a saved setup with a script  | only as long as its own sandbox | no, environment variable      |
+
+What they share is small: create, run a command, write a file, stop. So the design needs only that, and uses more when it is there.
+
+1. **Steps with a key.** The recipe becomes a list of steps: tools, dependencies, data. The key of a step is a hash of the step, its `when-changed` files and the key of the step before it.
+   A changed lockfile then repeats only the dependencies and the data, not the tools. Morph builds its snapshots in the same way, and Docker its layers.
+2. **The best start wins.** Udon takes the snapshot with the longest matching list of steps and runs the rest. No snapshot means that it runs all steps.
+   So a snapshot that expired, was deleted or belongs to another provider is never an error. It only costs time.
+3. **Check, then start.** Udon never assumes that a service runs. It asks `ready`, and starts the service only when the answer is no. The same code is right for a memory snapshot, a disk snapshot and an empty sandbox.
+4. **Databases in the snapshot, servers with secrets after it.** A builder has no real secrets. A server that needs one starts after the secrets arrive.
+5. **Files travel as one archive.** One `tar` in one write, for every provider.
+6. **Start early.** Udon prepares the sandbox while the developer writes the first message, as boxes.dev does. The developer then waits for nothing.
+   The user approved this on 2026-12-23. An unused sandbox costs a little and ends after a few idle minutes.
+7. **Keys stay outside when the provider can do it.** The provider adds the key to an HTTPS request on its way out. This does not work for a database password, so those are values for test databases only.
+8. **Ports are private.** An open port of Sail is public unless we limit it. Udon uses a forward to `localhost` where the provider has one, else an address with a token.
+
+The contract has a small required part: create, find by id, run with streamed output and cancel, write and read a file, destroy.
+The optional part is `snapshot` (with or without memory), `forward a port` and `inject a secret`. Snapshots of steps, `ready` checks and the archive are in the core, so an adapter stays small.
+
+Measured on Sail on 2026-12-23, with a made-up Next.js project, 677 packages (475 MB) and Postgres. Two copies of each kind, all four at the same time:
+
+| Start                              | Until the page answers |
+| ---------------------------------- | ---------------------- |
+| Everything from an empty sandbox   | 33 s                   |
+| Copy of the disk, then start again | 30 s and 40 s          |
+| Copy of the disk and the memory    | 2.8 s and 3.7 s        |
+
+- The memory makes the difference, not the disk. On Sail a copy of the disk alone was not faster than a new setup. We do not know why, and we did not try it with older snapshots or one copy at a time.
+- So an adapter says what its snapshot keeps, and Udon measures each kind of start and uses the faster one. It does not trust the word "snapshot".
+- Installing the tools took 23 of the 33 s, and the packages only 3 s. A good base image alone saves most of the time on a provider without memory.
+- 4000 small files took 1.3 to 1.7 s as one archive. 400 files one by one took 11.5 s.
+- Making the snapshot took 8 s with memory. It is a job for the background.
+
+To test first:
+
+1. Does an agent write a correct recipe for our own repositories without help, and how long does it take?
+2. Do file watchers of dev servers notice the changes that the file sync writes, also after a start from memory?
+3. Are the times the same for a provider with only disk snapshots? Vercel or Runloop would be a good second one.
+
+Docs that we read: https://docs.sailresearch.com/sailboxes-forking, https://docs.e2b.dev/sandbox/snapshots, https://www.daytona.io/docs/en/snapshots, https://modal.com/docs/guide/sandbox-snapshots,
+https://vercel.com/docs/sandbox/concepts/snapshots, https://developers.cloudflare.com/sandbox/concepts/lifetime, https://docs.fly.io/sprites/concepts/checkpoints,
+https://docs.runloop.ai/docs/devboxes/snapshots, https://docs.blaxel.ai/Sandboxes/Fork, https://namespace.so/docs/devbox/persistence,
+https://cloud.morph.so/docs/examples/snapshot-build-caching, https://www.freestyle.sh/docs/vms/base-snapshots
+
+Sources: https://boxes.dev/help/how-boxes-works, https://boxes.dev/help/local-agent-setup, https://boxes.dev/help/template-box-snapshots,
+https://boxes.dev/help/lifecycle-and-maintenance, https://boxes.dev/help/environment-files, https://boxes.dev/help/preview-your-app,
+https://docs.sailresearch.com/sailboxes-credentials
+
 ## Security audit
 
 The user decided on 2026-12-22 that this layer is abstract, is a part of the code review, and sends its results to the main agent.
@@ -489,7 +614,7 @@ search:
   provider: exa
 sandbox:
   provider: sail
-  start: first-command
+  start: first-message
   stop: session-end
 agents:
   backend-master:
@@ -563,9 +688,6 @@ Read in the Pi 1.11.0 docs:
 Still open:
 
 1. Do five agents run at the same time across Claude, Copilot and Fireworks?
-2. With the Sail provider, does the VM start on the first command, and is it really deleted at the end?
-3. Does the Sail SDK work under Bun, and inside a compiled binary? It declares only Node and loads a native module.
-   Fallback: run only that part in a Node process.
 
 Tested on 2026-12-22, on macOS with Bun 1.5.0, Pi 1.11.0, `pi-claude-bridge` 0.13.4 and Claude Haiku 5.5. Each case ran once or twice:
 
@@ -576,6 +698,16 @@ Tested on 2026-12-22, on macOS with Bun 1.5.0, Pi 1.11.0, `pi-claude-bridge` 0.1
   So Udon records the process group of each command before it waits for it. At the next start, it stops or reattaches what is left before the agent continues.
 - A compiled binary (147 MB) can load a plugin that is installed later, from the disk. It ran a command and continued a session.
 - The bridge does not work inside the compiled binary, because it reads its own `package.json`. Install it as a separate plugin. It takes about 340 MB, because it brings its own Claude Code. It can also use the Claude Code that the user has.
+
+Tested on 2026-12-23 with the Sail SDK 0.26.0, once under Bun and once in a compiled binary that ran from an empty folder. Both gave the same result:
+
+- A new VM is ready in about 1.3 s, and its first command takes 0.3 s. Each later command costs about 0.23 s for the way there and back.
+- Output arrives while the command runs. A forced cancel also ends the children of the command.
+- A second handle finds the VM by its id, so Udon can find it again after a restart.
+- After `terminate`, the status is `terminated`, a new command is refused, and the account has no VM left.
+  A VM can also get a longest life and a longest idle time, so it ends when Udon crashes.
+- **400 small files took 11.5 s through the file call of the SDK**, about 29 ms for each file. So the contract moves many files in one stream, not one by one.
+- The base image is Linux on x86_64 with git and Python, without Node and Bun. The commands run as root.
 
 The live sync test is done. See "Where the files live".
 
