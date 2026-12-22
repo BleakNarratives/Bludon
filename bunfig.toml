@@ -1,0 +1,224 @@
+[install]
+exact = true
+linker = "isolated"
+# Three days. A bad release is usually found and removed by then.
+minimumReleaseAge = 259200
+# Read before use on 2026-12-22. Each entry names one version, so a newer one waits again.
+minimumReleaseAgeExcludes = [
+  "@earendil-works/pi-agent-core@1.11.0",
+  "@earendil-works/pi-ai@1.11.0",
+  "@earendil-works/pi-codemode@1.11.0",
+  "@earendil-works/pi-coding-agent@1.11.0",
+  "@earendil-works/pi-mcp@1.11.0",
+  "@earendil-works/pi-schema@1.11.0",
+  "@earendil-works/pi-telemetry@1.11.0",
+  "@earendil-works/pi-tui@1.11.0",
+  "cc-session-io@0.4.2",
+  "pi-claude-bridge@0.13.4",
+]
+
+[test]
+concurrentTestGlob = "**/*.test.ts"
+# A test that needs another test to run first is broken.
+randomize = true
+
+[fmt]
+printWidth = 100
+sortPackageJson = { sortScripts = true }
+
+[fmt.sortImports]
+newlinesBetween = true
+
+[lint]
+typeAware = true
+maxWarnings = 0
+reportUnusedDisableDirectives = "error"
+reportUnusedInlineConfigs = "error"
+
+# Every rule is an error. The rest of this file turns on what "all" leaves out,
+# sets options, and turns off the rules that cannot be right here.
+[lint.categories]
+all = "error"
+
+[lint.rules]
+# --- Off: the rule forbids a part of the language that we use on purpose
+"@typescript-eslint/init-declarations" = "off" # contradicts no-undef-init
+"@typescript-eslint/prefer-readonly-parameter-types" = "off" # the types of our packages are not readonly
+"no-continue" = "off"
+"no-ternary" = "off" # no-nested-ternary stays on
+"no-undefined" = "off" # exactOptionalPropertyTypes needs it
+"oxc/no-async-await" = "off"
+"oxc/no-optional-chaining" = "off"
+"oxc/no-rest-spread-properties" = "off"
+"unicorn/no-null" = "off" # SQLite and Pi give null
+
+# --- Off: the rule contradicts another rule or a tool that we use
+"@typescript-eslint/consistent-return" = "off" # noImplicitReturns of TypeScript knows when a switch is complete
+"default-case" = "off" # switch-exhaustiveness-check finds more
+"import/exports-last" = "off" # we write "export" at the declaration
+"import/group-exports" = "off" # the same
+"import/no-named-export" = "off" # import/no-default-export stays on
+"import/no-relative-parent-imports" = "off" # package.json is one level up; no-restricted-paths checks the layers
+"import/prefer-default-export" = "off" # the same
+"sort-imports" = "off" # bun fmt sorts the imports
+
+# --- Off: the rule is for another runtime, or for code that is not ours
+"import/no-nodejs-modules" = "off" # Udon runs in Bun, not in a browser
+"no-await-in-loop" = "off" # our loops wait on purpose: for the developer, or for a process to end
+"react/*" = "off"
+
+# --- Options
+"@typescript-eslint/explicit-function-return-type" = ["error", { allowExpressions = true }]
+"@typescript-eslint/naming-convention" = [
+  "error",
+  { selector = "default", format = ["camelCase"] },
+  { selector = "import", format = ["camelCase", "PascalCase"] },
+  { selector = "variable", format = ["camelCase", "UPPER_CASE"] },
+  { selector = "typeLike", format = ["PascalCase"] },
+  { selector = "objectLiteralProperty", format = ["camelCase", "UPPER_CASE"] },
+  { selector = "objectLiteralProperty", modifiers = ["requiresQuotes"], format = [] },
+]
+"@typescript-eslint/no-magic-numbers" = ["error", { ignore = [-1, 0, 1], ignoreTypeIndexes = true }]
+"@typescript-eslint/no-use-before-define" = ["error", { functions = false }]
+"@typescript-eslint/switch-exhaustiveness-check" = [
+  "error",
+  { considerDefaultExhaustiveForUnions = true },
+]
+"func-style" = ["error", "declaration", { allowArrowFunctions = true }]
+"id-length" = ["error", { exceptions = ["z"] }] # the usual name of zod
+"import/extensions" = ["error", "always", { ignorePackages = true }]
+"import/no-internal-modules" = [
+  "error",
+  { allow = ["@earendil-works/pi-ai/providers/faux", "node:*/*"] },
+]
+"max-lines-per-function" = ["error", { max = 60, skipBlankLines = true, skipComments = true }]
+"max-statements" = ["error", 20]
+"no-duplicate-imports" = ["error", { allowSeparateTypeImports = true }]
+"no-restricted-imports" = [
+  "error",
+  { paths = [
+    { name = "bun:test", importNames = ["jest", "mock", "spyOn", "vi"], message = "Test doubles are forbidden. See AGENTS.md, Tests." },
+  ] },
+]
+"no-void" = ["error", { allowAsStatement = true }]
+"one-var" = ["error", "never"]
+"unicorn/max-nested-calls" = ["error", { max = 5 }]
+
+# --- Layers
+"import/no-restricted-paths" = [
+  "error",
+  { zones = [
+    { target = "./packages/events", from = ["./packages/provider-api", "./packages/workspace", "./packages/session", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/provider-api", from = ["./packages/events", "./packages/workspace", "./packages/session", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/workspace", from = ["./packages/session", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/session", from = ["./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./providers", from = ["./packages/events", "./packages/workspace", "./packages/session", "./apps"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+  ] },
+]
+
+# --- On: rules that "all" leaves out
+"bun/consistent-directive-prefix" = "error"
+"bun/no-array-just-to-count" = "error"
+"bun/no-cast-to-brand" = "error"
+"bun/no-console-window-flash" = "error"
+"bun/no-cwd-dependent-path" = "error"
+"bun/no-eager-dynamic-import" = "error"
+"bun/no-eager-native-addon" = "error"
+"bun/no-env-at-module-scope" = "error"
+"bun/no-literal-temp-dir" = "error"
+"bun/no-negative-repeat-count" = "error"
+"bun/no-redundant-catch-type" = "error"
+"bun/no-side-effects-on-import" = "error"
+"bun/no-unhandled-emitter-errors" = "error"
+"bun/no-unportable-commands" = "error"
+"bun/no-useless-spread-fallback" = "error"
+"bun/prefer-builtin-sleep" = "error"
+"bun/prefer-timeout-signal" = "error"
+"bun/prefer-url-for-sibling-files" = "error"
+"bun:test/consistent-test-filename" = "error"
+"bun:test/consistent-test-it" = "error"
+"bun:test/expect-expect" = "error"
+"bun:test/max-expects" = "error"
+"bun:test/max-nested-describe" = "error"
+"bun:test/no-alias-methods" = "error"
+"bun:test/no-commented-out-tests" = "error"
+"bun:test/no-conditional-expect" = "error"
+"bun:test/no-conditional-in-test" = "error"
+"bun:test/no-conditional-tests" = "error"
+"bun:test/no-done-callback" = "error"
+"bun:test/no-duplicate-hooks" = "error"
+"bun:test/no-identical-title" = "error"
+"bun:test/no-interpolation-in-snapshots" = "error"
+"bun:test/no-large-snapshots" = "error"
+"bun:test/no-standalone-expect" = "error"
+"bun:test/no-test-prefixes" = "error"
+"bun:test/no-test-return-statement" = "error"
+"bun:test/no-unneeded-async-expect-function" = "error"
+"bun:test/padding-around-after-all-blocks" = "error"
+"bun:test/padding-around-test-blocks" = "error"
+"bun:test/prefer-called-times" = "error"
+"bun:test/prefer-called-with" = "error"
+"bun:test/prefer-comparison-matcher" = "error"
+"bun:test/prefer-describe-function-title" = "error"
+"bun:test/prefer-each" = "error"
+"bun:test/prefer-ending-with-an-expect" = "error"
+"bun:test/prefer-equality-matcher" = "error"
+"bun:test/prefer-expect-resolves" = "error"
+"bun:test/prefer-expect-type-of" = "error"
+"bun:test/prefer-hooks-in-order" = "error"
+"bun:test/prefer-hooks-on-top" = "error"
+"bun:test/prefer-mock-promise-shorthand" = "error"
+"bun:test/prefer-mock-return-shorthand" = "error"
+"bun:test/prefer-spy-on" = "error"
+"bun:test/prefer-strict-boolean-matchers" = "error"
+"bun:test/prefer-strict-equal" = "error"
+"bun:test/prefer-to-be" = "error"
+"bun:test/prefer-to-contain" = "error"
+"bun:test/prefer-to-have-been-called" = "error"
+"bun:test/prefer-to-have-been-called-times" = "error"
+"bun:test/prefer-to-have-length" = "error"
+"bun:test/prefer-todo" = "error"
+"bun:test/require-mock-type-parameters" = "error"
+"bun:test/require-to-throw-message" = "error"
+"bun:test/valid-title" = "error"
+"bun:test/warn-todo" = "error"
+"consistent-this" = "error"
+"no-octal-escape" = "error"
+"no-undef-init" = "error"
+"no-unreachable-loop" = "error"
+"no-unused-private-class-members" = "error"
+"require-atomic-updates" = "error"
+"import/export" = "error"
+"import/named" = "error"
+"import/no-deprecated" = "error"
+"import/no-extraneous-dependencies" = "error"
+"import/no-import-module-exports" = "error"
+"import/no-relative-packages" = "error"
+"import/no-unresolved" = "error"
+"import/no-useless-path-segments" = "error"
+"node/no-path-concat" = "error"
+"node/no-process-env" = "error"
+"node/no-process-exit" = "error"
+"node/no-sync" = "error"
+"promise/no-return-in-finally" = "error"
+"@typescript-eslint/member-ordering" = "error"
+"@typescript-eslint/no-invalid-this" = "error"
+"@typescript-eslint/no-unnecessary-condition" = "error"
+"@typescript-eslint/no-unsafe-enum-assignment" = "error"
+"@typescript-eslint/prefer-optional-chain" = "error"
+"@typescript-eslint/sort-type-constituents" = "error"
+"unicorn/no-useless-iterator-to-array" = "error"
+
+# The entry of the program is the one file that runs something when it loads.
+[[lint.overrides]]
+files = ["apps/cli/src/main.ts"]
+rules = { "bun/no-side-effects-on-import" = "off", "n/no-top-level-await" = "off" }
+
+# The local sandbox starts the shell and "ps" of macOS and Linux. Windows needs its own provider.
+[[lint.overrides]]
+files = ["providers/sandbox/local/**"]
+rules = { "bun/no-unportable-commands" = "off" }
+
+[[lint.overrides]]
+files = ["**/*.test.ts", "**/*.fixture.ts"]
+rules = { "@typescript-eslint/no-magic-numbers" = "off", "bun/no-side-effects-on-import" = "off", "max-lines-per-function" = "off" }

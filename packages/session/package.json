@@ -1,0 +1,19 @@
+{
+  "name": "@udon/session",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@udon/events": "workspace:*",
+    "@udon/provider-api": "workspace:*",
+    "@udon/workspace": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

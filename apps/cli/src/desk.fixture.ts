@@ -1,0 +1,86 @@
+import { mkdtemp, realpath } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { decodeEvent } from "@udon/events";
+import type { UdonEvent } from "@udon/events";
+import type { FakeStep } from "@udon/model-fake";
+
+type UdonProcess = Bun.Subprocess<"ignore", "pipe", "pipe">;
+
+export interface Finished {
+  readonly exitCode: number;
+  readonly events: readonly UdonEvent[];
+  readonly problem: string;
+  /** All that the model said. */
+  readonly text: string;
+}
+
+/** A repository and a home folder of their own, and the real `udon` command. */
+export interface Desk {
+  readonly file: (name: string) => Bun.BunFile;
+  /** Starts Udon with the answers that the model gives in this run. */
+  readonly start: (args: readonly string[], answers: readonly FakeStep[]) => Promise<UdonProcess>;
+  readonly run: (args: readonly string[], answers: readonly FakeStep[]) => Promise<Finished>;
+}
+
+export async function createDesk(): Promise<Desk> {
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), "udon-test-")));
+  const repo = path.join(root, "repo");
+  await Bun.write(path.join(repo, "README.md"), "# A project\n");
+  const command = Bun.fileURLToPath(new URL("main.ts", import.meta.url));
+  let runs = 0;
+
+  const start: Desk["start"] = async (args, answers) => {
+    runs += 1;
+    const script = path.join(root, `answers-${runs}.json`);
+    await Bun.write(script, JSON.stringify(answers));
+    return Bun.spawn([process.execPath, command, ...args, "--json"], {
+      cwd: repo,
+      env: {
+        HOME: root,
+        PATH: Bun.env["PATH"],
+        UDON_FAKE_SCRIPT: script,
+        UDON_HOME: path.join(root, "home"),
+        UDON_MODEL: "fake/scripted",
+      },
+      stderr: "pipe",
+      stdin: "ignore",
+      stdout: "pipe",
+      windowsHide: true,
+    });
+  };
+  return {
+    file: (name) => Bun.file(path.join(repo, name)),
+    run: async (args, answers) => finish(await start(args, answers)),
+    start,
+  };
+}
+
+export async function finish(udon: UdonProcess): Promise<Finished> {
+  const [output, problem, exitCode] = await Promise.all([
+    udon.stdout.text(),
+    udon.stderr.text(),
+    udon.exited,
+  ]);
+  const events = output
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => decodeEvent(line));
+  const text = events
+    .filter((event) => event.type === "text")
+    .map((event) => event.delta)
+    .join("");
+  return { events, exitCode, problem, text };
+}
+
+/** Waits until the agent has made a file, so a test knows that its command runs. */
+export async function waitForFile(file: Bun.BunFile): Promise<void> {
+  const deadline = performance.now() + 10_000;
+  while (!(await file.exists())) {
+    if (performance.now() > deadline) {
+      throw new Error(`${file.name} did not appear in 10 seconds.`);
+    }
+    await Bun.sleep(20);
+  }
+}

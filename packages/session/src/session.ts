@@ -1,0 +1,200 @@
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+
+import { SessionManager } from "@earendil-works/pi-coding-agent";
+import type { AgentSession } from "@earendil-works/pi-coding-agent";
+import { STREAM_VERSION } from "@udon/events";
+import type { Outcome, UdonEvent } from "@udon/events";
+import type { ModelProvider, Sandbox } from "@udon/provider-api";
+import { openRecord } from "@udon/workspace";
+import type { JobRecord, SessionRow } from "@udon/workspace";
+
+import { createCommandTool, describeLeftovers, stopLeftovers } from "./commands.ts";
+import { openPi } from "./pi.ts";
+import { toUsage, translate } from "./translate.ts";
+
+const GO_ON = "Udon was stopped and started again. Go on with the work from where you were.";
+
+export interface OpenSessionOptions {
+  /** The folder of the personal files, the plugins and the record. */
+  readonly home: string;
+  readonly repo: string;
+  /** `<provider>/<model>`. A resumed session keeps its own model when this is missing. */
+  readonly model?: string | undefined;
+  readonly providers: readonly ModelProvider[];
+  readonly sandbox: Sandbox;
+  /** The id of a session, or `latest` for the last one in this repository. */
+  readonly resume?: string | undefined;
+  readonly onEvent: (event: UdonEvent) => void;
+}
+
+export interface UdonSession extends AsyncDisposable {
+  readonly id: string;
+  /** Gives the agent a message and waits for the end of its turn. */
+  readonly send: (message: string) => Promise<Outcome>;
+  /** Tells the agent to go on after a stop. */
+  readonly resume: () => Promise<Outcome>;
+  /** Stops the turn and its commands. */
+  readonly abort: () => Promise<void>;
+}
+
+/** Opens a new session, or an earlier one. This is the only way into the engine for a screen. */
+export async function openSession(options: OpenSessionOptions): Promise<UdonSession> {
+  const { home, onEvent, sandbox } = options;
+  await using resources = new AsyncDisposableStack();
+  const record = resources.use(await openRecord(home));
+  const { conversation, model, row } = findOrAddSession(record, options);
+  resources.use(record.lockSession(row.id));
+  const leftovers = await stopLeftovers(row.id, sandbox, record);
+
+  const piHome = path.join(home, "pi");
+  await mkdir(piHome, { mode: 0o700, recursive: true });
+  const commandTool = createCommandTool({ record, repo: row.repo, sandbox, sessionId: row.id });
+  const { providers } = options;
+  const pi = await openPi({
+    commandTool,
+    conversation,
+    home,
+    model,
+    piHome,
+    providers,
+    repo: row.repo,
+  });
+  resources.defer(async () => {
+    await pi.abort();
+    pi.dispose();
+  });
+
+  onEvent({
+    model,
+    repo: row.repo,
+    resumed: options.resume !== undefined,
+    sessionId: row.id,
+    type: "session_opened",
+    version: STREAM_VERSION,
+  });
+  for (const leftover of leftovers) {
+    onEvent({ ...leftover, type: "leftover_command" });
+  }
+  return createSession({
+    notice: describeLeftovers(leftovers),
+    onEvent,
+    pi,
+    record,
+    resources: resources.move(),
+    row,
+  });
+}
+
+interface SessionParts {
+  readonly pi: AgentSession;
+  readonly record: JobRecord;
+  readonly row: SessionRow;
+  readonly onEvent: OpenSessionOptions["onEvent"];
+  /** What the agent must know before its next message. Empty when there is nothing. */
+  readonly notice: string;
+  /** Everything that must close with the session. */
+  readonly resources: AsyncDisposableStack;
+}
+
+function createSession({
+  onEvent,
+  pi,
+  record,
+  resources,
+  row,
+  ...parts
+}: SessionParts): UdonSession {
+  let { notice } = parts;
+  resources.defer(
+    pi.subscribe((event) => {
+      const translated = translate(event);
+      if (translated !== undefined) {
+        onEvent(translated);
+      }
+    }),
+  );
+  const send = async (message: string): Promise<Outcome> => {
+    record.noteUse(row.id);
+    const text = notice + message;
+    notice = "";
+    const { outcome, reason } = await runTurn(pi, text);
+    onEvent({ outcome, reason, type: "turn_ended", usage: toUsage(pi.getSessionStats()) });
+    return outcome;
+  };
+  return {
+    abort: async () => pi.abort(),
+    id: row.id,
+    resume: async () => send(GO_ON),
+    send,
+    [Symbol.asyncDispose]: async () => resources.disposeAsync(),
+  };
+}
+
+interface FoundSession {
+  readonly row: SessionRow;
+  readonly model: string;
+  readonly conversation: SessionManager;
+}
+
+function findOrAddSession(record: JobRecord, options: OpenSessionOptions): FoundSession {
+  const folder = path.join(options.home, "state", "transcripts");
+  if (options.resume !== undefined) {
+    const row = findEarlier(record, options.repo, options.resume);
+    const conversation = SessionManager.open(row.transcript, folder, row.repo);
+    return { conversation, model: options.model ?? row.model, row };
+  }
+  const { model, repo } = options;
+  if (model === undefined) {
+    throw new Error("Name a model with --model <provider>/<model>.");
+  }
+  const conversation = SessionManager.create(repo, folder);
+  const transcript = conversation.getSessionFile();
+  if (transcript === undefined) {
+    throw new Error("Pi gave no file for the conversation.");
+  }
+  const row = { id: conversation.getSessionId(), model, repo, transcript };
+  record.addSession(row);
+  return { conversation, model, row };
+}
+
+function findEarlier(record: JobRecord, repo: string, wanted: string): SessionRow {
+  if (wanted === "latest") {
+    const latest = record.latestSession(repo);
+    if (latest === null) {
+      throw new Error(`There is no session for ${repo}.`);
+    }
+    return latest;
+  }
+  const row = record.findSession(wanted);
+  if (row === null) {
+    throw new Error(`There is no session ${wanted}.`);
+  }
+  return row;
+}
+
+interface TurnResult {
+  readonly outcome: Outcome;
+  readonly reason?: string | undefined;
+}
+
+async function runTurn(pi: AgentSession, text: string): Promise<TurnResult> {
+  try {
+    await pi.prompt(text, { expandPromptTemplates: false });
+  } catch (error) {
+    return { outcome: "failed", reason: error instanceof Error ? error.message : String(error) };
+  }
+  const answer = pi.messages.findLast((message) => message.role === "assistant");
+  switch (answer?.stopReason) {
+    case "stop": {
+      return { outcome: "done" };
+    }
+    case "aborted": {
+      return { outcome: "aborted" };
+    }
+    default: {
+      const reason = answer?.errorMessage ?? "The model stopped before the end of its answer.";
+      return { outcome: "failed", reason };
+    }
+  }
+}

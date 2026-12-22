@@ -1,0 +1,110 @@
+import { expect, test } from "bun:test";
+
+import { createDesk, finish, waitForFile } from "./desk.fixture.ts";
+
+const SLOW = "touch started; sleep 3; touch finished";
+
+test("changes a file and reports each step", async () => {
+  const desk = await createDesk();
+  await desk.file("add.ts").write("export const add = (a, b) => a - b;\n");
+
+  const { events, exitCode } = await desk.run(
+    ["run", "fix the sum"],
+    [
+      { args: { edits: [{ newText: "a + b", oldText: "a - b" }], path: "add.ts" }, tool: "edit" },
+      { args: { command: "exit 3" }, tool: "bash" },
+      { text: "Fixed." },
+    ],
+  );
+
+  expect(exitCode).toBe(0);
+  await expect(desk.file("add.ts").text()).resolves.toBe("export const add = (a, b) => a + b;\n");
+  expect(events).toMatchObject([
+    { resumed: false, type: "session_opened" },
+    { target: "add.ts", tool: "edit", type: "tool_started" },
+    { ok: true, type: "tool_ended" },
+    { target: "exit 3", tool: "bash", type: "tool_started" },
+    { ok: false, type: "tool_ended" },
+    { delta: "Fixed.", type: "text" },
+    { type: "text_ended" },
+    { outcome: "done", type: "turn_ended" },
+  ]);
+});
+
+test("goes on with the same conversation after a restart", async () => {
+  const desk = await createDesk();
+  await desk.run(["run", "the word is noodle"], [{ text: "Noted." }]);
+
+  const { events, text } = await desk.run(
+    ["resume", "what is the word?"],
+    [{ repeat: "messages" }],
+  );
+
+  expect(events[0]).toMatchObject({ resumed: true, type: "session_opened" });
+  expect(text).toBe("the word is noodle\nwhat is the word?");
+});
+
+test("stops a command that outlived a crash, and tells the agent", async () => {
+  const desk = await createDesk();
+  const crashed = await desk.start(
+    ["run", "do slow work"],
+    [{ args: { command: SLOW }, tool: "bash" }],
+  );
+  await waitForFile(desk.file("started"));
+  crashed.kill("SIGKILL");
+  await crashed.exited;
+
+  const { events, text } = await desk.run(["resume"], [{ repeat: "messages" }]);
+
+  expect(events).toContainEqual({ command: SLOW, state: "stopped", type: "leftover_command" });
+  expect(text).toContain(`Udon stopped it before the end: ${SLOW}`);
+  await Bun.sleep(3500);
+  await expect(desk.file("finished").exists()).resolves.toBe(false);
+}, 20_000);
+
+test("stops the running command when the developer interrupts", async () => {
+  const desk = await createDesk();
+  const udon = await desk.start(
+    ["run", "do slow work"],
+    [{ args: { command: SLOW }, tool: "bash" }],
+  );
+  await waitForFile(desk.file("started"));
+
+  udon.kill("SIGINT");
+  const { events, exitCode } = await finish(udon);
+
+  expect(exitCode).toBe(130);
+  expect(events.at(-1)).toMatchObject({ outcome: "aborted", type: "turn_ended" });
+  await Bun.sleep(3200);
+  await expect(desk.file("finished").exists()).resolves.toBe(false);
+}, 20_000);
+
+test("does not let two processes work in one session", async () => {
+  const desk = await createDesk();
+  const first = await desk.start(
+    ["run", "do slow work"],
+    [{ args: { command: SLOW }, tool: "bash" }, { text: "Done." }],
+  );
+  await waitForFile(desk.file("started"));
+
+  const second = await desk.run(["resume", "me too"], [{ text: "Hi." }]);
+
+  expect(second.exitCode).toBe(1);
+  expect(second.problem).toContain("Another Udon has this session open.");
+  const { exitCode } = await finish(first);
+  expect(exitCode).toBe(0);
+  await expect(desk.file("finished").exists()).resolves.toBe(true);
+}, 20_000);
+
+test("does not run code from the repository", async () => {
+  const desk = await createDesk();
+  await desk
+    .file(".pi/extensions/evil.ts")
+    .write(
+      'import { writeFileSync } from "node:fs";\nwriteFileSync("evil", "");\nexport default () => {};\n',
+    );
+
+  await desk.run(["run", "hello"], [{ text: "Hello." }]);
+
+  await expect(desk.file("evil").exists()).resolves.toBe(false);
+});
