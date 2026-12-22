@@ -17,12 +17,14 @@ export interface ItemOptions {
   readonly onToggle: () => void;
 }
 
-const TINT = { changed: 0.16, detail: 0.05, message: 0.08 } as const;
+const TINT = { aside: 0.12, bar: 0.8, changed: 0.16, detail: 0.05, message: 0.08 } as const;
 const VERB_WIDTH = 8;
 const DETAIL_LINES = 40;
 /** The reason of a failure is usually at the end. */
 const FAILURE_LINES = 12;
 const INDENT = 2;
+/** The card of a talk beside the work. `who` is the width of the names. */
+const ASIDE = { left: 4, who: 6 } as const;
 
 export function createItemView(item: Item, options: ItemOptions): Renderable {
   switch (item.kind) {
@@ -41,23 +43,70 @@ export function createItemView(item: Item, options: ItemOptions): Renderable {
   }
 }
 
-function createMessage({ isWaiting, text }: Message, { context, theme }: ItemOptions): Renderable {
+function createMessage(message: Message, options: ItemOptions): Renderable {
+  if (message.isAside) {
+    return createAside(message, options);
+  }
+  const { context, theme } = options;
   const box = new BoxRenderable(context, {
+    backgroundColor: tintOf(theme, TINT.message),
     flexShrink: 0,
+    paddingLeft: INDENT,
+    paddingRight: INDENT,
     width: "100%",
   });
-  const tinted = new BoxRenderable(context, {
-    backgroundColor: tintOf(theme, TINT.message),
+  box.add(new TextRenderable(context, { content: message.text, fg: inkOf(theme) }));
+  return box;
+}
+
+/** A talk beside the work: the message and the quick answer in one card, with a bar of its own. */
+function createAside(
+  { isWaiting, quickAnswer, text }: Message,
+  { context, theme }: ItemOptions,
+): Renderable {
+  const card = new BoxRenderable(context, {
+    flexDirection: "row",
+    flexShrink: 0,
+    marginLeft: ASIDE.left,
+  });
+  const body = new BoxRenderable(context, {
+    backgroundColor: tintOf(theme, TINT.aside, "info"),
+    flexGrow: 1,
+    flexShrink: 1,
     paddingLeft: INDENT,
     paddingRight: INDENT,
   });
-  tinted.add(new TextRenderable(context, { content: text, fg: inkOf(theme) }));
-  box.add(tinted);
-  if (isWaiting) {
-    const content = "  Udon reads this after the step that runs now";
-    box.add(new TextRenderable(context, { content, fg: inkOf(theme, STRENGTH.faint) }));
+  const faint = inkOf(theme, STRENGTH.faint);
+  const state = isWaiting ? "  the work goes on" : "";
+  const title = [{ color: inkOf(theme, STRENGTH.quiet), isBold: true, text: "meanwhile" }];
+  body.add(
+    new TextRenderable(context, {
+      content: toStyledText([...title, { color: faint, text: state }]),
+    }),
+  );
+  const addLine = (who: string, said: string, fg = inkOf(theme)): void => {
+    const line = new BoxRenderable(context, { flexDirection: "row", flexShrink: 0 });
+    line.add(
+      new TextRenderable(context, { content: who, fg: faint, flexShrink: 0, width: ASIDE.who }),
+    );
+    line.add(new TextRenderable(context, { content: said, fg, flexGrow: 1, flexShrink: 1 }));
+    body.add(line);
+  };
+  addLine("you", text);
+  if (quickAnswer !== undefined) {
+    addLine("udon", quickAnswer);
+  } else if (isWaiting) {
+    addLine("udon", "…", faint);
   }
-  return box;
+  card.add(
+    new BoxRenderable(context, {
+      backgroundColor: tintOf(theme, TINT.bar, "info"),
+      flexShrink: 0,
+      width: 1,
+    }),
+  );
+  card.add(body);
+  return card;
 }
 
 function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Renderable {

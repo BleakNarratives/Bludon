@@ -66,9 +66,21 @@ export class Talk {
     }
   }
 
-  public async stop(): Promise<void> {
+  /** Stops the step that runs now. A message that waits comes next, else the developer decides. */
+  public async interrupt(): Promise<void> {
     const conversation = await this.#conversation;
+    // The agent would read them while it stops, and then say nothing.
+    this.#unread.unshift(...(conversation?.takeUnread() ?? []));
     await conversation?.abort();
+  }
+
+  /** Stops all work, and gives back the messages that nobody has read. */
+  public async stop(): Promise<readonly string[]> {
+    const conversation = await this.#conversation;
+    const unread = this.#takeUnread(conversation);
+    this.transcript.dropWaiting();
+    await conversation?.abort();
+    return unread;
   }
 
   /** Goes on with another model. The conversation stays. */
@@ -89,10 +101,14 @@ export class Talk {
     }
   }
 
+  #takeUnread(conversation: Conversation | undefined): readonly string[] {
+    return [...(conversation?.takeUnread() ?? []), ...this.#unread.splice(0)];
+  }
+
   async #steer(message: string): Promise<boolean> {
     try {
       const conversation = await this.#conversation;
-      return (await conversation?.steer(message)) ?? false;
+      return conversation?.steer(message) ?? false;
     } catch {
       return false;
     }
@@ -106,8 +122,7 @@ export class Talk {
     this.#onChange();
     while (next.length > 0) {
       outcome = await this.#runTurn(next.join("\n\n"));
-      // After a stop, the developer decides what comes next.
-      next = outcome === "done" ? this.#unread.splice(0) : [];
+      next = outcome === "failed" ? [] : this.#takeUnread(await this.#conversation);
     }
     this.#isWorking = false;
     this.#onChange();

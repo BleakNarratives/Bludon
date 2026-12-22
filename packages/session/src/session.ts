@@ -10,7 +10,7 @@ import type { JobRecord, SessionRow } from "@udon/workspace";
 
 import { createCommandTool, describeLeftovers, stopLeftovers } from "./commands.ts";
 import { createFileTools } from "./files.ts";
-import { createSuggester } from "./next-prompt.ts";
+import { openHelpers } from "./helpers.ts";
 import { openPi } from "./pi.ts";
 import { toHistory, toUsage, translate } from "./translate.ts";
 
@@ -35,9 +35,12 @@ export interface UdonSession extends AsyncDisposable {
   readonly send: (message: string) => Promise<Outcome>;
   /**
    * Gives the agent a message while it works. It reads the message after the step that runs now.
+   * A small model answers at once, with a `quick_answer` event.
    * Gives false when the turn is already over. Then use `send`.
    */
-  readonly steer: (message: string) => Promise<boolean>;
+  readonly steer: (message: string) => boolean;
+  /** Takes back the messages that the agent has not read, for example after a stop. */
+  readonly takeUnread: () => readonly string[];
   /** The conversation before this session was opened again. */
   readonly history: readonly UdonEvent[];
   /** Tells the agent to go on after a stop. */
@@ -122,8 +125,8 @@ function createSession({
 }: SessionParts): UdonSession {
   let { isNew, notice } = parts;
   let isWorking = false;
-  const { suggest, stop: stopSuggesting } = createSuggester(pi);
-  resources.defer(stopSuggesting);
+  const helpers = openHelpers(pi, onEvent);
+  resources.defer(helpers.close);
   const history = toHistory(pi.messages);
   resources.defer(
     pi.subscribe((event) => {
@@ -137,7 +140,7 @@ function createSession({
     }),
   );
   const send = async (message: string): Promise<Outcome> => {
-    stopSuggesting();
+    helpers.stopSuggesting();
     if (isNew) {
       record.addSession(row);
       isNew = false;
@@ -157,14 +160,15 @@ function createSession({
     id: row.id,
     resume: async () => send(GO_ON),
     send,
-    steer: async (message) => {
+    steer: (message) => {
       if (!isWorking || !pi.isStreaming) {
         return false;
       }
-      await pi.prompt(message, { expandPromptTemplates: false, streamingBehavior: "steer" });
+      helpers.deliver(message);
       return true;
     },
-    suggest,
+    suggest: helpers.suggest,
+    takeUnread: helpers.takeUnread,
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
   };
 }

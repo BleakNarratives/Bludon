@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 2;
+export const STREAM_VERSION = 3;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -50,6 +50,10 @@ const udonEvent = z.discriminatedUnion("type", [
   }),
   /** A message of the developer. It comes only in the history, because a screen knows what it sends. */
   z.strictObject({ text: z.string(), type: z.literal("user_message") }),
+  /** A short answer to a message that arrived while the agent worked. The work goes on. */
+  z.strictObject({ message: z.string(), text: z.string(), type: z.literal("quick_answer") }),
+  /** The agent has read a message that arrived while it worked. */
+  z.strictObject({ message: z.string(), type: z.literal("message_read") }),
   /** How full the memory of the model is. Null when the engine does not know it yet. */
   z.strictObject({ percent: z.number().nullable(), type: z.literal("context") }),
   /** How much of the subscription is used. A limit is missing when the provider does not name it. */

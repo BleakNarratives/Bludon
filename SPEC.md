@@ -71,10 +71,14 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
-- The developer can write while Udon works. Udon reads the message after the step that runs now. Esc stops the work. Ctrl+C stops the work first, and leaves when nothing runs.
-- Planned: Udon also answers a message at once while it works, and the work does not stop.
-  The Claude Code desktop app does this since December 2026. News articles say that its answer uses the conversation so far and no tools.
-  First study how it behaves: when it answers, when the message changes the work instead, and what the working agent learns of the answer. Then write our own code.
+- The developer can write while Udon works. Udon reads the message after the step that runs now.
+  Esc stops the running step. When a message waits, Udon reads it at once and goes on with it. When none waits, all work stops. So a second Esc always stops everything.
+  Ctrl+C stops all work and puts a waiting message back into the box. When nothing runs, it leaves.
+- Udon also answers such a message at once, and the work does not stop. The answer is one to three sentences under the message.
+  The message and the answer stand in one card with a bar and a colour of its own. The card waits below the running step and never cuts a text in two. When the agent reads the message, the card takes its place in the chat.
+  A small model writes it from the task, the last steps and the step that runs now. It has no tools.
+  The working agent still gets the message, with a note that holds the answer, so it does not say the same again. When the agent reads the message first, it answers itself and the small model stops.
+  The Claude Code desktop app has the same behaviour since December 2026. We watched it from outside and wrote our own code.
 - A small agent, the next-prompt agent, reads the last message of each turn and writes the most logical next message of the developer.
   The empty message box shows it in a faint colour. Tab or the right arrow puts it into the box, so the developer can change it or send it. Any other key ignores it. It never sends anything by itself.
   It uses the cheapest small model of the same provider and the same maker, for example Haiku for a Claude session. Without one, it uses the model of the session.

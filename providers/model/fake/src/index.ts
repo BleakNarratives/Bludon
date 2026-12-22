@@ -11,11 +11,12 @@ import { z } from "zod";
 /** The answers of the model, in order. Text ends the turn, a tool call does not. */
 const script = z.array(
   z.union([
-    z.strictObject({ text: z.string() }),
+    /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
+    z.strictObject({ text: z.string(), tokensPerSecond: z.number().optional() }),
     /** Answers with every message or every tool result so far, so a test sees what reached the model. */
     z.strictObject({ repeat: z.enum(["messages", "results"]) }),
-    /** The next message that the small model suggests. It is not a part of the conversation. */
-    z.strictObject({ suggest: z.string() }),
+    /** What the small model says. It has its own order, and is not a part of the conversation. */
+    z.strictObject({ small: z.string() }),
     z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
   ]),
 );
@@ -32,17 +33,22 @@ export const fakeModel: ModelProvider = {
       );
     }
     const steps = script.parse(await Bun.file(file).json());
-    const faux = fauxProvider({ models: [{ id: "scripted" }], provider: "fake" });
+    const slow = steps.find((step) => "text" in step && step.tokensPerSecond !== undefined);
+    const faux = fauxProvider({
+      models: [{ id: "scripted" }],
+      provider: "fake",
+      ...(slow !== undefined && "text" in slow && { tokensPerSecond: slow.tokensPerSecond ?? 0 }),
+    });
     const small = fauxProvider({ models: [{ id: "scripted-mini" }], provider: "fake" });
     faux.setResponses(
       steps.flatMap((step) =>
-        "suggest" in step ? [] : [(context) => answer(step, context.messages)],
+        "small" in step ? [] : [(context) => answer(step, context.messages)],
       ),
     );
     small.setResponses(
       steps
-        .filter((step) => "suggest" in step)
-        .map(({ suggest }) => fauxAssistantMessage(fauxText(suggest))),
+        .filter((step) => "small" in step)
+        .map((step) => fauxAssistantMessage(fauxText(step.small))),
     );
     return {
       factories: [
@@ -63,7 +69,7 @@ export const fakeModel: ModelProvider = {
   title: "Fake",
 };
 
-type Answer = Exclude<FakeStep, { readonly suggest: string }>;
+type Answer = Exclude<FakeStep, { readonly small: string }>;
 
 function answer(step: Answer, messages: readonly Message[]): AssistantMessage {
   if ("tool" in step) {

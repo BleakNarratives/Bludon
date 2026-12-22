@@ -10,6 +10,7 @@ const ENTER = "\r";
 const ESCAPE = "\u001B";
 const BACKSPACE = "\u007F";
 const CONTROL_C = "\u0003";
+const LONG = { args: { command: "sleep 20" }, tool: "bash" } as const;
 const SLOW = { args: { command: "sleep 2" }, tool: "bash" } as const;
 
 test("works on a task in the chat, and opens the details of a failure", async () => {
@@ -41,7 +42,7 @@ test("gives a message to the agent while it works", async () => {
   await screen.press(`start${ENTER}`);
   await screen.waitFor("runs sleep 2");
   await screen.press(`and one more thing${ENTER}`);
-  await screen.waitFor("Udon reads this after the step that runs now");
+  await screen.waitFor("the work goes on");
   await screen.waitUntilGone("esc stops");
   const shown = await screen.waitFor("What is next?");
 
@@ -49,11 +50,98 @@ test("gives a message to the agent while it works", async () => {
   expect(shown.split("and one more thing")).toHaveLength(3);
 });
 
+test("answers a message while the work goes on, and tells the agent what it said", async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([
+    SLOW,
+    { small: "I am still at the first command." },
+    { repeat: "messages" },
+  ]);
+  await screen.waitFor("What should we make?");
+  await screen.press(`start${ENTER}`);
+  await screen.waitFor("runs sleep 2");
+
+  await screen.press(`how is it going?${ENTER}`);
+  const during = await screen.waitFor("I am still at the first command.");
+  const after = await screen.waitFor("What is next?");
+  await screen.press(`/sessions${ENTER}`);
+  await screen.waitFor("Sessions");
+  await screen.press(ENTER);
+  await screen.waitUntilGone("Sessions");
+  const again = await screen.waitFor("I am still at the first command.");
+
+  expect(during).toContain("runs sleep 2");
+  // Once under the message, and once in the answer that repeats what the agent got.
+  expect(after.split("I am still at the first command.")).toHaveLength(3);
+  expect(again.split("I am still at the first command.")).toHaveLength(3);
+});
+
+test("never cuts an answer in two when a message arrives", async () => {
+  const desk = await createDesk();
+  const sentence = "The parser reads one line, then it makes one event, and then it goes on.";
+  await using screen = await desk.open([
+    { text: sentence, tokensPerSecond: 10 },
+    { text: "Yes, it is fast." },
+  ]);
+  await screen.waitFor("What should we make?");
+  await screen.press(`how does it work?${ENTER}`);
+  await screen.waitFor("The parser");
+
+  await screen.press(`is it fast?${ENTER}`);
+  await screen.waitFor("the work goes on");
+  const shown = await screen.waitFor("Yes, it is fast.");
+
+  expect(shown.indexOf("is it fast?")).toBeGreaterThan(shown.indexOf(sentence));
+  expect(shown).toContain(sentence);
+});
+
+test("reads a waiting message at once after Esc, and stops for good after the next Esc", async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([
+    LONG,
+    { args: { command: "sleep 21" }, tool: "bash" },
+    { text: "Never said." },
+  ]);
+  await screen.waitFor("What should we make?");
+  await screen.press(`start${ENTER}`);
+  await screen.waitFor("runs sleep 20");
+  await screen.press(`do this first${ENTER}`);
+  await screen.waitFor("esc reads your message now");
+
+  await screen.press(ESCAPE);
+  const next = await screen.waitFor("runs sleep 21");
+  await screen.press(ESCAPE);
+  const end = await screen.waitFor("Stopped. Write to go on.");
+
+  expect(next).toContain("sleep 20  stopped");
+  expect(next).not.toContain("Write to go on");
+  expect(end).not.toContain("Never said.");
+});
+
+test("gives a waiting message back after Ctrl+C", async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([LONG, { repeat: "messages" }]);
+  await screen.waitFor("What should we make?");
+  await screen.press(`start${ENTER}`);
+  await screen.waitFor("runs sleep 20");
+  await screen.press(`do this first${ENTER}`);
+  await screen.waitFor("the work goes on");
+
+  await screen.press(CONTROL_C);
+  await screen.waitFor("Stopped. Write to go on.");
+  await screen.waitFor("enter sends");
+  await screen.press(ENTER);
+  const shown = await screen.waitFor("What is next?");
+
+  // Once as the message, and once in the answer that repeats what the agent got.
+  expect(shown.split("do this first")).toHaveLength(3);
+});
+
 test("suggests the next message, and sends it only when the developer does", async () => {
   const desk = await createDesk();
   await using screen = await desk.open([
     { text: "The parser is ready." },
-    { suggest: "<next>now write the tests</next>" },
+    { small: "<next>now write the tests</next>" },
     { repeat: "messages" },
   ]);
   await screen.waitFor("What should we make?");

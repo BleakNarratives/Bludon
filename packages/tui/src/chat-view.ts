@@ -43,6 +43,8 @@ export class ChatView {
   readonly #title: TextRenderable;
   readonly #list: BoxRenderable;
   readonly #live: TextRenderable;
+  /** The messages that the agent has not read. They stand after the step that runs now. */
+  readonly #waiting: BoxRenderable;
   readonly #shown: Shown[] = [];
   readonly #toggled = new Set<number>();
   #transcript: Transcript;
@@ -76,6 +78,7 @@ export class ChatView {
       wrapMode: "none",
     });
     this.#list = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
+    this.#waiting = new BoxRenderable(context, { flexShrink: 0, width: "100%" });
     this.#live = new TextRenderable(context, {
       height: 1,
       marginTop: 1,
@@ -94,6 +97,7 @@ export class ChatView {
     this.root.add(logo);
     this.root.add(this.#list);
     this.root.add(this.#live);
+    this.root.add(this.#waiting);
   }
 
   public isOnBowl({ column, row }: Point): boolean {
@@ -141,6 +145,9 @@ export class ChatView {
 
   /** Shows what is new in the transcript. */
   public update(): void {
+    for (const { view } of this.#shown.splice(this.#transcript.items.length)) {
+      view.destroyRecursively();
+    }
     for (const [index, item] of this.#transcript.items.entries()) {
       const shown = this.#shown[index];
       const isOpen = this.#areAllOpen !== this.#toggled.has(index);
@@ -186,7 +193,7 @@ export class ChatView {
       { color: inkOf(this.#theme), text },
       {
         color: inkOf(this.#theme, STRENGTH.faint),
-        text: `${seconds < SLOW_SECONDS ? "" : `  ${seconds}s`}  esc stops`,
+        text: `${seconds < SLOW_SECONDS ? "" : `  ${seconds}s`}  ${this.#transcript.hasWaiting ? "esc reads your message now" : "esc stops"}`,
       },
     ]);
   }
@@ -214,7 +221,14 @@ export class ChatView {
     // The things that Udon did stand together. All others have air.
     const isNext = item.kind === "action" && this.#transcript.items[index - 1]?.kind === "action";
     next.marginTop = isNext ? 0 : 1;
-    this.#list.add(next, index);
+    if (item.kind === "message" && item.isWaiting) {
+      const first = this.#transcript.items.findIndex(
+        (other) => other.kind === "message" && other.isWaiting,
+      );
+      this.#waiting.add(next, index - first);
+    } else {
+      this.#list.add(next, index);
+    }
     this.#shown[index] = { isOpen, item, view: next };
     view?.destroyRecursively();
   }

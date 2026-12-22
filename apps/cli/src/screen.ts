@@ -54,6 +54,8 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
     case "turn_ended": {
       return describeEnd(event);
     }
+    case "message_read":
+    case "quick_answer":
     case "context":
     case "limits":
     case "user_message": {

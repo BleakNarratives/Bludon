@@ -69,9 +69,7 @@ export function readText(message: AgentSession["messages"][number]): string {
 export function toHistory(messages: AgentSession["messages"]): readonly UdonEvent[] {
   return messages.flatMap((message): readonly UdonEvent[] => {
     if (message.role === "user") {
-      const { content } = message;
-      const text = typeof content === "string" ? content : readOutput({ content });
-      return [{ text, type: "user_message" }];
+      return toMessage(readText(message));
     }
     if (message.role === "toolResult") {
       const { isError, toolCallId } = message;
@@ -80,6 +78,24 @@ export function toHistory(messages: AgentSession["messages"]): readonly UdonEven
     }
     return message.role === "assistant" ? message.content.flatMap(toAnswer) : [];
   });
+}
+
+const NOTE =
+  "\n\n[Udon] A small model has answered this message while you worked, and the developer has read the answer. It was about that moment, so the work has moved on since. Do not repeat it and do not comment on it, unless it promised something that you will not do. Act on the message itself when it asks for something. The answer:\n";
+
+/** A message with the quick answer that the developer has read. The agent gets both. */
+export function joinAnswer(message: string, answer: string): string {
+  return message + NOTE + answer;
+}
+
+function toMessage(content: string): readonly UdonEvent[] {
+  const [text = "", answer] = content.split(NOTE);
+  return [
+    { text, type: "user_message" },
+    ...(answer === undefined
+      ? []
+      : [{ message: text, text: answer, type: "quick_answer" } as const]),
+  ];
 }
 
 type AnswerPart = Extract<
@@ -113,7 +129,7 @@ export function toUsage({ cost, tokens }: SessionStats): Usage {
   };
 }
 
-function describeTarget(args: unknown): string {
+export function describeTarget(args: unknown): string {
   if (typeof args !== "object" || args === null) {
     return "";
   }

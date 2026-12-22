@@ -6,8 +6,10 @@ export interface Conversation {
   /** What was said before the session was opened again. */
   readonly history: readonly UdonEvent[];
   readonly send: (message: string) => Promise<Outcome>;
-  /** Gives false when the turn is already over. */
-  readonly steer: (message: string) => Promise<boolean>;
+  /** A `quick_answer` event can follow. Gives false when the turn is already over. */
+  readonly steer: (message: string) => boolean;
+  /** Takes back the messages that the agent has not read. */
+  readonly takeUnread: () => readonly string[];
   /** The most logical next message of the developer. Gives nothing when there is no clear one. */
   readonly suggest: () => Promise<string | undefined>;
   readonly abort: () => Promise<void>;

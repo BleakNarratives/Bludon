@@ -11,6 +11,10 @@ export interface Message {
   readonly text: string;
   /** Udon works and has not read the message yet. */
   readonly isWaiting: boolean;
+  /** The developer said it while Udon worked. */
+  readonly isAside: boolean;
+  /** What Udon said at once, while it worked. */
+  readonly quickAnswer?: string;
 }
 
 export interface Answer {
@@ -80,8 +84,23 @@ export class Transcript {
       : undefined;
   }
 
+  /** Udon has not read the last message yet. */
+  public get hasWaiting(): boolean {
+    return this.#items.some((item) => waits(item));
+  }
+
+  /** The place of the last thing before the messages that wait. */
+  get #lastIndex(): number {
+    return this.#items.findLastIndex((item) => !waits(item));
+  }
+
+  /** The messages that wait go back to the developer. */
+  public dropWaiting(): void {
+    this.#items.length = this.#lastIndex + 1;
+  }
+
   public say(text: string, isWaiting: boolean): void {
-    this.#items.push({ isWaiting, kind: "message", text: clean(text) });
+    this.#items.push({ isAside: isWaiting, isWaiting, kind: "message", text: clean(text) });
   }
 
   /** The developer chose another model. */
@@ -90,21 +109,23 @@ export class Transcript {
   }
 
   public note(text: string, isProblem = false): void {
-    this.#items.push({ isProblem, kind: "note", text: clean(text) });
+    this.#add({ isProblem, kind: "note", text: clean(text) });
   }
 
   public apply(event: UdonEvent): void {
     switch (event.type) {
-      case "leftover_command": {
-        const what =
-          event.state === "stopped"
-            ? "Stopped a command that was still running"
-            : "Lost the result of a command";
-        this.note(`${what}: ${event.command}`);
+      case "leftover_command":
+      case "retrying": {
+        this.note(describeNews(event));
         break;
       }
       case "user_message": {
         this.say(event.text, false);
+        break;
+      }
+      case "message_read":
+      case "quick_answer": {
+        this.#updateAside(event);
         break;
       }
       case "text": {
@@ -129,10 +150,6 @@ export class Transcript {
         this.#facts = { ...this.#facts, ...readFacts(event) };
         break;
       }
-      case "retrying": {
-        this.note(`Trying again (${event.attempt}): ${event.reason}`);
-        break;
-      }
       case "turn_ended": {
         this.#endTurn(event);
         break;
@@ -140,14 +157,36 @@ export class Transcript {
     }
   }
 
+  /** Adds what Udon does or says. The messages that wait stay at the end, so they never cut it in two. */
+  #add(item: Item): number {
+    const index = this.#lastIndex + 1;
+    this.#items.splice(index, 0, item);
+    return index;
+  }
+
+  #updateAside(event: EventOf<"message_read" | "quick_answer">): void {
+    const said = clean(event.message);
+    const isSame = (item: Item): boolean => item.kind === "message" && item.text === said;
+    // The agent reads the oldest message first.
+    const waiting = this.#items.findIndex((item) => isSame(item) && waits(item));
+    const index = waiting === -1 ? this.#items.findLastIndex((item) => isSame(item)) : waiting;
+    const item = this.#items[index];
+    if (item?.kind === "message") {
+      this.#items[index] =
+        event.type === "message_read"
+          ? { ...item, isWaiting: false }
+          : { ...item, isAside: true, quickAnswer: clean(event.text) };
+    }
+  }
+
   #addText(delta: string): void {
-    this.#markRead();
-    const last = this.#items.at(-1);
+    const index = this.#lastIndex;
+    const last = this.#items[index];
     if (last?.kind === "answer" && !last.isComplete) {
-      this.#items[this.#items.length - 1] = { ...last, text: last.text + clean(delta) };
+      this.#items[index] = { ...last, text: last.text + clean(delta) };
       return;
     }
-    this.#items.push({ isComplete: false, kind: "answer", text: clean(delta) });
+    this.#add({ isComplete: false, kind: "answer", text: clean(delta) });
   }
 
   #endText(): void {
@@ -159,16 +198,16 @@ export class Transcript {
   }
 
   #startCall({ callId, target, tool }: EventOf<"tool_started">): void {
-    this.#markRead();
     this.#lastOutcome = undefined;
-    const last = this.#items.at(-1);
+    let index = this.#lastIndex;
+    const last = this.#items[index];
     const canJoin = tool === "read" && last?.kind === "action" && last.tool === "read";
     if (canJoin && last.state !== "failed") {
-      this.#items[this.#items.length - 1] = { ...last, state: "runs" };
+      this.#items[index] = { ...last, state: "runs" };
     } else {
-      this.#items.push({ calls: [], kind: "action", state: "runs", tool });
+      index = this.#add({ calls: [], kind: "action", state: "runs", tool });
     }
-    this.#running.set(callId, { index: this.#items.length - 1, target: clean(target) });
+    this.#running.set(callId, { index, target: clean(target) });
   }
 
   #endCall({ callId, ok, output }: EventOf<"tool_ended">): void {
@@ -188,25 +227,47 @@ export class Transcript {
   }
 
   #endTurn({ outcome, reason }: EventOf<"turn_ended">): void {
-    this.#markRead();
+    // A message that waits is the next thing that Udon does, also after a stop.
+    const goesOn = this.hasWaiting;
+    this.#endAsides();
     this.#endText();
     this.#running.clear();
     this.#lastOutcome = outcome;
     if (outcome === "failed") {
       this.note(reason ?? "Udon stopped, and nobody said why.", true);
     }
-    if (outcome === "aborted") {
+    if (outcome === "aborted" && !goesOn) {
       this.note("Stopped. Write to go on.");
     }
   }
 
-  #markRead(): void {
+  /** A message that nobody has read starts the next turn, so it is no aside without an answer. */
+  #endAsides(): void {
     for (const [index, item] of this.#items.entries()) {
       if (item.kind === "message" && item.isWaiting) {
-        this.#items[index] = { ...item, isWaiting: false };
+        this.#items[index] = {
+          ...item,
+          isAside: item.quickAnswer !== undefined,
+          isWaiting: false,
+        };
       }
     }
   }
+}
+
+function waits(item: Item): boolean {
+  return item.kind === "message" && item.isWaiting;
+}
+
+function describeNews(event: EventOf<"leftover_command" | "retrying">): string {
+  if (event.type === "retrying") {
+    return `Trying again (${event.attempt}): ${event.reason}`;
+  }
+  const what =
+    event.state === "stopped"
+      ? "Stopped a command that was still running"
+      : "Lost the result of a command";
+  return `${what}: ${event.command}`;
 }
 
 /** The command tool ends its output with this when the turn was stopped. */

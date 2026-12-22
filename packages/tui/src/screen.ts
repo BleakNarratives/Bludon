@@ -189,7 +189,7 @@ export class Screen implements CommandHost {
       },
       panel: this.#panel,
       stop: () => {
-        void this.#talk.stop();
+        void this.#talk.interrupt();
       },
       view: this.view,
     });
@@ -202,10 +202,16 @@ export class Screen implements CommandHost {
   #interrupt(): void {
     if (this.#talk.isWorking) {
       this.view.tell("ctrl+c again leaves");
-      void this.#talk.stop();
+      void this.#stopAll();
       return;
     }
     this.leave();
+  }
+
+  async #stopAll(): Promise<void> {
+    const { composer } = this.view;
+    const unread = await this.#talk.stop();
+    composer.text = [...unread, composer.text].filter((text) => text !== "").join("\n");
   }
 
   #tick(): void {
