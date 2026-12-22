@@ -12,15 +12,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - License: MIT. Our own team uses it first. Then we release it to everyone.
 - Udon is provider independent. Each user picks a subscription or an API key.
 - Foundation: Pi, used as a framework. OpenCode is rejected.
-- The TUI has its own custom look. The user chose the draft "Broth" on 2026-12-22, from three drafts:
-  - The background is one soft light. Its colour shows the state: amber while agents work, red when Udon waits for an answer, green when nothing waits.
-  - The screen tells the work in plain sentences. The changes and the full log are one key away.
-  - Three effects: grain, vignette and bloom. The grain is a picture under the text and needs the Kitty graphics protocol. The other two need 24-bit colour.
-  - Udon asks the terminal what it supports. Where an effect is not supported, it does not appear, and a coloured bar on the left shows the state.
-  - Udon supports well-known themes, such as Kanagawa and Rosé Pine. A theme also gives the colours of the light.
-    The user picks one from a list with search, and the screen shows it at once. The themes come from `tinted-theming/schemes` (MIT). Text that is hard to read gets more contrast.
-  - A new session starts with a small logo at the top, next to the version, the model and the folder. The logo is a bowl with a face.
-  - Each new screen follows the same look.
+- The TUI has its own custom look, named "Broth". "The TUI" below describes it.
 - The harness runs on the developer's computer by default. The developer can choose another environment for a session.
 - A session is durable: it continues after a crash, a restart or a closed laptop.
 - The developer sees the agents' changes live in their own editor, and can edit at the same time.
@@ -71,6 +63,31 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - A mobile app comes later. The developer continues the same session from the phone, in sync with the computer.
 - The engine is separate from the screen, so those surfaces can come later.
 
+### The TUI
+
+The user chose this on 2026-12-22, from drafts that ran in the terminal.
+
+- There is one screen: the session. It works like the chat of Claude Code. `udon` always starts a new session.
+- A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
+- A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
+- The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
+- The developer can write while Udon works. Udon reads the message after the step that runs now. Esc stops the work.
+- Under the message box: the model, the branch, the context, and the limits of the subscription. Each limit fills its own label.
+
+The look:
+
+- The background is one soft light. Its colour shows the state: amber while Udon works, red when it waits for an answer, green when nothing waits.
+- The edge of the message box is a light too. It runs around the box while Udon works.
+- The logo is a bowl of noodles with a face. Its eyes follow the mouse, and the cursor while the developer types. It chews while it works, cries after a failure, laughs after a success and sleeps when nobody is there.
+  When the chat scrolls the bowl away, a small face stays above the message box.
+- Three effects: grain, vignette and bloom. Each one has a switch and an amount in `/theme`, and starts at 70%.
+  The grain is a picture under the text and needs the Kitty graphics protocol. The other two need 24-bit colour.
+  Udon asks the terminal what it supports. An effect that is not supported does not appear, and a coloured bar on the left shows the state.
+- Well-known themes, such as Kanagawa and Rosé Pine, in a list with search. The screen shows each one at once.
+  The themes come from `tinted-theming/schemes` (MIT). Text that is hard to read gets more contrast.
+- A new panel follows the same look.
+- A terminal can change the colour of text, as Rex does with "Force theme colors". So a colour with a meaning is a background, or a word says the same.
+
 ### Also in the first version
 
 These come from the old plan. The user approved them on 2026-12-22.
@@ -85,7 +102,7 @@ These come from the old plan. The user approved them on 2026-12-22.
 
 ## Proposed, not confirmed by the user
 
-- Use the Pi SDK as the engine and `pi-tui` for our own screen. Do not use Pi's ready-made screen.
+- Use the Pi SDK as the engine. Do not use Pi's ready-made screen. OpenTUI draws our own (the user approved it on 2026-12-22).
   Cost: we also build login, model selection, session resume and diff screens.
 - Use a small monorepo with Bun workspaces. "Folder structure" below shows it.
 - Start agents directly through the Pi SDK. Do not use ready-made subagent or advisor packages: they bring their own delegation logic.
@@ -133,9 +150,9 @@ udon/
     cli/                      the `udon` command
       src/
         commands/             run, init, resume, doctor
-        tui/                  screens, panels, theme, shortcuts
         wizard/               the setup screens
   packages/
+    tui/                      the session screen, panels, themes. It reads events and knows no engine
     session/                  opens a session and connects the parts, the only entry for a screen
     workflow/                 stages, approvals, resume
     advisors/                 standing watchers, with the watchdog
@@ -176,6 +193,7 @@ udon/
   4. `agents`
   5. `memory`, `rules`, `checks`, `workspace`
   6. `config`, `events`, `provider-api`
+- `tui` imports only `events`. `apps/cli` connects it to `session`.
 - `providers/<kind>/<name>` is one package. The kind folder holds no code and no `package.json`.
   The workspace pattern is `providers/*/*`. The package name is `@udon/<kind>-<name>`, for example `@udon/sandbox-sail`.
   `provider-api` has one contract file per kind, with the same name as the kind folder.
@@ -516,7 +534,7 @@ Checked in the npm registry on 2026-12-22:
 | Package                           | Version | License    |
 | --------------------------------- | ------- | ---------- |
 | `@earendil-works/pi-coding-agent` | 1.11.0  | MIT        |
-| `@earendil-works/pi-tui`          | 1.11.0  | MIT        |
+| `@opentui/core`                   | 0.9.19  | MIT        |
 | `pi-claude-bridge`                | 0.13.4  | MIT        |
 | `pi-lsp-adapter`                  | 0.2.1   | MIT        |
 | `pi-mcp-adapter`                  | 7.0.1   | MIT        |
@@ -525,7 +543,6 @@ Checked in the npm registry on 2026-12-22:
 Read in the Pi 1.11.0 docs:
 
 - `createAgentSession()` embeds agents without a screen. Read `docs/sdk.md` in the package.
-- `pi-tui` has `TuiAltScreen`, `HStack`, `VStack`, `ScrollView`, overlays, mouse input and themes.
 - Pi has a built-in MCP extension with a `deferred` mode. Try it before `pi-mcp-adapter`.
   SDK sessions do not load it by default: add `createMcpExtension()` and call `session.bindExtensions()`.
 
@@ -554,7 +571,6 @@ Review the source of each third-party package and pin its version before you ins
 
 ## Open questions
 
-- Which package draws the TUI? Proposal: OpenTUI in place of `pi-tui`. It is MIT, has vignette and bloom, and works in a compiled binary.
 - Do backend and frontend run in sequence or in parallel? Proposal: sequence by default, parallel in the config.
 - Is the "ask first" list above right?
 
