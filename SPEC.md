@@ -333,6 +333,40 @@ One side ran on the Mac and one in a Linux container on the same Mac, with 25 ms
 | Restart on the Mac after the 10,000 files                                        | Ready in 0.3 s                                            |
 | Memory of the sync process                                                       | Up to 143 MB                                              |
 
+### As built
+
+Built on 2026-12-23 in `packages/workspace`, with git as the engine. The session does not use it yet.
+
+- The record is a private git repository in the state folder of Udon. It borrows the content that the developer's own `.git` has, and never writes there.
+  The main line and each side have one row of commits. Open questions are in a JSON file next to it.
+- Git does the hard parts: it finds the changes, packs them for the way, merges by lines and follows a file into a renamed folder. The host needs git 2.40 or newer.
+- The sandbox needs only git and a shell. The code uses only the sandbox contract, so it is the same for every provider.
+- Before a write, Udon looks at each new place. Git replaces a file or a folder that it ignores without a word. Udon leaves it alone and asks, and its content does not go to the sandbox.
+- Udon looks at the sandbox before and after a command and each second while one runs. It does not look at an idle sandbox, because that would keep it awake.
+  So a process that stays in the background shows its changes with the next sync.
+
+Measured on one Mac with the local provider and 4,000 files, while other programs used the computer:
+
+| Case                                        | Result       |
+| ------------------------------------------- | ------------ |
+| First start, with all files to the sandbox  | 0.9 s        |
+| Start again                                 | 0.24 s       |
+| Save to the sandbox                         | 0.16–0.22 s  |
+| Added to a command that changes nothing     | about 0.1 s  |
+| Added to a command that changes one file    | about 0.18 s |
+| A command that changes 300 files, with sync | 0.36 s       |
+
+This is slower than the trial above for one save, because git starts as a new process for each step. A real provider adds its network delay.
+
+Known limits:
+
+- **Commits do not travel yet.** The sandbox gets the files but not the history or the branch, and a commit of the agent stays there. Solve this before the session uses the sandbox.
+- An agent can take `.env` out of `.gitignore`. Then the developer's `.env` is a normal file and syncs to the sandbox. Decide who may change what stays private.
+- Each new file that git does not ignore syncs, whatever its size.
+- A repository inside the repository does not sync its files.
+- Two names that differ only in upper and lower case are one file on a Mac. Udon asks. File names that are not UTF-8 are not supported.
+- The developer's git can delete old content that no commit uses, and the record may have borrowed it. Not solved.
+
 ### Why not a CRDT
 
 A CRDT merges letter by letter. Rule 1 asks a person in exactly that case, so the letter merge has no use here, and it costs a lot.
@@ -372,7 +406,7 @@ The first version does nothing extra for this. It needs these three things for i
 - The log stores full contents: 11,000 changed files took 225 MB. Compress it and drop old content that no undo needs.
 - Agent branches of the record, and undo of one decision. The trial has only one line of changes.
 - More than two sides at once.
-- Symbolic links, a changed file mode, and files that git converts at checkout, such as line endings.
+- Symbolic links between a Mac and Linux. A changed file mode and line endings work, see "As built".
 - How the question looks in the TUI.
 
 ### Delta as a reference
@@ -385,12 +419,17 @@ Delta is a product with a similar file sync. We look at it when we are not sure 
 - On APFS, Btrfs and XFS, a new checkout is a copy-on-write clone, so it is fast and takes little space.
 - A script in the repository, `.agents/prepare`, prepares each new checkout. `.agents/linked` names ignored files, such as `.env`, that checkouts share.
   Udon can support the same two files, so a project does not need a second setup.
+- A checkout has two git remotes: the shared one, and `local`, which is the developer's own repository. The agent pushes a branch to `local`, and git refuses when that would overwrite local edits.
+  A machine in the cloud cannot reach the developer's folder this way. There the work goes through the shared remote.
+- It leaves out a new folder until git tracks a file in it, so build output does not travel, and each untracked file over 10 MiB. `delta add` adds them by hand.
+- Its release notes name cases that broke: `core.fsmonitor`, a sparse checkout, the global ignore file, tracked files in ignored folders, names that Windows does not allow.
 - Measured with Delta 0.33.0, two folders on one Mac: a stale save removed the other side's edit, and `50` against `77` became `5077`, both without a warning that we saw.
   On the VS Code repository, 6,025 of 10,000 formatted files arrived in 60 s, and one save took 3.7 s. Delta also records more than our trial, so the times do not compare the same work.
 
 Delta's Claude Code plugin is AGPL-3.0, so do not copy code from it into this MIT project.
 Sources: https://delta.dev/deltadb, https://delta.dev/blog/fine-grained-version-control-for-agents,
-https://delta.dev/blog/escaping-the-tyranny-of-worktrees, https://delta.dev/docs/concepts/worktrees
+https://delta.dev/blog/escaping-the-tyranny-of-worktrees, https://delta.dev/docs/concepts/worktrees,
+https://delta.dev/docs/concepts/delta-and-git
 
 Open point: `pi-lsp-adapter` starts language servers on its own machine. They can read a synced checkout there. Test it.
 

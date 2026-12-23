@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@types/bun": "catalog:",
+    "@udon/workspace": "workspace:*",
     "@xterm/headless": "6.0.0"
   }
 }
