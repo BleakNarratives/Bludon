@@ -1,5 +1,6 @@
 import { constants } from 'node:fs';
-import { cp, exists, lstat, mkdir, rename, rm } from 'node:fs/promises';
+import { cp, exists, lstat, mkdir, realpath, rename, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 import { readLine } from './git.ts';
@@ -17,14 +18,21 @@ export async function findProject(folder: string): Promise<string> {
 }
 
 /** A home folder is no project. The sandbox would get all of it, and also the files of Udon. */
-export function refuseHome(project: string, home: string): void {
-  if (
-    `${home}${path.sep}`.startsWith(project.endsWith(path.sep) ? project : `${project}${path.sep}`)
-  ) {
+export async function refuseHome(project: string, home: string): Promise<void> {
+  // A link can lead to either of them.
+  const [place, ...homes] = await Promise.all(
+    [project, home, homedir()].map(async (one) => realpath(one)),
+  );
+  if (place !== undefined && homes.some((one) => isInside(one, place))) {
     throw new Error(
-      `${project} holds the files of Udon, so it cannot go into a sandbox. Start Udon in the folder of a project.`,
+      `${project} holds your home folder or the files of Udon, so it cannot go into a sandbox. Start Udon in the folder of a project.`,
     );
   }
+}
+
+function isInside(file: string, folder: string): boolean {
+  const way = path.relative(folder, file);
+  return way !== '..' && !way.startsWith(`..${path.sep}`) && !path.isAbsolute(way);
 }
 
 /**

@@ -48,7 +48,7 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
   const { onError, sandbox } = options;
   const [folder, state] = [path.resolve(options.folder), path.resolve(options.state)];
   const git = await openFileRecord(state, folder);
-  const trees = openTrees(git, state);
+  const trees = await openTrees(git, state);
   const empty = await trees.createEmpty();
   const { commits, own, privacy, remote } = await openPlaces({
     empty,
@@ -66,7 +66,6 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
       places: [own, remote],
       trees,
     },
-    git,
     state,
   );
   const syncFolder = async (): Promise<void> => engine.sync([own]);

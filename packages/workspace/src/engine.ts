@@ -1,8 +1,7 @@
 import path from 'node:path';
 
-import type { Git } from './git.ts';
 import type { History } from './history.ts';
-import { Line } from './line.ts';
+import type { Line } from './line.ts';
 import { findOutsideLinks } from './links.ts';
 import { loadQuestions, saveQuestions } from './questions.ts';
 import type { Question } from './questions.ts';
@@ -78,13 +77,14 @@ export class Engine {
 
   public async read(question: Question): Promise<FileVersions> {
     const { trees } = this.#parts;
-    const load = async (entry: Entry | null | undefined): Promise<Uint8Array | null> =>
+    const load = (entry: Entry | null | undefined): Uint8Array | null =>
       entry ? trees.readContent(entry.content) : null;
     const main = await trees.list(this.#main);
-    const [base, mine, theirs] = await Promise.all(
-      [question.base, question.mine, main.get(question.path)].map(async (entry) => load(entry)),
-    );
-    return { base: base ?? null, mine: mine ?? null, theirs: theirs ?? null };
+    return {
+      base: load(question.base),
+      mine: load(question.mine),
+      theirs: load(main.get(question.path)),
+    };
   }
 
   public async answer(question: Question, content: Uint8Array | null): Promise<void> {
@@ -146,7 +146,7 @@ export class Engine {
     const { change, updated } = await this.#setWaitingApart(side.name, last, now);
     const { questions, tree } = await this.#merge({ history, side }, last, change);
     await this.#save(tree, [...updated, ...questions], side.name);
-    await history.add(now, 'sent');
+    history.add(now, 'sent');
   }
 
   /** A file with an open question stays out of the main line, whatever its side does with it. */
@@ -177,7 +177,7 @@ export class Engine {
   ): Promise<{ readonly tree: string; readonly questions: readonly Question[] }> {
     const { trees } = this.#parts;
     const changes = await trees.compare(base, change);
-    const links = side.mayLinkOutside ? [] : await findOutsideLinks(trees, changes);
+    const links = side.mayLinkOutside ? [] : findOutsideLinks(trees, changes);
     const questions = [
       ...hold(changes, await history.findOldTexts(changes), { kind: 'old-text', side: side.name }),
       ...hold(changes, links, { kind: 'link-outside', side: side.name }),
@@ -217,7 +217,7 @@ export class Engine {
     const newPlaces = isNew ? findNewPlaces(changes, await trees.list(last)) : [];
     const result = await side.write({ from: last, newPlaces, to: wanted });
     if (result.kind === 'written') {
-      await history.add(wanted, 'received');
+      history.add(wanted, 'received');
       return true;
     }
     await this.#take(place);
@@ -257,7 +257,7 @@ export class Engine {
       this.#questions = open;
     }
     if (main !== this.#main) {
-      await this.#parts.main.add(main, author);
+      this.#parts.main.add(main, author);
     }
   }
 }
@@ -285,13 +285,10 @@ function isAbout(first: Question, second: Question): boolean {
 /** Opens the main line and the questions that a job had the last time. */
 export async function openEngine(
   parts: Pick<EngineParts, 'empty' | 'onEqual' | 'places' | 'trees'>,
-  git: Git,
   state: string,
 ): Promise<Engine> {
   const file = path.join(state, 'questions.json');
-  const [main, questions] = await Promise.all([
-    new Line(git, 'refs/udon/main').load(),
-    loadQuestions(file),
-  ]);
+  const main = parts.trees.openLine('refs/udon/main');
+  const questions = await loadQuestions(file);
   return new Engine({ ...parts, file, main, questions });
 }

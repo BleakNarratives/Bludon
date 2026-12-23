@@ -24,10 +24,7 @@ export function createUnsafeCheck(
       (change) => change.after !== null && !isSame(change.after, files.get(change.path)),
     );
     const added = others.filter((change) => change.before === null).map((change) => change.path);
-    const [secret, links] = await Promise.all([
-      privacy.pickPrivate(added),
-      findOutsideLinks(trees, others),
-    ]);
-    return secret.size + links.length > 0;
+    const secret = await privacy.pickPrivate(added);
+    return secret.size > 0 || findOutsideLinks(trees, others).length > 0;
   };
 }

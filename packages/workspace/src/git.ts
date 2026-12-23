@@ -1,11 +1,12 @@
 import path from 'node:path';
 
 /** Git writes the names of its author into each commit. The real author of a change is the side. */
+export const UDON = { email: 'udon@localhost', name: 'Udon' };
 const IDENTITY = {
-  GIT_AUTHOR_EMAIL: 'udon@localhost',
-  GIT_AUTHOR_NAME: 'Udon',
-  GIT_COMMITTER_EMAIL: 'udon@localhost',
-  GIT_COMMITTER_NAME: 'Udon',
+  GIT_AUTHOR_EMAIL: UDON.email,
+  GIT_AUTHOR_NAME: UDON.name,
+  GIT_COMMITTER_EMAIL: UDON.email,
+  GIT_COMMITTER_NAME: UDON.name,
 };
 const INHERITED = ['HOME', 'PATH', 'TMPDIR', 'XDG_CONFIG_HOME'];
 

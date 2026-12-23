@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@udon/provider-api": "workspace:*",
+    "es-git": "0.7.0",
     "zod": "catalog:"
   },
   "devDependencies": {

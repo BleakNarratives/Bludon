@@ -64,7 +64,7 @@ export class Privacy {
       const known = files.get(name) ?? '';
       files.delete(name);
       if (now !== null && isPlainFile(now)) {
-        files.set(name, keepOwnRules(await this.#read(now), await this.#read(old), known));
+        files.set(name, keepOwnRules(this.#read(now), this.#read(old), known));
       }
     }
     await this.#save(files);
@@ -94,12 +94,12 @@ export class Privacy {
     return splitFields(output.toString()).map((name) => name.slice(HERE.length));
   }
 
-  async #read(entry: Entry | null): Promise<string> {
+  #read(entry: Entry | null): string {
     if (entry === null) {
       return '';
     }
     // Git reads over one byte order mark. With none left, both see the same rules.
-    const text = new TextDecoder().decode(await this.#trees.readContent(entry.content));
+    const text = new TextDecoder().decode(this.#trees.readContent(entry.content));
     return text.replace(/^\uFEFF+/u, '');
   }
 

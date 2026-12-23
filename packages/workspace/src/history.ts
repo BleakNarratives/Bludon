@@ -1,5 +1,4 @@
 import type { Git } from './git.ts';
-import { Line } from './line.ts';
 import { readChanges } from './trees.ts';
 import type { Entry, FileChange, Trees } from './trees.ts';
 
@@ -16,7 +15,7 @@ export interface History {
   /** The tree that the side had the last time. */
   readonly tree: () => string;
   /** `received` means that Udon wrote it, `sent` that the side changed it. */
-  readonly add: (tree: string, how: 'received' | 'sent') => Promise<void>;
+  readonly add: (tree: string, how: 'received' | 'sent') => void;
   /**
    * Finds the files that look like an old text with a new change in it. An editor writes such a
    * file when it was open while the other side changed it, and that change would be lost.
@@ -34,12 +33,14 @@ export interface HistoryOptions {
 
 export async function openHistory(options: HistoryOptions): Promise<History> {
   const { git, reference, start, trees } = options;
-  const line = await new Line(git, reference).load();
+  const line = trees.openLine(reference);
   if (line.tree === undefined) {
-    await line.add(await start(), SENT);
+    line.add(await start(), SENT);
   }
   return {
-    add: async (tree, how) => line.add(tree, how),
+    add: (tree, how) => {
+      line.add(tree, how);
+    },
     findOldTexts: async (changes) => {
       const edited = changes.filter((change) => isText(change.before) && isText(change.after));
       if (edited.length === 0) {
@@ -49,7 +50,7 @@ export async function openHistory(options: HistoryOptions): Promise<History> {
       const found: string[] = [];
       for (const change of edited) {
         const old = replaced.get(change.path);
-        if (old !== undefined && (await isFromOldText(trees, change, old))) {
+        if (old !== undefined && isFromOldText(trees, change, old)) {
           found.push(change.path);
         }
       }
@@ -75,6 +76,7 @@ interface Versions {
 async function readReplaced(git: Git, reference: string): Promise<ReadonlyMap<string, Versions>> {
   const { output } = await git([
     'log',
+    '--no-show-signature',
     `--max-count=${COMMITS}`,
     `--format=${RECORD_START}%s%x00`,
     '--raw',
@@ -110,25 +112,25 @@ function note(files: Map<string, Versions>, change: FileChange, isReceived: bool
   }
 }
 
-async function isFromOldText(
+function isFromOldText(
   trees: Trees,
   { after, before }: FileChange,
   { current, old }: Versions,
-): Promise<boolean> {
+): boolean {
   if (after === null || before === null || current.has(after.content)) {
     return false;
   }
   if (old.has(after.content)) {
     return true;
   }
-  const saved = await readText(trees, after.content);
-  const known = await readText(trees, before.content);
+  const saved = readText(trees, after.content);
+  const known = readText(trees, before.content);
   if (saved === undefined || known === undefined) {
     return false;
   }
   const distance = countChanged(known, saved);
   for (const version of old) {
-    const text = await readText(trees, version);
+    const text = readText(trees, version);
     if (text !== undefined && countChanged(text, saved) < distance) {
       return true;
     }
@@ -136,8 +138,8 @@ async function isFromOldText(
   return false;
 }
 
-async function readText(trees: Trees, content: string): Promise<string | undefined> {
-  const bytes = await trees.readContent(content);
+function readText(trees: Trees, content: string): string | undefined {
+  const bytes = trees.readContent(content);
   return bytes.length > MAX_BYTES || bytes.includes(0)
     ? undefined
     : new TextDecoder().decode(bytes);

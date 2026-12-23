@@ -1,17 +1,22 @@
-import type { Git } from './git.ts';
+import type { Repository } from 'es-git';
 
-const NO_COMMIT = 128;
+import { UDON } from './git.ts';
 
 /** A row of commits in the record, one for each change. Only one Udon has the job. */
 export class Line {
-  readonly #git: Git;
+  readonly #record: Repository;
   readonly #reference: string;
   #commit: string | undefined;
   #tree: string | undefined;
 
-  public constructor(git: Git, reference: string) {
-    this.#git = git;
+  public constructor(record: Repository, reference: string) {
+    this.#record = record;
     this.#reference = reference;
+    const commit = record.findReference(reference)?.target();
+    if (typeof commit === 'string') {
+      this.#commit = commit;
+      this.#tree = record.getCommit(commit).treeId();
+    }
   }
 
   /** The newest tree, or undefined in a new line. */
@@ -19,21 +24,13 @@ export class Line {
     return this.#tree;
   }
 
-  public async load(): Promise<this> {
-    const { output } = await this.#git(
-      ['log', '--max-count=1', '--format=%H %T', this.#reference, '--'],
-      { answers: [0, NO_COMMIT] },
-    );
-    [this.#commit, this.#tree] = output.toString().trim().split(' ').filter(Boolean);
-    return this;
-  }
-
-  public async add(tree: string, message: string): Promise<void> {
-    const parents = this.#commit === undefined ? [] : ['-p', this.#commit];
-    const { output } = await this.#git(['commit-tree', tree, ...parents, '-m', message]);
-    const commit = output.toString().trim();
-    await this.#git(['update-ref', this.#reference, commit]);
-    this.#commit = commit;
+  public add(tree: string, message: string): void {
+    this.#commit = this.#record.commit(this.#record.getTree(tree), message, {
+      author: UDON,
+      committer: UDON,
+      parents: this.#commit === undefined ? [] : [this.#commit],
+      updateRef: this.#reference,
+    });
     this.#tree = tree;
   }
 }

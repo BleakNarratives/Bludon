@@ -9,14 +9,11 @@ const GIT_FOLDER = '.git';
  * Gives the links that lead out of the project. In the folder of the developer, such a link could
  * make a tool write to a file that has nothing to do with the job.
  */
-export async function findOutsideLinks(
-  trees: Trees,
-  changes: readonly FileChange[],
-): Promise<readonly string[]> {
+export function findOutsideLinks(trees: Trees, changes: readonly FileChange[]): readonly string[] {
   const found: string[] = [];
   for (const { after, path: name } of changes) {
     if (after?.mode === LINK_MODE) {
-      const target = Buffer.from(await trees.readContent(after.content)).toString();
+      const target = Buffer.from(trees.readContent(after.content)).toString();
       if (isOutside(name, target)) {
         found.push(name);
       }

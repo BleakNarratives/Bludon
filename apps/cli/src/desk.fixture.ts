@@ -51,9 +51,11 @@ export interface Desk {
   ) => Promise<Finished>;
 }
 
-export async function createDesk(): Promise<Desk> {
+/** Udon keeps its record in `udonHome`, or else next to the project. */
+export async function createDesk(udonHome?: string): Promise<Desk> {
   const root = await realpath(await mkdtemp(path.join(tmpdir(), 'udon-test-')));
   const repo = path.join(root, 'repo');
+  const home = udonHome ?? path.join(root, 'home');
   await Bun.write(path.join(repo, 'README.md'), '# A project\n');
   const command = Bun.fileURLToPath(new URL('main.ts', import.meta.url));
   let runs = 0;
@@ -69,7 +71,7 @@ export async function createDesk(): Promise<Desk> {
       PATH: Bun.env['PATH'],
       TMPDIR: root,
       UDON_FAKE_SCRIPT: script,
-      UDON_HOME: path.join(root, 'home'),
+      UDON_HOME: home,
       UDON_MODEL: 'fake/scripted',
       UDON_TEST_SECRET: 'of the developer',
     };
@@ -91,7 +93,7 @@ export async function createDesk(): Promise<Desk> {
     launch([...args, '--json'], answers, { place });
   return {
     file: (name) => Bun.file(path.join(repo, name)),
-    home: path.join(root, 'home'),
+    home,
     open: async (answers, args = []) =>
       openTerminal([process.execPath, command, ...args], {
         cwd: repo,

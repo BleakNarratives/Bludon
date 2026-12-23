@@ -1,6 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { expect, setDefaultTimeout, test } from 'bun:test';
-import { readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import type { UdonEvent } from '@udon/events';
@@ -75,6 +76,61 @@ test('does not send a home folder to a sandbox', async () => {
 
   expect(exitCode).toBe(1);
   expect(problem).toContain('cannot go into a sandbox');
+});
+
+test('does not send the home folder, also when Udon keeps its files somewhere else', async () => {
+  const elsewhere = await mkdtemp(path.join(tmpdir(), 'udon-elsewhere-'));
+  const desk = await createDesk(elsewhere);
+
+  const { exitCode, problem } = await desk.run(
+    ['run', ...LOCAL, 'hi'],
+    [],
+    path.join(desk.repo, '..'),
+  );
+  await rm(elsewhere, { force: true, recursive: true });
+
+  expect(exitCode).toBe(1);
+  expect(problem).toContain('cannot go into a sandbox');
+});
+
+test('does not send the files of Udon when a link leads to them', async () => {
+  const elsewhere = await mkdtemp(path.join(tmpdir(), 'udon-elsewhere-'));
+  const real = path.join(elsewhere, 'real');
+  await mkdir(real);
+  await symlink(real, path.join(elsewhere, 'link'));
+  const desk = await createDesk(path.join(elsewhere, 'link', 'home'));
+
+  const { exitCode, problem } = await desk.run(['run', ...LOCAL, 'hi'], [], real);
+  await rm(elsewhere, { force: true, recursive: true });
+
+  expect(exitCode).toBe(1);
+  expect(problem).toContain('cannot go into a sandbox');
+});
+
+test('finds a private file in a signed commit, whatever git shows of a signature', async () => {
+  const desk = await createDesk();
+  await git(desk, 'init', '--quiet', '--initial-branch=main');
+  await Bun.write(
+    path.join(desk.home, '../.gitconfig'),
+    '[user]\n  name = Dev\n  email = dev@localhost\n[log]\n  showSignature = true\n',
+  );
+  await desk.file('.gitignore').write('.env\n');
+  await git(desk, 'add', '.');
+  await git(desk, 'commit', '--quiet', '--message', 'Start');
+  const sign = String.raw`awk '{ print } /^committer /{ print "gpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----" }'`;
+  const steps = [
+    'echo fake > .env; git add -f .env; git commit -qm secret',
+    `git reset -q --soft "$(git cat-file commit HEAD | ${sign} | git hash-object -t commit -w --stdin)"`,
+    'git rm -qf .env; git commit -qm gone',
+  ];
+
+  const { events } = await desk.run(
+    ['run', ...LOCAL, 'commit'],
+    [{ args: { command: steps.join('; ') }, tool: 'bash' }, { text: 'Ok' }],
+  );
+
+  const waiting = events.filter((event) => event.type === 'files_waiting');
+  expect(waiting.at(-1)?.areCommitsUnsafe).toBe(true);
 });
 
 test('gives the agent no variable and no file of the developer', async () => {

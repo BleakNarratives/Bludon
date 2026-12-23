@@ -343,6 +343,9 @@ Built on 2026-12-23 in `packages/workspace`, with git as the engine. A session u
 - The record is a private git repository in the state folder of Udon. It borrows the content that the developer's own `.git` has.
   The main line and each side have one row of commits. Open questions are in a JSON file next to it.
 - Git does the hard parts: it finds the changes, packs them for the way, merges by lines and follows a file into a renamed folder. The host needs git 2.40 or newer.
+- The small steps of a save run inside Udon with `es-git` (libgit2): it compares two trees, reads a file, and adds a commit to the record.
+  Git itself does the rest: it looks at the folder, reads the ignore rules, merges, and changes the repository of the developer.
+  Reasons: `es-git` read 112 of 12,096 ignore cases in another way than git, and 25 of them would show a private file. With 20,000 files it was also slower at finding changes, and it stops the screen while it works.
 - The sandbox needs only git and a shell. The code uses only the sandbox contract, so it is the same for every provider.
 - Before a write, Udon looks at each new place. Git replaces a file or a folder that it ignores without a word. Udon leaves it alone and asks, and its content does not go to the sandbox.
 - Udon looks at the sandbox before and after a command and each second while one runs. It does not look at an idle sandbox, because that would keep it awake.
@@ -363,7 +366,7 @@ With the VS Code repository (21,754 files) and commits, also on one Mac: first s
 0.5–0.6 s added to a command that changes nothing, about 0.7 s to one that changes a file, and 1.3 s for a commit.
 Most of that is git looking at each file on both sides. Make it faster before Udon works on a repository of this size.
 
-This is slower than the trial above for one save, because git starts as a new process for each step. A real provider adds its network delay.
+With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms (the middle of 6 saves each, on a busy Mac). The rest is mostly the git processes that stay. A real provider adds its network delay.
 
 **Private files.** The user approved this on 2026-12-23: what the developer keeps out of git stays private until they share it.
 
@@ -399,7 +402,7 @@ This is slower than the trial above for one save, because git starts as a new pr
   The disk shares the content of both where it can. A copy of 23,000 files (722 MB) took 2 to 5 seconds and 168 MB on one Mac.
   A work folder of git (`git worktree`) gets a clone of its own, so that the two do not share a branch.
 - An earlier session does not open while another one works in its folder.
-- Udon does not send a folder to a sandbox when it holds the files of Udon, for example the home folder.
+- Udon does not send a folder to a sandbox when it holds the home folder or the files of Udon, also through a link.
 - The agent gets no variable of the developer. Its file tools read and write in the sandbox. A long output lies in the sandbox too, where git does not see it.
 - An earlier session stays where it was. When its sandbox is gone, it gets a new one with the files of its folder.
 - A session in which nobody wrote a message leaves no copy and no sandbox.

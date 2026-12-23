@@ -35,7 +35,7 @@ export async function openWorkplace(
   if (saved !== null && lock === undefined) {
     throw new Error(`Another session works in ${wanted}. Close it first.`);
   }
-  refuseHome(project, home);
+  await refuseHome(project, home);
   return openSandboxPlace({
     folder: lock === undefined ? undefined : wanted,
     home,
