@@ -31,6 +31,16 @@ export interface SharedFiles extends AsyncDisposable {
   readonly runner: CommandRunner;
   /** Makes both folders equal now, except for the files with an open question. */
   readonly sync: () => Promise<void>;
+  /**
+   * Sends a file that the developer kept out of git, or a folder with a slash at the end.
+   * A `.gitignore` alone cannot do this, because the agent can change it too.
+   */
+  readonly share: (place: string) => Promise<void>;
+  /**
+   * Says that both sides made commits that do not follow each other. The commits of the agent wait
+   * at `refs/udon/agent` in the repository of the developer, who has to merge them.
+   */
+  readonly areCommitsApart: () => boolean;
   readonly questions: () => readonly Question[];
   readonly read: (question: Question) => Promise<FileVersions>;
   /** Settles a question. All sides get this content. Null deletes the file. */
@@ -48,19 +58,44 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
     new Line(git, 'refs/udon/main').load(),
     loadQuestions(file),
   ]);
-  const { own, remote } = await openPlaces({ empty, folder, git, sandbox, trees });
+  const { commits, own, privacy, remote } = await openPlaces({
+    empty,
+    folder,
+    git,
+    sandbox,
+    state,
+    trees,
+  });
   const { onQuestions } = options;
   const places = [own, remote];
-  const engine = new Engine({ empty, file, main, onQuestions, places, questions, trees });
+  const onEqual = async (): Promise<void> => {
+    try {
+      await commits.sync(remote.history.tree());
+    } catch (error) {
+      // The files matter more. The next sync tries the commits again.
+      onError(error);
+    }
+  };
+  const engine = new Engine({ empty, file, main, onEqual, onQuestions, places, questions, trees });
   const syncFolder = async (): Promise<void> => engine.sync([own]);
   const syncAll = async (): Promise<void> => engine.sync(places);
   await syncAll();
   const watcher = new FolderWatcher(syncFolder, onError).start(folder);
   return {
-    answer: async (question, content) => engine.answer(question, content),
+    answer: async (question, content) => {
+      if (question.kind === 'in-the-way' && content !== null) {
+        await privacy.share(question.path);
+      }
+      await engine.answer(question, content);
+    },
+    areCommitsApart: () => commits.isApart,
     questions: () => engine.questions,
     read: async (question) => engine.read(question),
     runner: createSyncedRunner({ onError, runner: sandbox, syncAll, syncFolder }),
+    share: async (place) => {
+      await privacy.share(place);
+      await syncFolder();
+    },
     sync: syncAll,
     [Symbol.asyncDispose]: async () => {
       watcher[Symbol.dispose]();

@@ -337,7 +337,7 @@ One side ran on the Mac and one in a Linux container on the same Mac, with 25 ms
 
 Built on 2026-12-23 in `packages/workspace`, with git as the engine. The session does not use it yet.
 
-- The record is a private git repository in the state folder of Udon. It borrows the content that the developer's own `.git` has, and never writes there.
+- The record is a private git repository in the state folder of Udon. It borrows the content that the developer's own `.git` has.
   The main line and each side have one row of commits. Open questions are in a JSON file next to it.
 - Git does the hard parts: it finds the changes, packs them for the way, merges by lines and follows a file into a renamed folder. The host needs git 2.40 or newer.
 - The sandbox needs only git and a shell. The code uses only the sandbox contract, so it is the same for every provider.
@@ -356,12 +356,37 @@ Measured on one Mac with the local provider and 4,000 files, while other program
 | Added to a command that changes one file    | about 0.18 s |
 | A command that changes 300 files, with sync | 0.36 s       |
 
+With the VS Code repository (21,754 files) and commits, also on one Mac: first start 8.9 s, start again 0.85 s,
+0.5–0.6 s added to a command that changes nothing, about 0.7 s to one that changes a file, and 1.3 s for a commit.
+Most of that is git looking at each file on both sides. Make it faster before Udon works on a repository of this size.
+
 This is slower than the trial above for one save, because git starts as a new process for each step. A real provider adds its network delay.
+
+**Private files.** The user approved this on 2026-12-23: what the developer keeps out of git stays private until they share it.
+
+- The agent can change `.gitignore` too. So Udon keeps each set of ignore rules that the developer wrote. A new file must pass all of them before it goes to the sandbox, also when it comes later.
+- Rules that are only on the computer count too: `.git/info/exclude` and the global ignore file.
+- When the developer takes a rule out, the file still stays private. `share` sends it. The TUI needs a place for this.
+- The agent cannot put a file in a private place, and a link that leads out of the project does not reach the developer's folder. Udon asks in both cases.
+- A file that git already tracks is not private, also when a rule names it.
+
+**Commits.** Both folders have the same branch and the same commits.
+
+- A commit of the agent arrives in the developer's repository, and the branch goes forward. What the developer staged stays staged.
+- The user decided on 2026-12-23: the branch goes forward by itself, and the agent's commits carry the name "Name (Udon)" with the developer's email.
+  The name is a label and no proof, because the agent can change it in the sandbox.
+- This writes to the `.git` of the folder, so the session needs a folder for each job before it uses the sandbox. The branch in the normal working folder must not move.
+- The agent may add commits and rewrite its own. It cannot rewrite a commit of the developer.
+- When both sides made a commit, or the developer staged another version of a file in the agent's commit, no branch moves.
+  The agent's commits wait at `refs/udon/agent`. The developer merges them, and the sync goes on. The TUI must show this.
+- Git checks each object that comes from the sandbox.
+- Udon runs no git hook in the developer's repository. Tools such as Husky keep hooks in the project, where the agent can write.
 
 Known limits:
 
-- **Commits do not travel yet.** The sandbox gets the files but not the history or the branch, and a commit of the agent stays there. Solve this before the session uses the sandbox.
-- An agent can take `.env` out of `.gitignore`. Then the developer's `.env` is a normal file and syncs to the sandbox. Decide who may change what stays private.
+- Only the current branch travels, with its last 100 commits. Other branches, tags, remotes and what is staged stay on their side.
+- The agent's commits are not signed.
+- A developer in the middle of a rebase, without a branch, or in a folder inside a repository gets the files but no commits.
 - Each new file that git does not ignore syncs, whatever its size.
 - A repository inside the repository does not sync its files.
 - Two names that differ only in upper and lower case are one file on a Mac. Udon asks. File names that are not UTF-8 are not supported.

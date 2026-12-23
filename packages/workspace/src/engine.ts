@@ -1,5 +1,6 @@
 import type { History } from './history.ts';
 import type { Line } from './line.ts';
+import { findOutsideLinks } from './links.ts';
 import { saveQuestions } from './questions.ts';
 import type { Question } from './questions.ts';
 import { findNewPlaces, isAt } from './side.ts';
@@ -32,6 +33,8 @@ export interface EngineParts {
   /** The tree of a job without files. */
   readonly empty: string;
   readonly questions: readonly Question[];
+  /** Runs after each sync, when all sides have the same files. */
+  readonly onEqual: () => Promise<void>;
   /** Says that the list of questions is another one now. */
   readonly onQuestions?: ((questions: readonly Question[]) => void) | undefined;
 }
@@ -60,7 +63,10 @@ export class Engine {
   }
 
   public async sync(changed: readonly Place[]): Promise<void> {
-    return this.#inOrder(async () => this.#makeEqual(changed));
+    return this.#inOrder(async () => {
+      await this.#makeEqual(changed);
+      await this.#parts.onEqual();
+    });
   }
 
   public async idle(): Promise<void> {
@@ -169,16 +175,12 @@ export class Engine {
   ): Promise<{ readonly tree: string; readonly questions: readonly Question[] }> {
     const { trees } = this.#parts;
     const changes = await trees.compare(base, change);
-    const oldTexts = new Set(await history.findOldTexts(changes));
-    const stale = changes.filter(({ path: name }) => oldTexts.has(name));
-    const clean = await trees.edit(change, new Map(stale.map((one) => [one.path, one.before])));
-    const questions = stale.map((one): Question => ({
-      base: one.before,
-      kind: 'old-text',
-      mine: one.after,
-      path: one.path,
-      side: side.name,
-    }));
+    const links = side.mayLinkOutside ? [] : await findOutsideLinks(trees, changes);
+    const questions = [
+      ...hold(changes, await history.findOldTexts(changes), { kind: 'old-text', side: side.name }),
+      ...hold(changes, links, { kind: 'link-outside', side: side.name }),
+    ];
+    const clean = await trees.edit(change, new Map(questions.map((one) => [one.path, one.base])));
     if (this.#main === base) {
       return { questions, tree: clean };
     }
@@ -259,6 +261,22 @@ export class Engine {
       onQuestions?.(open);
     }
   }
+}
+
+function hold(
+  changes: readonly FileChange[],
+  names: readonly string[],
+  { kind, side }: Pick<Question, 'kind' | 'side'>,
+): readonly Question[] {
+  return changes
+    .filter(({ path: name }) => names.includes(name))
+    .map(({ after, before, path: name }) => ({
+      base: before,
+      kind,
+      mine: after,
+      path: name,
+      side,
+    }));
 }
 
 function isAbout(first: Question, second: Question): boolean {

@@ -7,8 +7,11 @@ const entry = z.strictObject({ content: z.string(), mode: z.string() }).nullable
 const question = z.strictObject({
   /** What the file was before both sides changed it. */
   base: entry,
-  /** `in-the-way` means that a file which git ignores is at this place, and Udon left it alone. */
-  kind: z.enum(['deleted', 'in-the-way', 'old-text', 'same-lines']),
+  /**
+   * `in-the-way` means that a private file is at this place, or that the developer keeps this place private.
+   * `link-outside` means that the agent made a link that leads out of the project.
+   */
+  kind: z.enum(['deleted', 'in-the-way', 'link-outside', 'old-text', 'same-lines']),
   /** What the side that must wait has on its disk. */
   mine: entry,
   path: z.string(),

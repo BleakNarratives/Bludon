@@ -83,7 +83,6 @@ test('leaves ignored files where they are, and keeps those that git tracks', asy
     },
     async (mine) => {
       await git(mine, 'init', '-q');
-      await git(mine, 'config', 'core.fsmonitor', 'true');
       await Bun.write(path.join(mine, '.git/info/exclude'), 'private.txt\n');
       await write(mine, { 'private.txt': 'private' });
       await git(mine, 'add', '-f', 'logs/kept', '.gitignore');

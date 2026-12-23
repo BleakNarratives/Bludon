@@ -1,15 +1,14 @@
 import type { Sandbox } from '@udon/provider-api';
 
-import { gitVariables, PRIVATE_ATTRIBUTES, PRIVATE_SETTINGS } from './git.ts';
+import { PRIVATE_ATTRIBUTES, PRIVATE_SETTINGS } from './git.ts';
 import type { Git } from './git.ts';
+import { isId, parseHead } from './head.ts';
+import type { SandboxCommits } from './sandbox-commits.ts';
+import { REPOSITORY, runScript } from './sandbox-script.ts';
 import type { Side, WriteResult } from './side.ts';
 
-const TIME_LIMIT_SECONDS = 600;
-/** In the `.git` of the sandbox, so that no tool takes it for a file of the project. */
-const REPOSITORY = '.git/udon';
 const PACK = `${REPOSITORY}/pack`;
 const PLACES = `${REPOSITORY}/places`;
-const ERRORS = `${REPOSITORY}/errors`;
 /** Many files are faster as one pack, a few are faster as loose files. */
 const LOOSE_FILES = 100;
 const PACK_COUNT_OFFSET = 8;
@@ -36,6 +35,9 @@ const READ = `
       git pack-objects --revs --thin --stdout -q > ${PACK} || exit 1
   fi
   echo "$tree"
+  unset GIT_DIR GIT_WORK_TREE
+  git rev-parse --quiet --verify HEAD || echo
+  git symbolic-ref --quiet HEAD || echo
 `;
 
 /** Prints each place where something is that git does not know. */
@@ -67,16 +69,25 @@ const WRITE = `
 `;
 
 /** The folder in the sandbox. Only what changed travels, as one git pack. */
-export async function openSandboxFolder(sandbox: Sandbox, git: Git): Promise<Side> {
+export async function openSandboxFolder(
+  sandbox: Sandbox,
+  git: Git,
+  commits: SandboxCommits,
+): Promise<Side> {
   await runScript(sandbox, PREPARE, {
     ATTRIBUTES: PRIVATE_ATTRIBUTES,
     SETTINGS: PRIVATE_SETTINGS,
   });
   return {
+    mayLinkOutside: false,
     name: 'sandbox',
     read: async (known) => {
       const output = await runScript(sandbox, READ, { KNOWN: known });
-      const tree = readTreeId(output);
+      const [tree, commit, branch] = output.split('\n');
+      if (!isId(tree)) {
+        throw new Error('The sandbox gave an id of its files that is not valid.');
+      }
+      commits.head = parseHead(commit, branch);
       if (tree !== known) {
         const pack = await sandbox.readFile(PACK);
         if (pack === undefined) {
@@ -105,15 +116,6 @@ export async function openSandboxFolder(sandbox: Sandbox, git: Git): Promise<Sid
   };
 }
 
-/** The agent controls the sandbox. Anything but an id could reach git as an option. */
-function readTreeId(output: string): string {
-  const tree = output.trim();
-  if (!/^[0-9a-f]{40}$/u.test(tree)) {
-    throw new Error('The sandbox gave an id of its files that is not valid.');
-  }
-  return tree;
-}
-
 function readWriteResult(output: string): WriteResult {
   const [kind, ...places] = output.split('\0').slice(0, -1);
   if (kind === 'in-the-way') {
@@ -128,30 +130,4 @@ function readWriteResult(output: string): WriteResult {
 function chooseUnpack(pack: Uint8Array): readonly string[] {
   const count = Buffer.from(pack).readUInt32BE(PACK_COUNT_OFFSET);
   return count > LOOSE_FILES ? ['index-pack', '--stdin', '--fix-thin'] : ['unpack-objects', '-q'];
-}
-
-/** Gives what the script prints. The errors go to a file, because a sandbox mixes both outputs. */
-async function runScript(
-  sandbox: Sandbox,
-  script: string,
-  env: Readonly<Record<string, string>>,
-): Promise<string> {
-  const chunks: Buffer[] = [];
-  const exitCode = await sandbox.run({
-    command: `mkdir -p ${REPOSITORY}\n(${script}\n) 2> ${ERRORS}`,
-    cwd: sandbox.folder,
-    env: { ...gitVariables(REPOSITORY, '.'), ...env },
-    onOutput: (chunk) => {
-      chunks.push(chunk);
-    },
-    onReady: () => {
-      // These scripts are short and safe to repeat, so nobody has to find them again.
-    },
-    timeoutSeconds: TIME_LIMIT_SECONDS,
-  });
-  if (exitCode !== 0) {
-    const reason = Buffer.from((await sandbox.readFile(ERRORS)) ?? []).toString();
-    throw new Error(`The sandbox could not sync its files: ${reason.trim() || `exit ${exitCode}`}`);
-  }
-  return Buffer.concat(chunks).toString();
 }

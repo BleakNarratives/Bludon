@@ -17,6 +17,8 @@ export interface WriteRequest {
 /** A folder that holds the files of the job. */
 export interface Side {
   readonly name: string;
+  /** Only the developer may add a link that leads out of the project. */
+  readonly mayLinkOutside: boolean;
   /** Reads the folder and gives its tree. `known` is the tree that it had the last time. */
   readonly read: (known: string) => Promise<string>;
   /**

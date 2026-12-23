@@ -16,43 +16,74 @@ export async function openFileRecord(repository: string, folder: string): Promis
   // Only one Udon has the job, so a lock that is still here comes from a crash.
   await rm(path.join(repository, 'index.lock'), { force: true });
   await rm(path.join(repository, 'edit-index.lock'), { force: true });
+  const own = openOwnGit(folder);
+  const information = path.join(repository, 'info');
   if (await Bun.file(path.join(repository, 'ready')).exists()) {
+    await copyPrivateRules(own, information, folder);
     return git;
   }
   await rm(repository, { force: true, recursive: true });
   await mkdir(repository, { mode: 0o700, recursive: true });
   await git(['init', '-q']);
   await appendFile(path.join(repository, 'config'), PRIVATE_SETTINGS);
-  const information = path.join(repository, 'info');
   await Bun.write(path.join(information, 'attributes'), PRIVATE_ATTRIBUTES);
-  await learnFromOwnRepository(git, information, folder);
+  await copyPrivateRules(own, information, folder);
+  await borrowFiles({ folder, git, own, repository });
   await Bun.write(path.join(repository, 'ready'), '');
   return git;
 }
 
-async function learnFromOwnRepository(
-  git: Git,
-  information: string,
-  folder: string,
-): Promise<void> {
-  const own = createGit(folder, { LC_ALL: 'C' });
-  const ask = async (...args: readonly string[]): Promise<string> =>
-    readLine(own(args, { answers: [0, NO_REPOSITORY] }));
-  const objects = await ask('rev-parse', '--git-path', 'objects');
+/** The repository of the developer. */
+export function openOwnGit(folder: string): Git {
+  return createGit(folder, {
+    // The agent can write each file of the project. None of them may run here as a hook, or make
+    // Git take the project folder itself for a repository. Git must also start no program that stays.
+    GIT_CONFIG_COUNT: '3',
+    GIT_CONFIG_KEY_0: 'core.fsmonitor',
+    GIT_CONFIG_KEY_1: 'core.hooksPath',
+    GIT_CONFIG_KEY_2: 'safe.bareRepository',
+    GIT_CONFIG_VALUE_0: 'false',
+    GIT_CONFIG_VALUE_1: '/dev/null',
+    GIT_CONFIG_VALUE_2: 'explicit',
+    LC_ALL: 'C',
+  });
+}
+
+async function ask(own: Git, args: readonly string[]): Promise<string> {
+  return readLine(own(args, { answers: [0, 1, NO_REPOSITORY] }));
+}
+
+/** Rules that are only on this computer. The developer can change them at any time. */
+async function copyPrivateRules(own: Git, information: string, folder: string): Promise<void> {
+  const files = [
+    await ask(own, ['config', '--type=path', '--get', 'core.excludesFile']),
+    await ask(own, ['rev-parse', '--git-path', 'info/exclude']),
+  ];
+  const rules: string[] = [];
+  for (const name of files.filter(Boolean)) {
+    const file = Bun.file(path.resolve(folder, name));
+    if (await file.exists()) {
+      rules.push(await file.text());
+    }
+  }
+  await Bun.write(path.join(information, 'exclude'), `${rules.join('\n')}\n`);
+}
+
+async function borrowFiles(options: {
+  readonly folder: string;
+  readonly git: Git;
+  readonly own: Git;
+  readonly repository: string;
+}): Promise<void> {
+  const { folder, git, own, repository } = options;
+  const objects = await ask(own, ['rev-parse', '--git-path', 'objects']);
   if (objects === '') {
     return;
   }
-  await mkdir(path.join(information, '..', 'objects', 'info'), { recursive: true });
   await Bun.write(
-    path.join(information, '..', 'objects', 'info', 'alternates'),
+    path.join(repository, 'objects/info/alternates'),
     `${path.resolve(folder, objects)}\n`,
   );
-  const exclude = Bun.file(
-    path.resolve(folder, await ask('rev-parse', '--git-path', 'info/exclude')),
-  );
-  if (await exclude.exists()) {
-    await appendFile(path.join(information, 'exclude'), `\n${await exclude.text()}`);
-  }
   // Git tracks some files although an ignore rule names them. A fresh look would leave them out.
   const { output } = await own(['ls-files', '-z']);
   await git(['update-index', '--add', '--remove', '-z', '--stdin'], { input: output });

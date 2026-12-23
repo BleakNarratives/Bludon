@@ -9,6 +9,15 @@ import type { Question, SharedFiles } from '@udon/workspace';
 
 const root = path.join(tmpdir(), `udon-sync-${Bun.randomUUIDv7()}`);
 const provider = createLocalSandboxes(path.join(root, 'sandboxes'));
+const NO_FILE = '/dev/null';
+/** The settings of the person who runs the tests must not matter, such as a key that signs commits. */
+const GIT_SETTINGS = {
+  GIT_AUTHOR_EMAIL: 'dev@example.com',
+  GIT_AUTHOR_NAME: 'Dev',
+  GIT_COMMITTER_EMAIL: 'dev@example.com',
+  GIT_COMMITTER_NAME: 'Dev',
+  GIT_CONFIG_GLOBAL: NO_FILE,
+};
 const LOOK_MS = 50;
 const WAIT_MS = 15_000;
 const LINES = Array.from({ length: 40 }, (...[, index]) => `line ${index + 1}`);
@@ -90,7 +99,7 @@ export async function run(desk: Desk, command: string): Promise<string> {
   await desk.sync.runner.run({
     command,
     cwd: desk.theirs,
-    env: {},
+    env: { GIT_CONFIG_GLOBAL: NO_FILE },
     onOutput: (chunk) => {
       output += chunk.toString();
     },
@@ -102,13 +111,27 @@ export async function run(desk: Desk, command: string): Promise<string> {
 }
 
 export async function git(folder: string, ...args: readonly string[]): Promise<void> {
-  const child = Bun.spawn(['git', '-c', 'user.name=a', '-c', 'user.email=a@a', ...args], {
+  await ask(folder, ...args);
+}
+
+/** Runs git in a folder and gives its output. */
+export async function ask(folder: string, ...args: readonly string[]): Promise<string> {
+  const child = Bun.spawn(['git', ...args], {
     cwd: folder,
-    stderr: 'ignore',
-    stdout: 'ignore',
+    env: { ...Bun.env, ...GIT_SETTINGS },
+    stderr: 'pipe',
+    stdout: 'pipe',
     windowsHide: true,
   });
-  await child.exited;
+  const [output, errors, exitCode] = await Promise.all([
+    child.stdout.text(),
+    child.stderr.text(),
+    child.exited,
+  ]);
+  if (exitCode !== 0) {
+    throw new Error(`git ${args.join(' ')}: ${errors}`);
+  }
+  return output.trimEnd();
 }
 
 export function toText(bytes: Uint8Array | null): string | null {

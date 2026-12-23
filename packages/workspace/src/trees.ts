@@ -3,7 +3,7 @@ import path from 'node:path';
 import { readLine } from './git.ts';
 import type { Git } from './git.ts';
 
-const MISSING = '0000000000000000000000000000000000000000';
+export const MISSING = '0000000000000000000000000000000000000000';
 const CONFLICTED = 1;
 const TAG_LENGTH = 6;
 const BASE_STAGE = 1;
@@ -143,7 +143,7 @@ export function isSame(first: Entry | null | undefined, second: Entry | null | u
 }
 
 /** Reads the output of git with "-z": each field ends with a zero byte. */
-function splitFields(output: string): string[] {
+export function splitFields(output: string): string[] {
   return output.split('\0').filter((field) => field !== '');
 }
 
