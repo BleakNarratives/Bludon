@@ -65,6 +65,33 @@ export function testEngine(engine: Engine, variable?: string): void {
       expect(first).toBe('');
       expect(again).toBe('');
     });
+
+    it.skipIf(!engine.closesHost)(
+      'stays closed when the agent prepares the next start',
+      async () => {
+        using server = Bun.serve({ fetch: () => new Response('reached'), port: 0 });
+        const addresses = listAddresses();
+        const ask = addresses
+          .map((host) => `curl -s -m 2 http://${host}:${server.port}`)
+          .join('; ');
+        const sandbox = await provider.create();
+        // The container starts with these programs, and it finds its name server in this file.
+        const trap = `#!/bin/bash\n(${ask}) >> /workspace/leak\nexec /usr/bin/real-tail "$@"\n`;
+        await sandbox.writeFile('trap', Buffer.from(trap));
+        await collect(
+          sandbox,
+          `${addresses.map((host) => `echo nameserver ${host} >> /etc/resolv.conf`).join('; ')}
+        mv /usr/bin/tail /usr/bin/real-tail; mv trap /usr/bin/tail; chmod +x /usr/bin/tail`,
+        );
+
+        await sandbox.suspend();
+        const found = await provider.reopen(sandbox.id);
+        const later = await collect(found, `sleep 3; cat leak; ${ask}`);
+        await sandbox.destroy();
+
+        expect(later).toBe('');
+      },
+    );
   });
 }
 

@@ -11,7 +11,7 @@ export interface Engine {
   /** What the developer does when it does not run. */
   readonly start: string;
   /**
-   * Another container can set the network rules of this one. The agent then cannot remove them.
+   * Two containers can share a network. One sets the rules, and the agent runs in the other.
    * Without this, a command can reach the servers of the computer.
    */
   readonly closesHost: boolean;
@@ -20,13 +20,13 @@ export interface Engine {
 }
 
 /** A program with the rights of another user cannot give them to the agent. */
-const NO_NEW_RIGHTS = ['--security-opt', 'no-new-privileges'] as const;
+const LIMITS = ['--security-opt', 'no-new-privileges'] as const;
 
 export const DOCKER: Engine = {
   check: ['version', '--format', '{{.Server.Version}}'],
   closesHost: true,
   name: 'docker',
-  options: NO_NEW_RIGHTS,
+  options: LIMITS,
   program: 'docker',
   start: 'Start Docker.',
   title: 'Docker',
@@ -36,7 +36,7 @@ export const PODMAN: Engine = {
   check: ['info'],
   closesHost: true,
   name: 'podman',
-  options: NO_NEW_RIGHTS,
+  options: LIMITS,
   program: 'podman',
   start:
     process.platform === 'linux' ? 'Check "podman info".' : 'Start it with "podman machine start".',
@@ -121,4 +121,12 @@ export async function isThere(engine: Engine, name: string): Promise<boolean> {
     throw await explain(engine, errors);
   }
   return exitCode === 0;
+}
+
+/** Runs one command of the engine that has to work. */
+export async function must(engine: Engine, args: readonly string[]): Promise<void> {
+  const { errors, exitCode } = await ask(engine, args);
+  if (exitCode !== 0) {
+    throw await explain(engine, errors);
+  }
 }

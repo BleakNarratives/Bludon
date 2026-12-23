@@ -429,9 +429,13 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Memory, CPU and image will go to the config, never into this value.
 - Only `providers/sandbox/local` knows the engines. They share all code, and differ in a few options.
 - No folder of the computer is in the container. Files go only by sync, so a command cannot reach the other files of the developer.
-- With Docker and Podman, a command reaches the internet, but no private address: not this computer, not its network, not another container. Only the name server stays open.
-  A second container sets these rules at each start and ends. The agent has no right to change them. When they cannot be set, the sandbox does not open.
-  Without them, Docker let a container reach even a server that listens only on `127.0.0.1`.
+- With Docker and Podman, a command reaches the internet, but no private address: not this computer, not its network, not another container. Only port 53 of the name server stays open.
+  Without this, Docker let a container reach even a server that listens only on `127.0.0.1`.
+  - A second container, `udon-<id>-network`, owns the network. Udon sets the rules in it, and only then starts the sandbox. No command of the agent runs in it.
+    The agent can change every program in the sandbox, so rules that come after its start would come too late.
+  - The agent has no right to change the network or to send raw packets.
+  - The sandbox has no IPv6, because the rules are for IPv4. When a rule cannot be set, or there is an IPv6 address anyway, the sandbox does not open.
+  - The rules know the addresses that this computer has when the session starts. A new public address on the computer itself counts from the next start.
 - The end of a session stops the container and keeps its files. The next start of the session wakes it.
 - A command starts behind a gate that already carries its handle. So a stop always finds it, also in the moment before it starts.
   Udon stops it inside the container, because an engine leaves a command alone when the program that asked for it ends.
@@ -442,7 +446,6 @@ Tried on one Mac with a clone of Udon: the first command ran with all files afte
 
 Open:
 
-- The network rules cover IPv4 only. Docker gives a container no IPv6 by default. Where it is turned on, a private IPv6 address is still open.
 - Apple `container` does not close the way to this computer. Its containers cannot share a network, so there is no safe place for the rules yet.
 - In Apple `container`, names such as `example.com` were not found on the Mac where we tried it. Cloudflare WARP runs there, and it answers name lookups only on `127.0.2.2`, which the container cannot reach.
   A public name server such as `1.1.1.1` works. But it sees each name that the agent looks up, and it goes around the rules of WARP. So the developer must choose it.

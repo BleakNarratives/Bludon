@@ -4,9 +4,9 @@ import type { Sandbox, SandboxProvider } from '@udon/provider-api';
 import { z } from 'zod';
 
 import { createContainerRunner } from './container-runner.ts';
-import { ask, explain, isThere, requireReady } from './engines.ts';
+import { ask, explain, isThere, must, requireReady } from './engines.ts';
 import type { Engine } from './engines.ts';
-import { closeHost } from './network.ts';
+import { createNetwork, joinNetwork, nameOf as nameNetwork, wakeNetwork } from './network.ts';
 
 /** Debian with git, curl and Python. The recipe of a project will name an image of its own. */
 const IMAGE = 'docker.io/library/buildpack-deps:trixie-scm';
@@ -28,49 +28,43 @@ export function createContainerSandboxes(engine: Engine): SandboxProvider {
     create: async () => {
       await requireReady(engine);
       const id = Bun.randomUUIDv7();
+      const name = nameOf(id);
+      const sandbox = openContainer(engine, id);
       const options = ['--detach', '--init', '--tmpfs', STATE, '--entrypoint', 'sh'];
-      const { errors, exitCode } = await ask(engine, [
-        'run',
-        '--name',
-        nameOf(id),
-        ...options,
-        ...engine.options,
-        IMAGE,
-        '-c',
-        STAY,
-      ]);
-      if (exitCode !== 0) {
-        await ask(engine, ['rm', '--force', nameOf(id)]);
-        throw await explain(engine, errors);
+      try {
+        if (engine.closesHost) {
+          await createNetwork(engine, name, IMAGE);
+          options.push(...joinNetwork(name));
+        }
+        await must(engine, [
+          'run',
+          '--name',
+          name,
+          ...options,
+          ...engine.options,
+          IMAGE,
+          '-c',
+          STAY,
+        ]);
+      } catch (error) {
+        await Promise.allSettled([sandbox.destroy()]);
+        throw error;
       }
-      return protect(engine, id, 'destroy');
+      return sandbox;
     },
     name: `local:${engine.name}`,
     reopen: async (id) => {
-      if (!z.uuidv7().safeParse(id).success || !(await isThere(engine, nameOf(id)))) {
+      const name = nameOf(id);
+      if (!z.uuidv7().safeParse(id).success || !(await isThere(engine, name))) {
         return;
       }
-      const { errors, exitCode } = await ask(engine, ['start', nameOf(id)]);
-      if (exitCode !== 0) {
-        throw await explain(engine, errors);
+      if (engine.closesHost && !(await wakeNetwork(engine, name))) {
+        return;
       }
-      return protect(engine, id, 'suspend');
+      await must(engine, ['start', name]);
+      return openContainer(engine, id);
     },
   };
-}
-
-/** Closes the way to the computer before anything runs. Without that, there is no sandbox. */
-async function protect(engine: Engine, id: string, undo: 'destroy' | 'suspend'): Promise<Sandbox> {
-  const sandbox = openContainer(engine, id);
-  if (engine.closesHost) {
-    try {
-      await closeHost(engine, nameOf(id), IMAGE);
-    } catch (error) {
-      await sandbox[undo]();
-      throw error;
-    }
-  }
-  return sandbox;
 }
 
 function nameOf(id: string): string {
@@ -79,6 +73,7 @@ function nameOf(id: string): string {
 
 function openContainer(engine: Engine, id: string): Sandbox {
   const name = nameOf(id);
+  const names = engine.closesHost ? [name, nameNetwork(name)] : [name];
   const place = (file: string): string => path.posix.resolve(FOLDER, file);
   const shell = (script: string, file: string): readonly string[] => [
     'exec',
@@ -93,9 +88,12 @@ function openContainer(engine: Engine, id: string): Sandbox {
   return {
     ...createContainerRunner({ container: name, engine, state: STATE }),
     destroy: async () => {
-      const { errors, exitCode } = await ask(engine, ['rm', '--force', name]);
-      if (exitCode !== 0 && (await isThere(engine, name))) {
-        throw await explain(engine, errors);
+      // The engine keeps a network while another container uses it.
+      for (const one of names) {
+        const { errors, exitCode } = await ask(engine, ['rm', '--force', one]);
+        if (exitCode !== 0 && (await isThere(engine, one))) {
+          throw await explain(engine, errors);
+        }
       }
     },
     folder: FOLDER,
@@ -112,10 +110,7 @@ function openContainer(engine: Engine, id: string): Sandbox {
       return output;
     },
     suspend: async () => {
-      const { errors, exitCode } = await ask(engine, ['stop', '--time', '1', name]);
-      if (exitCode !== 0) {
-        throw await explain(engine, errors);
-      }
+      await must(engine, ['stop', '--time', '1', ...names]);
     },
     writeFile: async (file, content) => {
       const { errors, exitCode } = await ask(engine, shell(WRITE, file), content);
