@@ -34,7 +34,11 @@ export interface Desk {
   /** Opens the screen of Udon in a terminal. */
   readonly open: (answers: readonly FakeStep[], args?: readonly string[]) => Promise<UdonScreen>;
   /** Starts Udon with the answers that the model gives in this run. */
-  readonly start: (args: readonly string[], answers: readonly FakeStep[]) => Promise<UdonProcess>;
+  readonly start: (
+    args: readonly string[],
+    answers: readonly FakeStep[],
+    place?: string,
+  ) => Promise<UdonProcess>;
   /** Runs Udon as a person does, and gives what the terminal shows. */
   readonly show: (args: readonly string[], answers: readonly FakeStep[]) => Promise<string>;
   /** Runs a command that asks for lines, and answers with these. */
@@ -83,7 +87,8 @@ export async function createDesk(): Promise<Desk> {
       stdout: 'pipe',
       windowsHide: true,
     });
-  const start: Desk['start'] = async (args, answers) => launch([...args, '--json'], answers);
+  const start: Desk['start'] = async (args, answers, place = repo) =>
+    launch([...args, '--json'], answers, { place });
   return {
     file: (name) => Bun.file(path.join(repo, name)),
     home: path.join(root, 'home'),
@@ -93,8 +98,7 @@ export async function createDesk(): Promise<Desk> {
         env: await createEnv(answers),
       }),
     repo,
-    run: async (args, answers, place = repo) =>
-      finish(await launch([...args, '--json'], answers, { place })),
+    run: async (args, answers, place = repo) => finish(await start(args, answers, place)),
     show: async (args, answers) => {
       const udon = await launch(args, answers);
       return udon.stdout.text();

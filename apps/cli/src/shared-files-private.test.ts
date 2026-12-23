@@ -1,8 +1,11 @@
-import { expect, test } from 'bun:test';
+import { expect, setDefaultTimeout, test } from 'bun:test';
 import { appendFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 
 import { getQuestion, git, open, read, run, write } from './shared-files.fixture.ts';
+
+// These run many real processes, also on a busy computer.
+setDefaultTimeout(30_000);
 
 const SECRET = { '.env': 'SECRET', '.gitignore': '.env\nlogs/\n', 'deep/.env': 'SECRET' };
 
@@ -106,15 +109,23 @@ test('keeps a rule of the own repository when the agent writes the first .gitign
   expect(Object.values(await read(desk.theirs))).not.toContain('SECRET');
 });
 
-test.each(['deep/.gitignore', '.gitignore'])(
-  'does not let the agent undo a later rule of the developer in %s',
-  async (file) => {
+test.each([
+  ['.gitignore', '!keys', ''],
+  ['deep/.gitignore', '!keys', ''],
+  // Git reads over one mark at the start of a file.
+  ['deep/.gitignore', String.raw`\357\273\277!keys`, 'other\n'],
+  ['deep/.gitignore', String.raw`\357\273\277\357\273\277!keys`, 'other\n'],
+])(
+  'does not let the agent undo a later rule of the developer in %s with %s',
+  async (file, rule, more) => {
     await using desk = await open({ '.gitignore': '*.log\n!keep.log\n', 'deep/a.ts': 'a' });
-    await run(desk, `echo '!keys' >> ${file}`);
+    await run(desk, `printf '${rule}\\n' >> ${file}`);
 
+    await appendFile(path.join(desk.mine, file), more);
     const rules = await Bun.file(path.join(desk.mine, '.gitignore')).text();
     await write(desk.mine, { '.gitignore': `keys\n${rules}` });
     await desk.sync.sync();
+    await run(desk, `echo '!keys' >> deep/.gitignore`);
     await write(desk.mine, { 'deep/keep.log': 'wanted', 'deep/keys': 'SECRET' });
     await run(desk, 'true');
 

@@ -18,7 +18,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   const { conversation, isNew, model, row } = findOrStartSession(record, options);
   resources.use(record.lockSession(row.id));
   const { onEvent, start } = holdBack(options.onEvent);
-  const place = resources.use(await openWorkplace(options, { onEvent, record, row }));
+  const place = resources.use(await openWorkplace(options, { onEvent, record, resources, row }));
   const background = resources.use(await openBackground(row.id, place.runner, record));
   const { keepServers, leftovers } = background;
 
@@ -39,6 +39,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
 
   start({
     folder: place.ownFolder,
+    isCopy: place.isCopy,
     model,
     modelName: pi.model?.name ?? model,
     repo: row.repo,

@@ -65,8 +65,8 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
   }
 }
 
-function describePlace({ folder, repo }: UdonEvent & { type: 'session_opened' }): string {
-  return folder === repo ? '' : dim(`Its files are in ${folder}`);
+function describePlace({ folder, isCopy }: UdonEvent & { type: 'session_opened' }): string {
+  return isCopy ? dim(`This session works in a copy of the project: ${folder}`) : '';
 }
 
 function describeFiles(

@@ -75,6 +75,8 @@ export interface JobRecord extends Disposable {
   readonly noteUse: (id: string) => void;
   /** Holds the session until the lock is disposed or this process dies. Throws when another Udon has it. */
   readonly lockSession: (id: string) => Disposable;
+  /** The same for the folder that a session works in. Gives nothing when another session has it. */
+  readonly lockFolder: (folder: string) => Disposable | undefined;
   readonly startCommand: (sessionId: string, command: string, handle: string) => number;
   /** The exit code is null when the command did not finish by itself. */
   readonly endCommand: (id: number, exitCode: number | null) => void;
@@ -132,6 +134,7 @@ function createRecord(database: Database, folder: string): JobRecord {
   const columns = 'id, repo, model, transcript';
   return {
     ...createJobs(database),
+    ...createLocks(folder),
     ...createServers(database),
     addSession: ({ id, model, repo, transcript }) => {
       database
@@ -155,7 +158,6 @@ function createRecord(database: Database, folder: string): JobRecord {
           `SELECT ${columns} FROM sessions WHERE repo = $repo ORDER BY used_at DESC, rowid DESC LIMIT 1`,
         )
         .get({ repo }),
-    lockSession: (id) => lock(path.join(folder, `${id}.lock`)),
     noteUse: (id) => {
       database
         .query('UPDATE sessions SET used_at = $now WHERE id = $id')
@@ -231,14 +233,30 @@ function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'saveJob'> 
   };
 }
 
+function createLocks(folder: string): Pick<JobRecord, 'lockFolder' | 'lockSession'> {
+  return {
+    lockFolder: (place) => {
+      const name = new Bun.CryptoHasher('sha256').update(place).digest('hex');
+      return lock(path.join(folder, `folder-${name}.lock`));
+    },
+    lockSession: (id) => {
+      const held = lock(path.join(folder, `${id}.lock`));
+      if (held === undefined) {
+        throw new Error('Another Udon has this session open.');
+      }
+      return held;
+    },
+  };
+}
+
 /** The system frees an SQLite lock when its process dies, so a crash never leaves a session locked. */
-function lock(file: string): Disposable {
+function lock(file: string): Disposable | undefined {
   const database = new Database(file, { create: true });
   try {
     database.run('BEGIN EXCLUSIVE');
-  } catch (error) {
+  } catch {
     database.close();
-    throw new Error('Another Udon has this session open.', { cause: error });
+    return undefined;
   }
   return {
     [Symbol.dispose]: () => {

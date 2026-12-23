@@ -1,31 +1,57 @@
+import type { SandboxProvider } from '@udon/provider-api';
+import { findProject, refuseHome } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
 import type { OpenSessionOptions } from './options.ts';
 import { openOwnFolder, openSandboxPlace } from './workplace.ts';
 import type { Workplace } from './workplace.ts';
 
-/** An earlier session stays where it was. */
+export interface WorkplaceNeeds {
+  readonly onEvent: OpenSessionOptions['onEvent'];
+  readonly record: JobRecord;
+  readonly row: SessionRow;
+  /** Keeps the lock of the folder until the session ends. */
+  readonly resources: AsyncDisposableStack;
+}
+
+/**
+ * Two agents must not work in one folder. The first session gets the folder of the developer, and
+ * another one in a sandbox gets a copy. An earlier session stays where it was.
+ */
 export async function openWorkplace(
   { home, runner, sandbox, sandboxes }: OpenSessionOptions,
-  {
-    onEvent,
-    record,
-    row,
-  }: {
-    readonly onEvent: OpenSessionOptions['onEvent'];
-    readonly record: JobRecord;
-    readonly row: SessionRow;
-  },
+  { onEvent, record, resources, row }: WorkplaceNeeds,
 ): Promise<Workplace> {
+  const saved = record.findJob(row.id);
   const isEarlier = record.findSession(row.id) !== null;
-  const name = isEarlier ? record.findJob(row.id)?.provider : sandbox;
+  const name = isEarlier ? saved?.provider : sandbox;
+  const project = await findProject(row.repo);
+  const wanted = saved?.folder ?? project;
+  const lock = record.lockFolder(wanted);
+  resources.use(lock);
   if (name === undefined) {
     return openOwnFolder(row.repo, runner);
   }
+  if (saved !== null && lock === undefined) {
+    throw new Error(`Another session works in ${wanted}. Close it first.`);
+  }
+  refuseHome(project, home);
+  return openSandboxPlace({
+    folder: lock === undefined ? undefined : wanted,
+    home,
+    onEvent,
+    project,
+    provider: findProvider(sandboxes, name),
+    record,
+    sessionId: row.id,
+  });
+}
+
+function findProvider(sandboxes: readonly SandboxProvider[], name: string): SandboxProvider {
   const provider = sandboxes.find((one) => one.name === name);
   if (provider === undefined) {
     const known = sandboxes.map((one) => one.name).join(', ');
     throw new Error(`Udon does not know the sandbox "${name}". It knows: ${known}.`);
   }
-  return openSandboxPlace({ home, onEvent, provider, record, repo: row.repo, sessionId: row.id });
+  return provider;
 }

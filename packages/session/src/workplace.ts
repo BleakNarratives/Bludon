@@ -3,8 +3,8 @@ import path from 'node:path';
 
 import type { FileQuestion, UdonEvent } from '@udon/events';
 import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api';
-import { copyProject, findProject, openSharedFiles } from '@udon/workspace';
-import type { JobPlace, JobRecord, Question, SharedFiles } from '@udon/workspace';
+import { copyProject, openSharedFiles } from '@udon/workspace';
+import type { JobPlace, JobRecord, Question, SharedFiles, Waiting } from '@udon/workspace';
 
 import { readMachine } from './machine.ts';
 import type { Machine } from './machine.ts';
@@ -38,6 +38,8 @@ export interface Workplace extends AsyncDisposable {
   /** The same files on this computer. */
   readonly ownFolder: string;
   readonly runner: CommandRunner;
+  /** Another session has the folder of the developer, so this one works in a copy. */
+  readonly isCopy: boolean;
   /** The variables that a command gets. */
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Missing when the agent works in the folder of the developer. */
@@ -56,6 +58,7 @@ export function openOwnFolder(folder: string, runner: CommandRunner): Workplace 
     describe: () => ({ folder }),
     env: Bun.env,
     folder,
+    isCopy: false,
     keep: () => {
       // The files belong to the developer.
     },
@@ -70,20 +73,23 @@ export function openOwnFolder(folder: string, runner: CommandRunner): Workplace 
 
 export interface SandboxPlaceOptions {
   readonly home: string;
-  readonly repo: string;
+  /** The project of the developer. */
+  readonly project: string;
+  /** Where the session works. Missing when it needs a copy of the project. */
+  readonly folder: string | undefined;
   readonly sessionId: string;
   readonly record: JobRecord;
   readonly provider: SandboxProvider;
   readonly onEvent: (event: UdonEvent) => void;
 }
 
-/** Opens the folder and the sandbox of a session. A new session gets new ones. */
+/** Opens the sandbox of a session, and keeps it equal to a folder on this computer. */
 export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Workplace> {
-  const { home, onEvent, record, sessionId } = options;
+  const { home, onEvent, project, record, sessionId } = options;
   const saved = record.findJob(sessionId);
   const state = path.join(home, 'state', 'files', sessionId);
   await using undo = new AsyncDisposableStack();
-  const folder = saved?.folder ?? (await createFolder(options, undo));
+  const folder = options.folder ?? (await createCopy(options, undo));
   const sandbox = await findSandbox(options, saved, undo);
   if (saved === null) {
     undo.defer(async () => rm(state, { force: true, recursive: true }));
@@ -93,12 +99,8 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     onError: (error) => {
       onEvent({ reason: describe(error), type: 'sync_failed' });
     },
-    onWaiting: ({ questions, ...commits }) => {
-      onEvent({
-        ...commits,
-        questions: questions.map((one) => toEvent(one)),
-        type: 'files_waiting',
-      });
+    onWaiting: (waiting) => {
+      onEvent(toWaitingEvent(waiting));
     },
     sandbox,
     state,
@@ -127,6 +129,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     env: {},
     files: createAgentFiles(sandbox, files),
     folder: sandbox.folder,
+    isCopy: folder !== project,
     keep,
     ownFolder: folder,
     runner: files.runner,
@@ -141,11 +144,10 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
   };
 }
 
-async function createFolder(
-  { home, repo, sessionId }: SandboxPlaceOptions,
+async function createCopy(
+  { home, project, sessionId }: SandboxPlaceOptions,
   undo: AsyncDisposableStack,
 ): Promise<string> {
-  const project = await findProject(repo);
   const folder = path.join(home, 'jobs', sessionId, path.basename(project));
   undo.defer(async () => rm(path.dirname(folder), { force: true, recursive: true }));
   await copyProject(project, folder);
@@ -185,6 +187,10 @@ async function settle(files: SharedFiles, file: string, choice: FileChoice): Pro
   // A question belongs to one side, and `mine` is the text of that side.
   const isMine = (question.side === 'folder') === (choice === 'developer');
   await files.answer(question, isMine ? mine : theirs);
+}
+
+function toWaitingEvent({ questions, ...commits }: Waiting): UdonEvent {
+  return { ...commits, questions: questions.map((one) => toEvent(one)), type: 'files_waiting' };
 }
 
 function toEvent({ kind, path: file }: Question): FileQuestion {

@@ -11,6 +11,8 @@ export class Talk {
   /** Messages that the agent could not read in the turn before. */
   readonly #unread: string[] = [];
   readonly #watch = new PlaceWatch();
+  /** A session that still closes has the folder, and a new one would not get it. */
+  #closing: Promise<void> = Promise.resolve();
   #conversation: Promise<Conversation> | undefined;
   #model: string | undefined;
   #sessionId: string | undefined;
@@ -134,12 +136,13 @@ export class Talk {
   public async close(): Promise<void> {
     const open = this.#conversation;
     this.#conversation = undefined;
-    try {
-      const conversation = await open;
-      await conversation?.close();
-    } catch {
-      // It never opened, and the chat says why.
-    }
+    this.#closing = closeQuietly(open);
+    await this.#closing;
+  }
+
+  /** Opens only when another session has closed. */
+  public startAfter(closing: Promise<void>): void {
+    this.#closing = closing;
   }
 
   #takeUnread(conversation: Conversation | undefined): readonly string[] {
@@ -197,13 +200,7 @@ export class Talk {
   }
 
   async #open(): Promise<Conversation> {
-    this.#conversation ??= this.#backend.open(
-      { model: this.#model, session: this.#sessionId },
-      (event) => {
-        this.transcript.apply(event);
-        this.#onChange();
-      },
-    );
+    this.#conversation ??= this.#start();
     try {
       return await this.#conversation;
     } catch (error) {
@@ -213,7 +210,24 @@ export class Talk {
     }
   }
 
+  async #start(): Promise<Conversation> {
+    await this.#closing;
+    return this.#backend.open({ model: this.#model, session: this.#sessionId }, (event) => {
+      this.transcript.apply(event);
+      this.#onChange();
+    });
+  }
+
   #fail(error: unknown): void {
     this.transcript.note(error instanceof Error ? error.message : String(error), true);
+  }
+}
+
+async function closeQuietly(open: Promise<Conversation> | undefined): Promise<void> {
+  try {
+    const conversation = await open;
+    await conversation?.close();
+  } catch {
+    // It never opened, and the chat says why.
   }
 }

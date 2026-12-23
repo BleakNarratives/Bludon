@@ -27,8 +27,10 @@ const outcome = z.enum(['aborted', 'done', 'failed']);
 
 const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({
-    /** Where the developer finds the files of the session. It is `repo` without a sandbox. */
+    /** Where the developer finds the files of the session. */
     folder: z.string(),
+    /** The folder is a copy of the project, because another session works in the project. */
+    isCopy: z.boolean(),
     model: z.string(),
     /** The name of the model for a person. */
     modelName: z.string(),
@@ -140,7 +142,7 @@ export function describeWaiting({
       : []),
     ...(areCommitsUnsafe
       ? [
-          'The commits of the agent hold a private file or a link out of the project. They wait at refs/udon/agent. Ask the agent to take that out.',
+          'The commits of the agent hold a private file or a link out of the project. They wait at refs/udon/agent. Ask the agent to write its commits again without it.',
         ]
       : []),
   ];

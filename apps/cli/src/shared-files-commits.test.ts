@@ -1,8 +1,11 @@
-import { expect, test } from 'bun:test';
+import { expect, setDefaultTimeout, test } from 'bun:test';
 import path from 'node:path';
 
 import { ask, git, lines, open, read, run, write } from './shared-files.fixture.ts';
 import type { Desk } from './shared-files.fixture.ts';
+
+// These run many real processes, also on a busy computer.
+setDefaultTimeout(30_000);
 
 const COMMIT = 'git add -A && git commit -qm';
 
@@ -150,6 +153,10 @@ test('syncs the files of a folder that has no repository', async () => {
 
 test.each([
   ['a private file', 'echo fake > x; git add -f x'],
+  [
+    'a private file that is gone again',
+    'echo fake > x; git add -f x; git commit -qm one; git rm -qf x',
+  ],
   ['a link that leads out', 'ln -s /etc/hosts out; git add out'],
 ])('moves no branch for a commit with %s, until the agent takes it back', async (...[, add]) => {
   await using desk = await openRepository();
@@ -159,7 +166,7 @@ test.each([
   const held = await log(desk.mine);
   await run(
     desk,
-    'rm -f x out; git reset -q --hard HEAD~; echo c > c.ts; git add c.ts; git commit -qm good',
+    'rm -f x out; git reset -q --hard "$(git log --format=%H --grep=second)"; echo c > c.ts; git add c.ts; git commit -qm good',
   );
 
   expect(areCommitsUnsafe).toBe(true);

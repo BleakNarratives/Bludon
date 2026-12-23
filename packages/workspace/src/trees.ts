@@ -45,6 +45,8 @@ export interface Trees {
   readonly edit: (tree: string, edits: Edits) => Promise<string>;
   readonly list: (tree: string) => Promise<Entries>;
   readonly compare: (before: string, after: string) => Promise<readonly FileChange[]>;
+  /** Gives what each commit changed, from one commit up to another. */
+  readonly readCommits: (before: string, after: string) => Promise<readonly FileChange[]>;
   readonly merge: (base: string, ours: string, theirs: string) => Promise<MergeResult>;
   readonly readContent: (content: string) => Promise<Uint8Array>;
   readonly storeContent: (bytes: Uint8Array) => Promise<string>;
@@ -97,6 +99,7 @@ export function openTrees(git: Git, repository: string): Trees {
       const { conflicts, edits } = settle(readStages(stages));
       return { conflicts, tree: await edit(tree, edits) };
     },
+    readCommits: async (before, after) => readCommits(git, `${before}..${after}`),
     readContent: async (content) => {
       const { output } = await git(['cat-file', 'blob', content]);
       return new Uint8Array(output);
@@ -104,6 +107,12 @@ export function openTrees(git: Git, repository: string): Trees {
     storeContent: async (bytes) =>
       readLine(git(['hash-object', '-w', '--no-filters', '--stdin'], { input: bytes })),
   };
+}
+
+async function readCommits(git: Git, range: string): Promise<readonly FileChange[]> {
+  const shape = ['--raw', '-z', '--format=', '--no-abbrev', '--no-renames'];
+  const { output } = await git(['log', '-m', '--root', ...shape, range]);
+  return readChanges(output.toString());
 }
 
 type Stages = ReadonlyMap<number, Entry>;

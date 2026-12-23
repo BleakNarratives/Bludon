@@ -16,15 +16,23 @@ export async function findProject(folder: string): Promise<string> {
   return root === '' ? folder : root;
 }
 
+/** A home folder is no project. The sandbox would get all of it, and also the files of Udon. */
+export function refuseHome(project: string, home: string): void {
+  if (
+    `${home}${path.sep}`.startsWith(project.endsWith(path.sep) ? project : `${project}${path.sep}`)
+  ) {
+    throw new Error(
+      `${project} holds the files of Udon, so it cannot go into a sandbox. Start Udon in the folder of a project.`,
+    );
+  }
+}
+
 /**
  * Copies a project into a folder of its own, with everything that the developer has there: changes
  * without a commit, private files and installed packages. The disk shares the content of both where
  * it can, so a copy is fast and small. The copy has its own `.git`, so no branch of the project moves.
  */
 export async function copyProject(project: string, job: string): Promise<void> {
-  if (`${job}${path.sep}`.startsWith(`${project}${path.sep}`)) {
-    throw new Error(`Udon cannot copy ${project}, because it holds the files of Udon.`);
-  }
   await mkdir(path.dirname(job), { mode: 0o700, recursive: true });
   await cp(project, job, {
     filter: async (file) => {

@@ -21,9 +21,7 @@ export function describeNews(event: News): string {
       return `Trying again (${event.attempt}): ${event.reason}`;
     }
     case 'session_opened': {
-      return event.folder === event.repo
-        ? ''
-        : `Udon works in a copy of the project: ${event.folder}`;
+      return event.isCopy ? `This session works in a copy of the project: ${event.folder}` : '';
     }
     case 'sync_failed': {
       return `The files did not sync: ${event.reason}`;

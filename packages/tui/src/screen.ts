@@ -118,8 +118,9 @@ export class Screen implements CommandHost {
     this.#talk = this.#createTalk();
     this.view.open(this.#talk);
     this.#showTitle();
-    await old.stop();
-    await old.close();
+    const closing = stopAndClose(old);
+    this.#talk.startAfter(closing);
+    await closing;
     if (id !== undefined) {
       await this.#talk.resume(id);
       this.#showTitle();
@@ -265,4 +266,9 @@ export class Screen implements CommandHost {
       this.#showTitle();
     }
   }
+}
+
+async function stopAndClose(talk: Talk): Promise<void> {
+  await talk.stop();
+  await talk.close();
 }

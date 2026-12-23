@@ -7,8 +7,8 @@ import type { Trees } from './trees.ts';
 export type UnsafeCheck = (before: string, after: string) => Promise<boolean>;
 
 /**
- * A commit can hold what the sync of the files has stopped. What the folder of the developer has
- * already is safe.
+ * A commit can hold what the sync of the files has stopped, also when a later commit takes it out.
+ * What the folder of the developer has already is safe.
  */
 export function createUnsafeCheck(
   trees: Trees,
@@ -17,7 +17,7 @@ export function createUnsafeCheck(
 ): UnsafeCheck {
   return async (before, after) => {
     const [changes, files] = await Promise.all([
-      trees.compare(before, after),
+      trees.readCommits(before, after),
       trees.list(readFolder()),
     ]);
     const others = changes.filter(

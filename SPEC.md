@@ -286,7 +286,9 @@ The truth is a live record of the job, not a folder. Folders are copies of it.
    A file that nobody changed stays a reference to its git blob and costs nothing.
 3. If the file still has the content that the change started from, the host accepts the change. Else it merges the two by lines.
    When the same lines changed, it asks. A merge runs only when two sides touched the same file.
-4. Udon gives each job its own folder on the computer. The developer opens it in any editor. The normal working folder stays untouched.
+4. A session works with the project folder that the developer has open in the editor. A save there reaches the agent, and the work of the agent appears there.
+   The user decided this on 2026-12-23. Before, each job had a copy, and a save in the normal folder did not reach the agent.
+   Only a second session in the same folder gets a copy, so that two agents do not write to one folder.
 5. A small sync process watches each folder. It reads only changed files, and scans file dates every 10 seconds as a backup.
 6. Each change keeps its author, conversation step and decision. "Undo" on a decision uses this.
 7. Each agent works on its own branch of the record and has its own checkout in the sandbox, so half-finished work of one agent does not break the tests of another.
@@ -372,6 +374,7 @@ This is slower than the trial above for one save, because git starts as a new pr
 - A file that git already tracks is not private, also when a rule names it.
 - A "but not this" rule (`!name`) of the agent never opens what a rule of the developer closes, whoever wrote first.
 - A commit of the agent goes through the same checks as a file. When it holds a private file or a link out of the project, no branch moves, and the chat says so.
+  Udon looks at each commit, because a file that a later commit deletes is still in the history.
 - A link into `.git` counts as a link out of the project.
 - When the developer accepts a file of the agent at a private place, Udon shares that file from then on. The list says this before the choice.
 
@@ -380,7 +383,7 @@ This is slower than the trial above for one save, because git starts as a new pr
 - A commit of the agent arrives in the developer's repository, and the branch goes forward. What the developer staged stays staged.
 - The user decided on 2026-12-23: the branch goes forward by itself, and the agent's commits carry the name "Name (Udon)" with the developer's email.
   The name is a label and no proof, because the agent can change it in the sandbox.
-- This writes to the `.git` of the folder. So each job has a folder of its own, and the branch in the normal working folder never moves.
+- This writes to the `.git` of the project. The branch of the developer goes forward with each commit of the agent, and changes when the agent changes it, as without a sandbox.
 - The agent may add commits and rewrite its own. It cannot rewrite a commit of the developer.
 - When both sides made a commit, or the developer staged another version of a file in the agent's commit, no branch moves.
   The agent's commits wait at `refs/udon/agent`. The developer merges them, and the sync goes on. The chat says so.
@@ -391,13 +394,15 @@ This is slower than the trial above for one save, because git starts as a new pr
 
 - `udon --sandbox local`, or `UDON_SANDBOX=local`, gives a new session a sandbox. Without it, the session works in the folder of the developer, as before.
   A sandbox becomes the default when Udon can prepare the environment. Until then it has no installed packages, so most projects cannot run their tests in it.
-- The job folder is `jobs/<session>/<name of the repository>` in the home of Udon. It is a copy of the whole repository with changes without a commit, private files and installed packages.
+- The session keeps the project folder and the sandbox equal, in both directions. A running command sees a save too.
+- A second session that starts in the same folder works in a copy: `jobs/<session>/<name of the repository>` in the home of Udon, with changes without a commit, private files and installed packages.
   The disk shares the content of both where it can. A copy of 23,000 files (722 MB) took 2 to 5 seconds and 168 MB on one Mac.
-- A work folder of git (`git worktree`) gets a clone of its own, so that the two do not share a branch.
-- The developer opens the job folder in any editor. Changes in the normal folder do not reach a job that has already started.
+  A work folder of git (`git worktree`) gets a clone of its own, so that the two do not share a branch.
+- An earlier session does not open while another one works in its folder.
+- Udon does not send a folder to a sandbox when it holds the files of Udon, for example the home folder.
 - The agent gets no variable of the developer. Its file tools read and write in the sandbox. A long output lies in the sandbox too, where git does not see it.
-- An earlier session stays where it was. When its sandbox is gone, it gets a new one with the files of the job folder.
-- A session in which nobody wrote a message leaves no folder and no sandbox.
+- An earlier session stays where it was. When its sandbox is gone, it gets a new one with the files of its folder.
+- A session in which nobody wrote a message leaves no copy and no sandbox.
 - The user decided on 2026-12-23: at the end of a session, Udon stops the running command and everything that the agent left in the background, for example a server.
   The files and the sandbox stay. With the next message, the agent learns what no longer runs. This is the same without a sandbox. Another model does not stop anything.
   After a crash, the servers go on until the session is opened and closed again. A program that starts a process group of its own (`setsid`) is not found.
@@ -417,9 +422,9 @@ This is slower than the trial above for one save, because git starts as a new pr
 
 Not solved:
 
-- How the finished work gets back to the normal folder. For commits, `git pull <job folder>` works.
-- Nobody deletes old job folders and local sandboxes.
-- The branch label shows the branch of the normal folder, not the one of the job.
+- How the work in a copy gets back to the project. The plan is `/apply`: it shows the difference and then brings it. For commits, `git pull <copy>` works.
+- Nobody deletes old copies and local sandboxes.
+- In a copy, the branch label shows the branch of the project.
 
 Known limits:
 

@@ -95,9 +95,12 @@ export class Privacy {
   }
 
   async #read(entry: Entry | null): Promise<string> {
-    return entry === null
-      ? ''
-      : Buffer.from(await this.#trees.readContent(entry.content)).toString();
+    if (entry === null) {
+      return '';
+    }
+    // Git reads over one byte order mark. With none left, both see the same rules.
+    const text = new TextDecoder().decode(await this.#trees.readContent(entry.content));
+    return text.replace(/^\uFEFF+/u, '');
   }
 
   /** Gives the rules of the developer as they are now. The names of the sets are in their order. */
@@ -152,10 +155,14 @@ function isPlainFile({ mode }: Entry): boolean {
 
 /** Leaves out each "but not this" rule that the developer did not write. */
 function keepOwnRules(now: string, before: string, known: string): string {
-  const old = new Set(before.split('\n'));
-  const own = new Set(known.split('\n'));
+  const [old, own] = [readRules(before), readRules(known)] as const;
   return now
     .split('\n')
-    .filter((line) => !line.startsWith('!') || !old.has(line) || own.has(line))
+    .filter((line) => !line.startsWith('!') || !old.has(line.trimEnd()) || own.has(line.trimEnd()))
     .join('\n');
+}
+
+/** An editor can change the end of each line, and the rule is still the same. */
+function readRules(text: string): ReadonlySet<string> {
+  return new Set(text.split('\n').map((line) => line.trimEnd()));
 }
