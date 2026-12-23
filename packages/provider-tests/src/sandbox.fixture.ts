@@ -120,6 +120,21 @@ function testStops(provider: SandboxProvider): void {
     await expect(found?.stop(handle)).resolves.toBe(false);
   });
 
+  test('never starts a command that was stopped right after its handle was saved', async () => {
+    await using box = await open(provider);
+    const stops: boolean[] = [];
+
+    const { exitCode } = await run(box.sandbox, 'touch started', {
+      onReady: async (handle) => {
+        stops.push(await box.sandbox.stop(handle));
+      },
+    });
+
+    expect(stops).toStrictEqual([true]);
+    expect(exitCode).not.toBe(0);
+    await expect(box.sandbox.readFile('started')).resolves.toBeUndefined();
+  });
+
   test('finds what an ended command left in the background', async () => {
     await using box = await open(provider);
     const handles: string[] = [];

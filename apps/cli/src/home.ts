@@ -24,7 +24,7 @@ export function findHome(): string {
 
 /** The places where a session can work apart from the folder of the developer. */
 export function listSandboxes(home: string): readonly SandboxProvider[] {
-  return [createLocalSandboxes(path.join(home, 'sandboxes'))];
+  return createLocalSandboxes(path.join(home, 'sandboxes'));
 }
 
 /** The developer turns a sandbox on, because Udon cannot install the packages of a project in it yet. */

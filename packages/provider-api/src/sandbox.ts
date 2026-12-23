@@ -47,6 +47,11 @@ export interface Sandbox extends CommandRunner {
   readonly writeFile: (path: string, content: Uint8Array) => Promise<void>;
   /** Gives undefined when there is no such file. */
   readonly readFile: (path: string) => Promise<Uint8Array | undefined>;
+  /**
+   * Nobody uses the sandbox for now. Its files stay, and `reopen` wakes it. Commands can end.
+   * A machine that costs memory or money stops here.
+   */
+  readonly suspend: () => Promise<void>;
   /** Stops all commands and deletes all files. Does nothing the second time. */
   readonly destroy: () => Promise<void>;
 }
@@ -54,6 +59,8 @@ export interface Sandbox extends CommandRunner {
 export interface SandboxProvider {
   /** The name in the config. */
   readonly name: string;
+  /** A name can stand for several providers. This picks the one that a new session gets. */
+  readonly choose?: () => Promise<SandboxProvider>;
   readonly create: () => Promise<Sandbox>;
   /** Finds a sandbox from an earlier process. Gives undefined when it does not exist any more. */
   readonly reopen: (id: string) => Promise<Sandbox | undefined>;

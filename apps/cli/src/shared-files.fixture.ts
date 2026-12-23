@@ -3,12 +3,12 @@ import { mkdir, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { createLocalSandboxes } from '@udon/sandbox-local';
+import { createFolderSandboxes } from '@udon/sandbox-local';
 import { openSharedFiles } from '@udon/workspace';
 import type { Question, SharedFiles } from '@udon/workspace';
 
 const root = path.join(tmpdir(), `udon-sync-${Bun.randomUUIDv7()}`);
-const provider = createLocalSandboxes(path.join(root, 'sandboxes'));
+const provider = createFolderSandboxes(path.join(root, 'sandboxes'));
 const NO_FILE = '/dev/null';
 /** The settings of the person who runs the tests must not matter, such as a key that signs commits. */
 const GIT_SETTINGS = {

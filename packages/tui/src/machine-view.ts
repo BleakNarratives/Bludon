@@ -93,8 +93,8 @@ export class MachineView extends Renderable {
     const machine: Partial<Machine> = sandbox?.machine ?? {};
     this.#drawChip(
       buffer,
-      sandbox?.name ?? '…',
-      `${sandbox?.isOnSharedMachine === true ? 'your computer, ' : ''}${toLine(machine.system ?? '')}`,
+      sandbox?.name.replace(':', ' · ') ?? '…',
+      `${sandbox?.isOnSharedMachine === true ? 'your computer, no wall, ' : ''}${toLine(machine.system ?? '')}`,
     );
     this.#row += 1;
     this.#drawCpu(buffer, machine.cpus, history);

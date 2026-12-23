@@ -14,14 +14,14 @@ const SHELL_VARIABLES = ['HOME', 'LANG', 'PATH', 'SHELL', 'TMPDIR', 'USER'];
  * Each sandbox is a folder in `home`. It keeps the files of the developer apart, but it is no
  * protection: a command can still reach everything that the developer can.
  */
-export function createLocalSandboxes(home: string): SandboxProvider {
+export function createFolderSandboxes(home: string): SandboxProvider {
   return {
     create: async () => {
       const sandbox = openSandbox(home, Bun.randomUUIDv7());
       await mkdir(sandbox.folder, { recursive: true });
       return sandbox;
     },
-    name: 'local',
+    name: 'local:folder',
     reopen: async (id) => {
       // An id is a part of a path that "destroy" deletes, so it must be one of ours.
       if (!z.uuidv7().safeParse(id).success) {
@@ -49,6 +49,9 @@ function openSandbox(home: string, id: string): Sandbox {
     readFile: async (name) => unlessMissing(readFile(path.resolve(folder, name))),
     run: async (request) => runInSandbox(handles, request),
     stop: localRunner.stop,
+    suspend: async () => {
+      // A folder uses nothing while nobody works in it.
+    },
     writeFile: async (name, content) => {
       const file = path.resolve(folder, name);
       await mkdir(path.dirname(file), { recursive: true });

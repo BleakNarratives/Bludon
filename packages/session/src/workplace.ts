@@ -51,6 +51,8 @@ export interface Workplace extends AsyncDisposable {
   readonly describe: () => Place | Promise<Place>;
   /** From now on, the files stay after the session closes. */
   readonly keep: () => void;
+  /** The same session opens again at once, so its machine goes on. */
+  readonly stayAwake: () => void;
 }
 
 export function openOwnFolder(folder: string, runner: CommandRunner): Workplace {
@@ -65,6 +67,9 @@ export function openOwnFolder(folder: string, runner: CommandRunner): Workplace 
     ownFolder: folder,
     runner,
     sandbox: null,
+    stayAwake: () => {
+      // The computer of the developer does not stop.
+    },
     [Symbol.asyncDispose]: async () => {
       // There is nothing to close.
     },
@@ -108,6 +113,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
   // The last one in is the first one out: the sync ends before its folders go.
   const cleanup = undo.move();
   let isKept = saved !== null;
+  let rest = sandbox.suspend;
   const keep = (): void => {
     isKept = true;
     record.saveJob(sessionId, { folder, provider: options.provider.name, sandbox: sandbox.id });
@@ -135,11 +141,14 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     runner: files.runner,
     sandbox: options.provider.name,
     settle: async (file, choice) => settle(files, file, choice),
+    stayAwake: () => {
+      rest = async () => {
+        // The next session goes on with it.
+      };
+    },
     [Symbol.asyncDispose]: async () => {
       await files[Symbol.asyncDispose]();
-      if (!isKept) {
-        await cleanup.disposeAsync();
-      }
+      await (isKept ? rest() : cleanup.disposeAsync());
     },
   };
 }

@@ -38,7 +38,7 @@ export function createMachineLabels({ place, sandbox }: Standing): readonly Labe
   const shown = ports.slice(0, MAX_PORTS).map(({ port }) => `:${port}`);
   const rest = ports.length - shown.length;
   return [
-    { role: 'accent', text: `${sandbox} sandbox` },
+    { role: 'accent', text: sandbox.replace(':', ' · ') },
     ...(cpuPercent === undefined ? [] : [createLimit('cpu', cpuPercent)]),
     ...(memory === undefined
       ? []

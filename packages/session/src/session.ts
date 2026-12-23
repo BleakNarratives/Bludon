@@ -20,7 +20,11 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   const { onEvent, start } = holdBack(options.onEvent);
   const place = resources.use(await openWorkplace(options, { onEvent, record, resources, row }));
   const background = resources.use(await openBackground(row.id, place.runner, record));
-  const { keepServers, leftovers } = background;
+  const { leftovers } = background;
+  const keepServers = (): void => {
+    background.keepServers();
+    place.stayAwake();
+  };
 
   const pi = await openPi({
     conversation,

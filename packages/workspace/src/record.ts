@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 3;
+const RECORD_FORMAT = 4;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -38,7 +38,10 @@ const SERVERS = `
   CREATE INDEX open_commands ON commands (session_id) WHERE rest IS NOT 'nothing';
 `;
 /** What brings a record from one format to the next. A new record runs all of them. */
-const STEPS = [TABLES, JOBS, SERVERS] as const;
+/** `local` was a plain folder. Now it picks a container engine. */
+const LOCAL_FOLDERS = "UPDATE jobs SET provider = 'local:folder' WHERE provider = 'local'";
+
+const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS] as const;
 
 export interface SessionRow {
   readonly id: string;

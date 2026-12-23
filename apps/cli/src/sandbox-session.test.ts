@@ -12,7 +12,7 @@ import type { Desk } from './desk.fixture.ts';
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(30_000);
 
-const LOCAL = ['--sandbox', 'local'] as const;
+const LOCAL = ['--sandbox', 'local:folder'] as const;
 /** Starts a server in the background, and waits until it runs. It ends by itself after a while. */
 const SERVER = {
   args: {

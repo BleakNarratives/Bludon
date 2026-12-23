@@ -120,7 +120,7 @@ These come from the old plan. The user approved them on 2026-12-22.
 - We write the workflow engine, the state on disk, the decision list, the setup wizard and the sandbox providers.
 - The workflow engine owns the stage order and the approvals, not an agent. State on disk lets a run resume.
 - Roles point to model levels (`simple`, `normal`, `hard`). Each user maps the levels to their own accounts.
-- Sandbox contract in `provider-api`: create, reopen by id, run a command with streamed output, stop it, read and write a file, destroy.
+- Sandbox contract in `provider-api`: create, reopen by id, run a command with streamed output, stop it, read and write a file, suspend, destroy.
   A command never gets the variables of the developer. Whoever starts it gives each one by name.
   Each provider lists its extra capabilities, such as a port URL or a snapshot. The engine never names a provider.
   The first version ships two providers: Sail and the local machine. The second one proves that the contract is not shaped around Sail.
@@ -395,7 +395,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 
 **The job folder and the session.** Built on 2026-12-23.
 
-- `udon --sandbox local`, or `UDON_SANDBOX=local`, gives a new session a sandbox. Without it, the session works in the folder of the developer, as before.
+- `udon --sandbox <where>`, or `UDON_SANDBOX=<where>`, gives a new session a sandbox. See "Where the sandbox runs". Without it, the session works in the folder of the developer, as before.
   A sandbox becomes the default when Udon can prepare the environment. Until then it has no installed packages, so most projects cannot run their tests in it.
 - The session keeps the project folder and the sandbox equal, in both directions. A running command sees a save too.
 - A second session that starts in the same folder works in a copy: `jobs/<session>/<name of the repository>` in the home of Udon, with changes without a commit, private files and installed packages.
@@ -410,7 +410,38 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   The files and the sandbox stay. With the next message, the agent learns what no longer runs. This is the same without a sandbox. Another model does not stop anything.
   After a crash, the servers go on until the session is opened and closed again. A program that starts a process group of its own (`setsid`) is not found.
 - `/questions` lists the files that wait. The developer keeps their text or takes the text of the agent.
-- The local sandbox is no protection. A command, and a file tool with an absolute path, can still reach everything that the developer can.
+
+**Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
+
+| Value          | Where                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| `local`        | The first engine that runs on this computer                       |
+| `local:docker` | A container of Docker, or of a program that acts like Docker      |
+| `local:podman` | A container of Podman. The code is there, but nobody tried it yet |
+| `local:apple`  | A small virtual machine of Apple `container`                      |
+| `local:folder` | A plain folder. It is no protection                               |
+| `sail`         | Another computer. Not built yet                                   |
+
+- `local` looks in this order. macOS: Apple, Docker, Podman. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
+- Udon never takes `local:folder` by itself. When no engine runs, it says what to start. When the developer names an engine, Udon takes no other one.
+- The session keeps the engine that it got, and `udon resume` uses it again. A session from before this counts as `local:folder`.
+- Memory, CPU and image will go to the config, never into this value.
+- Only `providers/sandbox/local` knows the engines. They share all code, and differ in a few options.
+- No folder of the computer is in the container. Files go only by sync, so a command cannot reach the other files of the developer.
+- The end of a session stops the container and keeps its files. The next start of the session wakes it.
+- A command starts behind a gate that already carries its handle. So a stop always finds it, also in the moment before it starts.
+  Udon stops it inside the container, because an engine leaves a command alone when the program that asked for it ends.
+- The image is `buildpack-deps:trixie-scm` (Debian with git, curl and Python). The recipe of a project will name its own image.
+- The tests of Docker and Podman run where the program is installed. `UDON_TEST_APPLE=1` adds Apple, because its service is often off.
+
+Tried on one Mac with a clone of Udon: the first command ran with all files after 2.3 s (Docker) and 3.1 s (Apple). A save reached a running command in Docker in about 0.16 s.
+
+Open:
+
+- A container can reach the network, and with it the servers on this computer. That should be closed by default.
+- In Apple `container`, names such as `example.com` were not found on the Mac where we tried it. Its own name server did not answer.
+- The developer cannot open a server that runs in a container yet.
+- `local:folder` still reaches everything that the developer can, through a command or an absolute path.
 
 **The machine.** The user asked for this on 2026-12-23.
 
@@ -426,7 +457,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 Not solved:
 
 - How the work in a copy gets back to the project. The plan is `/apply`: it shows the difference and then brings it. For commits, `git pull <copy>` works.
-- Nobody deletes old copies and local sandboxes.
+- Nobody deletes old copies and local sandboxes, so containers stay too.
 - In a copy, the branch label shows the branch of the project.
 
 Known limits:

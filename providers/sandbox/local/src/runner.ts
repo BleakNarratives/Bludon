@@ -5,14 +5,15 @@ import path from 'node:path';
 
 import type { CommandRequest, CommandRunner } from '@udon/provider-api';
 
+import { openGate } from './gate.ts';
 import { findRunning, groupMembers, identify, parseIdentity, signalGroup } from './processes.ts';
+import { createStopper } from './stopper.ts';
 
 /** The shell waits for one line, so the caller can save the handle before the command starts. */
 const GATE = 'IFS= read -r go || exit 125; exec "$1" -c "$2" </dev/null';
 const OUTPUT_POLL_MS = 50;
 const CHUNK_BYTES = 65_536;
 const PRIVATE_FILE = 0o600;
-const MS_PER_SECOND = 1000;
 const STOP_POLL_MS = 50;
 const STOP_POLLS = 40;
 
@@ -33,8 +34,7 @@ async function run(request: CommandRequest): Promise<number> {
   }
 
   using stopper = createStopper(request);
-  await child.stdin.write('go\n');
-  await child.stdin.end();
+  await openGate(child.stdin, 'go\n');
 
   const result = await follow(output, waitForEnd(child, stopper.stopped), request.onOutput);
   if (result instanceof Error) {
@@ -96,34 +96,6 @@ function spawnBehindGate(
     stdout: output,
     windowsHide: true,
   });
-}
-
-/** Gives the reason when the command must stop before its end. */
-function createStopper({
-  signal,
-  timeoutSeconds,
-}: CommandRequest): Disposable & { readonly stopped: Promise<Error> } {
-  const { promise, resolve } = Promise.withResolvers<Error>();
-  const onAbort = (): void => {
-    resolve(new Error('aborted'));
-  };
-  signal?.addEventListener('abort', onAbort, { once: true });
-  if (signal?.aborted === true) {
-    onAbort();
-  }
-  const timer =
-    timeoutSeconds === undefined
-      ? undefined
-      : setTimeout(() => {
-          resolve(new Error(`timeout:${timeoutSeconds}`));
-        }, timeoutSeconds * MS_PER_SECOND);
-  return {
-    [Symbol.dispose]: () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', onAbort);
-    },
-    stopped: promise,
-  };
 }
 
 async function isOver(ended: Promise<unknown>): Promise<true> {

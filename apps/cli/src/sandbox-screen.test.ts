@@ -11,7 +11,7 @@ import type { Desk } from './desk.fixture.ts';
 setDefaultTimeout(30_000);
 
 const ENTER = '\r';
-const LOCAL = ['--sandbox', 'local'] as const;
+const LOCAL = ['--sandbox', 'local:folder'] as const;
 /** Starts a server in the background, and waits until it runs. It ends by itself after a while. */
 const SERVER = {
   args: {
@@ -89,10 +89,10 @@ test('shows the machine and the servers of the sandbox', async () => {
   await screen.press(`/sandbox${ENTER}`);
   const shown = await screen.waitFor('servers');
   const labels = await screen.waitFor('%     memory');
-  expect(shown).toMatch(/local\s+your computer/u);
+  expect(shown).toMatch(/local · folder\s+your computer, no wall/u);
   expect(shown).toMatch(/cpu \d+ cores\s+\d+%/u);
   expect(shown).toMatch(/:\d+\s+bun/u);
-  expect(labels).toMatch(/local sandbox\s+cpu \d+%\s+memory \d+%\s+:\d+/u);
+  expect(labels).toMatch(/local · folder\s+cpu \d+%\s+memory \d+%\s+:\d+/u);
 });
 
 test('keeps the servers and the folder after another model', async () => {

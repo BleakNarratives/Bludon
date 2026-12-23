@@ -41,17 +41,20 @@ export async function openWorkplace(
     home,
     onEvent,
     project,
-    provider: findProvider(sandboxes, name),
+    provider: await findProvider(sandboxes, name),
     record,
     sessionId: row.id,
   });
 }
 
-function findProvider(sandboxes: readonly SandboxProvider[], name: string): SandboxProvider {
+async function findProvider(
+  sandboxes: readonly SandboxProvider[],
+  name: string,
+): Promise<SandboxProvider> {
   const provider = sandboxes.find((one) => one.name === name);
   if (provider === undefined) {
     const known = sandboxes.map((one) => one.name).join(', ');
     throw new Error(`Udon does not know the sandbox "${name}". It knows: ${known}.`);
   }
-  return provider;
+  return provider.choose?.() ?? provider;
 }

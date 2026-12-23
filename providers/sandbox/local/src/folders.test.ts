@@ -5,10 +5,10 @@ import path from 'node:path';
 
 import { testSandboxProvider } from '@udon/provider-tests';
 
-import { createLocalSandboxes } from './index.ts';
+import { createFolderSandboxes } from './index.ts';
 
 const home = path.join(tmpdir(), `udon-sandboxes-${Bun.randomUUIDv7()}`);
-const provider = createLocalSandboxes(home);
+const provider = createFolderSandboxes(home);
 
 afterAll(async () => {
   await rm(home, { force: true, recursive: true });

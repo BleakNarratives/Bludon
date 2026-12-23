@@ -19,7 +19,10 @@ program
   .description('start a session in this folder')
   .argument('[message...]', 'what to do; Udon asks for it when it is missing')
   .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
-  .option('--sandbox <name>', 'work in a copy of the project and in a sandbox, for example local')
+  .option(
+    '--sandbox <name>',
+    'run the agent in a sandbox: local, local:docker, local:podman, local:apple, or local:folder',
+  )
   .option('--json', 'print one event per line, for programs', false)
   .action(async (words, { json, model, sandbox }) => {
     process.exitCode = await runSession({ json, message: words.join(' '), model, sandbox });
