@@ -1,6 +1,7 @@
 import type { Backend } from './backend.ts';
 import { ListPanel } from './list-panel.ts';
 import type { PanelHost } from './panel.ts';
+import type { Talk } from './talk.ts';
 import { toLine } from './text.ts';
 
 /** Opens the list of the earlier sessions. */
@@ -29,4 +30,35 @@ export async function openSessions(
       })),
     );
   }
+}
+
+const CHOICES = [
+  { choice: 'developer', text: 'keep yours' },
+  { choice: 'agent', text: "take the agent's" },
+] as const;
+
+/** Opens the list of the files that wait. Each file has one line for each answer. */
+export function openQuestions(host: PanelHost, talk: Talk): void {
+  const rows = talk.transcript.questions.flatMap(({ path: file }) =>
+    CHOICES.map(({ choice, text }) => ({
+      choice,
+      file,
+      hint: text,
+      id: `${choice}:${file}`,
+      text: toLine(file),
+    })),
+  );
+  const panel = new ListPanel(host.context, host.theme, {
+    keys: 'enter answers   esc closes',
+    onChoose: ({ id }) => {
+      const row = rows.find((one) => one.id === id);
+      host.close();
+      if (row !== undefined) {
+        void talk.settle(row.file, row.choice);
+      }
+    },
+    title: 'Files that wait for you',
+  });
+  host.open(panel);
+  panel.show(rows);
 }

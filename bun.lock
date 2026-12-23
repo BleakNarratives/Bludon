@@ -21,6 +21,7 @@
         "@udon/events": "workspace:*",
         "@udon/model-claude-subscription": "workspace:*",
         "@udon/model-fake": "workspace:*",
+        "@udon/provider-api": "workspace:*",
         "@udon/sandbox-local": "workspace:*",
         "@udon/session": "workspace:*",
         "@udon/tui": "workspace:*",

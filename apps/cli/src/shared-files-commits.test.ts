@@ -75,14 +75,14 @@ test('moves no branch when both sides made a commit, and goes on after a merge',
   await git(desk.mine, 'commit', '-qm', 'person', '--allow-empty');
   await desk.sync.sync();
 
-  const isApart = desk.sync.areCommitsApart();
+  const isApart = desk.sync.waiting().areCommitsApart;
   const own = await log(desk.mine);
   await git(desk.mine, 'add', '-A');
   await git(desk.mine, 'commit', '-qm', 'keep');
   await git(desk.mine, 'merge', '-q', '-m', 'both', 'refs/udon/agent');
   await run(desk, 'true');
 
-  expect([isApart, desk.sync.areCommitsApart()]).toStrictEqual([true, false]);
+  expect([isApart, desk.sync.waiting().areCommitsApart]).toStrictEqual([true, false]);
   expect(own).toBe('person by Dev\nsecond by Dev\nfirst by Dev');
   await expect(log(desk.theirs)).resolves.toStartWith('both by Dev');
 });
@@ -94,7 +94,7 @@ test('leaves alone what the developer staged in the same file', async () => {
 
   await run(desk, 'echo agent > b.ts; git commit -qam third');
   const staged = await ask(desk.mine, 'show', ':b.ts');
-  const isApart = desk.sync.areCommitsApart();
+  const isApart = desk.sync.waiting().areCommitsApart;
   await git(desk.mine, 'reset', '-q');
   await run(desk, 'true');
 
@@ -136,7 +136,7 @@ test('does not let the agent rewrite a commit of the developer', async () => {
 
   await run(desk, 'git commit -q --amend -m rewritten');
 
-  expect(desk.sync.areCommitsApart()).toBeTrue();
+  expect(desk.sync.waiting().areCommitsApart).toBeTrue();
   await expect(log(desk.mine)).resolves.toBe('second by Dev\nfirst by Dev');
 });
 

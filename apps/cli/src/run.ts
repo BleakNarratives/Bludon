@@ -6,7 +6,7 @@ import { localRunner } from '@udon/sandbox-local';
 import { openSession } from '@udon/session';
 import type { UdonSession } from '@udon/session';
 
-import { DEFAULT_MODEL, findHome, PLUGINS } from './home.ts';
+import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLUGINS } from './home.ts';
 import { showScreen } from './interactive.ts';
 import { createPlainScreen } from './screen.ts';
 
@@ -20,6 +20,8 @@ export interface RunOptions {
   readonly model: string | undefined;
   /** The id of an earlier session, or `latest`. */
   readonly resume?: string;
+  /** The sandbox provider for a new session. */
+  readonly sandbox?: string | undefined;
 }
 
 /** Runs one session in the current folder and gives the exit code. */
@@ -30,13 +32,14 @@ export async function runSession(options: RunOptions): Promise<number> {
     throw new Error('Give a message: udon run "what to do"');
   }
   if (interactive) {
-    await showScreen(options.model);
+    await showScreen(options.model, options.sandbox);
     return 0;
   }
   await using resources = new AsyncDisposableStack();
+  const home = findHome();
   const session = resources.use(
     await openSession({
-      home: findHome(),
+      home,
       model:
         options.model ??
         Bun.env['UDON_MODEL'] ??
@@ -50,6 +53,8 @@ export async function runSession(options: RunOptions): Promise<number> {
       repo: await realpath(process.cwd()),
       resume,
       runner: localRunner,
+      sandbox: chooseSandbox(options.sandbox),
+      sandboxes: listSandboxes(home),
     }),
   );
   resources.use(abortOnSignals(session));

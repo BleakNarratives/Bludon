@@ -1,6 +1,6 @@
 import { styleText } from 'node:util';
 
-import { clean } from '@udon/events';
+import { clean, describeWaiting } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 const MAX_TARGET = 100;
@@ -27,14 +27,15 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
   switch (event.type) {
     case 'session_opened': {
       const verb = event.resumed ? 'Resumed' : 'Started';
-      return dim(`${verb} session ${event.sessionId} with ${event.model}`);
+      const start = `${verb} session ${event.sessionId} with ${event.model}`;
+      return dim(start) + describePlace(event);
     }
     case 'leftover_command': {
-      const what =
-        event.state === 'stopped'
-          ? 'Stopped a command that was still running'
-          : 'Lost the result of a command';
-      return dim(`${what}: ${shorten(event.command)}`);
+      return describeLeftover(event);
+    }
+    case 'files_waiting':
+    case 'sync_failed': {
+      return describeFiles(event);
     }
     case 'text': {
       return clean(event.delta);
@@ -62,6 +63,28 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
       return undefined;
     }
   }
+}
+
+function describeLeftover({ command, state }: UdonEvent & { type: 'leftover_command' }): string {
+  const what =
+    state === 'stopped'
+      ? 'Stopped a command that was still running'
+      : 'Lost the result of a command';
+  return dim(`${what}: ${shorten(command)}`);
+}
+
+function describePlace({ folder, repo }: UdonEvent & { type: 'session_opened' }): string {
+  return folder === repo ? '' : dim(`Its files are in ${folder}`);
+}
+
+function describeFiles(
+  event: UdonEvent & { type: 'files_waiting' | 'sync_failed' },
+): string | undefined {
+  if (event.type === 'sync_failed') {
+    return red(`The files did not sync: ${event.reason}`);
+  }
+  const lines = describeWaiting(event);
+  return lines.length === 0 ? undefined : red(lines.join('\n'));
 }
 
 function describeEnd({ outcome, reason }: UdonEvent & { type: 'turn_ended' }): string | undefined {

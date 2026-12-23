@@ -139,7 +139,7 @@ export function toText(bytes: Uint8Array | null): string | null {
 }
 
 export function getQuestion({ sync }: Desk): Question {
-  const [question] = sync.questions();
+  const [question] = sync.waiting().questions;
   if (question === undefined) {
     throw new Error('There is no question.');
   }

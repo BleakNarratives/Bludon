@@ -1,5 +1,33 @@
 import type { Outcome, UdonEvent } from '@udon/events';
 
+/** How much there is, and how much of it is free. In bytes. */
+export interface Space {
+  readonly free: number;
+  readonly total: number;
+}
+
+export interface Machine {
+  readonly system?: string;
+  readonly cpus?: number;
+  /** How busy all cores together are, from 0 to 100. */
+  readonly cpuPercent?: number;
+  readonly memory?: Space;
+  readonly disk?: Space;
+  readonly ports: readonly { readonly port: number; readonly program?: string }[];
+}
+
+/** Where a session works. It has no sandbox when it works in the folder of the developer. */
+export interface Place {
+  readonly folder: string;
+  readonly sandbox?: {
+    readonly name: string;
+    /** The folder as the agent knows it. */
+    readonly folder: string;
+    readonly isOnSharedMachine: boolean;
+    readonly machine: Machine;
+  };
+}
+
 /** A session of the engine. */
 export interface Conversation {
   readonly id: string;
@@ -12,6 +40,9 @@ export interface Conversation {
   readonly takeUnread: () => readonly string[];
   /** The most logical next message of the developer. Gives nothing when there is no clear one. */
   readonly suggest: () => Promise<string | undefined>;
+  /** Says which text a file gets that waits for the developer. */
+  readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
+  readonly describePlace: () => Promise<Place>;
   readonly abort: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
@@ -75,6 +106,8 @@ export interface Endpoint {
 export interface Backend {
   readonly version: string;
   readonly folder: string;
+  /** The sandbox of a new session. Missing when it works in the folder itself. */
+  readonly sandbox: string | undefined;
   readonly open: (
     options: OpenOptions,
     onEvent: (event: UdonEvent) => void,
@@ -88,6 +121,7 @@ export interface Backend {
   /** The settings of the screen, as the last `saveSettings` left them. */
   readonly settings: unknown;
   readonly saveSettings: (settings: object) => Promise<void>;
+  readonly openUrl: (url: string) => Promise<void>;
   /** The terminal copies too, but not every terminal can. */
   readonly copy: (text: string) => Promise<void>;
 }

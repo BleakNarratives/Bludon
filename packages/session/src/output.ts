@@ -20,7 +20,13 @@ export interface OutputFile {
   readonly finish: () => Promise<string>;
 }
 
-export async function openOutputFile(): Promise<OutputFile> {
+/**
+ * `save` puts a long output where the agent can read it, and gives the path there.
+ * Without it, the agent reads the file on this computer.
+ */
+export async function openOutputFile(
+  save?: (content: Uint8Array) => Promise<string>,
+): Promise<OutputFile> {
   // The temporary folder can be shared. Only the developer can open a folder from mkdtemp.
   const folder = await mkdtemp(path.join(tmpdir(), 'udon-output-'));
   const name = path.join(folder, 'output.log');
@@ -37,7 +43,12 @@ export async function openOutputFile(): Promise<OutputFile> {
         await rm(folder, { force: true, recursive: true });
         return text.trimEnd();
       }
-      return cutMiddle(text, name);
+      if (save === undefined) {
+        return cutMiddle(text, name);
+      }
+      const place = await save(await file.bytes());
+      await rm(folder, { force: true, recursive: true });
+      return cutMiddle(text, place);
     },
   };
 }

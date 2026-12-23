@@ -28,16 +28,23 @@ export interface Told {
 /** A repository and a home folder of their own, and the real `udon` command. */
 export interface Desk {
   readonly repo: string;
+  /** The folder with the record of Udon. */
+  readonly home: string;
   readonly file: (name: string) => Bun.BunFile;
   /** Opens the screen of Udon in a terminal. */
-  readonly open: (answers: readonly FakeStep[]) => Promise<UdonScreen>;
+  readonly open: (answers: readonly FakeStep[], args?: readonly string[]) => Promise<UdonScreen>;
   /** Starts Udon with the answers that the model gives in this run. */
   readonly start: (args: readonly string[], answers: readonly FakeStep[]) => Promise<UdonProcess>;
   /** Runs Udon as a person does, and gives what the terminal shows. */
   readonly show: (args: readonly string[], answers: readonly FakeStep[]) => Promise<string>;
   /** Runs a command that asks for lines, and answers with these. */
   readonly tell: (args: readonly string[], input: string) => Promise<Told>;
-  readonly run: (args: readonly string[], answers: readonly FakeStep[]) => Promise<Finished>;
+  /** `place` is another folder than the repository. */
+  readonly run: (
+    args: readonly string[],
+    answers: readonly FakeStep[],
+    place?: string,
+  ) => Promise<Finished>;
 }
 
 export async function createDesk(): Promise<Desk> {
@@ -60,15 +67,16 @@ export async function createDesk(): Promise<Desk> {
       UDON_FAKE_SCRIPT: script,
       UDON_HOME: path.join(root, 'home'),
       UDON_MODEL: 'fake/scripted',
+      UDON_TEST_SECRET: 'of the developer',
     };
   };
   const launch = async (
     args: readonly string[],
     answers: readonly FakeStep[],
-    input: Blob | 'ignore' = 'ignore',
+    { input = 'ignore', place = repo }: { input?: Blob | 'ignore'; place?: string } = {},
   ): Promise<UdonProcess> =>
     Bun.spawn([process.execPath, command, ...args], {
-      cwd: repo,
+      cwd: place,
       env: await createEnv(answers),
       stderr: 'pipe',
       stdin: input,
@@ -78,17 +86,22 @@ export async function createDesk(): Promise<Desk> {
   const start: Desk['start'] = async (args, answers) => launch([...args, '--json'], answers);
   return {
     file: (name) => Bun.file(path.join(repo, name)),
-    open: async (answers) =>
-      openTerminal([process.execPath, command], { cwd: repo, env: await createEnv(answers) }),
+    home: path.join(root, 'home'),
+    open: async (answers, args = []) =>
+      openTerminal([process.execPath, command, ...args], {
+        cwd: repo,
+        env: await createEnv(answers),
+      }),
     repo,
-    run: async (args, answers) => finish(await start(args, answers)),
+    run: async (args, answers, place = repo) =>
+      finish(await launch([...args, '--json'], answers, { place })),
     show: async (args, answers) => {
       const udon = await launch(args, answers);
       return udon.stdout.text();
     },
     start,
     tell: async (args, input) => {
-      const udon = await launch(args, [], new Blob([input]));
+      const udon = await launch(args, [], { input: new Blob([input]) });
       const [output, problem, exitCode] = await Promise.all([
         udon.stdout.text(),
         udon.stderr.text(),

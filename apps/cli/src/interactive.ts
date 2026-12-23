@@ -4,17 +4,20 @@ import path from 'node:path';
 import { localRunner } from '@udon/sandbox-local';
 import { listSessions, openSession } from '@udon/session';
 import type { Backend } from '@udon/tui';
-import clipboard from 'clipboardy';
 import { z } from 'zod';
 
 import manifest from '../package.json' with { type: 'json' };
-import { DEFAULT_MODEL, findHome, PLUGINS } from './home.ts';
+import { DESKTOP } from './desktop.ts';
+import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLUGINS } from './home.ts';
 import { createModelBackend } from './model-backend.ts';
 
 const savedModel = z.object({ model: z.string() });
 
 /** Opens the screen in the current folder, until the developer leaves. */
-export async function showScreen(model: string | undefined): Promise<void> {
+export async function showScreen(
+  model: string | undefined,
+  sandbox: string | undefined,
+): Promise<void> {
   const home = findHome();
   const repo = await realpath(process.cwd());
   const settingsFile = Bun.file(path.join(home, 'state', 'screen.json'));
@@ -24,15 +27,9 @@ export async function showScreen(model: string | undefined): Promise<void> {
   const { openScreen } = await import('@udon/tui');
   await openScreen({
     backend: {
+      ...DESKTOP,
       ...createModelBackend(home),
-      ...createSessionBackend(home, repo),
-      copy: async (text) => {
-        try {
-          await clipboard.write(text);
-        } catch {
-          // The terminal has copied it too.
-        }
-      },
+      ...createSessionBackend(home, repo, chooseSandbox(sandbox)),
       folder: shorten(repo),
       readBranch: async () => readBranch(repo),
       saveSettings: async (next) => {
@@ -54,7 +51,11 @@ async function readSettings(file: Bun.BunFile): Promise<unknown> {
   }
 }
 
-function createSessionBackend(home: string, repo: string): Pick<Backend, 'listSessions' | 'open'> {
+function createSessionBackend(
+  home: string,
+  repo: string,
+  sandbox: string | undefined,
+): Pick<Backend, 'listSessions' | 'open' | 'sandbox'> {
   return {
     listSessions: async () => listSessions(home, repo),
     open: async ({ model, session }, onEvent) => {
@@ -66,6 +67,8 @@ function createSessionBackend(home: string, repo: string): Pick<Backend, 'listSe
         repo,
         resume: session,
         runner: localRunner,
+        sandbox,
+        sandboxes: listSandboxes(home),
       });
       return {
         ...opened,
@@ -74,6 +77,7 @@ function createSessionBackend(home: string, repo: string): Pick<Backend, 'listSe
         },
       };
     },
+    sandbox,
   };
 }
 

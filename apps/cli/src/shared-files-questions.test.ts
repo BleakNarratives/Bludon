@@ -23,7 +23,7 @@ test('asks when both sides change the same line, and each keeps its text', async
   await desk.sync.sync();
 
   const [mine, theirs] = await Promise.all([read(desk.mine), read(desk.theirs)]);
-  expect(desk.sync.questions()).toMatchObject([{ kind: 'same-lines', path: 'a.ts' }]);
+  expect(desk.sync.waiting().questions).toMatchObject([{ kind: 'same-lines', path: 'a.ts' }]);
   expect(new Set([mine['a.ts'], theirs['a.ts']])).toStrictEqual(
     new Set([lines({ 5: '50' }), lines({ 5: '77' })]),
   );
@@ -56,10 +56,10 @@ test('keeps a question after a restart, and gives the answer to both sides', asy
   const question = getQuestion(desk);
 
   await desk.restart();
-  expect(desk.sync.questions()).toStrictEqual([question]);
+  expect(desk.sync.waiting().questions).toStrictEqual([question]);
   await desk.sync.answer(question, Buffer.from(lines({ 5: '127' })));
 
-  expect(desk.sync.questions()).toHaveLength(0);
+  expect(desk.sync.waiting().questions).toHaveLength(0);
   await expect(read(desk.mine)).resolves.toStrictEqual({ 'a.ts': lines({ 5: '127' }) });
   await expect(read(desk.theirs)).resolves.toStrictEqual({ 'a.ts': lines({ 5: '127' }) });
 });
@@ -71,7 +71,7 @@ test('asks when an editor saves an old text over a newer one', async () => {
   await write(desk.mine, { 'a.ts': lines({ 20: 'person' }) });
   await desk.sync.sync();
 
-  expect(desk.sync.questions()).toMatchObject([{ kind: 'old-text', path: 'a.ts' }]);
+  expect(desk.sync.waiting().questions).toMatchObject([{ kind: 'old-text', path: 'a.ts' }]);
   await expect(read(desk.theirs)).resolves.toStrictEqual({ 'a.ts': lines({ 10: 'agent' }) });
   const versions = await desk.sync.read(getQuestion(desk));
   expect(toText(versions.mine)).toBe(lines({ 20: 'person' }));
@@ -87,7 +87,7 @@ test('does not ask when a person takes back an own change', async () => {
   await write(desk.mine, { 'a.ts': lines({ 10: 'agent' }) });
   await desk.sync.sync();
 
-  expect(desk.sync.questions()).toHaveLength(0);
+  expect(desk.sync.waiting().questions).toHaveLength(0);
   await expect(read(desk.theirs)).resolves.toStrictEqual({ 'a.ts': lines({ 10: 'agent' }) });
 });
 
@@ -109,7 +109,7 @@ test('asks when one side deletes what the other changes', async () => {
   await write(desk.mine, { 'a.ts': lines({ 3: 'mine' }) });
   await desk.sync.sync();
 
-  expect(desk.sync.questions()).toMatchObject([{ kind: 'deleted', path: 'a.ts' }]);
+  expect(desk.sync.waiting().questions).toMatchObject([{ kind: 'deleted', path: 'a.ts' }]);
   await expect(read(desk.mine)).resolves.toStrictEqual({ 'a.ts': lines({ 3: 'mine' }) });
   await expect(read(desk.theirs)).resolves.toStrictEqual({});
 

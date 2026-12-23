@@ -1,5 +1,10 @@
 import { clean } from '@udon/events';
-import type { Outcome, UdonEvent } from '@udon/events';
+import type { FileQuestion, Outcome, UdonEvent } from '@udon/events';
+
+import { readFacts } from './facts.ts';
+import type { Facts } from './facts.ts';
+import { describeNews } from './news.ts';
+import type { News } from './news.ts';
 
 export interface Call {
   readonly target: string;
@@ -40,14 +45,6 @@ export interface Note {
 
 export type Item = Action | Answer | Message | Note;
 
-/** What the status labels show. A part is missing until somebody names it. */
-export interface Facts {
-  readonly model?: { readonly id: string; readonly name: string };
-  readonly contextPercent?: number;
-  readonly sessionPercent?: number;
-  readonly weekPercent?: number;
-}
-
 export interface LiveCall {
   readonly tool: string;
   readonly target: string;
@@ -61,7 +58,9 @@ export class Transcript {
   /** The place in the list of each call that runs. */
   readonly #running = new Map<string, { readonly index: number; readonly target: string }>();
   #facts: Facts = {};
+  #folder: string | undefined;
   #lastOutcome: Outcome | undefined;
+  #questions: readonly FileQuestion[] = [];
 
   public get items(): readonly Item[] {
     return this.#items;
@@ -73,6 +72,11 @@ export class Transcript {
 
   public get lastOutcome(): Outcome | undefined {
     return this.#lastOutcome;
+  }
+
+  /** The files that wait for the developer. */
+  public get questions(): readonly FileQuestion[] {
+    return this.#questions;
   }
 
   /** The call that started last and still runs. */
@@ -114,9 +118,12 @@ export class Transcript {
 
   public apply(event: UdonEvent): void {
     switch (event.type) {
+      case 'files_waiting':
       case 'leftover_command':
-      case 'retrying': {
-        this.note(describeNews(event));
+      case 'retrying':
+      case 'session_opened':
+      case 'sync_failed': {
+        this.#tell(event);
         break;
       }
       case 'user_message': {
@@ -145,8 +152,7 @@ export class Transcript {
         break;
       }
       case 'context':
-      case 'limits':
-      case 'session_opened': {
+      case 'limits': {
         this.#facts = { ...this.#facts, ...readFacts(event) };
         break;
       }
@@ -162,6 +168,24 @@ export class Transcript {
     const index = this.#lastIndex + 1;
     this.#items.splice(index, 0, item);
     return index;
+  }
+
+  #tell(event: News): void {
+    if (event.type === 'files_waiting') {
+      this.#questions = event.questions;
+    }
+    if (event.type === 'session_opened') {
+      this.#facts = { ...this.#facts, ...readFacts(event) };
+      if (event.folder === this.#folder) {
+        // Another model opens the same session again, and that is no news.
+        return;
+      }
+      this.#folder = event.folder;
+    }
+    const text = describeNews(event);
+    if (text !== '') {
+      this.note(text, event.type === 'files_waiting' || event.type === 'sync_failed');
+    }
   }
 
   #updateAside(event: EventOf<'message_read' | 'quick_answer'>): void {
@@ -259,36 +283,7 @@ function waits(item: Item): boolean {
   return item.kind === 'message' && item.isWaiting;
 }
 
-function describeNews(event: EventOf<'leftover_command' | 'retrying'>): string {
-  if (event.type === 'retrying') {
-    return `Trying again (${event.attempt}): ${event.reason}`;
-  }
-  const what =
-    event.state === 'stopped'
-      ? 'Stopped a command that was still running'
-      : 'Lost the result of a command';
-  return `${what}: ${event.command}`;
-}
-
 /** The command tool ends its output with this when the turn was stopped. */
 function readFailure(output: string): Action['state'] {
   return output.trimEnd().endsWith('[aborted]') ? 'stopped' : 'failed';
-}
-
-function readFacts(event: EventOf<'context' | 'limits' | 'session_opened'>): Facts {
-  switch (event.type) {
-    case 'session_opened': {
-      return { model: { id: event.model, name: event.modelName } };
-    }
-    case 'context': {
-      return event.percent === null ? {} : { contextPercent: event.percent };
-    }
-    case 'limits': {
-      const { sessionPercent, weekPercent } = event;
-      return {
-        ...(sessionPercent !== undefined && { sessionPercent }),
-        ...(weekPercent !== undefined && { weekPercent }),
-      };
-    }
-  }
 }

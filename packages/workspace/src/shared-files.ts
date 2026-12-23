@@ -2,11 +2,11 @@ import path from 'node:path';
 
 import type { CommandRunner, Sandbox } from '@udon/provider-api';
 
-import { Engine } from './engine.ts';
+import { openEngine } from './engine.ts';
 import type { FileVersions } from './engine.ts';
-import { Line } from './line.ts';
+import { News } from './news.ts';
+import type { Waiting } from './news.ts';
 import { openPlaces } from './places.ts';
-import { loadQuestions } from './questions.ts';
 import type { Question } from './questions.ts';
 import { openFileRecord } from './record-of-files.ts';
 import { createSyncedRunner } from './synced-runner.ts';
@@ -19,8 +19,8 @@ export interface SharedFilesOptions {
   /** Where the record of the files lives. The same job uses the same place again. */
   readonly state: string;
   readonly sandbox: Sandbox;
-  /** Says that the list of questions is another one now. */
-  readonly onQuestions?: (questions: readonly Question[]) => void;
+  /** Something else waits for the developer now. */
+  readonly onWaiting?: (waiting: Waiting) => void;
   /** A sync in the background failed. The next one tries again. */
   readonly onError: (error: unknown) => void;
 }
@@ -29,6 +29,8 @@ export interface SharedFilesOptions {
 export interface SharedFiles extends AsyncDisposable {
   /** Runs commands in the sandbox. A command sees each save that was made before it started. */
   readonly runner: CommandRunner;
+  /** Reads or changes files in the sandbox. The work sees each save, and the folder gets each change. */
+  readonly work: <T>(work: () => Promise<T>) => Promise<T>;
   /** Makes both folders equal now, except for the files with an open question. */
   readonly sync: () => Promise<void>;
   /**
@@ -36,12 +38,7 @@ export interface SharedFiles extends AsyncDisposable {
    * A `.gitignore` alone cannot do this, because the agent can change it too.
    */
   readonly share: (place: string) => Promise<void>;
-  /**
-   * Says that both sides made commits that do not follow each other. The commits of the agent wait
-   * at `refs/udon/agent` in the repository of the developer, who has to merge them.
-   */
-  readonly areCommitsApart: () => boolean;
-  readonly questions: () => readonly Question[];
+  readonly waiting: () => Waiting;
   readonly read: (question: Question) => Promise<FileVersions>;
   /** Settles a question. All sides get this content. Null deletes the file. */
   readonly answer: (question: Question, content: Uint8Array | null) => Promise<void>;
@@ -52,12 +49,7 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
   const [folder, state] = [path.resolve(options.folder), path.resolve(options.state)];
   const git = await openFileRecord(state, folder);
   const trees = openTrees(git, state);
-  const file = path.join(state, 'questions.json');
-  const [empty, main, questions] = await Promise.all([
-    trees.createEmpty(),
-    new Line(git, 'refs/udon/main').load(),
-    loadQuestions(file),
-  ]);
+  const empty = await trees.createEmpty();
   const { commits, own, privacy, remote } = await openPlaces({
     empty,
     folder,
@@ -66,19 +58,19 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
     state,
     trees,
   });
-  const { onQuestions } = options;
-  const places = [own, remote];
-  const onEqual = async (): Promise<void> => {
-    try {
-      await commits.sync(remote.history.tree());
-    } catch (error) {
-      // The files matter more. The next sync tries the commits again.
-      onError(error);
-    }
-  };
-  const engine = new Engine({ empty, file, main, onEqual, onQuestions, places, questions, trees });
+  const news = new News(commits, onError, options.onWaiting);
+  const engine = await openEngine(
+    {
+      empty,
+      onEqual: async (open) => news.tell(remote.history.tree(), open),
+      places: [own, remote],
+      trees,
+    },
+    git,
+    state,
+  );
   const syncFolder = async (): Promise<void> => engine.sync([own]);
-  const syncAll = async (): Promise<void> => engine.sync(places);
+  const syncAll = async (): Promise<void> => engine.sync([own, remote]);
   await syncAll();
   const watcher = new FolderWatcher(syncFolder, onError).start(folder);
   return {
@@ -88,8 +80,6 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
       }
       await engine.answer(question, content);
     },
-    areCommitsApart: () => commits.isApart,
-    questions: () => engine.questions,
     read: async (question) => engine.read(question),
     runner: createSyncedRunner({ onError, runner: sandbox, syncAll, syncFolder }),
     share: async (place) => {
@@ -97,6 +87,13 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
       await syncFolder();
     },
     sync: syncAll,
+    waiting: () => ({ areCommitsApart: commits.isApart, questions: engine.questions }),
+    work: async (work) => {
+      await syncFolder();
+      const result = await work();
+      await syncAll();
+      return result;
+    },
     [Symbol.asyncDispose]: async () => {
       watcher[Symbol.dispose]();
       await engine.idle();

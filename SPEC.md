@@ -83,6 +83,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
   The empty message box shows it in a faint colour. Tab or the right arrow puts it into the box, so the developer can change it or send it. Any other key ignores it. It never sends anything by itself.
   It uses the cheapest small model of the same provider and the same maker, for example Haiku for a Claude session. Without one, it uses the model of the session.
 - Under the message box: the model, the branch, the context, and the limits of the subscription. Each limit fills its own label.
+  With a sandbox, a second line shows the provider, the CPU, the memory and the open ports.
 
 The look:
 
@@ -335,7 +336,7 @@ One side ran on the Mac and one in a Linux container on the same Mac, with 25 ms
 
 ### As built
 
-Built on 2026-12-23 in `packages/workspace`, with git as the engine. The session does not use it yet.
+Built on 2026-12-23 in `packages/workspace`, with git as the engine. A session uses it when it has a sandbox.
 
 - The record is a private git repository in the state folder of Udon. It borrows the content that the developer's own `.git` has.
   The main line and each side have one row of commits. Open questions are in a JSON file next to it.
@@ -375,12 +376,44 @@ This is slower than the trial above for one save, because git starts as a new pr
 - A commit of the agent arrives in the developer's repository, and the branch goes forward. What the developer staged stays staged.
 - The user decided on 2026-12-23: the branch goes forward by itself, and the agent's commits carry the name "Name (Udon)" with the developer's email.
   The name is a label and no proof, because the agent can change it in the sandbox.
-- This writes to the `.git` of the folder, so the session needs a folder for each job before it uses the sandbox. The branch in the normal working folder must not move.
+- This writes to the `.git` of the folder. So each job has a folder of its own, and the branch in the normal working folder never moves.
 - The agent may add commits and rewrite its own. It cannot rewrite a commit of the developer.
 - When both sides made a commit, or the developer staged another version of a file in the agent's commit, no branch moves.
-  The agent's commits wait at `refs/udon/agent`. The developer merges them, and the sync goes on. The TUI must show this.
+  The agent's commits wait at `refs/udon/agent`. The developer merges them, and the sync goes on. The chat says so.
 - Git checks each object that comes from the sandbox.
 - Udon runs no git hook in the developer's repository. Tools such as Husky keep hooks in the project, where the agent can write.
+
+**The job folder and the session.** Built on 2026-12-23.
+
+- `udon --sandbox local`, or `UDON_SANDBOX=local`, gives a new session a sandbox. Without it, the session works in the folder of the developer, as before.
+  A sandbox becomes the default when Udon can prepare the environment. Until then it has no installed packages, so most projects cannot run their tests in it.
+- The job folder is `jobs/<session>/<name of the repository>` in the home of Udon. It is a copy of the whole repository with changes without a commit, private files and installed packages.
+  The disk shares the content of both where it can. A copy of 23,000 files (722 MB) took 2 to 5 seconds and 168 MB on one Mac.
+- A work folder of git (`git worktree`) gets a clone of its own, so that the two do not share a branch.
+- The developer opens the job folder in any editor. Changes in the normal folder do not reach a job that has already started.
+- The agent gets no variable of the developer. Its file tools read and write in the sandbox. A long output lies in the sandbox too, where git does not see it.
+- An earlier session stays where it was. When its sandbox is gone, it gets a new one with the files of the job folder.
+- A session in which nobody wrote a message leaves no folder and no sandbox.
+- `/questions` lists the files that wait. The developer keeps their text or takes the text of the agent.
+- The local sandbox is no protection. A command, and a file tool with an absolute path, can still reach everything that the developer can.
+
+**The machine.** The user asked for this on 2026-12-23.
+
+- A second line under the message box shows the provider, the CPU, the memory and the open ports. It is there only when the session has a sandbox.
+- `/sandbox` shows the CPU as a graph that moves, the memory and the disk as bars, the servers and both folders. It asks the machine every 2 seconds while it is open.
+  A click on a server opens it in the browser when it runs on this computer. A click on a folder copies its path.
+- One shell script asks the machine, so a provider needs no code for this. In a container it reads the limits of the container.
+- The CPU value is what all cores together do at that moment.
+- Udon asks every 5 seconds while the agent works, and once after it. It does not ask an idle machine, because that would keep it awake.
+- On a machine that other programs use too, Udon shows only the ports of programs that run in the sandbox folder. CPU and memory are those of the whole machine.
+- Without `lsof` on the machine, a port has no program name.
+
+Not solved:
+
+- How the finished work gets back to the normal folder. For commits, `git pull <job folder>` works.
+- When the developer leaves, the running command stops, but the files, the sandbox and its background servers stay. Nobody stops those servers later.
+- Nobody deletes old job folders and local sandboxes.
+- The branch label shows the branch of the normal folder, not the one of the job.
 
 Known limits:
 

@@ -67,6 +67,15 @@ export function signalGroup(group: number, signal: 'SIGKILL' | 'SIGTERM'): boole
   }
 }
 
+/** Says if a process of the group still runs. */
+export function isGroupAlive(group: number): boolean {
+  try {
+    return process.kill(-group, 0);
+  } catch {
+    return false;
+  }
+}
+
 function bootTime(rows: readonly ProcessRow[]): string {
   return rows.find((row) => row.pid === 1)?.startedAt ?? 'unknown';
 }

@@ -11,7 +11,7 @@ const program = new Command('udon')
   .version(manifest.version)
   .addHelpText(
     'after',
-    "\nUDON_MODEL sets the model. UDON_HOME sets the folder of Udon's own files (default: ~/.config/udon).",
+    "\nUDON_MODEL sets the model. UDON_SANDBOX sets the sandbox. UDON_HOME sets the folder of Udon's own files (default: ~/.config/udon).",
   );
 
 program
@@ -19,9 +19,10 @@ program
   .description('start a session in this folder')
   .argument('[message...]', 'what to do; Udon asks for it when it is missing')
   .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
+  .option('--sandbox <name>', 'work in a copy of the project and in a sandbox, for example local')
   .option('--json', 'print one event per line, for programs', false)
-  .action(async (words, { json, model }) => {
-    process.exitCode = await runSession({ json, message: words.join(' '), model });
+  .action(async (words, { json, model, sandbox }) => {
+    process.exitCode = await runSession({ json, message: words.join(' '), model, sandbox });
   });
 
 program

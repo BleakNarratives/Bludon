@@ -2,6 +2,8 @@ export const COMMANDS = [
   { hint: 'themes, grain, vignette and bloom', name: 'theme' },
   { hint: 'choose or connect a model', name: 'model' },
   { hint: 'what Udon changed', name: 'changes' },
+  { hint: 'where Udon works: cpu, memory and ports', name: 'sandbox' },
+  { hint: 'files that wait for you', name: 'questions' },
   { hint: 'each command and file', name: 'log' },
   { hint: 'open or close all details in the chat', name: 'details' },
   { hint: 'go on with an earlier session', name: 'sessions' },

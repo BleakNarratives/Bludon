@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 1;
+const RECORD_FORMAT = 2;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -24,6 +24,17 @@ const TABLES = `
   CREATE INDEX unfinished_commands ON commands (session_id) WHERE ended_at IS NULL;
 `;
 
+const JOBS = `
+  CREATE TABLE jobs (
+    session_id TEXT PRIMARY KEY REFERENCES sessions (id),
+    folder TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    sandbox TEXT NOT NULL
+  ) STRICT;
+`;
+/** What brings a record from one format to the next. A new record runs all of them. */
+const STEPS = [TABLES, JOBS] as const;
+
 export interface SessionRow {
   readonly id: string;
   /** The model as the developer wrote it, for example `fake/scripted`. */
@@ -31,6 +42,15 @@ export interface SessionRow {
   readonly repo: string;
   /** The conversation file. Pi creates it with the first message, so it can be missing. */
   readonly transcript: string;
+}
+
+/** Where a session works that does not work in the folder of the developer. */
+export interface JobPlace {
+  /** The files of the job on this computer. */
+  readonly folder: string;
+  readonly provider: string;
+  /** The id that the provider knows. */
+  readonly sandbox: string;
 }
 
 export interface UnfinishedCommand {
@@ -41,6 +61,9 @@ export interface UnfinishedCommand {
 
 export interface JobRecord extends Disposable {
   readonly addSession: (session: SessionRow) => void;
+  /** A session keeps its folder, but it can get another sandbox. */
+  readonly saveJob: (sessionId: string, job: JobPlace) => void;
+  readonly findJob: (sessionId: string) => JobPlace | null;
   readonly findSession: (id: string) => SessionRow | null;
   readonly latestSession: (repo: string) => SessionRow | null;
   /** Makes this the latest session of its repository. */
@@ -80,12 +103,14 @@ function prepareTables(database: Database): void {
       if (format === RECORD_FORMAT) {
         return;
       }
-      if (format !== 0) {
+      if (format > RECORD_FORMAT) {
         throw new Error(
           `The record has format ${format}, but this Udon knows only format ${RECORD_FORMAT}. Use the Udon version that wrote it, or set UDON_HOME to another folder.`,
         );
       }
-      database.run(TABLES);
+      for (const step of STEPS.slice(format)) {
+        database.run(step);
+      }
       database.run(`PRAGMA user_version = ${RECORD_FORMAT}`);
     })
     .immediate();
@@ -94,6 +119,7 @@ function prepareTables(database: Database): void {
 function createRecord(database: Database, folder: string): JobRecord {
   const columns = 'id, repo, model, transcript';
   return {
+    ...createJobs(database),
     addSession: ({ id, model, repo, transcript }) => {
       database
         .query(
@@ -139,6 +165,24 @@ function createRecord(database: Database, folder: string): JobRecord {
           'SELECT id, command, handle FROM commands WHERE session_id = $sessionId AND ended_at IS NULL ORDER BY id',
         )
         .all({ sessionId }),
+  };
+}
+
+function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'saveJob'> {
+  return {
+    findJob: (sessionId) =>
+      database
+        .query<JobPlace, { sessionId: string }>(
+          'SELECT folder, provider, sandbox FROM jobs WHERE session_id = $sessionId',
+        )
+        .get({ sessionId }),
+    saveJob: (sessionId, { folder: place, provider, sandbox }) => {
+      database
+        .query(
+          'INSERT OR REPLACE INTO jobs (session_id, folder, provider, sandbox) VALUES ($sessionId, $place, $provider, $sandbox)',
+        )
+        .run({ place, provider, sandbox, sessionId });
+    },
   };
 }
 

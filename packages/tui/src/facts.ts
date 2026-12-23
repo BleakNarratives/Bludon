@@ -1,0 +1,31 @@
+import type { UdonEvent } from '@udon/events';
+
+/** What the status labels show. A part is missing until somebody names it. */
+export interface Facts {
+  readonly model?: { readonly id: string; readonly name: string };
+  /** Null when the session works in the folder of the developer. */
+  readonly sandbox?: string | null;
+  readonly contextPercent?: number;
+  readonly sessionPercent?: number;
+  readonly weekPercent?: number;
+}
+
+export function readFacts(
+  event: Extract<UdonEvent, { type: 'context' | 'limits' | 'session_opened' }>,
+): Facts {
+  switch (event.type) {
+    case 'session_opened': {
+      return { model: { id: event.model, name: event.modelName }, sandbox: event.sandbox };
+    }
+    case 'context': {
+      return event.percent === null ? {} : { contextPercent: event.percent };
+    }
+    case 'limits': {
+      const { sessionPercent, weekPercent } = event;
+      return {
+        ...(sessionPercent !== undefined && { sessionPercent }),
+        ...(weekPercent !== undefined && { weekPercent }),
+      };
+    }
+  }
+}

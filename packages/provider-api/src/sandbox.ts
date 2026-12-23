@@ -33,6 +33,8 @@ export interface Sandbox extends CommandRunner {
   readonly id: string;
   /** The absolute path of the folder for the project. It exists and is empty at the start. */
   readonly folder: string;
+  /** Other programs run on the same machine, so not every open port belongs to the sandbox. */
+  readonly isOnSharedMachine: boolean;
   /**
    * Writes a file and creates the folders above it.
    * A path is absolute or starts from `folder`. Many files travel faster as one archive.

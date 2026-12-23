@@ -4,6 +4,7 @@ import type { CommandRequest, CommandRunner } from '@udon/provider-api';
 import type { JobRecord } from '@udon/workspace';
 
 import { openOutputFile } from './output.ts';
+import type { Workplace } from './workplace.ts';
 
 export interface Leftover {
   readonly command: string;
@@ -17,20 +18,19 @@ const MS_PER_SECOND = 1000;
 
 interface CommandToolOptions {
   readonly record: JobRecord;
-  readonly repo: string;
-  readonly runner: CommandRunner;
+  readonly place: Workplace;
   readonly sessionId: string;
 }
 
 /** The bash tool of the agent. The runner runs it, and the record knows each command that runs. */
 export function createCommandTool(options: CommandToolOptions): ReturnType<typeof defineTool> {
-  const base = createBashToolDefinition(options.repo);
+  const base = createBashToolDefinition(options.place.folder);
   return defineTool({
     ...base,
     description: `Runs a bash command in the repository and gives its output. It stops after ${DEFAULT_TIMEOUT_SECONDS} seconds unless you set timeout.`,
     execute: async (...call) => {
       const [, { command, timeout }, signal] = call;
-      const output = await openOutputFile();
+      const output = await openOutputFile(createSave(options.place));
       const start = performance.now();
       const timeoutSeconds = timeout ?? DEFAULT_TIMEOUT_SECONDS;
       const end = await runCommand(options, {
@@ -54,18 +54,33 @@ export function createCommandTool(options: CommandToolOptions): ReturnType<typeo
   });
 }
 
+/** A long output goes into the sandbox, but not into the files of the project. */
+function createSave({
+  files,
+  folder,
+}: Workplace): ((content: Uint8Array) => Promise<string>) | undefined {
+  return (
+    files &&
+    (async (content) => {
+      const file = `${folder}/.git/udon/output-${Bun.randomUUIDv7()}.log`;
+      await files.write(file, content);
+      return file;
+    })
+  );
+}
+
 /** Gives the exit code, or the reason why the command did not come to its end. */
 async function runCommand(
-  { record, repo, runner, sessionId }: CommandToolOptions,
+  { place, record, sessionId }: CommandToolOptions,
   request: Pick<CommandRequest, 'command' | 'onOutput' | 'signal' | 'timeoutSeconds'>,
 ): Promise<number | string> {
   let id: number | undefined;
   let exitCode: number | null = null;
   try {
-    exitCode = await runner.run({
+    exitCode = await place.runner.run({
       ...request,
-      cwd: repo,
-      env: { ...Bun.env, PI_CODING_AGENT_DIR: undefined },
+      cwd: place.folder,
+      env: { ...place.env, PI_CODING_AGENT_DIR: undefined },
       onReady: (handle) => {
         id = record.startCommand(sessionId, request.command, handle);
       },

@@ -1,0 +1,53 @@
+import type { Outcome, UdonEvent } from '@udon/events';
+import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
+
+import type { FileChoice, Place } from './workplace.ts';
+
+export interface OpenSessionOptions {
+  /** The folder of the personal files, the plugins and the record. */
+  readonly home: string;
+  readonly repo: string;
+  /** `<provider>/<model>`. A resumed session keeps its own model when this is missing. */
+  readonly model?: string | undefined;
+  readonly providers: readonly ModelProvider[];
+  /** Runs the commands of a session that works in the folder of the developer. */
+  readonly runner: CommandRunner;
+  readonly sandboxes: readonly SandboxProvider[];
+  /**
+   * The sandbox provider for a new session. The session then works in a copy of the project.
+   * Without it, the session works in `repo` itself. An earlier session stays where it was.
+   */
+  readonly sandbox?: string | undefined;
+  /** The id of a session, or `latest` for the last one in this repository. */
+  readonly resume?: string | undefined;
+  readonly onEvent: (event: UdonEvent) => void;
+}
+
+export interface UdonSession extends AsyncDisposable {
+  readonly id: string;
+  /** Gives the agent a message and waits for the end of its turn. */
+  readonly send: (message: string) => Promise<Outcome>;
+  /**
+   * Gives the agent a message while it works. It reads the message after the step that runs now.
+   * A small model answers at once, with a `quick_answer` event.
+   * Gives false when the turn is already over. Then use `send`.
+   */
+  readonly steer: (message: string) => boolean;
+  /** Takes back the messages that the agent has not read, for example after a stop. */
+  readonly takeUnread: () => readonly string[];
+  /** The conversation before this session was opened again. */
+  readonly history: readonly UdonEvent[];
+  /** Tells the agent to go on after a stop. */
+  readonly resume: () => Promise<Outcome>;
+  /**
+   * The most logical next message of the developer, from a small model. The conversation does not get it.
+   * Gives nothing when there is no clear one, or when the developer was faster.
+   */
+  readonly suggest: () => Promise<string | undefined>;
+  /** Says which text a file gets that waits for the developer. */
+  readonly settleFile: (file: string, choice: FileChoice) => Promise<void>;
+  /** Asks the machine where the session works, so each answer is new. */
+  readonly describePlace: () => Promise<Place>;
+  /** Stops the turn and its commands. */
+  readonly abort: () => Promise<void>;
+}

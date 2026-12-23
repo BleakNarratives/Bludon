@@ -8,8 +8,8 @@ import type { CommandName } from './commands.ts';
 import { Composer } from './composer.ts';
 import { chooseFeeling } from './feeling.ts';
 import { List } from './list.ts';
-import { Status } from './status.ts';
-import type { Label } from './status.ts';
+import { StatusLines } from './status-lines.ts';
+import type { Standing } from './status-lines.ts';
 import type { Talk } from './talk.ts';
 import type { Point } from './text.ts';
 import type { Mood, Theme } from './theme.ts';
@@ -27,7 +27,7 @@ export class SessionView {
   public readonly composer: Composer;
   readonly #menu: List;
   readonly #menuBox: BoxRenderable;
-  readonly #status: Status;
+  readonly #status: StatusLines;
   #talk: Talk;
   #now = 0;
   #mouse: Point | undefined;
@@ -71,11 +71,11 @@ export class SessionView {
     });
     this.#menuBox = new BoxRenderable(context, { flexShrink: 0, visible: false, width: '100%' });
     this.#menuBox.add(this.#menu);
-    this.#status = new Status(context, theme);
+    this.#status = new StatusLines(context, theme);
   }
 
-  public get children(): readonly (BoxRenderable | Status)[] {
-    return [this.chat.root, this.#menuBox, this.composer.root, this.#status];
+  public get children(): readonly BoxRenderable[] {
+    return [this.chat.root, this.#menuBox, this.composer.root, this.#status.root];
   }
 
   public get isMenuOpen(): boolean {
@@ -99,8 +99,8 @@ export class SessionView {
     this.chat.setTitle(title);
   }
 
-  public showStatus(labels: readonly Label[]): void {
-    this.#status.show(labels);
+  public showStatus(standing: Standing): void {
+    this.#status.show(standing);
   }
 
   /** Shows a short message on the edge of the message box. */

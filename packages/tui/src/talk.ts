@@ -1,4 +1,6 @@
 import type { Backend, Conversation, ModelChoice } from './backend.ts';
+import type { MachineState } from './machine-view.ts';
+import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
 
 /** One session on the screen. It opens the engine with the first message. */
@@ -8,6 +10,7 @@ export class Talk {
   readonly #onChange: () => void;
   /** Messages that the agent could not read in the turn before. */
   readonly #unread: string[] = [];
+  readonly #watch = new PlaceWatch();
   #conversation: Promise<Conversation> | undefined;
   #model: string | undefined;
   #sessionId: string | undefined;
@@ -27,6 +30,11 @@ export class Talk {
   /** The most logical next message. Empty when there is none. */
   public get suggestion(): string {
     return this.#suggestion;
+  }
+
+  /** What the machine of the session said until now. */
+  public get machine(): MachineState {
+    return { history: this.#watch.history, place: this.#watch.place };
   }
 
   public get isNew(): boolean {
@@ -83,6 +91,33 @@ export class Talk {
     return unread;
   }
 
+  /** Gives a file that waits the text of one side. */
+  public async settle(file: string, choice: 'agent' | 'developer'): Promise<void> {
+    try {
+      const conversation = await this.#open();
+      await conversation.settleFile(file, choice);
+      this.transcript.note(`${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`);
+    } catch (error) {
+      this.#fail(error);
+    }
+    this.#onChange();
+  }
+
+  /**
+   * Asks the machine of the session. It opens the session when nobody has, because only then does
+   * its place exist. Gives false when that did not work.
+   */
+  public async lookAtMachine(): Promise<boolean> {
+    try {
+      await this.#watch.look(await this.#open());
+      return true;
+    } catch (error) {
+      this.#fail(error);
+      this.#onChange();
+      return false;
+    }
+  }
+
   /** Goes on with another model. The conversation stays. */
   public async use(model: ModelChoice): Promise<void> {
     this.#model = model.id;
@@ -120,6 +155,10 @@ export class Talk {
     this.#isWorking = true;
     this.#suggestion = '';
     this.#onChange();
+    void this.#watch.follow(
+      async () => this.#open(),
+      () => this.#isWorking,
+    );
     while (next.length > 0) {
       outcome = await this.#runTurn(next.join('\n\n'));
       next = outcome === 'failed' ? [] : this.#takeUnread(await this.#conversation);

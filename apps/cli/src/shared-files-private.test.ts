@@ -54,7 +54,7 @@ test('does not let the agent take the place of a private file', async () => {
 
   await run(desk, 'rm .gitignore; echo fake > .env');
 
-  expect(desk.sync.questions()).toMatchObject([{ kind: 'in-the-way', path: '.env' }]);
+  expect(desk.sync.waiting().questions).toMatchObject([{ kind: 'in-the-way', path: '.env' }]);
   await expect(read(desk.mine)).resolves.toStrictEqual({});
 
   await desk.sync.answer(getQuestion(desk), Buffer.from('agreed'));
@@ -84,7 +84,7 @@ test('asks before a link of the agent leads out of the project', async () => {
     'ln -s /etc/hosts one; ln -s ../../x deep/two; ln -s deep/../../x three; ln -s ../deep/a.ts deep/good',
   );
 
-  expect(desk.sync.questions().map(({ kind, path: name }) => [kind, name])).toStrictEqual([
+  expect(desk.sync.waiting().questions.map(({ kind, path: name }) => [kind, name])).toStrictEqual([
     ['link-outside', 'deep/two'],
     ['link-outside', 'one'],
     ['link-outside', 'three'],

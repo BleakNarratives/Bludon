@@ -16,6 +16,9 @@ import { openPiHome, openRuntime } from './runtime.ts';
 
 export interface PiOptions {
   readonly home: string;
+  /** The folder as the agent knows it. */
+  readonly folder: string;
+  /** The same folder on this computer, for `AGENTS.md` and the skills. */
   readonly repo: string;
   readonly conversation: SessionManager;
   readonly model: string;
@@ -55,7 +58,7 @@ async function startPi(
   const { session } = await createAgentSession({
     agentDir: piHome,
     customTools: [...options.tools],
-    cwd: options.repo,
+    cwd: options.folder,
     modelRuntime: await openRuntime(piHome),
     resourceLoader: await loadProvider(plugin, settingsManager, { ...options, piHome }),
     sessionManager: options.conversation,
@@ -81,6 +84,7 @@ export async function listPluginModels(
   try {
     const session = await startPi(plugin, {
       conversation: SessionManager.inMemory(home),
+      folder: home,
       home,
       onEvent: () => {
         // Nobody talks to this session.
@@ -120,7 +124,7 @@ function chooseModel(model: string, plugins: readonly ModelProvider[]): ChosenMo
 async function loadProvider(
   plugin: ModelProvider | undefined,
   settingsManager: SettingsManager,
-  { home, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
+  { folder, home, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
 ): Promise<DefaultResourceLoader> {
   const { factories, paths } = (await plugin?.load(home)) ?? { factories: [], paths: [] };
   const loader = new DefaultResourceLoader({
@@ -133,6 +137,16 @@ async function loadProvider(
     // The repository must not add code to Udon through its own `.pi` folder.
     noExtensions: true,
     settingsManager,
+    // The agent reads a skill by its path, and it knows only its own folder.
+    skillsOverride: ({ diagnostics, skills }) => ({
+      diagnostics,
+      skills: skills.map((skill) => ({
+        ...skill,
+        filePath: skill.filePath.startsWith(`${repo}${path.sep}`)
+          ? path.join(folder, path.relative(repo, skill.filePath))
+          : skill.filePath,
+      })),
+    }),
     systemPrompt: SYSTEM_PROMPT,
   });
   await loader.reload();

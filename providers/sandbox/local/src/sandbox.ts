@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { CommandRequest, Sandbox, SandboxProvider } from '@udon/provider-api';
 import { z } from 'zod';
 
-import { findRunning, parseIdentity } from './processes.ts';
+import { findRunning, isGroupAlive, parseIdentity } from './processes.ts';
 import { localRunner, stopGroup } from './runner.ts';
 
 /** The variables that a shell needs. The others of the developer can hold secrets. */
@@ -44,16 +44,9 @@ function openSandbox(home: string, id: string): Sandbox {
     },
     folder,
     id,
+    isOnSharedMachine: true,
     readFile: async (name) => unlessMissing(readFile(path.resolve(folder, name))),
-    run: async (request) =>
-      localRunner.run({
-        ...request,
-        env: { ...shellVariables(), ...request.env },
-        onReady: async (handle) => {
-          await saveHandle(handles, handle);
-          await request.onReady(handle);
-        },
-      } satisfies CommandRequest),
+    run: async (request) => runInSandbox(handles, request),
     stop: localRunner.stop,
     writeFile: async (name, content) => {
       const file = path.resolve(folder, name);
@@ -68,9 +61,25 @@ function shellVariables(): Record<string, string | undefined> {
 }
 
 /** "destroy" must also find what an ended command left in the background. */
-async function saveHandle(handles: string, handle: string): Promise<void> {
-  await mkdir(handles, { recursive: true });
-  await writeFile(path.join(handles, Bun.randomUUIDv7()), handle);
+async function runInSandbox(handles: string, request: CommandRequest): Promise<number> {
+  const file = path.join(handles, Bun.randomUUIDv7());
+  let group: number | undefined;
+  try {
+    return await localRunner.run({
+      ...request,
+      env: { ...shellVariables(), ...request.env },
+      onReady: async (handle) => {
+        await mkdir(handles, { recursive: true });
+        await writeFile(file, handle);
+        group = parseIdentity(handle).pid;
+        await request.onReady(handle);
+      },
+    });
+  } finally {
+    if (group !== undefined && !isGroupAlive(group)) {
+      await rm(file, { force: true });
+    }
+  }
 }
 
 async function stopAll(handles: string): Promise<void> {

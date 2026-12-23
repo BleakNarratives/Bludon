@@ -103,7 +103,7 @@ test('never replaces an ignored file of the developer', async () => {
 
   await expect(read(desk.mine)).resolves.toMatchObject({ '.env': 'SECRET' });
   expect(Object.values(await read(desk.theirs))).not.toContain('SECRET');
-  expect(desk.sync.questions()).toMatchObject([{ kind: 'in-the-way', path: '.env' }]);
+  expect(desk.sync.waiting().questions).toMatchObject([{ kind: 'in-the-way', path: '.env' }]);
 });
 
 test('never replaces an ignored folder or link of the developer', async () => {
@@ -120,7 +120,7 @@ test('never replaces an ignored folder or link of the developer', async () => {
   );
 
   await expect(read(desk.mine)).resolves.toMatchObject({ 'build/kept': 'KEPT', free: 'free\n' });
-  expect(desk.sync.questions()).toMatchObject([{ path: 'build' }, { path: 'out/a' }]);
+  expect(desk.sync.waiting().questions).toMatchObject([{ path: 'build' }, { path: 'out/a' }]);
 });
 
 test('still syncs when the folder holds a repository without a commit', async () => {

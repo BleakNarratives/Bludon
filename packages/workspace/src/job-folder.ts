@@ -1,0 +1,76 @@
+import { constants } from 'node:fs';
+import { cp, exists, lstat, mkdir, rename, rm } from 'node:fs/promises';
+import path from 'node:path';
+
+import { readLine } from './git.ts';
+import type { Git } from './git.ts';
+import { openOwnGit } from './record-of-files.ts';
+
+const NO_REPOSITORY = 128;
+
+/** Gives the folder of the whole repository, or the folder itself when it is in none. */
+export async function findProject(folder: string): Promise<string> {
+  const root = await readLine(
+    openOwnGit(folder)(['rev-parse', '--show-toplevel'], { answers: [0, NO_REPOSITORY] }),
+  );
+  return root === '' ? folder : root;
+}
+
+/**
+ * Copies a project into a folder of its own, with everything that the developer has there: changes
+ * without a commit, private files and installed packages. The disk shares the content of both where
+ * it can, so a copy is fast and small. The copy has its own `.git`, so no branch of the project moves.
+ */
+export async function copyProject(project: string, job: string): Promise<void> {
+  if (`${job}${path.sep}`.startsWith(`${project}${path.sep}`)) {
+    throw new Error(`Udon cannot copy ${project}, because it holds the files of Udon.`);
+  }
+  await mkdir(path.dirname(job), { mode: 0o700, recursive: true });
+  await cp(project, job, {
+    filter: async (file) => {
+      // A running program leaves these. They are no files, and nobody can copy them.
+      const found = await lstat(file);
+      return !found.isSocket() && !found.isFIFO();
+    },
+    mode: constants.COPYFILE_FICLONE,
+    recursive: true,
+    verbatimSymlinks: true,
+  });
+  await separate(project, job);
+}
+
+async function separate(project: string, job: string): Promise<void> {
+  const place = path.join(job, '.git');
+  if (!(await exists(place))) {
+    return;
+  }
+  const found = await lstat(place);
+  if (found.isDirectory()) {
+    // These belong to the project: a lock of a git that runs now, and its other work folders.
+    await rm(path.join(place, 'index.lock'), { force: true });
+    await rm(path.join(place, 'worktrees'), { force: true, recursive: true });
+    return;
+  }
+  // A work folder of git only points to the repository. Two folders must not share that place.
+  await rm(place, { force: true, recursive: true });
+  const clone = `${job}.clone`;
+  const own = openOwnGit(project);
+  await own(['clone', '--quiet', '--no-checkout', '--no-local', project, clone]);
+  await rename(path.join(clone, '.git'), place);
+  await rm(clone, { force: true, recursive: true });
+  const git = openOwnGit(job);
+  await copyRemotes(own, git);
+  await git(['reset', '--quiet'], { answers: [0, NO_REPOSITORY] });
+}
+
+/** A clone knows only the folder that it came from. */
+async function copyRemotes(from: Git, to: Git): Promise<void> {
+  await to(['remote', 'remove', 'origin']);
+  const { output } = await from(['config', '--get-regexp', String.raw`^remote\..*\.url$`], {
+    answers: [0, 1],
+  });
+  for (const line of output.toString().split('\n').filter(Boolean)) {
+    const [key = '', ...url] = line.split(' ');
+    await to(['remote', 'add', key.slice('remote.'.length, -'.url'.length), url.join(' ')]);
+  }
+}

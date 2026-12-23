@@ -1,7 +1,10 @@
+import path from 'node:path';
+
+import type { Git } from './git.ts';
 import type { History } from './history.ts';
-import type { Line } from './line.ts';
+import { Line } from './line.ts';
 import { findOutsideLinks } from './links.ts';
-import { saveQuestions } from './questions.ts';
+import { loadQuestions, saveQuestions } from './questions.ts';
 import type { Question } from './questions.ts';
 import { findNewPlaces, isAt } from './side.ts';
 import type { Side } from './side.ts';
@@ -34,9 +37,7 @@ export interface EngineParts {
   readonly empty: string;
   readonly questions: readonly Question[];
   /** Runs after each sync, when all sides have the same files. */
-  readonly onEqual: () => Promise<void>;
-  /** Says that the list of questions is another one now. */
-  readonly onQuestions?: ((questions: readonly Question[]) => void) | undefined;
+  readonly onEqual: (questions: readonly Question[]) => Promise<void>;
 }
 
 /**
@@ -65,7 +66,7 @@ export class Engine {
   public async sync(changed: readonly Place[]): Promise<void> {
     return this.#inOrder(async () => {
       await this.#makeEqual(changed);
-      await this.#parts.onEqual();
+      await this.#parts.onEqual(this.#questions);
     });
   }
 
@@ -103,6 +104,7 @@ export class Engine {
         'answer',
       );
       await this.#makeEqual([]);
+      await this.#parts.onEqual(this.#questions);
     });
   }
 
@@ -245,7 +247,7 @@ export class Engine {
   }
 
   async #save(main: string, questions: readonly Question[], author: string): Promise<void> {
-    const { file, onQuestions, trees } = this.#parts;
+    const { file, trees } = this.#parts;
     const files = questions.length === 0 ? new Map<string, Entry>() : await trees.list(main);
     // Both sides can come to the same text by themselves. Then there is nothing to ask.
     const open = questions.filter(({ mine, path: name }) => !isSame(mine, files.get(name)));
@@ -256,9 +258,6 @@ export class Engine {
     }
     if (main !== this.#main) {
       await this.#parts.main.add(main, author);
-    }
-    if (isOther) {
-      onQuestions?.(open);
     }
   }
 }
@@ -281,4 +280,18 @@ function hold(
 
 function isAbout(first: Question, second: Question): boolean {
   return first.path === second.path && first.side === second.side;
+}
+
+/** Opens the main line and the questions that a job had the last time. */
+export async function openEngine(
+  parts: Pick<EngineParts, 'empty' | 'onEqual' | 'places' | 'trees'>,
+  git: Git,
+  state: string,
+): Promise<Engine> {
+  const file = path.join(state, 'questions.json');
+  const [main, questions] = await Promise.all([
+    new Line(git, 'refs/udon/main').load(),
+    loadQuestions(file),
+  ]);
+  return new Engine({ ...parts, file, main, questions });
 }

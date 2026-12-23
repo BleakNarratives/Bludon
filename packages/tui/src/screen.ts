@@ -139,6 +139,14 @@ export class Screen implements CommandHost {
     await this.backend.saveSettings({ ...look, model: this.#model.id });
   };
 
+  public readonly copy = async (text: string): Promise<void> => {
+    if (text.trim() !== '') {
+      this.#renderer.copyToClipboardOSC52(text);
+      await this.backend.copy(text);
+      this.view.tell('copied');
+    }
+  };
+
   #createTalk(): Talk {
     const talk = new Talk(this.backend, this.#model.id, () => {
       if (talk === this.#talk) {
@@ -167,7 +175,7 @@ export class Screen implements CommandHost {
       }
     };
     this.#renderer.on('selection', (selection: Selection) => {
-      void this.#copy(selection.getSelectedText());
+      void this.copy(selection.getSelectedText());
     });
     // The terminal was closed, or somebody stopped the program.
     this.#renderer.on('destroy', this.leave);
@@ -221,15 +229,15 @@ export class Screen implements CommandHost {
     }
     this.#wasWorking = isWorking;
     this.stage.tick(this.view.tick(this.#panel?.isAsking ?? false));
-    const { contextPercent = 0, sessionPercent, weekPercent } = transcript.facts;
-    const branch = this.#branch === undefined ? [] : [{ role: 'ok', text: this.#branch } as const];
-    this.view.showStatus([
-      { role: 'info', text: this.model.name },
-      ...branch,
-      createLimit('context', contextPercent, 'works'),
-      ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
-      ...(weekPercent === undefined ? [] : [createLimit('week', weekPercent)]),
-    ]);
+    const { facts } = transcript;
+    const { sandbox = this.backend.sandbox ?? null } = facts;
+    this.view.showStatus({
+      branch: this.#branch,
+      facts,
+      model: this.model.name,
+      place: this.#talk.machine.place,
+      sandbox,
+    });
   }
 
   #fit(): void {
@@ -242,14 +250,6 @@ export class Screen implements CommandHost {
     const { name } = this.model;
     const source = name === this.#model.name ? this.#model.source : '';
     this.view.setTitle({ folder, model: source === '' ? name : `${name} with ${source}`, version });
-  }
-
-  async #copy(text: string): Promise<void> {
-    if (text.trim() !== '') {
-      this.#renderer.copyToClipboardOSC52(text);
-      await this.backend.copy(text);
-      this.view.tell('copied');
-    }
   }
 
   async #readBranch(): Promise<void> {
@@ -265,12 +265,4 @@ export class Screen implements CommandHost {
       this.#showTitle();
     }
   }
-}
-
-function createLimit(
-  name: string,
-  percent: number,
-  role: 'ink' | 'works' = 'ink',
-): { readonly percent: number; readonly role: 'ink' | 'works'; readonly text: string } {
-  return { percent, role, text: `${name} ${Math.round(percent)}%` };
 }

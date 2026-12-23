@@ -1,21 +1,86 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
 import {
   createEditToolDefinition,
   createReadToolDefinition,
   createWriteToolDefinition,
   defineTool,
+  detectSupportedImageMimeTypeFromFile,
 } from '@earendil-works/pi-coding-agent';
+import type {
+  EditOperations,
+  ReadOperations,
+  WriteOperations,
+} from '@earendil-works/pi-coding-agent';
+
+import type { AgentFiles } from './workplace.ts';
 
 // What the results say comes from Oppi (Apache-2.0), https://github.com/huggingface/oppi.
 
 const MAX_DIFF_CHARS = 3000;
 
 /** The file tools of Pi, with results that save the agent a second look. */
-export function createFileTools(repo: string): readonly ReturnType<typeof defineTool>[] {
-  return [createReadTool(repo), createEditTool(repo), createWriteTool(repo)];
+export function createFileTools(
+  repo: string,
+  files?: AgentFiles,
+): readonly ReturnType<typeof defineTool>[] {
+  const operations = files === undefined ? undefined : createOperations(files);
+  return [
+    createReadTool(repo, operations),
+    createEditTool(repo, operations),
+    createWriteTool(repo, operations),
+  ];
 }
 
-function createReadTool(repo: string): ReturnType<typeof defineTool> {
-  const base = createReadToolDefinition(repo);
+type Operations = EditOperations & ReadOperations & WriteOperations;
+
+/** Lets the tools of Pi work with files that are not on this computer. */
+function createOperations({ read, write }: AgentFiles): Operations {
+  // Pi asks if a file is there and then reads it. One way to the sandbox is enough for both.
+  let asked: { readonly content: Buffer; readonly file: string } | undefined;
+  const load = async (file: string): Promise<Buffer> => {
+    const content = await read(file);
+    if (content === undefined) {
+      throw Object.assign(new Error(`There is no file ${file}.`), { code: 'ENOENT' });
+    }
+    return Buffer.from(content);
+  };
+  return {
+    access: async (file) => {
+      asked = { content: await load(file), file };
+    },
+    detectImageMimeType: async (file) => {
+      const content = asked?.file === file ? asked.content : await load(file);
+      return detectImage(content);
+    },
+    mkdir: async () => {
+      // A write creates the folders.
+    },
+    readFile: async (file) => {
+      const known = asked?.file === file ? asked.content : undefined;
+      asked = undefined;
+      return known ?? load(file);
+    },
+    writeFile: async (file, content) => write(file, Buffer.from(content)),
+  };
+}
+
+/** Pi can only look at a file on this computer. */
+async function detectImage(content: Buffer): Promise<string | null> {
+  const folder = await mkdtemp(path.join(tmpdir(), 'udon-image-'));
+  try {
+    const file = path.join(folder, 'image');
+    await Bun.write(file, content);
+    return await detectSupportedImageMimeTypeFromFile(file);
+  } finally {
+    await rm(folder, { force: true, recursive: true });
+  }
+}
+
+function createReadTool(repo: string, operations?: Operations): ReturnType<typeof defineTool> {
+  const base = createReadToolDefinition(repo, operations && { operations });
   return defineTool({
     ...base,
     execute: async (id, input, ...rest) => {
@@ -31,8 +96,8 @@ function createReadTool(repo: string): ReturnType<typeof defineTool> {
   });
 }
 
-function createEditTool(repo: string): ReturnType<typeof defineTool> {
-  const base = createEditToolDefinition(repo);
+function createEditTool(repo: string, operations?: Operations): ReturnType<typeof defineTool> {
+  const base = createEditToolDefinition(repo, operations && { operations });
   return defineTool({
     ...base,
     execute: async (id, input, ...rest) => {
@@ -50,8 +115,8 @@ function createEditTool(repo: string): ReturnType<typeof defineTool> {
   });
 }
 
-function createWriteTool(repo: string): ReturnType<typeof defineTool> {
-  const base = createWriteToolDefinition(repo);
+function createWriteTool(repo: string, operations?: Operations): ReturnType<typeof defineTool> {
+  const base = createWriteToolDefinition(repo, operations && { operations });
   return defineTool({
     ...base,
     execute: async (id, input, ...rest) => {

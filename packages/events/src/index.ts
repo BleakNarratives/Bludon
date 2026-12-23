@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 3;
+export const STREAM_VERSION = 4;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -14,15 +14,25 @@ const usage = z.strictObject({
 /** Where a command stands that was still running when Udon stopped. */
 const leftoverState = z.enum(['gone', 'stopped']);
 
+/** Why a file waits for the developer. */
+const fileQuestion = z.strictObject({
+  kind: z.enum(['deleted', 'in-the-way', 'link-outside', 'old-text', 'same-lines']),
+  path: z.string(),
+});
+
 const outcome = z.enum(['aborted', 'done', 'failed']);
 
 const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({
+    /** Where the developer finds the files of the session. It is `repo` without a sandbox. */
+    folder: z.string(),
     model: z.string(),
     /** The name of the model for a person. */
     modelName: z.string(),
     repo: z.string(),
     resumed: z.boolean(),
+    /** The sandbox provider. Null when the session works in `repo` itself. */
+    sandbox: z.string().nullable(),
     sessionId: z.string(),
     type: z.literal('session_opened'),
     version: z.literal(STREAM_VERSION),
@@ -32,6 +42,14 @@ const udonEvent = z.discriminatedUnion('type', [
     state: leftoverState,
     type: z.literal('leftover_command'),
   }),
+  /** What the developer has to settle now, because their folder and the sandbox differ there. */
+  z.strictObject({
+    areCommitsApart: z.boolean(),
+    questions: z.array(fileQuestion),
+    type: z.literal('files_waiting'),
+  }),
+  /** The files did not sync. Udon tries it again. */
+  z.strictObject({ reason: z.string(), type: z.literal('sync_failed') }),
   z.strictObject({ delta: z.string(), type: z.literal('text') }),
   z.strictObject({ type: z.literal('text_ended') }),
   z.strictObject({
@@ -76,11 +94,34 @@ export function clean(text: string): string {
   return Bun.stripANSI(text).replaceAll(/[^\P{Cc}\n\t]/gu, '');
 }
 
+export type FileQuestion = Readonly<z.infer<typeof fileQuestion>>;
 export type Usage = Readonly<z.infer<typeof usage>>;
 export type LeftoverState = z.infer<typeof leftoverState>;
 export type Outcome = z.infer<typeof outcome>;
 /** One thing that happened in a session. Every screen reads these, and nothing else. */
 export type UdonEvent = Readonly<z.infer<typeof udonEvent>>;
+
+const REASONS = {
+  deleted: 'one side deleted it, and the other changed it',
+  'in-the-way': 'the agent made it, and you keep this place private',
+  'link-outside': 'the agent made a link that leads out of the project',
+  'old-text': 'a save looks as if it started from an old text',
+  'same-lines': 'you and the agent changed the same lines',
+} as const satisfies Record<FileQuestion['kind'], string>;
+
+/** Says in lines for a person what they have to settle. */
+export function describeWaiting({
+  areCommitsApart,
+  questions,
+}: Extract<UdonEvent, { type: 'files_waiting' }>): readonly string[] {
+  const files = questions.map(({ kind, path }) => `${path} waits for you: ${REASONS[kind]}.`);
+  return areCommitsApart
+    ? [
+        ...files,
+        'You and the agent made commits that do not fit. Merge refs/udon/agent in the folder of the session.',
+      ]
+    : files;
+}
 
 /** Turns an event into one line of the `--json` stream. */
 export function encodeEvent(event: UdonEvent): string {

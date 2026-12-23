@@ -1,26 +1,12 @@
-import type { Backend, ModelChoice } from './backend.ts';
+import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
 import { openModels } from './model-panel.ts';
-import type { PanelHost } from './panel.ts';
-import { openSessions } from './session-panel.ts';
-import type { SessionView } from './session-view.ts';
-import type { Stage } from './stage.ts';
-import type { Talk } from './talk.ts';
+import { openQuestions, openSessions } from './open-lists.ts';
+import { openSandbox } from './sandbox-panel.ts';
 import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
 import { ThemePanel } from './theme-panel.ts';
 
-/** What a slash command can do. */
-export interface CommandHost extends PanelHost {
-  readonly backend: Backend;
-  readonly stage: Stage;
-  readonly view: SessionView;
-  readonly talk: Talk;
-  readonly model: { readonly id: string };
-  readonly startSession: (id?: string) => Promise<void>;
-  readonly useModel: (model: ModelChoice) => Promise<void>;
-  readonly save: () => Promise<void>;
-  readonly leave: () => void;
-}
+export type { CommandHost } from './command-host.ts';
 
 export function openCommand(command: CommandName, host: CommandHost): void {
   switch (command) {
@@ -40,6 +26,21 @@ export function openCommand(command: CommandName, host: CommandHost): void {
     case 'help':
     case 'log': {
       openText(command, host);
+      break;
+    }
+    case 'questions': {
+      openQuestions(host, host.talk);
+      break;
+    }
+    case 'sandbox': {
+      void openSandbox(host, host.talk, {
+        onCopy: (text) => {
+          void host.copy(text);
+        },
+        onOpen: (port) => {
+          void host.backend.openUrl(`http://localhost:${port}`);
+        },
+      });
       break;
     }
     case 'details': {
