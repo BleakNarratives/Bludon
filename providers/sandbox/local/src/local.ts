@@ -5,9 +5,9 @@ import { APPLE, DOCKER, isReady, PODMAN } from './engines.ts';
 import type { Engine } from './engines.ts';
 import { createFolderSandboxes } from './folders.ts';
 
-/** The strongest wall comes first. Docker is what most people have, except on Linux. */
+/** Apple has the strongest wall, but it comes last while it cannot find names on the network. */
 const ORDER: Readonly<Partial<Record<NodeJS.Platform, readonly Engine[]>>> = {
-  darwin: [APPLE, DOCKER, PODMAN],
+  darwin: [DOCKER, PODMAN, APPLE],
   linux: [PODMAN, DOCKER],
 };
 const OTHER_ORDER = [DOCKER, PODMAN] as const;

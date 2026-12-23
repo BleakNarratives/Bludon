@@ -422,12 +422,16 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 | `local:folder` | A plain folder. It is no protection                               |
 | `sail`         | Another computer. Not built yet                                   |
 
-- `local` looks in this order. macOS: Apple, Docker, Podman. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
+- `local` looks in this order. macOS: Docker, Podman, Apple. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
+  Apple has the strongest wall. It comes last until it finds names on the network, because without them no package can be installed. The user approved this on 2026-12-23.
 - Udon never takes `local:folder` by itself. When no engine runs, it says what to start. When the developer names an engine, Udon takes no other one.
 - The session keeps the engine that it got, and `udon resume` uses it again. A session from before this counts as `local:folder`.
 - Memory, CPU and image will go to the config, never into this value.
 - Only `providers/sandbox/local` knows the engines. They share all code, and differ in a few options.
 - No folder of the computer is in the container. Files go only by sync, so a command cannot reach the other files of the developer.
+- With Docker and Podman, a command reaches the internet, but no private address: not this computer, not its network, not another container. Only the name server stays open.
+  A second container sets these rules at each start and ends. The agent has no right to change them. When they cannot be set, the sandbox does not open.
+  Without them, Docker let a container reach even a server that listens only on `127.0.0.1`.
 - The end of a session stops the container and keeps its files. The next start of the session wakes it.
 - A command starts behind a gate that already carries its handle. So a stop always finds it, also in the moment before it starts.
   Udon stops it inside the container, because an engine leaves a command alone when the program that asked for it ends.
@@ -438,8 +442,11 @@ Tried on one Mac with a clone of Udon: the first command ran with all files afte
 
 Open:
 
-- A container can reach the network, and with it the servers on this computer. That should be closed by default.
-- In Apple `container`, names such as `example.com` were not found on the Mac where we tried it. Its own name server did not answer.
+- The network rules cover IPv4 only. Docker gives a container no IPv6 by default. Where it is turned on, a private IPv6 address is still open.
+- Apple `container` does not close the way to this computer. Its containers cannot share a network, so there is no safe place for the rules yet.
+- In Apple `container`, names such as `example.com` were not found on the Mac where we tried it. Cloudflare WARP runs there, and it answers name lookups only on `127.0.2.2`, which the container cannot reach.
+  A public name server such as `1.1.1.1` works. But it sees each name that the agent looks up, and it goes around the rules of WARP. So the developer must choose it.
+- A project that needs a server on this computer, for example a database, cannot reach it from Docker or Podman. The config needs a list of exceptions.
 - The developer cannot open a server that runs in a container yet.
 - `local:folder` still reaches everything that the developer can, through a command or an absolute path.
 

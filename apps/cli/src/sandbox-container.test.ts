@@ -30,7 +30,8 @@ describe.skipIf(Bun.which('docker') === null)('a session in a container', () => 
         { repeat: 'results' },
       ],
     );
-    await waitForFile(desk.file('made.txt'));
+    // On a busy computer, the engine alone can take seconds to start a container.
+    await waitForFile(desk.file('made.txt'), 40);
 
     await desk.file('saved.txt').write('from the editor');
     const { events, text } = await finish(running);

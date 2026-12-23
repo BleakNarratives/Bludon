@@ -10,6 +10,11 @@ export interface Engine {
   readonly check: readonly string[];
   /** What the developer does when it does not run. */
   readonly start: string;
+  /**
+   * Another container can set the network rules of this one. The agent then cannot remove them.
+   * Without this, a command can reach the servers of the computer.
+   */
+  readonly closesHost: boolean;
   /** Extra options for a new container. */
   readonly options: readonly string[];
 }
@@ -19,6 +24,7 @@ const NO_NEW_RIGHTS = ['--security-opt', 'no-new-privileges'] as const;
 
 export const DOCKER: Engine = {
   check: ['version', '--format', '{{.Server.Version}}'],
+  closesHost: true,
   name: 'docker',
   options: NO_NEW_RIGHTS,
   program: 'docker',
@@ -28,6 +34,7 @@ export const DOCKER: Engine = {
 
 export const PODMAN: Engine = {
   check: ['info'],
+  closesHost: true,
   name: 'podman',
   options: NO_NEW_RIGHTS,
   program: 'podman',
@@ -41,6 +48,7 @@ const CPU_SHARE = 0.5;
 /** Each container has a small machine of its own, and the default of 1 GB is too small for most work. */
 export const APPLE: Engine = {
   check: ['system', 'status'],
+  closesHost: false,
   name: 'apple',
   options: ['--memory', '4G', '--cpus', String(Math.ceil(availableParallelism() * CPU_SHARE))],
   program: 'container',

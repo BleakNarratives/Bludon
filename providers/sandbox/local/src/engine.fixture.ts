@@ -1,5 +1,7 @@
 import { describe, expect, it, setDefaultTimeout } from 'bun:test';
+import { networkInterfaces } from 'node:os';
 
+import type { Sandbox } from '@udon/provider-api';
 import { testSandboxProvider } from '@udon/provider-tests';
 
 import { createContainerSandboxes } from './containers.ts';
@@ -41,5 +43,51 @@ export function testEngine(engine: Engine, variable?: string): void {
       expect(note).toStrictEqual(new TextEncoder().encode('kept\n'));
       expect(running).toBeEmpty();
     });
+
+    it.skipIf(!engine.closesHost)('cannot reach the servers of this computer', async () => {
+      using open = Bun.serve({ fetch: () => new Response('reached'), port: 0 });
+      using local = Bun.serve({
+        fetch: () => new Response('reached'),
+        hostname: '127.0.0.1',
+        port: 0,
+      });
+      const urls = ['host.docker.internal', 'host.containers.internal', ...listAddresses()].flatMap(
+        (host) => [open, local].map(({ port }) => `http://${host}:${port}`),
+      );
+      const command = `for url in ${urls.join(' ')}; do curl -s -m 2 $url & done; wait`;
+      const sandbox = await provider.create();
+
+      const first = await collect(sandbox, command);
+      await sandbox.suspend();
+      const again = await collect(await provider.reopen(sandbox.id), command);
+      await sandbox.destroy();
+
+      expect(first).toBe('');
+      expect(again).toBe('');
+    });
   });
+}
+
+/** The addresses of this computer in its networks. */
+function listAddresses(): readonly string[] {
+  return Object.values(networkInterfaces())
+    .flatMap((addresses) => addresses ?? [])
+    .filter(({ family, internal }) => family === 'IPv4' && !internal)
+    .map(({ address }) => address);
+}
+
+async function collect(sandbox: Sandbox | undefined, command: string): Promise<string> {
+  const chunks: Buffer[] = [];
+  await sandbox?.run({
+    command,
+    cwd: sandbox.folder,
+    env: {},
+    onOutput: (chunk) => {
+      chunks.push(chunk);
+    },
+    onReady: () => {
+      // Nobody has to find this command again.
+    },
+  });
+  return Buffer.concat(chunks).toString();
 }

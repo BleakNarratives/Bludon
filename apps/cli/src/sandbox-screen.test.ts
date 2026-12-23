@@ -46,6 +46,7 @@ test('starts a new session in the folder that the old one had', async () => {
   await screen.waitFor('Hello.');
 
   await screen.press(`/new${ENTER}`);
+  await screen.waitUntilGone('Hello.');
   await screen.press(`two${ENTER}`);
   const shown = await screen.waitFor('Hello.');
 

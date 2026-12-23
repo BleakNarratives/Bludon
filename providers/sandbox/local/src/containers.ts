@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createContainerRunner } from './container-runner.ts';
 import { ask, explain, isThere, requireReady } from './engines.ts';
 import type { Engine } from './engines.ts';
+import { closeHost } from './network.ts';
 
 /** Debian with git, curl and Python. The recipe of a project will name an image of its own. */
 const IMAGE = 'docker.io/library/buildpack-deps:trixie-scm';
@@ -20,7 +21,7 @@ const WRITE = 'mkdir -p "$(dirname "$1")" && exec cat > "$1"';
 
 /**
  * Each sandbox is a container. No folder of the developer is in it, so a command cannot reach
- * their files. It can still reach the network.
+ * their files. It can reach the internet, but not the computer when the engine can close it.
  */
 export function createContainerSandboxes(engine: Engine): SandboxProvider {
   return {
@@ -42,7 +43,7 @@ export function createContainerSandboxes(engine: Engine): SandboxProvider {
         await ask(engine, ['rm', '--force', nameOf(id)]);
         throw await explain(engine, errors);
       }
-      return openContainer(engine, id);
+      return protect(engine, id, 'destroy');
     },
     name: `local:${engine.name}`,
     reopen: async (id) => {
@@ -53,9 +54,23 @@ export function createContainerSandboxes(engine: Engine): SandboxProvider {
       if (exitCode !== 0) {
         throw await explain(engine, errors);
       }
-      return openContainer(engine, id);
+      return protect(engine, id, 'suspend');
     },
   };
+}
+
+/** Closes the way to the computer before anything runs. Without that, there is no sandbox. */
+async function protect(engine: Engine, id: string, undo: 'destroy' | 'suspend'): Promise<Sandbox> {
+  const sandbox = openContainer(engine, id);
+  if (engine.closesHost) {
+    try {
+      await closeHost(engine, nameOf(id), IMAGE);
+    } catch (error) {
+      await sandbox[undo]();
+      throw error;
+    }
+  }
+  return sandbox;
 }
 
 function nameOf(id: string): string {
