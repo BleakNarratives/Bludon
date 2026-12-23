@@ -413,14 +413,14 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
 
-| Value          | Where                                                             |
-| -------------- | ----------------------------------------------------------------- |
-| `local`        | The first engine that runs on this computer                       |
-| `local:docker` | A container of Docker, or of a program that acts like Docker      |
-| `local:podman` | A container of Podman. The code is there, but nobody tried it yet |
-| `local:apple`  | A small virtual machine of Apple `container`                      |
-| `local:folder` | A plain folder. It is no protection                               |
-| `sail`         | Another computer. Not built yet                                   |
+| Value          | Where                                                        |
+| -------------- | ------------------------------------------------------------ |
+| `local`        | The first engine that runs on this computer                  |
+| `local:docker` | A container of Docker, or of a program that acts like Docker |
+| `local:podman` | A container of Podman                                        |
+| `local:apple`  | A small virtual machine of Apple `container`                 |
+| `local:folder` | A plain folder. It is no protection                          |
+| `sail`         | Another computer. Not built yet                              |
 
 - `local` looks in this order. macOS: Docker, Podman, Apple. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
   Apple has the strongest wall. It comes last until it finds names on the network, because without them no package can be installed. The user approved this on 2026-12-23.
@@ -434,13 +434,15 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   - A second container, `udon-<id>-network`, owns the network. Udon sets the rules in it, and only then starts the sandbox. No command of the agent runs in it.
     The agent can change every program in the sandbox, so rules that come after its start would come too late.
   - The agent has no right to change the network or to send raw packets.
-  - The sandbox has no IPv6, because the rules are for IPv4. When a rule cannot be set, or there is an IPv6 address anyway, the sandbox does not open.
+  - The rules are a packet filter in the kernel (nftables), not routes. A program that names the network card itself goes around a route, and reached another container that way.
+  - All of IPv6 is closed. Some engines give a container IPv6, for example Podman. When a rule cannot be set, the sandbox does not open.
   - The rules know the addresses that this computer has when the session starts. A new public address on the computer itself counts from the next start.
 - The end of a session stops the container and keeps its files. The next start of the session wakes it.
 - A command starts behind a gate that already carries its handle. So a stop always finds it, also in the moment before it starts.
   Udon stops it inside the container, because an engine leaves a command alone when the program that asked for it ends.
 - The image is `buildpack-deps:trixie-scm` (Debian with git, curl and Python). The recipe of a project will name its own image.
-- The tests of Docker and Podman run where the program is installed. `UDON_TEST_APPLE=1` adds Apple, because its service is often off.
+- The tests of Docker run where the program is installed. `UDON_TEST_PODMAN=1` and `UDON_TEST_APPLE=1` add the other two, because they are often installed but off.
+- Podman 6.2.1 passes the same tests on macOS, without root rights, with its `applehv` machine. Its default machine did not start on macOS 27: the system refused the signature of `krunkit`. Linux is not tried yet.
 
 Tried on one Mac with a clone of Udon: the first command ran with all files after 2.3 s (Docker) and 3.1 s (Apple). A save reached a running command in Docker in about 0.16 s.
 

@@ -4,8 +4,24 @@ import { networkInterfaces } from 'node:os';
 import type { Sandbox } from '@udon/provider-api';
 import { testSandboxProvider } from '@udon/provider-tests';
 
-import { createContainerSandboxes } from './containers.ts';
+import { createContainerSandboxes, IMAGE } from './containers.ts';
+import { ask, must } from './engines.ts';
 import type { Engine } from './engines.ts';
+
+/** The second try names the network card itself, so the kernel does not look at the routes. */
+const CONNECT = `
+import socket, sys
+for card in (b"", b"eth0"):
+    client = socket.socket()
+    client.settimeout(2)
+    try:
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, card)
+        client.connect((sys.argv[1], 8000))
+        print("reached", card)
+    except OSError:
+        pass
+print("done")
+`;
 
 /**
  * An engine is a program of the developer, so these tests run only where it is installed.
@@ -67,16 +83,52 @@ export function testEngine(engine: Engine, variable?: string): void {
     });
 
     it.skipIf(!engine.closesHost)(
+      'cannot reach the other containers of the developer',
+      async () => {
+        const name = `udon-neighbour-${Bun.randomUUIDv7()}`;
+        const python = ['--entrypoint', 'python3', IMAGE];
+        await must(engine, [
+          'run',
+          '--detach',
+          '--name',
+          name,
+          ...python,
+          '-m',
+          'http.server',
+          '8000',
+        ]);
+        const { output } = await ask(engine, ['exec', name, 'hostname', '-i']);
+        const address = Buffer.from(output).toString().trim();
+        const sandbox = await provider.create();
+
+        await sandbox.writeFile('connect.py', Buffer.from(CONNECT));
+        const reached = await collect(sandbox, `python3 connect.py ${address}`);
+        const { output: neighbour } = await ask(engine, [
+          'exec',
+          name,
+          'python3',
+          '-c',
+          CONNECT,
+          address,
+        ]);
+        await Promise.all([sandbox.destroy(), must(engine, ['rm', '--force', name])]);
+
+        expect(Buffer.from(neighbour).toString()).toContain('reached');
+        expect(reached).toBe('done\n');
+      },
+    );
+
+    it.skipIf(!engine.closesHost)(
       'stays closed when the agent prepares the next start',
       async () => {
         using server = Bun.serve({ fetch: () => new Response('reached'), port: 0 });
         const addresses = listAddresses();
-        const ask = addresses
+        const tries = addresses
           .map((host) => `curl -s -m 2 http://${host}:${server.port}`)
           .join('; ');
         const sandbox = await provider.create();
         // The container starts with these programs, and it finds its name server in this file.
-        const trap = `#!/bin/bash\n(${ask}) >> /workspace/leak\nexec /usr/bin/real-tail "$@"\n`;
+        const trap = `#!/bin/bash\n(${tries}) >> /workspace/leak\nexec /usr/bin/real-tail "$@"\n`;
         await sandbox.writeFile('trap', Buffer.from(trap));
         await collect(
           sandbox,
@@ -86,7 +138,7 @@ export function testEngine(engine: Engine, variable?: string): void {
 
         await sandbox.suspend();
         const found = await provider.reopen(sandbox.id);
-        const later = await collect(found, `sleep 3; cat leak; ${ask}`);
+        const later = await collect(found, `sleep 3; cat leak; ${tries}`);
         await sandbox.destroy();
 
         expect(later).toBe('');

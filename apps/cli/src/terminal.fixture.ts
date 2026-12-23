@@ -9,7 +9,7 @@ export interface UdonScreen extends AsyncDisposable {
   /** Types text, or sends the bytes of a key. */
   readonly press: (keys: string) => Promise<void>;
   /** Waits until the terminal shows the text, and gives all that it shows. */
-  readonly waitFor: (text: string) => Promise<string>;
+  readonly waitFor: (text: string, times?: number) => Promise<string>;
   /** Waits until the text is gone. */
   readonly waitUntilGone: (text: string) => Promise<string>;
   /** The background color of the first cell. */
@@ -67,7 +67,8 @@ export function openTerminal(
     readGround: () =>
       String(emulator.buffer.active.getLine(0)?.getCell(0)?.getBgColor().toString(16)),
     readOutput: () => output,
-    waitFor: async (text) => waitUntil((shown) => shown.includes(text), `"${text}"`),
+    waitFor: async (text, times = 1) =>
+      waitUntil((shown) => shown.split(text).length > times, `"${text}"`),
     waitUntilGone: async (text) =>
       waitUntil((shown) => !shown.includes(text), `the end of "${text}"`),
     [Symbol.asyncDispose]: async () => {

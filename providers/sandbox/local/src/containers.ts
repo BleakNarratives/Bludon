@@ -9,7 +9,7 @@ import type { Engine } from './engines.ts';
 import { createNetwork, joinNetwork, nameOf as nameNetwork, wakeNetwork } from './network.ts';
 
 /** Debian with git, curl and Python. The recipe of a project will name an image of its own. */
-const IMAGE = 'docker.io/library/buildpack-deps:trixie-scm';
+export const IMAGE = 'docker.io/library/buildpack-deps:trixie-scm';
 const FOLDER = '/workspace';
 /** Empty after each start, so nothing takes an old command for one that runs. */
 const STATE = '/run/udon';

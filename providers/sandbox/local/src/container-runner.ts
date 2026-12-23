@@ -8,7 +8,8 @@ import { createStopper } from './stopper.ts';
 
 /** After a stop, the program of the engine normally ends at once. */
 const END_LIMIT_MS = 5000;
-const EXIT = /udon-exit:(?<code>\d+)\s*$/u;
+/** A line of its own, because an engine can write a message of its own after it. */
+const EXIT = /^udon-exit:(?<code>\d+)$/mu;
 
 interface Place {
   readonly engine: Engine;

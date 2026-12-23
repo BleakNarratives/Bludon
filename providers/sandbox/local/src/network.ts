@@ -7,73 +7,92 @@ import type { Engine } from './engines.ts';
  * Refuses each private address and each address of this computer. The internet stays open, and so
  * does port 53 of the name server. The arguments are the addresses of this computer.
  * It keeps the name servers from the first start, when no command of the agent has run.
- * The image has no `ip` program, so this asks the kernel itself (rtnetlink).
+ * This is a packet filter, because a program can go around a route. The image has no `nft`, so
+ * this asks the kernel itself (nfnetlink). All rules come at once, or none.
  */
 const CLOSE = `
-import errno, ipaddress, os, socket, struct, sys
-NEW_ROUTE, DELETE_ROUTE, NEW_RULE = 24, 25, 32
-MAIN, DNS = 254, 53
-PRIVATE = [ipaddress.ip_network(net) for net in ("10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16",
-    "172.16.0.0/12", "192.168.0.0/16", "198.18.0.0/15")]
-kernel = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, socket.NETLINK_ROUTE)
+import ipaddress, os, socket, struct, sys
+PRIVATE = ["10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "198.18.0.0/15"]
+TABLE, CHAIN = b"udon\\0", b"output\\0"
+IPV4, IPV6, NFTABLES = 2, 10, 10
+NEW_TABLE, DELETE_TABLE, NEW_CHAIN, NEW_RULE = 0, 2, 3, 6
 
-def attribute(kind, value):
-    return struct.pack("=HH", len(value) + 4, kind) + value + bytes(-len(value) % 4)
+def number(value):
+    return struct.pack(">I", value)
 
-def ask(what, head, attributes):
-    body = head + b"".join(attribute(*one) for one in attributes)
-    flags = 0x5 if what == DELETE_ROUTE else 0x605
-    kernel.send(struct.pack("=IHHII", len(body) + 16, what, flags, 1, 0) + body)
-    code = -struct.unpack_from("=i", kernel.recv(65536), 16)[0]
-    if code not in (0, errno.EEXIST):
-        raise OSError(code, os.strerror(code))
+def pack(*attributes):
+    data = b""
+    for kind, value in attributes:
+        if isinstance(value, list):
+            kind, value = kind | 0x8000, pack(*value)
+        data += struct.pack("=HH", len(value) + 4, kind) + value + bytes(-len(value) % 4)
+    return data
 
-def route(what, net, table, scope, kind, attributes=(), flags=0):
-    owner = 0 if what == DELETE_ROUTE else 4
-    head = struct.pack("=8BI", socket.AF_INET, net.prefixlen, 0, 0, table, owner, scope, kind, flags)
-    ask(what, head, [(1, net.network_address.packed), *attributes])
+def message(kind, flags, count, family, resource, body=b""):
+    return struct.pack("=IHHIIBBH", len(body) + 20, kind, flags | 1, count, 0, family, 0, socket.htons(resource)) + body
 
-def refuse(net):
-    route(NEW_ROUTE, net, MAIN, 0, 8)
+def same(value):
+    return ("cmp", [(1, number(1)), (2, number(0)), (3, [(1, value)])])
 
-def read(text):
-    return ipaddress.ip_address(struct.pack("=I", int(text, 16)))
+def load(base, offset, length):
+    return ("payload", [(1, number(1)), (2, number(base)), (3, number(offset)), (4, number(length))])
 
-# The rules are for IPv4. The container starts without IPv6, and this makes sure of it.
-if os.path.exists("/proc/net/if_inet6") and any(
-        line.split()[5] != "lo" for line in open("/proc/net/if_inet6")):
-    raise SystemExit("The container has an IPv6 address, so the computer is not closed to it.")
+def about(key):
+    return ("meta", [(1, number(1)), (2, number(key))])
+
+def to(net):
+    mask = ("bitwise", [(1, number(1)), (2, number(1)), (3, number(4)),
+        (4, [(1, net.netmask.packed)]), (5, [(1, bytes(4))])])
+    return [load(1, 16, 4), mask, same(net.network_address.packed)]
+
+ACCEPT = ("immediate", [(1, number(0)), (2, [(2, [(1, number(1))])])])
+REFUSE = ("reject", [(1, number(0)), (2, bytes([1]))])
 
 if not os.path.exists("/servers"):
     found = [line.split()[1] for line in open("/etc/resolv.conf") if line.startswith("nameserver")]
     with open("/servers.new", "w") as file:
         file.write("\\n".join(found))
     os.rename("/servers.new", "/servers")
-servers = [ipaddress.ip_address(line.strip()) for line in open("/servers") if line.strip()]
+servers = [ipaddress.ip_network(line.strip()) for line in open("/servers") if line.strip()]
 
-rows = [line.split() for line in open("/proc/net/route").readlines()[1:]]
-rows = [row for row in rows if not int(row[3], 16) & 0x200]
-near = [(row[0], ipaddress.ip_network(f"{read(row[1])}/{read(row[7])}")) for row in rows if row[7] != "00000000"]
-away = next(((row[0], read(row[2])) for row in rows if row[7] == "00000000"), None)
-if away is None:
-    raise SystemExit("The container has no way to the internet.")
-
+rules = [[about(7), same(b"lo".ljust(16, b"\\0")), ACCEPT]]
 for server in servers:
-    if server.version == 4 and any(server in net for net in PRIVATE):
-        device = struct.pack("=I", socket.if_nametoindex(away[0]))
-        net, table = ipaddress.ip_network(server), 100
-        if any(server in one for _, one in near) or server == away[1]:
-            route(NEW_ROUTE, net, table, 253, 1, [(4, device)])
-        else:
-            route(NEW_ROUTE, net, table, 0, 1, [(4, device), (5, away[1].packed)], 4)
+    if server.version == 4:
         for protocol in (socket.IPPROTO_UDP, socket.IPPROTO_TCP):
-            ask(NEW_RULE, struct.pack("=8BI", socket.AF_INET, 32, 0, 0, table, 0, 0, 1, 0), [
-                (1, server.packed), (6, struct.pack("=I", 100 + protocol)),
-                (22, bytes([protocol])), (24, struct.pack("=HH", DNS, DNS))])
-for net in [*PRIVATE, *(ipaddress.ip_network(ip) for ip in sys.argv[1:])]:
-    refuse(net)
-for _, net in near:
-    route(DELETE_ROUTE, net, MAIN, 255, 0)
+            rules.append([*to(server), about(16), same(bytes([protocol])),
+                load(2, 2, 2), same(struct.pack(">H", 53)), ACCEPT])
+for net in [*PRIVATE, *sys.argv[1:]]:
+    rules.append([*to(ipaddress.ip_network(net)), REFUSE])
+
+def closed(family, rules):
+    table = pack((1, TABLE))
+    yield family, NEW_TABLE, table
+    yield family, DELETE_TABLE, table
+    yield family, NEW_TABLE, table
+    yield family, NEW_CHAIN, pack((1, TABLE), (3, CHAIN), (4, [(1, number(3)), (2, number(0))]), (5, number(1)), (7, b"filter\\0"))
+    for rule in rules:
+        parts = [(1, [(1, name.encode() + b"\\0"), (2, data)]) for name, data in rule]
+        yield family, NEW_RULE, pack((1, TABLE), (2, CHAIN), (4, parts))
+
+# Nobody needs IPv6 here, and some engines give it. So all of it is closed.
+steps = [*closed(IPV4, rules), *closed(IPV6, [rules[0], [REFUSE]])]
+batch = message(0x10, 0, 0, 0, NFTABLES)
+for count, (family, kind, body) in enumerate(steps, 1):
+    batch += message(NFTABLES << 8 | kind, 0x4 | (0 if kind == DELETE_TABLE else 0xC00 if kind == NEW_RULE else 0x400), count, family, 0, body)
+batch += message(0x11, 0, 0, 0, NFTABLES)
+
+kernel = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 12)
+kernel.settimeout(5)
+kernel.send(batch)
+waiting = set(range(1, len(steps) + 1))
+while waiting:
+    answer = kernel.recv(65536)
+    while answer:
+        size, _, _, count, _, code = struct.unpack_from("=IHHIIi", answer)
+        if code != 0:
+            raise OSError(-code, f"Rule {count}: {os.strerror(-code)}")
+        waiting.discard(count)
+        answer = answer[size + 3 & ~3:]
 `;
 
 /** Only this container may change the network. No command of the agent ever runs in it. */
@@ -84,8 +103,6 @@ const LIMITS = [
   'NET_ADMIN',
   '--security-opt',
   'no-new-privileges',
-  '--sysctl',
-  'net.ipv6.conf.default.disable_ipv6=1',
 ] as const;
 
 /** The sandbox gets the network of the other container, and no right to send raw packets. */

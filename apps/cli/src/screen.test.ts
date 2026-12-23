@@ -68,7 +68,7 @@ test('answers a message while the work goes on, and tells the agent what it said
   await screen.waitFor('Sessions');
   await screen.press(ENTER);
   await screen.waitUntilGone('Sessions');
-  const again = await screen.waitFor('I am still at the first command.');
+  const again = await screen.waitFor('I am still at the first command.', 2);
 
   expect(during).toContain('runs sleep 2');
   // Once under the message, and once in the answer that repeats what the agent got.
