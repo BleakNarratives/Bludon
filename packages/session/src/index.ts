@@ -3,6 +3,8 @@ export { openModelAccess } from './models.ts';
 export type { ModelAccess, ModelChoice, ModelSource, SignInDialog, SignInWay } from './models.ts';
 export { listSessions } from './earlier.ts';
 export type { EarlierSession } from './earlier.ts';
+export { createCleaner } from './old-work.ts';
+export type { Cleaner, OldWork } from './old-work.ts';
 export { openSession } from './session.ts';
 export type { OpenSessionOptions, UdonSession } from './options.ts';
 export type { FileChoice, Place } from './workplace.ts';

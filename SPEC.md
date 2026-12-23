@@ -402,6 +402,12 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   The disk shares the content of both where it can. A copy of 23,000 files (722 MB) took 2 to 5 seconds and 168 MB on one Mac.
   A work folder of git (`git worktree`) gets a clone of its own, so that the two do not share a branch.
 - An earlier session does not open while another one works in its folder.
+- Udon cleans up in the background when the screen opens. The user decided on 2026-12-23:
+  - A sandbox goes 7 days after the last message of its session. The session still opens, and gets a new sandbox with its files. Installed packages and other files that git ignores are gone.
+  - A copy goes after 30 days. The session then works in the project, or in a new copy.
+  - Work that is nowhere else never goes by itself: files, commits, branches and stashes, a file that waits for an answer, or a repository inside the project. When Udon is not sure, it keeps the place.
+    `/clean` lists these sessions of the project. The developer goes on with one, or deletes its work after a second question.
+  - In a copy, files that git ignores do not count as work, for example `.env`.
 - Udon does not send a folder to a sandbox when it holds the home folder or the files of Udon, also through a link.
 - The agent gets no variable of the developer. Its file tools read and write in the sandbox. A long output lies in the sandbox too, where git does not see it.
 - An earlier session stays where it was. When its sandbox is gone, it gets a new one with the files of its folder.
@@ -473,7 +479,7 @@ Open:
 Not solved:
 
 - `/apply` brings no commits. `git pull <copy>` does. It is only in the screen, not in `udon run`.
-- Nobody deletes old copies and local sandboxes, so containers stay too.
+- Only the screen cleans up. Somebody who only uses `udon run` keeps the old sandboxes and copies.
 - In a copy, the branch label shows the branch of the project.
 
 Known limits:

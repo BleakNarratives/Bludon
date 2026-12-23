@@ -13,6 +13,7 @@ import type {
   Waiting,
 } from '@udon/workspace';
 
+import { findCopies, findState } from './job-places.ts';
 import { readMachine } from './machine.ts';
 import type { Machine } from './machine.ts';
 
@@ -101,7 +102,7 @@ export interface SandboxPlaceOptions {
 export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Workplace> {
   const { home, onEvent, project, record, sessionId } = options;
   const saved = record.findJob(sessionId);
-  const state = path.join(home, 'state', 'files', sessionId);
+  const state = findState(home, sessionId);
   await using undo = new AsyncDisposableStack();
   const folder = options.folder ?? (await createCopy(options, undo));
   const sandbox = await findSandbox(options, saved, undo);
@@ -173,7 +174,7 @@ async function createCopy(
   { home, project, sessionId }: SandboxPlaceOptions,
   undo: AsyncDisposableStack,
 ): Promise<string> {
-  const folder = path.join(home, 'jobs', sessionId, path.basename(project));
+  const folder = path.join(findCopies(home), sessionId, path.basename(project));
   undo.defer(async () => rm(path.dirname(folder), { force: true, recursive: true }));
   await copyProject(project, folder);
   return folder;

@@ -81,6 +81,7 @@ export class Screen implements CommandHost {
     }, TICK_MS);
     void this.#readBranch();
     void this.#readModelName();
+    void this.#cleanUp();
     await this.#left.promise;
     clearInterval(timer);
     this.stage.leave();
@@ -255,6 +256,18 @@ export class Screen implements CommandHost {
 
   async #readBranch(): Promise<void> {
     this.#branch = await this.backend.readBranch();
+  }
+
+  /** Old sandboxes take room. The developer does not wait for this, and it can fail in peace. */
+  async #cleanUp(): Promise<void> {
+    try {
+      const { length } = await this.backend.cleanUp();
+      if (length > 0) {
+        this.view.tell(`${length} old with work: /clean`);
+      }
+    } catch {
+      // The next start tries again.
+    }
   }
 
   /** The name comes a moment later, so the screen does not wait for it. */

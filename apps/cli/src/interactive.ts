@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { localRunner } from '@udon/sandbox-local';
-import { listSessions, openSession } from '@udon/session';
+import { createCleaner, listSessions, openSession } from '@udon/session';
 import type { Backend } from '@udon/tui';
 import { z } from 'zod';
 
@@ -25,11 +25,19 @@ export async function showScreen(
   const chosen = savedModel.safeParse(settings).data?.model;
   // Only the screen needs its native library, so the other commands do not load it.
   const { openScreen } = await import('@udon/tui');
+  const leaving = new AbortController();
+  const cleaner = createCleaner({
+    home,
+    sandboxes: listSandboxes(home),
+    signal: leaving.signal,
+  });
   await openScreen({
     backend: {
       ...DESKTOP,
       ...createModelBackend(home),
       ...createSessionBackend(home, repo, chooseSandbox(sandbox)),
+      cleanUp: async () => cleaner.clean(repo),
+      deleteWork: cleaner.deleteWork,
       folder: shorten(repo),
       readBranch: async () => readBranch(repo),
       saveSettings: async (next) => {
@@ -40,6 +48,7 @@ export async function showScreen(
     },
     model: model ?? Bun.env['UDON_MODEL'] ?? chosen ?? DEFAULT_MODEL,
   });
+  leaving.abort();
 }
 
 /** A file that is missing or broken is no reason to stay closed. */

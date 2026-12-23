@@ -1,7 +1,10 @@
+import { exists, rm } from 'node:fs/promises';
+
 import type { SandboxProvider } from '@udon/provider-api';
 import { findProject, refuseHome } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
+import { findState } from './job-places.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { openOwnFolder, openSandboxPlace } from './workplace.ts';
 import type { Workplace } from './workplace.ts';
@@ -22,10 +25,16 @@ export async function openWorkplace(
   { home, runner, sandbox, sandboxes }: OpenSessionOptions,
   { onEvent, record, resources, row }: WorkplaceNeeds,
 ): Promise<Workplace> {
-  const saved = record.findJob(row.id);
+  const known = record.findJob(row.id);
   const isEarlier = record.findSession(row.id) !== null;
-  const name = isEarlier ? saved?.provider : sandbox;
+  const name = isEarlier ? known?.provider : sandbox;
   const project = await findProject(row.repo);
+  const isGone = known !== null && known.folder !== project && !(await exists(known.folder));
+  if (isGone) {
+    // Udon deleted the old copy. Its record would take all files for deleted ones.
+    await rm(findState(home, row.id), { force: true, recursive: true });
+  }
+  const saved = isGone ? null : known;
   const wanted = saved?.folder ?? project;
   const lock = record.lockFolder(wanted);
   resources.use(lock);

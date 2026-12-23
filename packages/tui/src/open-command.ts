@@ -2,6 +2,7 @@ import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
 import { openDelivery } from './delivery-panel.ts';
 import { openModels } from './model-panel.ts';
+import { openOldWork } from './old-work-panel.ts';
 import { openQuestions, openSessions } from './open-lists.ts';
 import { openSandbox } from './sandbox-panel.ts';
 import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
@@ -30,6 +31,7 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       break;
     }
     case 'apply':
+    case 'clean':
     case 'questions': {
       openFiles(command, host);
       break;
@@ -65,9 +67,11 @@ export function openCommand(command: CommandName, host: CommandHost): void {
   }
 }
 
-function openFiles(command: 'apply' | 'questions', host: CommandHost): void {
+function openFiles(command: 'apply' | 'clean' | 'questions', host: CommandHost): void {
   if (command === 'apply') {
     void openDelivery(host, host.talk);
+  } else if (command === 'clean') {
+    void openOldWork(host);
   } else {
     openQuestions(host, host.talk);
   }

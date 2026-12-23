@@ -77,6 +77,12 @@ export interface EarlierSession {
   readonly usedAt: Date;
 }
 
+/** An old session with work that is nowhere else. */
+export interface OldWork {
+  readonly sessionId: string;
+  readonly usedAt: Date;
+}
+
 export interface ModelChoice {
   readonly id: string;
   readonly name: string;
@@ -132,6 +138,10 @@ export interface Backend {
   ) => Promise<Conversation>;
   readonly readBranch: () => Promise<string | undefined>;
   readonly listSessions: () => Promise<readonly EarlierSession[]>;
+  /** Deletes old sandboxes and copies without work. Gives the sessions that hold some. */
+  readonly cleanUp: () => Promise<readonly OldWork[]>;
+  /** Deletes the sandbox and the copy of a session, with the work in them. */
+  readonly deleteWork: (sessionId: string) => Promise<void>;
   readonly listModels: () => Promise<readonly ModelChoice[]>;
   readonly listSources: () => Promise<readonly ModelSource[]>;
   readonly signIn: (id: string, way: SignInWay, dialog: Dialog) => Promise<void>;

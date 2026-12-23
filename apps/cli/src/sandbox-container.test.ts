@@ -58,6 +58,35 @@ describe.skipIf(Bun.which('docker') === null)('a session in a container', () => 
 
     expect(text).toContain('installed');
   });
+
+  it('loses an old container, and goes on in a new one', async () => {
+    const desk = await createDesk();
+    await desk.run(
+      ['run', ...DOCKER, 'work'],
+      [
+        { args: { command: 'echo made > made.txt; echo 1 > /opt/tool' }, tool: 'bash' },
+        { text: 'Ok' },
+      ],
+    );
+    const [old = ''] = readSandboxes(desk);
+    using record = new Database(path.join(desk.home, 'state/record.db'));
+    record.run('UPDATE sessions SET used_at = 0');
+
+    await using screen = await desk.open([]);
+    await screen.waitFor('What should we make?');
+    await waitUntilForgotten(desk);
+    const left = await Bun.$`docker ps --all --quiet --filter name=udon-${old}`.text();
+    const { text } = await desk.run(
+      ['resume', 'is it there?'],
+      [{ args: { command: 'cat made.txt /opt/tool' }, tool: 'bash' }, { repeat: 'results' }],
+    );
+    await removeSandboxes(desk);
+
+    expect(old).not.toBe('');
+    expect(left).toBe('');
+    expect(text).toContain('made');
+    expect(text).toContain('/opt/tool: No such file');
+  });
 });
 
 test.each([
@@ -87,12 +116,26 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
 });
 
 /** A session keeps its container, and nothing of a test may stay on the computer. */
-async function removeSandboxes({ home }: Desk): Promise<void> {
-  using record = new Database(path.join(home, 'state/record.db'), { readonly: true });
-  const jobs = record.query<{ sandbox: string }, []>('SELECT sandbox FROM jobs').all();
-  const docker = createLocalSandboxes(home).find(({ name }) => name === 'local:docker');
-  for (const { sandbox } of jobs) {
+async function removeSandboxes(desk: Desk): Promise<void> {
+  const docker = createLocalSandboxes(desk.home).find(({ name }) => name === 'local:docker');
+  for (const sandbox of readSandboxes(desk)) {
     const found = await docker?.reopen(sandbox);
     await found?.destroy();
+  }
+}
+
+function readSandboxes({ home }: Desk): readonly string[] {
+  using record = new Database(path.join(home, 'state/record.db'), { readonly: true });
+  const jobs = record.query<{ sandbox: string }, []>('SELECT sandbox FROM jobs').all();
+  return jobs.map(({ sandbox }) => sandbox);
+}
+
+async function waitUntilForgotten(desk: Desk): Promise<void> {
+  const end = performance.now() + 30_000;
+  while (readSandboxes(desk).some((sandbox) => sandbox !== '')) {
+    if (performance.now() > end) {
+      throw new Error('The old container is still there after 30 seconds.');
+    }
+    await Bun.sleep(100);
   }
 }

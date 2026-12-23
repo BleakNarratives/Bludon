@@ -1,0 +1,71 @@
+import { exists } from 'node:fs/promises';
+import path from 'node:path';
+
+import { prepareDelivery } from './delivery.ts';
+import { openFolder } from './folder-side.ts';
+import type { Git } from './git.ts';
+import { readLine } from './git.ts';
+import { hasOtherCommits, isRecord, readTree } from './old-sandbox.ts';
+import type { OldPlace } from './old-sandbox.ts';
+import { Privacy } from './privacy.ts';
+import { loadQuestions } from './questions.ts';
+import { openFileRecord, openOwnGit } from './record-of-files.ts';
+import { splitFields } from './trees.ts';
+
+const LINKED = '160000 ';
+
+/** Says if a copy holds work that its project does not have. An unclear answer is a yes. */
+export async function hasCopyWork({ folder, state }: OldPlace, project: string): Promise<boolean> {
+  const questions = await loadQuestions(path.join(state, 'questions.json'));
+  if (questions.length > 0 || !(await isRecord(state))) {
+    return true;
+  }
+  const files = await openFileRecord(state, folder);
+  const known = await readTree(files.git, 'refs/udon/folder');
+  if (known === '' || (await hasInnerRepository(folder, files.git))) {
+    return true;
+  }
+  const privacy = await new Privacy(state, files.trees).load();
+  const copy = await openFolder(folder, files.git, privacy).read(known);
+  const { apart, files: missing } = await prepareDelivery({
+    ...files,
+    // Nobody else uses the record, because the session is locked.
+    engine: { inOrder: async (work) => work() },
+    privacy,
+    project,
+    readCopy: () => copy,
+    state,
+  });
+  return apart.length + missing.length > 0 || hasOwnCommits(folder, project);
+}
+
+/** Udon does not look into a repository inside the project, so it cannot say what is in there. */
+async function hasInnerRepository(folder: string, git: Git): Promise<boolean> {
+  const [others, listed] = await Promise.all([
+    git(['ls-files', '--others', '--exclude-standard', '-z']),
+    git(['ls-files', '--stage', '-z']),
+  ]);
+  const linked = splitFields(listed.output.toString())
+    .filter((line) => line.startsWith(LINKED))
+    .map((line) => line.slice(line.indexOf('\t') + 1));
+  const found = await Promise.all(
+    linked.map(async (name) => exists(path.join(folder, name, '.git'))),
+  );
+  // A name with a slash at the end is a repository inside this one.
+  return (
+    found.includes(true) || splitFields(others.output.toString()).some((name) => name.endsWith('/'))
+  );
+}
+
+/** Each branch, tag and stash of the copy has to be in the project too. */
+async function hasOwnCommits(folder: string, project: string): Promise<boolean> {
+  if (!(await exists(path.join(folder, '.git')))) {
+    return false;
+  }
+  const own = openOwnGit(folder);
+  const [references, head] = await Promise.all([
+    readLine(own(['for-each-ref', '--format=%(objectname)'])),
+    readLine(own(['rev-parse', '--quiet', '--verify', 'HEAD'], { answers: [0, 1] })),
+  ]);
+  return hasOtherCommits(`${references}\n${head}`, project);
+}

@@ -57,8 +57,16 @@ export interface JobPlace {
   /** The files of the job on this computer. */
   readonly folder: string;
   readonly provider: string;
-  /** The id that the provider knows. */
+  /** The id that the provider knows. Empty after Udon deleted an old sandbox. */
   readonly sandbox: string;
+}
+
+export interface OldJob extends JobPlace {
+  readonly sessionId: string;
+  /** The folder where the developer started the session. */
+  readonly repo: string;
+  /** In milliseconds. */
+  readonly usedAt: number;
 }
 
 export interface CommandRow {
@@ -71,6 +79,8 @@ export interface JobRecord extends Disposable {
   readonly addSession: (session: SessionRow) => void;
   /** A session keeps its folder, but it can get another sandbox. */
   readonly saveJob: (sessionId: string, job: JobPlace) => void;
+  /** The jobs of the sessions that nobody used since this time, in milliseconds. */
+  readonly oldJobs: (before: number) => readonly OldJob[];
   readonly findJob: (sessionId: string) => JobPlace | null;
   readonly findSession: (id: string) => SessionRow | null;
   readonly latestSession: (repo: string) => SessionRow | null;
@@ -218,7 +228,7 @@ function createServers(
   };
 }
 
-function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'saveJob'> {
+function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'oldJobs' | 'saveJob'> {
   return {
     findJob: (sessionId) =>
       database
@@ -226,6 +236,12 @@ function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'saveJob'> 
           'SELECT folder, provider, sandbox FROM jobs WHERE session_id = $sessionId',
         )
         .get({ sessionId }),
+    oldJobs: (before) =>
+      database
+        .query<OldJob, { before: number }>(
+          'SELECT session_id AS sessionId, repo, used_at AS usedAt, folder, provider, sandbox FROM jobs JOIN sessions ON id = session_id WHERE used_at < $before ORDER BY used_at',
+        )
+        .all({ before }),
     saveJob: (sessionId, { folder: place, provider, sandbox }) => {
       database
         .query(

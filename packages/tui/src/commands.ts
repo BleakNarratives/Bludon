@@ -8,6 +8,7 @@ export const COMMANDS = [
   { hint: 'each command and file', name: 'log' },
   { hint: 'open or close all details in the chat', name: 'details' },
   { hint: 'go on with an earlier session', name: 'sessions' },
+  { hint: 'old sessions that still hold work', name: 'clean' },
   { hint: 'start a new session', name: 'new' },
   { hint: 'keys', name: 'help' },
   { hint: 'leave', name: 'exit' },
