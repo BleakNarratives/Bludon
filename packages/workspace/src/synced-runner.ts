@@ -13,6 +13,7 @@ export interface SyncedRunnerOptions {
 export function createSyncedRunner(options: SyncedRunnerOptions): CommandRunner {
   const { onError, runner, syncAll, syncFolder } = options;
   return {
+    findRunning: runner.findRunning,
     run: async (request) => {
       await syncFolder();
       const ended = Promise.withResolvers<true>();

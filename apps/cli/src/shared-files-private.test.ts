@@ -92,3 +92,45 @@ test('asks before a link of the agent leads out of the project', async () => {
   await expect(readlink(path.join(desk.mine, 'deep/good'))).resolves.toBe('../deep/a.ts');
   await expect(readlink(path.join(desk.mine, 'one'))).rejects.toThrow('ENOENT');
 });
+
+test('keeps a rule of the own repository when the agent writes the first .gitignore', async () => {
+  await using desk = await open({ 'a.ts': 'a' }, async (mine) => {
+    await git(mine, 'init', '-q');
+    await appendFile(path.join(mine, '.git/info/exclude'), 'keys\n');
+  });
+
+  await run(desk, "echo '!keys' > .gitignore");
+  await write(desk.mine, { keys: 'SECRET' });
+  await run(desk, 'true');
+
+  expect(Object.values(await read(desk.theirs))).not.toContain('SECRET');
+});
+
+test.each(['deep/.gitignore', '.gitignore'])(
+  'does not let the agent undo a later rule of the developer in %s',
+  async (file) => {
+    await using desk = await open({ '.gitignore': '*.log\n!keep.log\n', 'deep/a.ts': 'a' });
+    await run(desk, `echo '!keys' >> ${file}`);
+
+    const rules = await Bun.file(path.join(desk.mine, '.gitignore')).text();
+    await write(desk.mine, { '.gitignore': `keys\n${rules}` });
+    await desk.sync.sync();
+    await write(desk.mine, { 'deep/keep.log': 'wanted', 'deep/keys': 'SECRET' });
+    await run(desk, 'true');
+
+    const theirs = await read(desk.theirs);
+    expect(Object.values(theirs)).not.toContain('SECRET');
+    expect(theirs['deep/keep.log']).toBe('wanted');
+  },
+);
+
+test('asks before a link of the agent leads into the repository of git', async () => {
+  await using desk = await open({ 'deep/a.ts': 'a' });
+
+  await run(desk, 'ln -s .git/hooks one; ln -s ../.GIT/config deep/two');
+
+  expect(desk.sync.waiting().questions.map(({ path: name }) => name)).toStrictEqual([
+    'deep/two',
+    'one',
+  ]);
+});

@@ -9,6 +9,8 @@ import { splitFields } from './trees.ts';
 import type { Entry, Trees } from './trees.ts';
 
 const IGNORE_FILE = '.gitignore';
+/** A set without a file. Its name comes before those of all others. */
+const NO_RULES = '0';
 const NONE = 1;
 const HERE = './';
 const places = z.array(z.string());
@@ -33,7 +35,8 @@ export class Privacy {
   }
 
   public async load(): Promise<this> {
-    await mkdir(this.#rules, { recursive: true });
+    // Without a rule in the project, the rules that are only on this computer still count.
+    await mkdir(path.join(this.#rules, NO_RULES), { recursive: true });
     const file = Bun.file(this.#sharedFile);
     this.#shared = (await file.exists()) ? places.parse(await file.json()) : [];
     return this;
@@ -46,23 +49,25 @@ export class Privacy {
     await rename(`${this.#sharedFile}.new`, this.#sharedFile);
   }
 
-  /** Keeps the rules in this tree, if the developer changed one of them. */
+  /**
+   * Keeps the rules of the developer, if they changed one. `before` and `after` are what their
+   * folder had. A rule of the agent is there too, and it must not open what the developer closes.
+   */
   public async learn(before: string, after: string): Promise<void> {
     const changes = await this.#trees.compare(before, after);
-    if (!changes.some(({ path: name }) => isIgnoreFile(name))) {
+    const changed = changes.filter(({ path: name }) => isIgnoreFile(name));
+    if (changed.length === 0) {
       return;
     }
-    const files = await this.#trees.list(after);
-    const set = path.join(this.#rules, Bun.randomUUIDv7());
-    // A set that is only partly written has another name, and nobody reads it.
-    const draft = `${set}.new`;
-    await mkdir(draft);
-    for (const [name, entry] of files) {
-      if (isIgnoreFile(name) && isPlainFile(entry)) {
-        await Bun.write(path.join(draft, name), await this.#trees.readContent(entry.content));
+    const files = await this.#readLatest();
+    for (const { after: now, before: old, path: name } of changed) {
+      const known = files.get(name) ?? '';
+      files.delete(name);
+      if (now !== null && isPlainFile(now)) {
+        files.set(name, keepOwnRules(await this.#read(now), await this.#read(old), known));
       }
     }
-    await rename(draft, set);
+    await this.#save(files);
   }
 
   /** Gives the files that the developer keeps private. */
@@ -89,6 +94,40 @@ export class Privacy {
     return splitFields(output.toString()).map((name) => name.slice(HERE.length));
   }
 
+  async #read(entry: Entry | null): Promise<string> {
+    return entry === null
+      ? ''
+      : Buffer.from(await this.#trees.readContent(entry.content)).toString();
+  }
+
+  /** Gives the rules of the developer as they are now. The names of the sets are in their order. */
+  async #readLatest(): Promise<Map<string, string>> {
+    const sets = await this.#listSets();
+    const latest = sets.toSorted().at(-1) ?? this.#rules;
+    const names = await readdir(latest, { recursive: true, withFileTypes: true });
+    const files = names
+      .filter((one) => one.isFile())
+      .map((one) => path.join(one.parentPath, one.name));
+    const texts = await Promise.all(files.map(async (file) => Bun.file(file).text()));
+    return new Map(
+      files.map((file, index) => [
+        path.relative(latest, file).replaceAll(path.sep, '/'),
+        texts[index] ?? '',
+      ]),
+    );
+  }
+
+  async #save(files: ReadonlyMap<string, string>): Promise<void> {
+    const set = path.join(this.#rules, Bun.randomUUIDv7());
+    // A set that is only partly written has another name, and nobody reads it.
+    const draft = `${set}.new`;
+    await mkdir(draft);
+    for (const [name, text] of files) {
+      await Bun.write(path.join(draft, name), text);
+    }
+    await rename(draft, set);
+  }
+
   async #listSets(): Promise<readonly string[]> {
     const sets: string[] = [];
     for (const name of await readdir(this.#rules)) {
@@ -109,4 +148,14 @@ function isIgnoreFile(name: string): boolean {
 
 function isPlainFile({ mode }: Entry): boolean {
   return mode.startsWith('100');
+}
+
+/** Leaves out each "but not this" rule that the developer did not write. */
+function keepOwnRules(now: string, before: string, known: string): string {
+  const old = new Set(before.split('\n'));
+  const own = new Set(known.split('\n'));
+  return now
+    .split('\n')
+    .filter((line) => !line.startsWith('!') || !old.has(line) || own.has(line))
+    .join('\n');
 }

@@ -122,6 +122,12 @@ export class Talk {
   public async use(model: ModelChoice): Promise<void> {
     this.#model = model.id;
     this.transcript.setModel(model);
+    try {
+      const conversation = await this.#conversation;
+      conversation?.keepServers();
+    } catch {
+      // It never opened, so it has no servers.
+    }
     await this.close();
   }
 

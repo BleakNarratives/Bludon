@@ -119,6 +119,21 @@ function testStops(provider: SandboxProvider): void {
     expect(exitCode).not.toBe(0);
     await expect(found?.stop(handle)).resolves.toBe(false);
   });
+
+  test('finds what an ended command left in the background', async () => {
+    await using box = await open(provider);
+    const handles: string[] = [];
+    const onReady = (handle: string): void => {
+      handles.push(handle);
+    };
+    await run(box.sandbox, 'true', { onReady });
+    await run(box.sandbox, 'sleep 20 >/dev/null 2>&1 &', { onReady });
+    const server = handles.slice(1);
+
+    await expect(box.sandbox.findRunning(handles)).resolves.toStrictEqual(server);
+    await Promise.all(server.map(async (handle) => box.sandbox.stop(handle)));
+    await expect(box.sandbox.findRunning(handles)).resolves.toBeEmpty();
+  });
 }
 
 function testFiles(provider: SandboxProvider): void {

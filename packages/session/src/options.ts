@@ -23,6 +23,7 @@ export interface OpenSessionOptions {
   readonly onEvent: (event: UdonEvent) => void;
 }
 
+/** At its end, a session stops what the agent left in the background, for example a server. */
 export interface UdonSession extends AsyncDisposable {
   readonly id: string;
   /** Gives the agent a message and waits for the end of its turn. */
@@ -48,6 +49,8 @@ export interface UdonSession extends AsyncDisposable {
   readonly settleFile: (file: string, choice: FileChoice) => Promise<void>;
   /** Asks the machine where the session works, so each answer is new. */
   readonly describePlace: () => Promise<Place>;
+  /** Leaves the servers alone at the end, because the same session opens again at once. */
+  readonly keepServers: () => void;
   /** Stops the turn and its commands. */
   readonly abort: () => Promise<void>;
 }

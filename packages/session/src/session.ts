@@ -1,10 +1,10 @@
 import { STREAM_VERSION } from '@udon/events';
 import { openRecord } from '@udon/workspace';
 
-import { createCommandTool, describeLeftovers, stopLeftovers } from './commands.ts';
+import { createTools } from './commands.ts';
 import { findOrStartSession } from './earlier.ts';
-import { createFileTools } from './files.ts';
 import { holdBack } from './hold-back.ts';
+import { describeLeftovers, openBackground } from './leftovers.ts';
 import { createSession } from './live-session.ts';
 import { openWorkplace } from './open-workplace.ts';
 import type { OpenSessionOptions, UdonSession } from './options.ts';
@@ -19,7 +19,8 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   resources.use(record.lockSession(row.id));
   const { onEvent, start } = holdBack(options.onEvent);
   const place = resources.use(await openWorkplace(options, { onEvent, record, row }));
-  const leftovers = await stopLeftovers(row.id, place.runner, record);
+  const background = resources.use(await openBackground(row.id, place.runner, record));
+  const { keepServers, leftovers } = background;
 
   const pi = await openPi({
     conversation,
@@ -29,10 +30,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     onEvent,
     providers,
     repo: place.ownFolder,
-    tools: [
-      createCommandTool({ place, record, sessionId: row.id }),
-      ...createFileTools(place.folder, place.files),
-    ],
+    tools: createTools({ place, record, sessionId: row.id }),
   });
   resources.defer(async () => {
     await pi.abort();
@@ -55,6 +53,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   }
   return createSession({
     isNew,
+    keepServers,
     notice: describeLeftovers(leftovers),
     onEvent,
     pi,

@@ -11,8 +11,11 @@ const usage = z.strictObject({
   outputTokens: z.number(),
 });
 
-/** Where a command stands that was still running when Udon stopped. */
-const leftoverState = z.enum(['gone', 'stopped']);
+/**
+ * Where a command stands that was still running when Udon stopped.
+ * `server` had ended, and Udon stopped what it left in the background when the developer left.
+ */
+const leftoverState = z.enum(['gone', 'server', 'stopped']);
 
 /** Why a file waits for the developer. */
 const fileQuestion = z.strictObject({
@@ -45,6 +48,8 @@ const udonEvent = z.discriminatedUnion('type', [
   /** What the developer has to settle now, because their folder and the sandbox differ there. */
   z.strictObject({
     areCommitsApart: z.boolean(),
+    /** The commits of the agent hold a private file or a link out of the project. */
+    areCommitsUnsafe: z.boolean(),
     questions: z.array(fileQuestion),
     type: z.literal('files_waiting'),
   }),
@@ -109,18 +114,36 @@ const REASONS = {
   'same-lines': 'you and the agent changed the same lines',
 } as const satisfies Record<FileQuestion['kind'], string>;
 
+const LEFTOVERS = {
+  gone: 'Lost the result of a command',
+  server: 'Stopped what ran in the background when you left',
+  stopped: 'Stopped a command that was still running',
+} as const satisfies Record<LeftoverState, string>;
+
+/** Says for a person what became of a command. The command itself comes after it. */
+export function describeLeftover(state: LeftoverState): string {
+  return LEFTOVERS[state];
+}
+
 /** Says in lines for a person what they have to settle. */
 export function describeWaiting({
   areCommitsApart,
+  areCommitsUnsafe,
   questions,
 }: Extract<UdonEvent, { type: 'files_waiting' }>): readonly string[] {
-  const files = questions.map(({ kind, path }) => `${path} waits for you: ${REASONS[kind]}.`);
-  return areCommitsApart
-    ? [
-        ...files,
-        'You and the agent made commits that do not fit. Merge refs/udon/agent in the folder of the session.',
-      ]
-    : files;
+  return [
+    ...questions.map(({ kind, path }) => `${path} waits for you: ${REASONS[kind]}.`),
+    ...(areCommitsApart
+      ? [
+          'You and the agent made commits that do not fit. Merge refs/udon/agent in the folder of the session.',
+        ]
+      : []),
+    ...(areCommitsUnsafe
+      ? [
+          'The commits of the agent hold a private file or a link out of the project. They wait at refs/udon/agent. Ask the agent to take that out.',
+        ]
+      : []),
+  ];
 }
 
 /** Turns an event into one line of the `--json` stream. */

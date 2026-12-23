@@ -1,15 +1,14 @@
 import { rename } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { Sandbox } from '@udon/provider-api';
 import { z } from 'zod';
 
 import type { Git } from './git.ts';
 import { isSameHead } from './head.ts';
 import type { Head } from './head.ts';
-import { OwnCommits } from './own-commits.ts';
-import { openOwnGit } from './record-of-files.ts';
+import type { OwnCommits } from './own-commits.ts';
 import type { SandboxCommits } from './sandbox-commits.ts';
+import type { UnsafeCheck } from './unsafe.ts';
 
 /** Enough for a look back. The full history of a big repository can take minutes to send. */
 const DEPTH = 100;
@@ -31,6 +30,7 @@ export interface CommitSyncOptions {
   readonly folder: string;
   readonly git: Git;
   readonly own: OwnCommits;
+  readonly isUnsafe: UnsafeCheck;
   readonly remote: SandboxCommits;
 }
 
@@ -42,6 +42,7 @@ export class CommitSync {
   readonly #options: CommitSyncOptions;
   #state: State | undefined;
   #isApart = false;
+  #isUnsafe = false;
 
   public constructor(options: CommitSyncOptions) {
     this.#options = options;
@@ -50,6 +51,14 @@ export class CommitSync {
   /** Both sides made commits that do not follow each other. The developer has to merge them. */
   public get isApart(): boolean {
     return this.#isApart;
+  }
+
+  /**
+   * The commits of the agent hold a private file, or a link that leads out of the project.
+   * They wait at `refs/udon/agent` too.
+   */
+  public get isUnsafe(): boolean {
+    return this.#isUnsafe;
   }
 
   public async load(): Promise<this> {
@@ -68,6 +77,7 @@ export class CommitSync {
       await this.#send(own, files);
       return;
     }
+    this.#isUnsafe = false;
     const agent = this.#options.remote.head;
     if (agent === undefined || isSameHead(own, agent)) {
       this.#isApart = false;
@@ -92,10 +102,7 @@ export class CommitSync {
     await this.#receive(agent, floor);
     const isOwnOld = isSameHead(own, shared);
     if (await this.#isBefore(isOwnOld ? floor : own.commit, agent.commit)) {
-      this.#isApart = !(await this.#options.own.move(own, agent));
-      if (!this.#isApart) {
-        await this.#save({ floor: isOwnOld ? floor : own.commit, shared: agent });
-      }
+      await this.#goForward(own, agent, isOwnOld ? floor : own.commit);
       return;
     }
     await this.#learnOwn(own);
@@ -104,6 +111,17 @@ export class CommitSync {
       return;
     }
     this.#isApart = true;
+    // The developer merges them by hand, so they must know.
+    this.#isUnsafe = await this.#options.isUnsafe(own.commit, agent.commit);
+  }
+
+  /** Brings the branch of the developer to the commit of the agent. */
+  async #goForward(own: Head, agent: Head, floor: string): Promise<void> {
+    this.#isUnsafe = await this.#options.isUnsafe(own.commit, agent.commit);
+    this.#isApart = !this.#isUnsafe && !(await this.#options.own.move(own, agent));
+    if (!this.#isUnsafe && !this.#isApart) {
+      await this.#save({ floor, shared: agent });
+    }
   }
 
   async #learnOwn({ branch }: Head): Promise<void> {
@@ -164,21 +182,4 @@ export class CommitSync {
     await rename(`${file}.new`, file);
     this.#state = next;
   }
-}
-
-export async function openCommits(options: {
-  readonly folder: string;
-  readonly git: Git;
-  readonly remote: SandboxCommits;
-  readonly sandbox: Sandbox;
-  readonly state: string;
-}): Promise<CommitSync> {
-  const { folder, git, remote, sandbox, state: place } = options;
-  return new CommitSync({
-    file: path.join(place, `commits-${sandbox.id}.json`),
-    folder,
-    git,
-    own: new OwnCommits(openOwnGit(folder), place),
-    remote,
-  }).load();
 }

@@ -87,7 +87,7 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
       await syncFolder();
     },
     sync: syncAll,
-    waiting: () => ({ areCommitsApart: commits.isApart, questions: engine.questions }),
+    waiting: () => news.read(engine.questions),
     work: async (work) => {
       await syncFolder();
       const result = await work();

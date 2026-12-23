@@ -370,6 +370,10 @@ This is slower than the trial above for one save, because git starts as a new pr
 - When the developer takes a rule out, the file still stays private. `share` sends it. The TUI needs a place for this.
 - The agent cannot put a file in a private place, and a link that leads out of the project does not reach the developer's folder. Udon asks in both cases.
 - A file that git already tracks is not private, also when a rule names it.
+- A "but not this" rule (`!name`) of the agent never opens what a rule of the developer closes, whoever wrote first.
+- A commit of the agent goes through the same checks as a file. When it holds a private file or a link out of the project, no branch moves, and the chat says so.
+- A link into `.git` counts as a link out of the project.
+- When the developer accepts a file of the agent at a private place, Udon shares that file from then on. The list says this before the choice.
 
 **Commits.** Both folders have the same branch and the same commits.
 
@@ -394,6 +398,9 @@ This is slower than the trial above for one save, because git starts as a new pr
 - The agent gets no variable of the developer. Its file tools read and write in the sandbox. A long output lies in the sandbox too, where git does not see it.
 - An earlier session stays where it was. When its sandbox is gone, it gets a new one with the files of the job folder.
 - A session in which nobody wrote a message leaves no folder and no sandbox.
+- The user decided on 2026-12-23: at the end of a session, Udon stops the running command and everything that the agent left in the background, for example a server.
+  The files and the sandbox stay. With the next message, the agent learns what no longer runs. This is the same without a sandbox. Another model does not stop anything.
+  After a crash, the servers go on until the session is opened and closed again. A program that starts a process group of its own (`setsid`) is not found.
 - `/questions` lists the files that wait. The developer keeps their text or takes the text of the agent.
 - The local sandbox is no protection. A command, and a file tool with an absolute path, can still reach everything that the developer can.
 
@@ -411,7 +418,6 @@ This is slower than the trial above for one save, because git starts as a new pr
 Not solved:
 
 - How the finished work gets back to the normal folder. For commits, `git pull <job folder>` works.
-- When the developer leaves, the running command stops, but the files, the sandbox and its background servers stay. Nobody stops those servers later.
 - Nobody deletes old job folders and local sandboxes.
 - The branch label shows the branch of the normal folder, not the one of the job.
 

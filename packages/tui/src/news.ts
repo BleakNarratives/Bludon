@@ -1,4 +1,4 @@
-import { describeWaiting } from '@udon/events';
+import { describeLeftover, describeWaiting } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 /** What the chat says in a line of its own, because neither the developer nor the agent said it. */
@@ -15,11 +15,7 @@ export function describeNews(event: News): string {
       return [...describeWaiting(event), ...way].join('\n');
     }
     case 'leftover_command': {
-      const what =
-        event.state === 'stopped'
-          ? 'Stopped a command that was still running'
-          : 'Lost the result of a command';
-      return `${what}: ${event.command}`;
+      return `${describeLeftover(event.state)}: ${event.command}`;
     }
     case 'retrying': {
       return `Trying again (${event.attempt}): ${event.reason}`;

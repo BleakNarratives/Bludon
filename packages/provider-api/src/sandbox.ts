@@ -20,6 +20,11 @@ export interface CommandRunner {
    * Rejects with the message `aborted` or `timeout:<seconds>`, which Pi shows to the agent.
    */
   readonly run: (request: CommandRequest) => Promise<number>;
+  /**
+   * Gives the handles of which something still runs, for example a server that an ended command
+   * left in the background.
+   */
+  readonly findRunning: (handles: readonly string[]) => Promise<readonly string[]>;
   /** Stops a command from an earlier process. Gives false when nothing of it runs any more. */
   readonly stop: (handle: string) => Promise<boolean>;
 }

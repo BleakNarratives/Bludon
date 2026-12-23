@@ -34,9 +34,9 @@ export function parseIdentity(handle: string): ProcessIdentity {
  * The first process of the group can be gone while its children go on. The system does not give
  * its id to a new process as long as the group exists.
  */
-export async function findRunning(
-  identities: readonly ProcessIdentity[],
-): Promise<readonly ProcessIdentity[]> {
+export async function findRunning<T extends ProcessIdentity>(
+  identities: readonly T[],
+): Promise<readonly T[]> {
   if (identities.length === 0) {
     return [];
   }

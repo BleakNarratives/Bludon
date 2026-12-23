@@ -17,7 +17,7 @@ const STOP_POLL_MS = 50;
 const STOP_POLLS = 40;
 
 /** Runs commands in any folder of this computer, with the rights of the developer. */
-export const localRunner: CommandRunner = { run, stop };
+export const localRunner: CommandRunner = { findRunning: findHandles, run, stop };
 
 async function run(request: CommandRequest): Promise<number> {
   if (request.signal?.aborted === true) {
@@ -149,6 +149,12 @@ async function forward(
     next += bytesRead;
   }
   return next;
+}
+
+async function findHandles(handles: readonly string[]): Promise<readonly string[]> {
+  const identities = handles.map((handle) => ({ ...parseIdentity(handle), handle }));
+  const running = await findRunning(identities);
+  return running.map(({ handle }) => handle);
 }
 
 async function stop(handle: string): Promise<boolean> {

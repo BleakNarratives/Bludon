@@ -1,3 +1,5 @@
+import type { FileQuestion } from '@udon/events';
+
 import type { Backend } from './backend.ts';
 import { ListPanel } from './list-panel.ts';
 import type { PanelHost } from './panel.ts';
@@ -32,18 +34,15 @@ export async function openSessions(
   }
 }
 
-const CHOICES = [
-  { choice: 'developer', text: 'keep yours' },
-  { choice: 'agent', text: "take the agent's" },
-] as const;
+const CHOICES = ['developer', 'agent'] as const;
 
 /** Opens the list of the files that wait. Each file has one line for each answer. */
 export function openQuestions(host: PanelHost, talk: Talk): void {
-  const rows = talk.transcript.questions.flatMap(({ path: file }) =>
-    CHOICES.map(({ choice, text }) => ({
+  const rows = talk.transcript.questions.flatMap(({ kind, path: file }) =>
+    CHOICES.map((choice) => ({
       choice,
       file,
-      hint: text,
+      hint: describeChoice(choice, kind),
       id: `${choice}:${file}`,
       text: toLine(file),
     })),
@@ -61,4 +60,12 @@ export function openQuestions(host: PanelHost, talk: Talk): void {
   });
   host.open(panel);
   panel.show(rows);
+}
+
+/** Udon cannot keep a file equal on both sides and also private. */
+function describeChoice(choice: (typeof CHOICES)[number], kind: FileQuestion['kind']): string {
+  if (choice === 'developer') {
+    return 'keep yours';
+  }
+  return kind === 'in-the-way' ? "take the agent's, share from now on" : "take the agent's";
 }

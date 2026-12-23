@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 2;
+const RECORD_FORMAT = 3;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -32,8 +32,13 @@ const JOBS = `
     sandbox TEXT NOT NULL
   ) STRICT;
 `;
+/** What is left of an ended command. NULL when nobody has looked. */
+const SERVERS = `
+  ALTER TABLE commands ADD COLUMN rest TEXT CHECK (rest IN ('nothing', 'stopped'));
+  CREATE INDEX open_commands ON commands (session_id) WHERE rest IS NOT 'nothing';
+`;
 /** What brings a record from one format to the next. A new record runs all of them. */
-const STEPS = [TABLES, JOBS] as const;
+const STEPS = [TABLES, JOBS, SERVERS] as const;
 
 export interface SessionRow {
   readonly id: string;
@@ -53,7 +58,7 @@ export interface JobPlace {
   readonly sandbox: string;
 }
 
-export interface UnfinishedCommand {
+export interface CommandRow {
   readonly id: number;
   readonly command: string;
   readonly handle: string;
@@ -73,7 +78,14 @@ export interface JobRecord extends Disposable {
   readonly startCommand: (sessionId: string, command: string, handle: string) => number;
   /** The exit code is null when the command did not finish by itself. */
   readonly endCommand: (id: number, exitCode: number | null) => void;
-  readonly unfinishedCommands: (sessionId: string) => readonly UnfinishedCommand[];
+  /** The ended commands that can still have something in the background. */
+  readonly endedCommands: (sessionId: string) => readonly CommandRow[];
+  /** Nothing of the command runs any more. `isStopped` says that Udon stopped something. */
+  readonly closeCommand: (id: number, isStopped: boolean) => void;
+  /** The commands that left something that Udon stopped, until `forgetServers`. */
+  readonly stoppedServers: (sessionId: string) => readonly string[];
+  readonly forgetServers: (sessionId: string) => void;
+  readonly unfinishedCommands: (sessionId: string) => readonly CommandRow[];
 }
 
 /** Opens the record of all sessions in `home`, and creates it the first time. */
@@ -120,6 +132,7 @@ function createRecord(database: Database, folder: string): JobRecord {
   const columns = 'id, repo, model, transcript';
   return {
     ...createJobs(database),
+    ...createServers(database),
     addSession: ({ id, model, repo, transcript }) => {
       database
         .query(
@@ -161,10 +174,42 @@ function createRecord(database: Database, folder: string): JobRecord {
     },
     unfinishedCommands: (sessionId) =>
       database
-        .query<UnfinishedCommand, { sessionId: string }>(
+        .query<CommandRow, { sessionId: string }>(
           'SELECT id, command, handle FROM commands WHERE session_id = $sessionId AND ended_at IS NULL ORDER BY id',
         )
         .all({ sessionId }),
+  };
+}
+
+function createServers(
+  database: Database,
+): Pick<JobRecord, 'closeCommand' | 'endedCommands' | 'forgetServers' | 'stoppedServers'> {
+  return {
+    closeCommand: (id, isStopped) => {
+      database
+        .query('UPDATE commands SET rest = $rest WHERE id = $id')
+        .run({ id, rest: isStopped ? 'stopped' : 'nothing' });
+    },
+    endedCommands: (sessionId) =>
+      database
+        .query<CommandRow, { sessionId: string }>(
+          'SELECT id, command, handle FROM commands WHERE session_id = $sessionId AND ended_at IS NOT NULL AND rest IS NULL ORDER BY id',
+        )
+        .all({ sessionId }),
+    forgetServers: (sessionId) => {
+      database
+        .query(
+          "UPDATE commands SET rest = 'nothing' WHERE session_id = $sessionId AND rest = 'stopped'",
+        )
+        .run({ sessionId });
+    },
+    stoppedServers: (sessionId) =>
+      database
+        .query<{ command: string }, { sessionId: string }>(
+          "SELECT command FROM commands WHERE session_id = $sessionId AND rest = 'stopped' ORDER BY id",
+        )
+        .all({ sessionId })
+        .map(({ command }) => command),
   };
 }
 

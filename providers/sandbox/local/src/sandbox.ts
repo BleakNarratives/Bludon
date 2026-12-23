@@ -42,6 +42,7 @@ function openSandbox(home: string, id: string): Sandbox {
       await stopAll(handles);
       await rm(root, { force: true, recursive: true });
     },
+    findRunning: localRunner.findRunning,
     folder,
     id,
     isOnSharedMachine: true,

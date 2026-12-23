@@ -44,6 +44,8 @@ export interface Conversation {
   readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
   readonly describePlace: () => Promise<Place>;
   readonly abort: () => Promise<void>;
+  /** Leaves the servers of the agent alone at `close`, because the session opens again at once. */
+  readonly keepServers: () => void;
   readonly close: () => Promise<void>;
 }
 

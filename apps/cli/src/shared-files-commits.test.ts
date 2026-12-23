@@ -147,3 +147,23 @@ test('syncs the files of a folder that has no repository', async () => {
 
   await expect(read(desk.mine)).resolves.toStrictEqual({ 'a.ts': 'a', 'b.ts': 'b\n' });
 });
+
+test.each([
+  ['a private file', 'echo fake > x; git add -f x'],
+  ['a link that leads out', 'ln -s /etc/hosts out; git add out'],
+])('moves no branch for a commit with %s, until the agent takes it back', async (...[, add]) => {
+  await using desk = await openRepository();
+
+  await run(desk, `${add}; git commit -qm bad`);
+  const { areCommitsUnsafe } = desk.sync.waiting();
+  const held = await log(desk.mine);
+  await run(
+    desk,
+    'rm -f x out; git reset -q --hard HEAD~; echo c > c.ts; git add c.ts; git commit -qm good',
+  );
+
+  expect(areCommitsUnsafe).toBe(true);
+  expect(held).toBe('second by Dev\nfirst by Dev');
+  await expect(log(desk.mine)).resolves.toMatch(/^good by Dev \(Udon\)\nsecond/u);
+  expect(desk.sync.waiting().areCommitsUnsafe).toBe(false);
+});

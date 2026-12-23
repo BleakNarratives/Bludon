@@ -1,6 +1,6 @@
 import { styleText } from 'node:util';
 
-import { clean, describeWaiting } from '@udon/events';
+import { clean, describeLeftover, describeWaiting } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 const MAX_TARGET = 100;
@@ -31,7 +31,7 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
       return dim(start) + describePlace(event);
     }
     case 'leftover_command': {
-      return describeLeftover(event);
+      return dim(`${describeLeftover(event.state)}: ${shorten(event.command)}`);
     }
     case 'files_waiting':
     case 'sync_failed': {
@@ -63,14 +63,6 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
       return undefined;
     }
   }
-}
-
-function describeLeftover({ command, state }: UdonEvent & { type: 'leftover_command' }): string {
-  const what =
-    state === 'stopped'
-      ? 'Stopped a command that was still running'
-      : 'Lost the result of a command';
-  return dim(`${what}: ${shorten(command)}`);
 }
 
 function describePlace({ folder, repo }: UdonEvent & { type: 'session_opened' }): string {

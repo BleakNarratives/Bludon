@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { FileChange, Trees } from './trees.ts';
 
 const LINK_MODE = '120000';
+const GIT_FOLDER = '.git';
 
 /**
  * Gives the links that lead out of the project. In the folder of the developer, such a link could
@@ -35,5 +36,7 @@ function isOutside(name: string, target: string): boolean {
     return true;
   }
   const place = path.posix.join(path.posix.dirname(name), target);
-  return place === '..' || place.startsWith('../');
+  // The repository of git is no part of the project. A hook that is written there runs later.
+  const isGit = place.split('/').some((part) => part.toLowerCase() === GIT_FOLDER);
+  return isGit || place === '..' || place.startsWith('../');
 }

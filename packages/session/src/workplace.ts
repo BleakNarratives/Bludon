@@ -93,9 +93,9 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     onError: (error) => {
       onEvent({ reason: describe(error), type: 'sync_failed' });
     },
-    onWaiting: ({ areCommitsApart, questions }) => {
+    onWaiting: ({ questions, ...commits }) => {
       onEvent({
-        areCommitsApart,
+        ...commits,
         questions: questions.map((one) => toEvent(one)),
         type: 'files_waiting',
       });

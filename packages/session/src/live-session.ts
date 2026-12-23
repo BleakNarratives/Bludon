@@ -17,6 +17,7 @@ export interface SessionParts {
   /** The record gets a new session with its first message, so it never holds an empty one. */
   readonly isNew: boolean;
   readonly onEvent: OpenSessionOptions['onEvent'];
+  readonly keepServers: () => void;
   /** What the agent must know before its next message. Empty when there is nothing. */
   readonly notice: string;
   /** Everything that must close with the session. */
@@ -49,6 +50,7 @@ export function createSession({
     record.noteUse(row.id);
     const text = notice + message;
     notice = '';
+    record.forgetServers(row.id);
     isWorking = true;
     const { outcome, reason } = await runTurn(pi, text);
     isWorking = false;
@@ -60,6 +62,7 @@ export function createSession({
     describePlace: async () => place.describe(),
     history,
     id: row.id,
+    keepServers: parts.keepServers,
     resume: async () => send(GO_ON),
     send,
     settleFile: async (file, choice) => {
