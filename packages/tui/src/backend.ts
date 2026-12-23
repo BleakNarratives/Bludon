@@ -28,6 +28,20 @@ export interface Place {
   };
 }
 
+/** What a session in a copy did, and the project does not have yet. */
+export interface Delivery {
+  readonly files: readonly {
+    readonly path: string;
+    readonly kind: 'changed' | 'deleted' | 'new';
+    /** Gives lines with a sign and a number, for example `+12 text`. */
+    readonly readDifference: () => readonly string[];
+  }[];
+  /** Both sides changed these. The project keeps its own text. */
+  readonly apart: readonly string[];
+  /** Writes the files into the project. Gives those that it left out. */
+  readonly bring: () => Promise<readonly string[]>;
+}
+
 /** A session of the engine. */
 export interface Conversation {
   readonly id: string;
@@ -42,6 +56,8 @@ export interface Conversation {
   readonly suggest: () => Promise<string | undefined>;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
+  /** Gives nothing when the session works in the project itself. */
+  readonly prepareDelivery: () => Promise<Delivery | undefined>;
   readonly describePlace: () => Promise<Place>;
   readonly abort: () => Promise<void>;
   /** Leaves the servers of the agent alone at `close`, because the session opens again at once. */

@@ -1,5 +1,5 @@
 import { ScrollBoxRenderable, TextRenderable } from '@opentui/core';
-import type { Renderable, RenderContext } from '@opentui/core';
+import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 
 import { countChanges, readDiff } from './actions.ts';
 import { createDetail } from './item-view.ts';
@@ -23,13 +23,29 @@ const KEYS = [
   ['ctrl+c', 'leave'],
 ] as const;
 const KEY_WIDTH = 13;
+const PAGE = 10;
+const STEPS: ReadonlyMap<string, number> = new Map([
+  ['down', 1],
+  ['pagedown', PAGE],
+  ['pageup', -PAGE],
+  ['up', -1],
+]);
 
-type Content = (context: RenderContext, theme: Theme) => readonly Renderable[];
+export type Content = (context: RenderContext, theme: Theme) => readonly Renderable[];
 
-/** A panel that only shows something. The developer can write while it is open. */
+export interface TextPanelOptions {
+  readonly content: Content;
+  readonly title: string;
+  readonly keys?: string;
+  /** With this, the panel asks. It takes the keys, and enter says yes. */
+  readonly onEnter?: () => void;
+}
+
+/** A panel that shows something. The developer can write while it is open, unless it asks. */
 export class TextPanel implements Panel {
   public readonly root: Renderable;
-  public readonly ownsKeys = false;
+  public readonly ownsKeys: boolean;
+  readonly #onEnter: (() => void) | undefined;
   readonly #context: RenderContext;
   readonly #frame: Frame;
   readonly #box: ScrollBoxRenderable;
@@ -38,11 +54,13 @@ export class TextPanel implements Panel {
   public constructor(
     context: RenderContext,
     theme: Theme,
-    { content, title }: { readonly content: Content; readonly title: string },
+    { content, onEnter, ...text }: TextPanelOptions,
   ) {
     this.#context = context;
     this.#createContent = content;
-    this.#frame = new Frame(context, theme, { keys: 'esc closes', title });
+    this.#onEnter = onEnter;
+    this.ownsKeys = onEnter !== undefined;
+    this.#frame = new Frame(context, theme, { keys: 'esc closes', ...text });
     this.root = this.#frame.root;
     this.#box = new ScrollBoxRenderable(context, {
       flexGrow: 1,
@@ -53,6 +71,21 @@ export class TextPanel implements Panel {
     });
     this.#frame.body.add(this.#box);
     this.repaint(theme);
+  }
+
+  public press({ name }: KeyEvent): boolean {
+    if (this.#onEnter === undefined) {
+      return false;
+    }
+    if (name === 'return') {
+      this.#onEnter();
+      return true;
+    }
+    const steps = STEPS.get(name);
+    if (steps !== undefined) {
+      this.#box.scrollBy(steps);
+    }
+    return steps !== undefined;
   }
 
   public repaint(theme: Theme): void {
@@ -114,7 +147,7 @@ export function createChanges(items: readonly Item[]): Content {
   };
 }
 
-function createLine(
+export function createLine(
   context: RenderContext,
   theme: Theme,
   [name, value]: readonly [name: string, value: string],

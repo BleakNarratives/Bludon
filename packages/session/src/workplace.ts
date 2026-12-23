@@ -4,7 +4,14 @@ import path from 'node:path';
 import type { FileQuestion, UdonEvent } from '@udon/events';
 import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api';
 import { copyProject, openSharedFiles } from '@udon/workspace';
-import type { JobPlace, JobRecord, Question, SharedFiles, Waiting } from '@udon/workspace';
+import type {
+  Delivery,
+  JobPlace,
+  JobRecord,
+  Question,
+  SharedFiles,
+  Waiting,
+} from '@udon/workspace';
 
 import { readMachine } from './machine.ts';
 import type { Machine } from './machine.ts';
@@ -46,6 +53,8 @@ export interface Workplace extends AsyncDisposable {
   readonly files?: AgentFiles;
   /** Missing too, because then no file ever waits. */
   readonly settle?: (file: string, choice: FileChoice) => Promise<void>;
+  /** Missing when the session works in the project itself, because then it has all files. */
+  readonly prepareDelivery?: () => Promise<Delivery>;
   /** The sandbox provider. Null in the folder of the developer. */
   readonly sandbox: string | null;
   readonly describe: () => Place | Promise<Place>;
@@ -122,15 +131,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     keep();
   }
   return {
-    describe: async () => ({
-      folder,
-      sandbox: {
-        folder: sandbox.folder,
-        isOnSharedMachine: sandbox.isOnSharedMachine,
-        machine: await readMachine(sandbox),
-        name: options.provider.name,
-      },
-    }),
+    describe: async () => describePlace(folder, sandbox, options.provider.name),
     // The variables of the developer can hold secrets. The sandbox has what a shell needs.
     env: {},
     files: createAgentFiles(sandbox, files),
@@ -138,6 +139,9 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     isCopy: folder !== project,
     keep,
     ownFolder: folder,
+    ...(folder !== project && {
+      prepareDelivery: async () => files.prepareDelivery(project),
+    }),
     runner: files.runner,
     sandbox: options.provider.name,
     settle: async (file, choice) => settle(files, file, choice),
@@ -149,6 +153,18 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     [Symbol.asyncDispose]: async () => {
       await files[Symbol.asyncDispose]();
       await (isKept ? rest() : cleanup.disposeAsync());
+    },
+  };
+}
+
+async function describePlace(folder: string, sandbox: Sandbox, name: string): Promise<Place> {
+  return {
+    folder,
+    sandbox: {
+      folder: sandbox.folder,
+      isOnSharedMachine: sandbox.isOnSharedMachine,
+      machine: await readMachine(sandbox),
+      name,
     },
   };
 }

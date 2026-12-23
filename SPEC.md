@@ -410,6 +410,10 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   The files and the sandbox stay. With the next message, the agent learns what no longer runs. This is the same without a sandbox. Another model does not stop anything.
   After a crash, the servers go on until the session is opened and closed again. A program that starts a process group of its own (`setsid`) is not found.
 - `/questions` lists the files that wait. The developer keeps their text or takes the text of the agent.
+- `/apply` brings the work of a copy to the project. Built on 2026-12-23. It shows the difference first, and enter brings all files.
+  It merges with what the developer changed in the meantime. When both changed the same lines, the project keeps its text and Udon names the file. The next `/apply` shows it again.
+  It brings files and no commits, so the developer sees the work as changes without a commit. When a private file is in the way, Udon leaves the file out and says so.
+  When the project changes between the look and the enter, Udon writes nothing.
 
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
 
@@ -468,7 +472,7 @@ Open:
 
 Not solved:
 
-- How the work in a copy gets back to the project. The plan is `/apply`: it shows the difference and then brings it. For commits, `git pull <copy>` works.
+- `/apply` brings no commits. `git pull <copy>` does. It is only in the screen, not in `udon run`.
 - Nobody deletes old copies and local sandboxes, so containers stay too.
 - In a copy, the branch label shows the branch of the project.
 

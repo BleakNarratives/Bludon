@@ -13,6 +13,8 @@ const INHERITED = ['HOME', 'PATH', 'TMPDIR', 'XDG_CONFIG_HOME'];
 export interface GitOptions {
   readonly env?: Readonly<Record<string, string>>;
   readonly input?: Uint8Array | string;
+  /** Where git starts. Missing in the folder that it works on. */
+  readonly folder?: string;
   /** Exit codes that are an answer and no failure. */
   readonly answers?: readonly number[];
 }
@@ -77,9 +79,9 @@ export function openGit(repository: string, folder: string): Git {
 
 export function createGit(folder: string, variables: Readonly<Record<string, string>>): Git {
   const inherited = Object.fromEntries(INHERITED.map((name) => [name, Bun.env[name]]));
-  return async (args, { answers = [0], env = {}, input = '' } = {}) => {
+  return async (args, { answers = [0], env = {}, folder: start = folder, input = '' } = {}) => {
     const child = Bun.spawn([await findGit(), ...args], {
-      cwd: folder,
+      cwd: start,
       env: { ...inherited, ...variables, ...env },
       stderr: 'pipe',
       stdin: new Blob([input]),

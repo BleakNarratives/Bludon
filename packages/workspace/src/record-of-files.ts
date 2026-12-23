@@ -3,15 +3,30 @@ import path from 'node:path';
 
 import { createGit, openGit, PRIVATE_ATTRIBUTES, PRIVATE_SETTINGS, readLine } from './git.ts';
 import type { Git } from './git.ts';
+import { openTrees } from './trees.ts';
+import type { Trees } from './trees.ts';
 
 const NO_REPOSITORY = 128;
+
+export interface FileRecord {
+  readonly git: Git;
+  readonly trees: Trees;
+  /** The tree without files. */
+  readonly empty: string;
+}
+
+export async function openFileRecord(repository: string, folder: string): Promise<FileRecord> {
+  const git = await openRepository(repository, folder);
+  const trees = await openTrees(git, repository);
+  return { empty: await trees.createEmpty(), git, trees };
+}
 
 /**
  * Opens the repository that holds the files of one job, and creates it the first time.
  * It is apart from the `.git` of the developer, which stays as it is. It only borrows the content
  * that is already there, so a file that nobody changed costs nothing.
  */
-export async function openFileRecord(repository: string, folder: string): Promise<Git> {
+async function openRepository(repository: string, folder: string): Promise<Git> {
   const git = openGit(repository, folder);
   // Only one Udon has the job, so a lock that is still here comes from a crash.
   await rm(path.join(repository, 'index.lock'), { force: true });

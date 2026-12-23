@@ -63,14 +63,27 @@ export class Engine {
   }
 
   public async sync(changed: readonly Place[]): Promise<void> {
-    return this.#inOrder(async () => {
+    return this.inOrder(async () => {
       await this.#makeEqual(changed);
       await this.#parts.onEqual(this.#questions);
     });
   }
 
+  /** Runs work that uses the record when no sync does. */
+  public async inOrder<T>(work: () => Promise<T>): Promise<T> {
+    const before = this.#queue;
+    const done = Promise.withResolvers<true>();
+    this.#queue = done.promise;
+    await before;
+    try {
+      return await work();
+    } finally {
+      done.resolve(true);
+    }
+  }
+
   public async idle(): Promise<void> {
-    return this.#inOrder(async () => {
+    return this.inOrder(async () => {
       // Whatever came before has ended now.
     });
   }
@@ -89,7 +102,7 @@ export class Engine {
 
   public async answer(question: Question, content: Uint8Array | null): Promise<void> {
     const { places, trees } = this.#parts;
-    return this.#inOrder(async () => {
+    return this.inOrder(async () => {
       await this.#makeEqual(places);
       const open = this.#questions.find((one) => isAbout(one, question));
       if (open === undefined) {
@@ -106,18 +119,6 @@ export class Engine {
       await this.#makeEqual([]);
       await this.#parts.onEqual(this.#questions);
     });
-  }
-
-  async #inOrder(work: () => Promise<void>): Promise<void> {
-    const before = this.#queue;
-    const done = Promise.withResolvers<true>();
-    this.#queue = done.promise;
-    await before;
-    try {
-      await work();
-    } finally {
-      done.resolve(true);
-    }
   }
 
   async #makeEqual(changed: readonly Place[]): Promise<void> {

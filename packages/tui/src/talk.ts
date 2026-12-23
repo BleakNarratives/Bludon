@@ -1,4 +1,4 @@
-import type { Backend, Conversation, ModelChoice } from './backend.ts';
+import type { Backend, Conversation, Delivery, ModelChoice } from './backend.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
@@ -99,6 +99,45 @@ export class Talk {
       const conversation = await this.#open();
       await conversation.settleFile(file, choice);
       this.transcript.note(`${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`);
+    } catch (error) {
+      this.#fail(error);
+    }
+    this.#onChange();
+  }
+
+  /** Finds what the project does not have yet. Gives nothing when there is nothing to bring. */
+  public async prepareDelivery(): Promise<Delivery | undefined> {
+    try {
+      const conversation = await this.#open();
+      const delivery = await conversation.prepareDelivery();
+      if (delivery === undefined) {
+        this.transcript.note('This session works in your project itself, so it has all files.');
+      } else if (delivery.files.length + delivery.apart.length === 0) {
+        this.transcript.note('Your project has all of this work already.');
+      } else {
+        return delivery;
+      }
+    } catch (error) {
+      this.#fail(error);
+    }
+    this.#onChange();
+    return undefined;
+  }
+
+  public async bring({ apart, bring, files }: Delivery): Promise<void> {
+    try {
+      const left = await bring();
+      const count = files.length - left.length;
+      const lines = [
+        `Your project has ${count} ${count === 1 ? 'file' : 'files'} from this copy now.`,
+      ];
+      if (left.length > 0) {
+        lines.push(`Something private is in the way of these: ${left.join(', ')}`);
+      }
+      if (apart.length > 0) {
+        lines.push(`You changed these too, and yours stayed: ${apart.join(', ')}`);
+      }
+      this.transcript.note(lines.join('\n'));
     } catch (error) {
       this.#fail(error);
     }

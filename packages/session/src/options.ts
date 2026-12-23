@@ -1,5 +1,6 @@
 import type { Outcome, UdonEvent } from '@udon/events';
 import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
+import type { Delivery } from '@udon/workspace';
 
 import type { FileChoice, Place } from './workplace.ts';
 
@@ -47,6 +48,11 @@ export interface UdonSession extends AsyncDisposable {
   readonly suggest: () => Promise<string | undefined>;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: FileChoice) => Promise<void>;
+  /**
+   * Finds the work that the project does not have yet, because the session works in a copy.
+   * Gives nothing when it works in the project itself.
+   */
+  readonly prepareDelivery: () => Promise<Delivery | undefined>;
   /** Asks the machine where the session works, so each answer is new. */
   readonly describePlace: () => Promise<Place>;
   /** Leaves the servers alone at the end, because the same session opens again at once. */

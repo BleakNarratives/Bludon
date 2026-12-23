@@ -37,15 +37,16 @@ function testCommands(provider: SandboxProvider): void {
   test('gives the output while the command still runs', async () => {
     await using box = await open(provider);
     const first = Promise.withResolvers<number>();
-    const start = performance.now();
 
     await run(box.sandbox, 'echo now; sleep 3', {
       onOutput: () => {
-        first.resolve(performance.now() - start);
+        first.resolve(performance.now());
       },
     });
+    const end = performance.now();
 
-    await expect(first.promise).resolves.toBeLessThan(2000);
+    // The start takes longer on a busy computer. The time from the output to the end does not.
+    expect(end - (await first.promise)).toBeGreaterThan(1000);
   });
 
   test('gives the command its own variables and none of the developer', async () => {

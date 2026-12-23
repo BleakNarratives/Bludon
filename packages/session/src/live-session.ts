@@ -63,6 +63,7 @@ export function createSession({
     history,
     id: row.id,
     keepServers: parts.keepServers,
+    prepareDelivery: async () => place.prepareDelivery?.(),
     resume: async () => send(GO_ON),
     send,
     settleFile: async (file, choice) => {

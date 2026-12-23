@@ -1,5 +1,6 @@
 import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
+import { openDelivery } from './delivery-panel.ts';
 import { openModels } from './model-panel.ts';
 import { openQuestions, openSessions } from './open-lists.ts';
 import { openSandbox } from './sandbox-panel.ts';
@@ -28,8 +29,9 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       openText(command, host);
       break;
     }
+    case 'apply':
     case 'questions': {
-      openQuestions(host, host.talk);
+      openFiles(command, host);
       break;
     }
     case 'sandbox': {
@@ -60,6 +62,14 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       host.leave();
       break;
     }
+  }
+}
+
+function openFiles(command: 'apply' | 'questions', host: CommandHost): void {
+  if (command === 'apply') {
+    void openDelivery(host, host.talk);
+  } else {
+    openQuestions(host, host.talk);
   }
 }
 

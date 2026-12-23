@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import type { CommandRunner, Sandbox } from '@udon/provider-api';
 
+import { prepareDelivery } from './delivery.ts';
+import type { Delivery } from './delivery.ts';
 import { openEngine } from './engine.ts';
 import type { FileVersions } from './engine.ts';
 import { News } from './news.ts';
@@ -10,7 +12,6 @@ import { openPlaces } from './places.ts';
 import type { Question } from './questions.ts';
 import { openFileRecord } from './record-of-files.ts';
 import { createSyncedRunner } from './synced-runner.ts';
-import { openTrees } from './trees.ts';
 import { FolderWatcher } from './watch.ts';
 
 export interface SharedFilesOptions {
@@ -39,6 +40,8 @@ export interface SharedFiles extends AsyncDisposable {
    */
   readonly share: (place: string) => Promise<void>;
   readonly waiting: () => Waiting;
+  /** Finds what the folder has and the project, that it is a copy of, does not. */
+  readonly prepareDelivery: (project: string) => Promise<Delivery>;
   readonly read: (question: Question) => Promise<FileVersions>;
   /** Settles a question. All sides get this content. Null deletes the file. */
   readonly answer: (question: Question, content: Uint8Array | null) => Promise<void>;
@@ -47,24 +50,14 @@ export interface SharedFiles extends AsyncDisposable {
 export async function openSharedFiles(options: SharedFilesOptions): Promise<SharedFiles> {
   const { onError, sandbox } = options;
   const [folder, state] = [path.resolve(options.folder), path.resolve(options.state)];
-  const git = await openFileRecord(state, folder);
-  const trees = await openTrees(git, state);
-  const empty = await trees.createEmpty();
-  const { commits, own, privacy, remote } = await openPlaces({
-    empty,
-    folder,
-    git,
-    sandbox,
-    state,
-    trees,
-  });
+  const files = await openFileRecord(state, folder);
+  const { commits, own, privacy, remote } = await openPlaces({ ...files, folder, sandbox, state });
   const news = new News(commits, onError, options.onWaiting);
   const engine = await openEngine(
     {
-      empty,
+      ...files,
       onEqual: async (open) => news.tell(remote.history.tree(), open),
       places: [own, remote],
-      trees,
     },
     state,
   );
@@ -78,6 +71,11 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
         await privacy.share(question.path);
       }
       await engine.answer(question, content);
+    },
+    prepareDelivery: async (project) => {
+      await syncAll();
+      const readCopy = own.history.tree;
+      return prepareDelivery({ ...files, engine, privacy, project, readCopy, state });
     },
     read: async (question) => engine.read(question),
     runner: createSyncedRunner({ onError, runner: sandbox, syncAll, syncFolder }),
