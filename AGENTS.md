@@ -34,6 +34,7 @@ Bun does everything it can do: packages, workspaces, type check, lint, format, t
 - Write a test only where it is needed.
 - Test behaviour, never code. A test fails only when behaviour changes. If a refactoring breaks a test, the test is wrong.
 - A test lives next to the thing that it tests.
+- A test that starts containers is in a file `*.container.test.ts`. Only two of them run at the same time, because all containers of the computer share one machine.
 - Test through a public entry: the `udon` command, or the public file of a package.
 - Spies, stubs and mocks are forbidden. Use real processes, real files and a real database.
 - The one exception is the model. Use the `fake` model provider, so that a test needs no login and no money.

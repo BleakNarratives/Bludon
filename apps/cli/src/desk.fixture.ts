@@ -42,7 +42,11 @@ export interface Desk {
   /** Runs Udon as a person does, and gives what the terminal shows. */
   readonly show: (args: readonly string[], answers: readonly FakeStep[]) => Promise<string>;
   /** Runs a command that asks for lines, and answers with these. */
-  readonly tell: (args: readonly string[], input: string) => Promise<Told>;
+  readonly tell: (
+    args: readonly string[],
+    input: string,
+    answers?: readonly FakeStep[],
+  ) => Promise<Told>;
   /** `place` is another folder than the repository. */
   readonly run: (
     args: readonly string[],
@@ -106,8 +110,8 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
       return udon.stdout.text();
     },
     start,
-    tell: async (args, input) => {
-      const udon = await launch(args, [], { input: new Blob([input]) });
+    tell: async (args, input, answers = []) => {
+      const udon = await launch(args, answers, { input: new Blob([input]) });
       const [output, problem, exitCode] = await Promise.all([
         udon.stdout.text(),
         udon.stderr.text(),

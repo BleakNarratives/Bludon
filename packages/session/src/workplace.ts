@@ -18,6 +18,7 @@ import { findState } from './job-places.ts';
 import { readMachine } from './machine.ts';
 import type { Machine } from './machine.ts';
 import { openRecipe } from './open-recipe.ts';
+import type { RecipeEnvironment } from './open-recipe.ts';
 import { createCopy, findSandbox } from './open-sandbox.ts';
 
 /** Which text a file gets that waits for the developer. */
@@ -55,6 +56,8 @@ export interface Workplace extends AsyncDisposable {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Missing where nothing keeps the commands of a recipe away from the computer of the developer. */
   readonly prepare?: (signal?: AbortSignal) => Promise<Prepared>;
+  /** Tries a recipe in an empty sandbox of the same kind. Missing where a recipe cannot run. */
+  readonly tryRecipe?: RecipeEnvironment['tryRecipe'];
   /** Missing when the agent works in the folder of the developer. */
   readonly files?: AgentFiles;
   /** Missing too, because then no file ever waits. */
@@ -140,7 +143,10 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     isCopy: folder !== project,
     keep,
     ownFolder: folder,
-    ...(environment !== undefined && { prepare: environment.prepare }),
+    ...(environment !== undefined && {
+      prepare: environment.prepare,
+      tryRecipe: environment.tryRecipe,
+    }),
     ...(folder !== project && {
       prepareDelivery: async () => files.prepareDelivery(project),
     }),

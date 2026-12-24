@@ -568,7 +568,7 @@ The user asked for this on 2026-12-23, with boxes.dev as the example, and approv
 
 1. **Run a recipe.** Built on 2026-12-23. The developer writes it by hand.
 2. **Start faster.** Udon keeps the finished steps as an image. Built on 2026-12-24 for Docker, Podman and Apple `container`.
-3. **Let an agent write the recipe.** Not built. After it, we decide if a sandbox becomes the default.
+3. **Let an agent write the recipe.** Built on 2026-12-24 as `udon setup`. After it, we decide if a sandbox becomes the default.
 
 The user asked on 2026-12-24 to take over what boxes.dev does better. So databases and servers came before part 3, and part 3 is the agent that writes the setup.
 Secrets come after these.
@@ -601,9 +601,18 @@ What works now:
   Each new sandbox then has the database with its data. The engines on this computer cannot save the memory, so the program itself starts again.
 - With a provider that saves the memory, the same code finds that the service runs already, and starts nothing. Not tried, because the Sail adapter does not exist yet.
 - `prepare` runs again when its command, its files, a service, `tools` or `system` changed. New packages alone do not run it again.
-  The old data is still there, so the command must work a second time without double rows. The agent that writes recipes (part 3) must know this rule and prove it: it runs `prepare` twice.
+  The old data is still there, so the command must work a second time without double rows. The agent that writes recipes knows this rule, and its proof runs `prepare` twice.
 - When the recipe changes, only the changed service or server starts again. The agent learns once what runs and where the logs are. When it fails to start, the agent gets the end of the log.
 - Udon starts a service once for each time that a session opens. When it ends in the middle of a session, the agent has to start it again.
+- `udon setup` gives the agent the order to write the recipe. It is a normal session in a sandbox, so the agent can look around and try commands there.
+  The agent gets the tool `prove_recipe` in each session with a container. So it can also repair a recipe later, without `udon setup`.
+- `prove_recipe` runs a recipe in a new empty sandbox with a copy of the project: all steps, then the programs start again, `prepare` runs a second time, and `check` runs.
+  `udon environment` does the same, so it also refuses a `prepare` that works only once.
+  Only a recipe that passed gets into the project. A recipe without `check` is refused.
+  A second `prepare` that fails is found. Double rows are not, unless `check` looks for them, so the order tells the agent about them.
+- A proven recipe still needs the yes of the developer before it runs in a session. `udon setup` ends without that question and says how to allow it.
+- Claude Code runs on the computer of the developer, also when the session works in a container. The folder of the session does not exist there, and Claude Code did not start.
+  Now it starts in an empty folder of Udon then. Found on 2026-12-24 with the first real model in a container, because the tests use the `fake` model.
 - Udon's own recipe is in `.udon/environment.yaml`. The tests of the containers do not run in a sandbox, because it has no Docker.
 
 Measured on one busy Mac with a clone of Udon, in Docker, until a first command with a type check was over. One run each:
@@ -617,10 +626,17 @@ Measured on one busy Mac with a clone of Udon, in Docker, until a first command 
 Tried on 2026-12-24 with a real Postgres 17 in Docker: `udon environment` made 200,000 rows and saved them. A new session had them, Postgres was ready in less than 1 s, and its log said that it was shut down cleanly.
 Rows that the agent added were there after the session closed and opened again.
 
+Tried on 2026-12-24 with `claude-opus-5-5` on a copy of Udon without its recipe, its git history and this file: `udon setup` took 163 s and two proofs.
+The first proof failed at one test, and the agent found in the code that `lsof` was missing. The recipe is almost the same as the one that we wrote by hand.
+On a small made-up project with Postgres 17 it took 62 s and one proof. The agent saw that the seed command doubles the rows on a second run, and made the recipe fill only an empty table.
+An earlier try there failed, because the machine of the Docker engine stopped in the middle.
+
 The two session times are from the first version, which used `commit`. The image had 1.76 GB then and has 1.40 GB now. The rest is real: 615 MB of packages (326 MB of them the Claude Agent SDK), Bun, `mise` and Debian.
 
 Open:
 
+- `udon setup` starts only by hand, and only in the terminal. The screen has no command for it, and nothing offers it in a project without a recipe.
+- The proof does not save an image. After the yes, the first session installs everything once more.
 - A killed Udon leaves the copy of the project that a builder uses in the temporary folder of the system.
 - A session that was killed before its first message leaves its sandbox, because the record does not know it yet.
 - On the Mac of the user, the recipe fails in Apple `container`: it cannot find names on the network there. Saving and starting from an image passes its test.

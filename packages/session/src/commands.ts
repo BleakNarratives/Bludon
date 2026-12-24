@@ -1,9 +1,11 @@
 import { createBashToolDefinition, defineTool } from '@earendil-works/pi-coding-agent';
+import { RECIPE_FILE } from '@udon/environment';
 import type { CommandRequest } from '@udon/provider-api';
 import type { JobRecord } from '@udon/workspace';
 
 import { createFileTools } from './files.ts';
 import { openOutputFile } from './output.ts';
+import { createRecipeTool } from './recipe-tool.ts';
 import type { Workplace } from './workplace.ts';
 
 export const DEFAULT_TIMEOUT_SECONDS = 300;
@@ -19,8 +21,18 @@ export interface ToolOptions {
 
 /** All tools of the agent. */
 export function createTools(options: ToolOptions): readonly ReturnType<typeof defineTool>[] {
-  const { files, folder } = options.place;
-  return [createCommandTool(options), ...createFileTools(folder, files)];
+  const { files, folder, tryRecipe } = options.place;
+  const tools = [createCommandTool(options), ...createFileTools(folder, files)];
+  if (files !== undefined && tryRecipe !== undefined) {
+    tools.push(
+      createRecipeTool({
+        save: async (text) => files.write(`${folder}/${RECIPE_FILE}`, Buffer.from(text)),
+        saveOutput: createSave(options.place),
+        tryRecipe,
+      }),
+    );
+  }
+  return tools;
 }
 
 /** The bash tool of the agent. The runner runs it, and the record knows each command that runs. */

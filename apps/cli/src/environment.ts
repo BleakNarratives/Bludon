@@ -15,14 +15,12 @@ export async function showEnvironment(sandbox: string | undefined): Promise<numb
   };
   const isGood = await proveEnvironment({
     home,
-    onCheck: (command) => {
-      tell(`Checks the project: ${command}`);
-    },
     onNews: (news) => {
       // The output is on the screen already.
       tell(describeEnvironment({ ...news, reason: '', type: 'environment' }).trimEnd());
     },
     onOutput: output.write,
+    onStage: tell,
     repo: await realpath(process.cwd()),
     sandbox: chooseSandbox(sandbox) ?? 'local',
     sandboxes: listSandboxes(home),

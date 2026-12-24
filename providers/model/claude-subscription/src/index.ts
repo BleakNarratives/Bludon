@@ -1,5 +1,7 @@
+import { exists, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
+import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 import type { ModelProvider } from '@udon/provider-api';
 
 import manifest from '../package.json' with { type: 'json' };
@@ -11,12 +13,35 @@ export const claudeSubscription: ModelProvider = {
   load: async (home) => {
     const folder = await findBridge(home);
     await writeSettings(home);
-    return { factories: [], paths: [folder] };
+    return { factories: [giveFolder(path.join(home, 'pi', 'claude-folder'))], paths: [folder] };
   },
   name: 'claude-subscription',
   piName: 'claude-bridge',
   title: 'Claude subscription',
 };
+
+/** Where the bridge keeps the folder of each session. */
+const FOLDERS = Symbol.for('claude-bridge:sessionCwds');
+
+/**
+ * Claude Code starts on this computer, but the folder of a session can be inside of a container.
+ * Then it starts in an empty folder. Its tools are those of Pi, so it never works there.
+ */
+function giveFolder(empty: string): ExtensionFactory {
+  return (pi) => {
+    // The bridge writes down the folder at the start of the session, so this comes after it.
+    pi.on('before_agent_start', async (...[, { cwd, sessionManager }]) => {
+      if (await exists(cwd)) {
+        return;
+      }
+      await mkdir(empty, { mode: 0o700, recursive: true });
+      const folders: unknown = Reflect.get(globalThis, FOLDERS);
+      if (folders instanceof Map) {
+        folders.set(sessionManager.getSessionId(), empty);
+      }
+    });
+  };
+}
 
 /**
  * The bridge reads its own files, so it cannot live inside the compiled Udon.

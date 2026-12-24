@@ -34,7 +34,7 @@ http.server.HTTPServer(('127.0.0.1', 5000), Handler).serve_forever()
 const RECIPE = `
 services:
   database: { run: python3 database.py, ready: curl -fs localhost:5000 }
-prepare: { run: curl -fs -X POST localhost:5000/seed }
+prepare: { run: curl -fs localhost:5000 | grep -q seed || curl -fs -X POST localhost:5000/seed }
 servers:
   web: { run: python3 -m http.server 8000, port: 8000 }
 check: test "$(curl -fs localhost:5000)" = seed && curl -fs localhost:8000/README.md

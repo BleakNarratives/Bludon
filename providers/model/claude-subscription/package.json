@@ -12,6 +12,7 @@
     "pi-claude-bridge": "0.13.4"
   },
   "devDependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:",
     "@types/bun": "catalog:"
   }
 }

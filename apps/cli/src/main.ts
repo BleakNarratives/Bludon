@@ -6,6 +6,7 @@ import { showEnvironment } from './environment.ts';
 import { DEFAULT_MODEL } from './home.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
+import { setUp } from './setup.ts';
 
 const program = new Command('udon')
   .description('A coding agent that one config file controls.')
@@ -43,6 +44,15 @@ program
       model,
       resume: session,
     });
+  });
+
+program
+  .command('setup')
+  .description('let the agent write .udon/environment.yaml, which says what a sandbox needs')
+  .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
+  .option('--sandbox <name>', 'where it works (default: local)')
+  .action(async (options) => {
+    process.exitCode = await setUp(options);
   });
 
 program

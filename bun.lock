@@ -88,6 +88,7 @@
         "@udon/events": "workspace:*",
         "@udon/provider-api": "workspace:*",
         "@udon/workspace": "workspace:*",
+        "typebox": "1.3.27",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -127,6 +128,7 @@
         "pi-claude-bridge": "0.13.4",
       },
       "devDependencies": {
+        "@earendil-works/pi-coding-agent": "catalog:",
         "@types/bun": "catalog:",
       },
     },

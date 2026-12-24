@@ -4,7 +4,14 @@ import type { SharedFiles } from '@udon/workspace';
 import { buildState } from './builder.ts';
 import { prepareSandbox } from './environment.ts';
 import type { SandboxEnvironment } from './environment.ts';
+import { tryRecipe } from './try-recipe.ts';
+import type { TryRecipe } from './try-recipe.ts';
 import type { SandboxPlaceOptions } from './workplace.ts';
+
+export interface RecipeEnvironment extends SandboxEnvironment {
+  /** Tries another recipe in an empty sandbox of the same kind. */
+  readonly tryRecipe: TryRecipe;
+}
 
 /**
  * Starts the recipe of the project. When something was missing in a new sandbox, a builder saves it
@@ -14,7 +21,7 @@ export function openRecipe(
   { approve, onEvent, project, provider }: SandboxPlaceOptions,
   sandbox: Sandbox,
   { files, folder }: { readonly files: SharedFiles; readonly folder: string },
-): SandboxEnvironment | undefined {
+): RecipeEnvironment | undefined {
   if (sandbox.isOnSharedMachine) {
     return undefined;
   }
@@ -43,6 +50,8 @@ export function openRecipe(
   const building = build();
   return {
     ...environment,
+    tryRecipe: async (text, watcher, signal) =>
+      tryRecipe(text, { ...watcher, folder, provider, signal }),
     [Symbol.asyncDispose]: async () => {
       closing.abort();
       await environment[Symbol.asyncDispose]();
