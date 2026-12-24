@@ -1135,6 +1135,7 @@ Built:
 - They talk over a local socket in `~/.config/udon/run`, a folder that only the user can open. On Windows it is a named pipe, which is not tried yet.
   `capnweb` (Cloudflare, MIT, no dependencies) carries the calls in both directions. Our own part is the transport for a socket, because the package has none.
 - Ctrl+C stops the work and ends the process, as before. `/background` leaves, and the agent finishes its turn and the messages that it has not read. A closed terminal does the same as `/background`.
+- Ctrl+C also leaves at once while a session still opens, for example while a sandbox gets the files. The process of the session then closes the sandbox on its own.
 - The process ends when no screen is there and nothing is left to do. `udon --resume` shows such a session as "works now", and opens it in the middle of its work.
 - When the process breaks, the chat says so, and the next message opens the session again.
 - Without a screen, the answer to each question of Udon is no. So a new recipe or a remote place does not start on its own.
@@ -1148,6 +1149,10 @@ Built:
   - The box at the bottom starts a new session in the background, and the developer stays in the list. Enter in the empty box opens the chosen agent, and Esc goes to a chat.
   - The left arrow in the empty box of a chat opens the list, and the right arrow opens the chosen agent. The user asked for the left arrow on 2026-12-24.
     The session of that chat stands first, as "Open here". It keeps its screen, so its work goes on where it is, and Esc goes back to it.
+  - Ctrl+X deletes the chosen session, here and in the list of `--resume`. It asks first and names what goes, and the second Ctrl+X is the yes. The user asked for this on 2026-12-25.
+    Udon stops the work, and then the sandbox, the copy, the record of the files and the conversation go. When the sandbox does not go, for example without a network, the session stays, so nobody forgets a machine that costs money.
+    The saved state of a project is not a part of a session, so it stays for its 30 days.
+  - A new agent always starts in the folder where the developer started Udon, also after they opened an agent of another project. The user asked for this on 2026-12-25.
   - A session that starts from the list works in a copy of the project from its first step on, also in a sandbox. So nothing from this list writes to the folder of the developer before `/apply`.
   - The task does not get lost when the developer leaves at once: Udon first hands it over.
   - A mark turns in front of each agent that starts or works.
@@ -1166,7 +1171,7 @@ Built:
   - The copy is no wall. A session without a sandbox can still write to any path on the computer, and Udon only tells the agent not to touch the project.
   - A session in a sandbox keeps its sandbox. The first one of a project that did not start from the list still sends each save to the folder of the developer, as "Where the files live" says. If that must stop too without a screen is an open question.
 
-Not built: stop from the list, the question at Ctrl+C, answers from the list, the line about the result, and the messages of the computer.
+Not built: stop from the list without deleting, the question at Ctrl+C, answers from the list, the line about the result, and the messages of the computer.
 
 What hurts people there, from the same search:
 

@@ -50,6 +50,8 @@ export interface ConnectOptions extends ScreenDialogs {
   readonly command: readonly string[];
   /** The folder of the project. */
   readonly folder: string;
+  /** Stops waiting for a session that opens. Its process then closes on its own. */
+  readonly signal: AbortSignal;
 }
 
 /** Connects a screen to the process of a session, and starts that process when it is missing. */
@@ -64,6 +66,7 @@ export async function connectSession(options: ConnectOptions): Promise<HostedSes
       }
     } catch (error) {
       // It can end between the connection and the question. A second time is no accident.
+      options.signal.throwIfAborted();
       if (!(error instanceof ProcessEndedError) || !mayBreak) {
         throw error;
       }
@@ -77,7 +80,12 @@ export async function connectSession(options: ConnectOptions): Promise<HostedSes
 /** Gives nothing while the process of the session closes, because its work ended a moment ago. */
 async function tryToOpen(options: ConnectOptions): Promise<HostedSession | undefined> {
   const address = await findAddress(options.home, options.sessionId);
+  options.signal.throwIfAborted();
   const socket = (await tryToConnect(address)) ?? (await start(address, options));
+  const giveUp = (): void => {
+    socket.destroy();
+  };
+  options.signal.addEventListener('abort', giveUp);
   const ended = waitForEnd(socket);
   const door = new RpcSession<Door>(createWire(socket)).getRemoteMain();
   try {
@@ -95,6 +103,8 @@ async function tryToOpen(options: ConnectOptions): Promise<HostedSession | undef
   } catch (error) {
     socket.end();
     throw error;
+  } finally {
+    options.signal.removeEventListener('abort', giveUp);
   }
 }
 
@@ -114,6 +124,18 @@ export async function readStatus(
   } finally {
     socket.end();
   }
+}
+
+/** Stops the work of a session and ends its process. Does nothing when it has none. */
+export async function stopSession(home: string, sessionId: string): Promise<void> {
+  const socket = await tryToConnect(await findAddress(home, sessionId));
+  if (socket === undefined) {
+    return;
+  }
+  const ended = waitForEnd(socket);
+  await askWhenThere(new RpcSession<Door>(createWire(socket)).getRemoteMain().close());
+  socket.end();
+  await ended;
 }
 
 function createCalls(
@@ -173,7 +195,7 @@ async function askWhenThere<Answer>(asked: PromiseLike<Answer>): Promise<Answer 
 
 async function start(
   address: Address,
-  { command, folder }: Pick<ConnectOptions, 'command' | 'folder'>,
+  { command, folder, signal }: Pick<ConnectOptions, 'command' | 'folder' | 'signal'>,
 ): Promise<Socket> {
   const host = Bun.spawn([...command], {
     cwd: folder,
@@ -190,6 +212,7 @@ async function start(
     if (socket !== undefined) {
       return socket;
     }
+    signal.throwIfAborted();
     await Bun.sleep(RETRY_MS);
   }
   const reason = await Bun.file(address.log).text();

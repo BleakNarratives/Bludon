@@ -30,6 +30,7 @@ export class Talk {
   readonly #turns: Turns;
   #watch = new PlaceWatch();
   #resuming: Promise<void> | undefined;
+  #isStopping = false;
 
   public constructor(
     backend: Backend,
@@ -64,6 +65,16 @@ export class Talk {
     return this.#turns.isWorking;
   }
 
+  /** Somebody asked for the end of the work, and it did not come yet. */
+  public get isStopping(): boolean {
+    return this.#isStopping;
+  }
+
+  /** The session opens now. A sandbox can need minutes for that. */
+  public get isStarting(): boolean {
+    return this.#connection.isStarting;
+  }
+
   /** What the developer waits for until the session is open. */
   public get opening(): Opening | undefined {
     return this.#connection.opening;
@@ -85,7 +96,8 @@ export class Talk {
 
   /** What opens this session again. Missing until the agent got a message. */
   public get sessionId(): string | undefined {
-    return this.isNew ? undefined : this.#connection.sessionId;
+    const isEmpty = this.isNew && this.#resuming === undefined;
+    return isEmpty ? undefined : this.#connection.sessionId;
   }
 
   /** Opens an earlier session and shows what was said. It keeps its own model without `model`. */
@@ -117,10 +129,15 @@ export class Talk {
 
   /** Stops all work, and gives back the messages that nobody has read. */
   public async stop(): Promise<readonly string[]> {
-    const unread = await this.#turns.takeBack();
-    this.transcript.dropWaiting();
-    await this.#turns.abort();
-    return unread;
+    this.#isStopping = true;
+    try {
+      const unread = await this.#turns.takeBack();
+      this.transcript.dropWaiting();
+      await this.#turns.abort();
+      return unread;
+    } finally {
+      this.#isStopping = false;
+    }
   }
 
   /** Gives a file that waits the text of one side. */
@@ -178,7 +195,7 @@ export class Talk {
     this.#connection.model = model.id;
     this.transcript.setModel(model);
     try {
-      const conversation = await this.#connection.current;
+      const conversation = await this.#connection.findCurrent();
       await conversation?.keepServers();
     } catch {
       // It never opened, so it has no servers.

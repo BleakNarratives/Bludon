@@ -1,6 +1,7 @@
 import { realpath } from 'node:fs/promises';
 
 import { createCleaner, findSession, listSessions } from '@udon/session';
+import { stopSession } from '@udon/session-host';
 import type { LeftSession, ScreenOptions } from '@udon/tui';
 
 import manifest from '../package.json' with { type: 'json' };
@@ -15,7 +16,7 @@ import {
   shorten,
 } from './home.ts';
 import { createModelBackend } from './model-backend.ts';
-import { createSessionBackend } from './session-backend.ts';
+import { createSessionBackend, createStarter } from './session-backend.ts';
 
 export interface ShowOptions {
   readonly model: string | undefined;
@@ -28,10 +29,11 @@ export interface ShowOptions {
 
 /** Opens the screen in the current folder, until the developer leaves. */
 export async function showScreen(options: ShowOptions): Promise<void> {
-  let left = await showProject(options);
+  const start = await createStarter(findHome(), await realpath(process.cwd()), options.sandbox);
+  let left = await showProject(options, start);
   while (left.next !== undefined) {
     // The next one can belong to another project, and it keeps its own model and place.
-    left = await showProject({ model: undefined, resume: left.next });
+    left = await showProject({ model: undefined, resume: left.next }, start);
   }
   const { goesOn, id } = left;
   if (id !== undefined) {
@@ -42,7 +44,10 @@ export async function showScreen(options: ShowOptions): Promise<void> {
   }
 }
 
-async function showProject(options: ShowOptions): Promise<LeftSession> {
+async function showProject(
+  options: ShowOptions,
+  start: Awaited<ReturnType<typeof createStarter>>,
+): Promise<LeftSession> {
   const { model, sandbox } = options;
   const home = findHome();
   const { earlier, repo } = await findEarlier(home, options);
@@ -59,8 +64,13 @@ async function showProject(options: ShowOptions): Promise<LeftSession> {
     backend: {
       ...DESKTOP,
       ...createModelBackend(home),
-      ...createSessionBackend(home, repo, sandbox),
+      ...createSessionBackend(home, repo, { sandbox, signal: leaving.signal }),
+      ...start,
       cleanUp: async () => cleaner.clean(repo),
+      deleteSession: async (id) => {
+        await stopSession(home, id);
+        await cleaner.deleteSession(id);
+      },
       deleteWork: cleaner.deleteWork,
       folder: shorten(repo),
       hasIcons: await hasIconFont(),

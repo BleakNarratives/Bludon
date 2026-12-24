@@ -47,6 +47,11 @@ export function readSandboxes({ home }: Desk): readonly string[] {
   return jobs.map(({ sandbox }) => sandbox);
 }
 
+/** Says if the engine still has this container. */
+export async function hasSandbox(desk: Desk, sandbox: string): Promise<boolean> {
+  return (await findDocker(desk)?.reopen(sandbox)) !== undefined;
+}
+
 /** Gives a PATH with only these programs. */
 export async function linkPrograms(...names: readonly string[]): Promise<string> {
   const programs = await mkdtemp(path.join(tmpdir(), 'udon-programs-'));

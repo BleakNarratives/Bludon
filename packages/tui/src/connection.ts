@@ -27,6 +27,7 @@ export class Connection {
   /** A session that still closes has the folder, and a new one would not get it. */
   #closing: Promise<void> = Promise.resolve();
   #conversation: Promise<Conversation> | undefined;
+  #isStarting = false;
   /** Ends the questions of a session that opens, because nobody waits for it any more. */
   #asking = new AbortController();
 
@@ -36,14 +37,24 @@ export class Connection {
     this.#events = events;
   }
 
-  /** The conversation that is open now. */
-  public get current(): Promise<Conversation> | undefined {
-    return this.#conversation;
+  /** The session opens now, and nobody can use it yet. */
+  public get isStarting(): boolean {
+    return this.#isStarting;
   }
 
   /** What the developer waits for. Missing when nothing opens. */
   public get opening(): Opening | undefined {
     return this.#opening;
+  }
+
+  /** The conversation that is open, or that opens now. Missing when there is none. */
+  public async findCurrent(): Promise<Conversation | undefined> {
+    try {
+      return await this.#conversation;
+    } catch {
+      // Who opened it says why it failed.
+      return undefined;
+    }
   }
 
   public async open(): Promise<Conversation> {
@@ -112,9 +123,14 @@ export class Connection {
   }
 
   async #start(): Promise<Conversation> {
-    const conversation = await this.#ask();
-    void this.#follow(conversation);
-    return conversation;
+    this.#isStarting = true;
+    try {
+      const conversation = await this.#ask();
+      void this.#follow(conversation);
+      return conversation;
+    } finally {
+      this.#isStarting = false;
+    }
   }
 
   /** The process of a session can break. The next message opens the session again. */

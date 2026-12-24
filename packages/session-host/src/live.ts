@@ -267,17 +267,16 @@ export class LiveSession {
       void this.send(next.join('\n\n'));
       return true;
     }
-    await this.close();
-    return false;
+    // Somebody can come back while the session still opens.
+    if (this.#screen === undefined) {
+      await this.close();
+    }
+    return this.#closing === undefined;
   }
 
   async #takeLast(): Promise<readonly string[]> {
-    try {
-      return await this.takeUnread();
-    } catch {
-      // It never opened, so it has no messages.
-      return [];
-    }
+    // It has no messages when it never opened.
+    return this.takeUnread().catch(() => []);
   }
 
   #createHooks(): Hooks {

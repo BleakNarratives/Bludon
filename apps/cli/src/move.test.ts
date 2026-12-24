@@ -140,14 +140,14 @@ describe('moving a session', () => {
     await screen.press(ENTER);
     await screen.waitFor('The key is empty.');
     await screen.press(ESC);
-    const back = await screen.waitFor('Another computer');
+    const back = await screen.waitFor('Always open this project');
 
     expect(shown).toMatch(
       /This computer\s[^]*local:folder\s+in use\s[^]*Your folder\s+no wall\s[^]*Docker\s+not installed\s/u,
     );
     expect(shown).toMatch(/Another computer\s[^]*Sail\s+add a key\s/u);
     expect(told).toContain('Sandbox');
-    expect(back).toContain('Always open this project');
+    expect(back).toContain('Another computer');
   });
 
   it('shows before the first message where the session will work', async () => {

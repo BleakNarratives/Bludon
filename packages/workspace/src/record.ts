@@ -50,6 +50,8 @@ export interface CommandRow {
 
 export interface JobRecord extends Disposable, Locks, ProjectPlaces, Trust {
   readonly addSession: (session: SessionRow) => void;
+  /** Forgets the session and all that belongs to it. */
+  readonly dropSession: (id: string) => void;
   /** A session keeps its folder, but it can get another sandbox. */
   readonly saveJob: (sessionId: string, job: JobPlace) => void;
   /** The jobs of the sessions that nobody used since this time, in milliseconds. */
@@ -240,8 +242,19 @@ function createServers(
   };
 }
 
-function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'oldJobs' | 'saveJob'> {
+function createJobs(
+  database: Database,
+): Pick<JobRecord, 'dropSession' | 'findJob' | 'oldJobs' | 'saveJob'> {
   return {
+    dropSession: (id) => {
+      database
+        .transaction(() => {
+          database.query('DELETE FROM commands WHERE session_id = $id').run({ id });
+          database.query('DELETE FROM jobs WHERE session_id = $id').run({ id });
+          database.query('DELETE FROM sessions WHERE id = $id').run({ id });
+        })
+        .immediate();
+    },
     findJob: (sessionId) =>
       database
         .query<JobPlace, { sessionId: string }>(

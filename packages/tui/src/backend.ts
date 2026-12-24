@@ -220,6 +220,8 @@ export interface Backend {
   readonly folder: string;
   /** The sandbox of a new session. Missing when it works in the folder itself. */
   readonly sandbox: string | undefined;
+  /** Where the agents start that the developer sends off from the list. It stays the same when they open another project. */
+  readonly newAgents: { readonly folder: string; readonly sandbox: string | undefined };
   /** Looks which places are ready. It gets the place of the session. */
   readonly listPlaces: (current: string) => Promise<readonly KnownPlace[]>;
   /** Keeps the key of an account when the place accepts it. */
@@ -244,6 +246,8 @@ export interface Backend {
   readonly cleanUp: () => Promise<readonly OldWork[]>;
   /** Deletes the sandbox and the copy of a session, with the work in them. */
   readonly deleteWork: (sessionId: string) => Promise<void>;
+  /** Stops a session, and deletes its sandbox, its copy and its conversation. It stays when its sandbox does. */
+  readonly deleteSession: (sessionId: string) => Promise<void>;
   readonly listModels: () => Promise<readonly ModelChoice[]>;
   readonly listSources: () => Promise<readonly ModelSource[]>;
   readonly signIn: (id: string, way: SignInWay, dialog: Dialog) => Promise<void>;
@@ -256,4 +260,13 @@ export interface Backend {
   readonly isWebPage: (url: string) => Promise<boolean>;
   /** The terminal copies too, but not every terminal can. */
   readonly copy: (text: string) => Promise<void>;
+}
+
+export interface ScreenOptions {
+  readonly backend: Backend;
+  /** `<provider>/<model>` */
+  readonly model: string;
+  /** The session to open first, or `true` for the list of them, or the list of the agents. It keeps its own model without one. */
+  readonly earlier?:
+    'agents' | true | { readonly id: string; readonly model: string | undefined } | undefined;
 }

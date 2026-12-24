@@ -5,6 +5,7 @@ import { AgentsView } from './agents-view.ts';
 import type { EarlierSession } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
 import { findCommands } from './commands.ts';
+import { Deletion } from './deletion.ts';
 import { namePlace } from './labels.ts';
 import type { Panel } from './panel.ts';
 import type { Theme } from './theme.ts';
@@ -19,6 +20,7 @@ export class AgentsPanel implements Panel {
   readonly #host: CommandHost;
   readonly #view: AgentsView;
   readonly #timer: Timer;
+  readonly #deletion: Deletion;
   /** Missing until the first look. */
   #found: readonly EarlierSession[] | undefined;
   /** The tasks whose sessions open now. */
@@ -32,6 +34,14 @@ export class AgentsPanel implements Panel {
       },
       onSend: (task) => {
         void this.#start(task);
+      },
+    });
+    this.#deletion = new Deletion(host, {
+      onDeleted: async () => this.refresh(),
+      tell: (text) => {
+        if (!this.#view.isClosed) {
+          this.#view.tell(text);
+        }
       },
     });
     this.root = this.#view.root;
@@ -54,8 +64,13 @@ export class AgentsPanel implements Panel {
     this.#view.composer.focus();
   }
 
-  public press({ name }: KeyEvent): boolean {
+  public press({ ctrl, name }: KeyEvent): boolean {
     const { composer } = this.#view;
+    if (ctrl && name === 'x') {
+      this.#deletion.press(this.#view.chosen);
+      return true;
+    }
+    this.#deletion.forget();
     if (composer.text !== '') {
       if (name === 'escape') {
         composer.text = '';
@@ -143,12 +158,13 @@ export class AgentsPanel implements Panel {
       return;
     }
     const { backend, model } = this.#host;
+    const { folder, sandbox = null } = backend.newAgents;
     const own = this.#describeOwn();
     const all = own === undefined ? this.#sessions : [own, ...this.#sessions];
     this.#view.show({
       isWorking: this.#starting.length > 0 || all.some(({ state }) => state === 'works'),
       lines: [
-        `new agents: ${model.name} · ${namePlace({ sandbox: backend.sandbox ?? null })} · ${backend.folder}`,
+        `new agents: ${model.name} · ${namePlace({ sandbox })} · ${folder}`,
         this.#found === undefined
           ? ''
           : countAgents(this.#found, this.#starting.length) ||

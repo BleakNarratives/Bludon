@@ -1,6 +1,6 @@
 import { describe, expect, it, setDefaultTimeout } from 'bun:test';
 
-import { linkPrograms, removeSandboxes } from './containers.fixture.ts';
+import { hasSandbox, linkPrograms, readSandboxes, removeSandboxes } from './containers.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
 
@@ -68,6 +68,29 @@ describe('a session without a named sandbox', () => {
       expect(shown).toMatch(/paint the wall .*local/u);
       expect(shown).not.toContain('failed');
       await expect(desk.file('wall.txt').exists()).resolves.toBe(false);
+    },
+  );
+
+  it.skipIf(Bun.which('docker') === null)(
+    'deletes the container of a session together with the session',
+    async () => {
+      const desk = await createDesk();
+      await writeRecipe(desk, 'check: exit 0');
+      await desk.run(['run', 'hi'], ANSWER);
+      const [sandbox = ''] = readSandboxes(desk);
+      const before = await hasSandbox(desk, sandbox);
+      await using screen = await desk.open(ANSWER, ['--resume']);
+      await screen.waitFor('ctrl+x deletes');
+      await screen.waitFor('Hello.');
+      await screen.press('\u0018');
+      const question = await screen.waitFor('ctrl+x again');
+      await screen.press('\u0018');
+      await screen.waitFor('Nothing here');
+      const after = await hasSandbox(desk, sandbox);
+      await removeSandboxes(desk);
+
+      expect(question).toContain('with its sandbox');
+      expect({ after, before }).toStrictEqual({ after: false, before: true });
     },
   );
 

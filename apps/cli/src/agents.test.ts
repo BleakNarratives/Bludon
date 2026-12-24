@@ -8,6 +8,7 @@ import type { Desk } from './desk.fixture.ts';
 setDefaultTimeout(120_000);
 
 const ENTER = '\r';
+const CTRL_X = '\u0018';
 const DOWN = '\u001B[B';
 const LEFT = '\u001B[D';
 const RIGHT = '\u001B[C';
@@ -74,6 +75,7 @@ test('starts agents from their own screen, and leaves the folder of the develope
   await using list = await desk.open(createCopyWork(), ['agents']);
   await list.waitFor('no agents yet');
   await list.press(`paint the wall${ENTER}`);
+  await list.waitFor('Ready to look at');
   const first = await list.waitFor('It is painted.');
   await list.press(`fix the door${ENTER}`);
   const both = await list.waitFor('2 ready');
@@ -114,6 +116,77 @@ test('goes back to the list with the left arrow, and the work of the chat goes o
 
   expect(list).toMatch(/paint the wall .*repo {3}no sandbox/u);
   expect(chat).toContain('paint the wall');
+});
+
+test('starts agents in the first project, also after a look at another one', async () => {
+  const first = await createDesk();
+  const second = await createDesk(first.home);
+  await second.file('second.md').write('');
+  await leaveWorking(first, 'paint the wall');
+  await using screen = await second.open(createCopyWork(), ['agents']);
+  await screen.waitFor('paint the wall');
+  await screen.press(ENTER);
+  await screen.waitUntilGone('new agents:');
+  await first.file('go').write('');
+  await screen.waitFor('It is painted.');
+  await screen.press(LEFT);
+  await screen.waitFor('Open here');
+  await screen.press(`fix the door${ENTER}`);
+  await screen.waitFor('1 ready');
+  const jobs = path.join(first.home, 'jobs');
+  const [painted = ''] = await Array.fromAsync(new Bun.Glob('*/*/wall.txt').scan(jobs));
+  const copy = path.join(jobs, path.dirname(painted));
+
+  await expect(Bun.file(path.join(copy, 'second.md')).exists()).resolves.toBe(true);
+});
+
+test('deletes an agent that works, with its copy, after a second ctrl+x', async () => {
+  const desk = await createDesk();
+  await using list = await desk.open(createWork(), ['agents']);
+  await list.waitFor('no agents yet');
+  await list.press(`paint the wall${ENTER}`);
+  await list.waitFor('1 working');
+  await list.press(CTRL_X);
+  const question = await list.waitFor('ctrl+x again');
+  await list.press(CTRL_X);
+  await list.waitFor('no agents yet');
+  const left = await Array.fromAsync(new Bun.Glob('{jobs,state/files}/**').scan(desk.home));
+  const talks = await Array.fromAsync(new Bun.Glob('state/transcripts/*').scan(desk.home));
+
+  expect(question).toContain('Delete "paint the wall" with its copy');
+  expect([...left, ...talks]).toStrictEqual([]);
+});
+
+test('deletes nothing when another key follows ctrl+x', async () => {
+  const desk = await createDesk();
+  await using list = await desk.open(createCopyWork(), ['agents']);
+  await list.waitFor('no agents yet');
+  await list.press(`paint the wall${ENTER}`);
+  await list.waitFor('1 ready');
+  await list.press(CTRL_X);
+  await list.waitFor('ctrl+x again');
+  await list.press(DOWN);
+  await list.waitUntilGone('ctrl+x again');
+  await list.press(CTRL_X);
+
+  await expect(list.waitFor('ctrl+x again')).resolves.toContain('1 ready');
+});
+
+test('deletes the open chat from the list of the sessions', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([{ text: 'Hello back.' }]);
+  await screen.waitFor('What should');
+  await screen.press(`hello${ENTER}`);
+  await screen.waitFor('Hello back.');
+  await screen.press(`/sessions${ENTER}`);
+  await screen.waitFor('this one');
+  await screen.press(CTRL_X);
+  await screen.waitFor('ctrl+x again');
+  await screen.press(CTRL_X);
+  await screen.waitFor('Nothing here');
+  await screen.press('\u001B');
+
+  await expect(screen.waitFor('What should')).resolves.not.toContain('Hello back.');
 });
 
 test('keeps the left arrow for the text in the box', async () => {

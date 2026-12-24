@@ -62,6 +62,22 @@ test('opens a session from another folder in its own folder', async () => {
   await expect(desk.file('new.txt').text()).resolves.toBe('hi');
 });
 
+test('leaves at once while the session still opens', async () => {
+  const desk = await createDesk();
+  const id = readId(await desk.run(['run', 'the first job'], [{ text: 'One is done.' }]));
+  await using screen = await desk.open([], ['--resume', id]);
+  const host = await waitForHost(id);
+  // It stands still, so the session cannot open before the developer leaves.
+  process.kill(host, 'SIGSTOP');
+  await screen.waitFor('Write at any time');
+  await screen.press(CONTROL_C);
+  const exitCode = await Promise.race([screen.exited, Bun.sleep(10_000)]);
+  process.kill(host, 'SIGKILL');
+
+  expect(exitCode).toBe(0);
+  expect(screen.readOutput()).toContain(`udon --resume ${id}`);
+});
+
 test('says at once that there is no such session', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], ['--continue']);
@@ -69,6 +85,15 @@ test('says at once that there is no such session', async () => {
   await expect(screen.exited).resolves.toBe(1);
   expect(screen.readOutput()).toContain('There is no session for');
 });
+
+/** Gives the process of a session as soon as it starts. */
+async function waitForHost(id: string): Promise<number> {
+  let found = '';
+  while (found === '') {
+    found = await Bun.$`pgrep -f ${`host ${id}`}`.nothrow().text();
+  }
+  return Number(found);
+}
 
 function readId({ events }: Finished): string {
   const opened = events.find((event) => event.type === 'session_opened');

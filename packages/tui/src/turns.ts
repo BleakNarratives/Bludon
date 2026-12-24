@@ -48,7 +48,7 @@ export class Turns {
 
   /** Stops the step that runs now. The messages wait for the next turn. */
   public async interrupt(): Promise<void> {
-    const conversation = await this.#connection.current;
+    const conversation = await this.#connection.findCurrent();
     // The agent would read them while it stops, and then say nothing.
     this.#unread.unshift(...((await conversation?.takeUnread()) ?? []));
     await conversation?.abort();
@@ -56,11 +56,11 @@ export class Turns {
 
   /** Gives back the messages that nobody has read. */
   public async takeBack(): Promise<readonly string[]> {
-    return this.#takeUnread(await this.#connection.current);
+    return this.#takeUnread(await this.#connection.findCurrent());
   }
 
   public async abort(): Promise<void> {
-    const conversation = await this.#connection.current;
+    const conversation = await this.#connection.findCurrent();
     await conversation?.abort();
   }
 
@@ -71,7 +71,7 @@ export class Turns {
     this.#events.onStart();
     let outcome = await this.#run(turn);
     while (outcome !== 'failed') {
-      const next = await this.#takeUnread(await this.#connection.current);
+      const next = await this.#takeUnread(await this.#connection.findCurrent());
       if (next.length === 0) {
         break;
       }
@@ -90,7 +90,7 @@ export class Turns {
   }
 
   async #suggest(): Promise<void> {
-    const conversation = await this.#connection.current;
+    const conversation = await this.#connection.findCurrent();
     const suggestion = await conversation?.suggest();
     // The developer can be faster.
     if (!this.#isWorking) {

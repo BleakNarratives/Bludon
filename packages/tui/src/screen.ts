@@ -1,7 +1,7 @@
 import { decodePasteBytes } from '@opentui/core';
 import type { CliRenderer, KeyEvent, MouseEvent, RenderContext, Selection } from '@opentui/core';
 
-import type { Backend, ModelChoice } from './backend.ts';
+import type { Backend, ModelChoice, ScreenOptions } from './backend.ts';
 import { endTalk, stopAndClose } from './end-talk.ts';
 import type { Ending, LeftSession } from './end-talk.ts';
 import { pressKey } from './keys.ts';
@@ -14,15 +14,6 @@ import { Stage } from './stage.ts';
 import { Talk } from './talk.ts';
 
 const TICK_MS = 125;
-
-export interface ScreenOptions {
-  readonly backend: Backend;
-  /** `<provider>/<model>` */
-  readonly model: string;
-  /** The session to open first, or `true` for the list of them, or the list of the agents. It keeps its own model without one. */
-  readonly earlier?:
-    'agents' | true | { readonly id: string; readonly model: string | undefined } | undefined;
-}
 
 /** The one screen of Udon: a session. */
 export class Screen implements CommandHost {
@@ -224,7 +215,7 @@ export class Screen implements CommandHost {
 
   /** The first Ctrl+C stops the work, so that nobody loses it by accident. */
   #interrupt(): void {
-    if (this.#talk.isWorking) {
+    if (this.#talk.isWorking && !this.#talk.isStopping) {
       this.view.tell('ctrl+c again leaves');
       void this.#stopAll();
       return;
@@ -233,9 +224,10 @@ export class Screen implements CommandHost {
   }
 
   async #stopAll(): Promise<void> {
-    const { composer } = this.view;
     const unread = await this.#talk.stop();
-    composer.text = [...unread, composer.text].filter((text) => text !== '').join('\n');
+    if (!this.#hasLeft) {
+      this.view.composer.putBack(unread);
+    }
   }
 
   #tick(): void {
@@ -265,6 +257,9 @@ export class Screen implements CommandHost {
   }
 
   #showTitle(): void {
+    if (this.#hasLeft) {
+      return;
+    }
     const { folder, version } = this.backend;
     const { name } = this.model;
     const source = name === this.#model.name ? this.#model.source : '';
@@ -291,8 +286,7 @@ export class Screen implements CommandHost {
   async #readModelName(): Promise<void> {
     const models = await this.backend.listModels();
     const model = models.find(({ id }) => id === this.#model.id);
-    // By then, the developer can have left.
-    if (model !== undefined && !this.#hasLeft) {
+    if (model !== undefined) {
       this.#model = model;
       this.#showTitle();
     }

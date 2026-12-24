@@ -14,6 +14,10 @@ export interface LeftSession {
 }
 
 export async function endTalk(talk: Talk, how: Ending): Promise<LeftSession> {
+  if (talk.isStarting && (how === 'ends' || !talk.isWorking)) {
+    // Nothing happened yet. The process of the session sees that the screen went, and closes.
+    return { goesOn: false, id: talk.sessionId, ...(typeof how === 'object' && how) };
+  }
   if (how === 'ends') {
     await stopAndClose(talk);
     return { goesOn: false, id: talk.sessionId };

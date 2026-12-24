@@ -3,6 +3,7 @@ import type { KeyEvent, Renderable } from '@opentui/core';
 
 import type { EarlierSession } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
+import { Deletion } from './deletion.ts';
 import { Finder } from './finder.ts';
 import { Frame, PANEL_PADDING } from './panel.ts';
 import type { FrameText, Panel } from './panel.ts';
@@ -36,6 +37,7 @@ export class SessionsPanel implements Panel {
   public readonly isWide = true;
   readonly #host: CommandHost;
   readonly #view: SessionsView;
+  readonly #deletion: Deletion;
   #text: FrameText;
   readonly #frame: Frame;
   readonly #finder: Finder;
@@ -47,10 +49,18 @@ export class SessionsPanel implements Panel {
     this.#host = host;
     this.#view = view;
     this.#text = {
-      keys: `enter opens   ↑ ↓ chooses   esc ${host.talk.isNew ? 'starts a new one' : 'closes'}`,
+      keys: `enter opens   ctrl+x deletes   ↑ ↓ chooses   esc ${host.talk.isNew ? 'starts a new one' : 'closes'}`,
       title: view.title,
     };
     this.#frame = new Frame(context, theme, this.#text);
+    this.#deletion = new Deletion(host, {
+      onDeleted: async () => this.refresh(),
+      tell: (text) => {
+        if (host.isOpen(this)) {
+          this.#frame.setText({ ...this.#text, ...(text !== '' && { title: text }) });
+        }
+      },
+    });
     this.#finder = new Finder(context, theme, {
       empty: view.empty,
       onChoose: ({ id }) => {
@@ -88,6 +98,11 @@ export class SessionsPanel implements Panel {
     this.root = this.#frame.root;
   }
 
+  get #chosen(): EarlierSession | undefined {
+    const id = this.#finder.chosen?.id;
+    return this.#sessions.find((one) => one.id === id);
+  }
+
   public async refresh(): Promise<void> {
     const sessions = await this.#view.read();
     // The developer can have closed the list by now.
@@ -101,6 +116,11 @@ export class SessionsPanel implements Panel {
   }
 
   public press(key: KeyEvent): boolean {
+    if (key.ctrl && key.name === 'x') {
+      this.#deletion.press(this.#chosen);
+      return true;
+    }
+    this.#deletion.forget();
     return this.#finder.press(key);
   }
 
@@ -142,8 +162,7 @@ export class SessionsPanel implements Panel {
   }
 
   #look(): void {
-    const id = this.#finder.chosen?.id;
-    const session = this.#sessions.find((one) => one.id === id);
+    const session = this.#chosen;
     if (session === undefined) {
       this.#preview.empty();
     } else if (this.#preview.root.visible) {

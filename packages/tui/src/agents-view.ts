@@ -85,6 +85,11 @@ export class AgentsView {
     this.tell('');
   }
 
+  public get chosen(): EarlierSession | undefined {
+    const id = this.#list.chosen?.id;
+    return this.#state.sessions.find((one) => one.id === id);
+  }
+
   public get isClosed(): boolean {
     return this.root.isDestroyed;
   }
@@ -165,7 +170,9 @@ export class AgentsView {
       return 'enter starts it';
     }
     const esc = this.#host.talk.isNew ? 'esc opens a chat' : 'esc goes back';
-    return this.#state.rows.length === 0 ? esc : `enter opens   ↑ ↓ chooses   ${esc}`;
+    return this.#state.rows.length === 0
+      ? esc
+      : `enter opens   ctrl+x deletes   ↑ ↓ chooses   ${esc}`;
   }
 
   #createMiddle(): BoxRenderable {
@@ -193,8 +200,7 @@ export class AgentsView {
   }
 
   #look(): void {
-    const id = this.#list.chosen?.id;
-    const session = this.#state.sessions.find((one) => one.id === id);
+    const session = this.chosen;
     this.#preview.root.visible = session !== undefined && this.#host.context.width >= MIN_WIDTH;
     if (session === undefined) {
       this.#preview.empty();

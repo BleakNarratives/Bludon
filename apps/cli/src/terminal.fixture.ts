@@ -49,7 +49,8 @@ export function openTerminal(
       .replaceAll('\u00A0', ' ');
   const waitUntil = async (isReady: (shown: string) => boolean, what: string): Promise<string> => {
     const deadline = performance.now() + WAIT_MS;
-    while (!isReady(read())) {
+    // Udon says where a picture starts and ends, and a half one shows what no person sees.
+    while (emulator.modes.synchronizedOutputMode || !isReady(read())) {
       if (performance.now() > deadline) {
         throw new Error(`The screen did not show ${what} in time. It shows:\n${read()}`);
       }

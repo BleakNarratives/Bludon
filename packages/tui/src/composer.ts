@@ -105,6 +105,11 @@ export class Composer {
     this.#edge.flash();
   }
 
+  /** Puts messages that nobody has read before the text that stands here. */
+  public putBack(messages: readonly string[]): void {
+    this.text = [...messages, this.text].filter((text) => text !== '').join('\n');
+  }
+
   /** On a high screen, the box has more air. */
   public fit(isHigh: boolean): void {
     this.root.paddingTop = 1 + (isHigh ? AIR : 0);

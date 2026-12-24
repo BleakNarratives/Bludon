@@ -35,7 +35,7 @@ const NOBODY: ScreenDialogs = {
 export function createSessionBackend(
   home: string,
   repo: string,
-  sandbox: string | undefined,
+  { sandbox, signal }: Pick<ConnectOptions, 'signal'> & { readonly sandbox: string | undefined },
 ): Pick<
   Backend,
   | 'connectPlace'
@@ -46,7 +46,6 @@ export function createSessionBackend(
   | 'readHistory'
   | 'readUsualPlace'
   | 'saveUsualPlace'
-  | 'startAway'
 > {
   const titles = new Map<string, string>();
   const connect = createConnect(home, repo, sandbox);
@@ -66,6 +65,7 @@ export function createSessionBackend(
       connect(session ?? Bun.randomUUIDv7(), {
         ...dialogs,
         onEvent,
+        signal,
         wanted: { model, moveTo, resume: session },
       }),
     readHistory: async (id) => readHistory(home, id),
@@ -74,9 +74,23 @@ export function createSessionBackend(
       return isChosen ? place : null;
     },
     saveUsualPlace: async (place) => saveUsualPlace(home, repo, place),
+  };
+}
+
+/** Starts agents in the folder where the developer started Udon. */
+export async function createStarter(
+  home: string,
+  repo: string,
+  sandbox: string | undefined,
+): Promise<Pick<Backend, 'newAgents' | 'startAway'>> {
+  const connect = createConnect(home, repo, sandbox);
+  return {
+    newAgents: { folder: shorten(repo), sandbox: await chooseSandbox(sandbox, repo) },
     startAway: async (task, model) => {
       const opened = await connect(Bun.randomUUIDv7(), {
         ...NOBODY,
+        // The developer can leave at once, and the task must not get lost.
+        signal: new AbortController().signal,
         wanted: { model, startsAway: true },
       });
       await opened.sendAway(task);
@@ -86,7 +100,7 @@ export function createSessionBackend(
 
 type Connect = (
   id: string,
-  options: Pick<ConnectOptions, keyof ScreenDialogs | 'wanted'>,
+  options: Pick<ConnectOptions, keyof ScreenDialogs | 'signal' | 'wanted'>,
 ) => Promise<HostedSession>;
 
 function createConnect(home: string, repo: string, sandbox: string | undefined): Connect {

@@ -35,6 +35,8 @@ export interface Cleaner {
   readonly clean: (repo: string) => Promise<readonly OldWork[]>;
   /** Deletes the sandbox and the copy of a session, with the work in them. */
   readonly deleteWork: (sessionId: string) => Promise<void>;
+  /** The same, and the conversation too. The session stays when its sandbox does, so nobody forgets a machine. */
+  readonly deleteSession: (sessionId: string) => Promise<void>;
 }
 
 export function createCleaner(options: CleanerOptions): Cleaner {
@@ -53,6 +55,7 @@ export function createCleaner(options: CleanerOptions): Cleaner {
   };
   return {
     clean: async (repo) => inOrder(async () => clean(options, repo)),
+    deleteSession: async (sessionId) => inOrder(async () => deleteSession(options, sessionId)),
     deleteWork: async (sessionId) => inOrder(async () => deleteWork(options, sessionId)),
   };
 }
@@ -143,6 +146,27 @@ async function deleteWork(options: CleanerOptions, sessionId: string): Promise<v
   using record = await openRecord(options.home);
   using held = new DisposableStack();
   held.use(record.lockSession(sessionId));
+  await dropPlace(options, record, sessionId);
+}
+
+async function deleteSession(options: CleanerOptions, sessionId: string): Promise<void> {
+  using record = await openRecord(options.home);
+  using held = new DisposableStack();
+  held.use(record.lockSession(sessionId));
+  await dropPlace(options, record, sessionId);
+  const session = record.findSession(sessionId);
+  await rm(findState(options.home, sessionId), { force: true, recursive: true });
+  if (session !== null) {
+    await rm(session.transcript, { force: true });
+  }
+  record.dropSession(sessionId);
+}
+
+async function dropPlace(
+  options: CleanerOptions,
+  record: JobRecord,
+  sessionId: string,
+): Promise<void> {
   const job = record.findJob(sessionId);
   if (job === null) {
     return;
