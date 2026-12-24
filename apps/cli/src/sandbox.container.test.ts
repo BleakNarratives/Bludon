@@ -5,7 +5,6 @@ import path from 'node:path';
 import { linkPrograms, readSandboxes, removeSandboxes } from './containers.fixture.ts';
 import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
-import { openMachine } from './move.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
 import type { UdonScreen } from './terminal.fixture.ts';
 
@@ -59,9 +58,9 @@ describe.skipIf(Bun.which('docker') === null)('a session in a container', () => 
     expect(text).toContain('installed');
   });
 
-  it('opens the servers of the allowed recipe, and another one only after a click', async () => {
+  it('opens the servers of the allowed recipe, and another one only after a yes', async () => {
     const [allowed, added] = [findFreePort(), findFreePort()];
-    // Without a program that opens a browser, the click only opens the port.
+    // Without a program that opens a browser, a yes only opens the port.
     const desk = await createDesk(undefined, await linkPrograms('docker', 'git'));
     await writeRecipe(desk, `servers:\n  web: ${describeServer(allowed)}`);
     await desk.tell(['environment', ...DOCKER], '');
@@ -74,20 +73,23 @@ describe.skipIf(Bun.which('docker') === null)('a session in a container', () => 
       ],
       DOCKER,
     );
-    const shown = await showServers(screen);
+    await showServers(screen);
 
     const before = await Promise.all([look(allowed), look(added)]);
-    await screen.press(clickOn(shown, `:${added} `));
-    await screen.waitUntilGone('click to open');
+    await pressAll(screen, ['\u001B[B', '\r']);
+    await screen.waitUntilGone('Only in the sandbox');
     const after = await look(added);
-    await screen.press('\u0003');
-    await screen.exited;
-    const end = await look(allowed);
+    // The recipe names the first one, and it stays closed all the same.
+    await pressAll(screen, ['\u001B[A', 'x']);
+    await screen.waitFor('Only in the sandbox');
+    const closed = await look(allowed);
+    await leave(screen);
+    const end = await look(added);
     await removeSandboxes(desk);
 
     expect(before).toStrictEqual(['# A project\n', 'closed']);
     expect(after).toBe('# A project\n');
-    expect(end).toBe('closed');
+    expect([closed, end]).toStrictEqual(['closed', 'closed']);
   });
 
   it('loses an old container, and goes on in a new one', async () => {
@@ -160,13 +162,24 @@ async function waitUntilForgotten(desk: Desk): Promise<void> {
   }
 }
 
-/** Lets the agent work, and then opens the panel of the sandbox. */
-async function showServers(screen: UdonScreen): Promise<string> {
+/** Lets the agent work, and then opens the list of the servers. */
+async function showServers(screen: UdonScreen): Promise<void> {
   await screen.waitFor('What should we make?');
   await screen.press('start it\r');
   await screen.waitFor('It runs.');
-  await openMachine(screen);
-  return screen.waitFor('click to open');
+  await screen.press('/ports\r');
+  await screen.waitFor('Only in the sandbox');
+}
+
+async function pressAll(screen: UdonScreen, keys: readonly string[]): Promise<void> {
+  for (const key of keys) {
+    await screen.press(key);
+  }
+}
+
+async function leave(screen: UdonScreen): Promise<void> {
+  await screen.press('\u0003');
+  await screen.exited;
 }
 
 function describeServer(port: number): string {
@@ -186,12 +199,4 @@ async function look(port: number): Promise<string> {
   } catch {
     return 'closed';
   }
-}
-
-/** The bytes of a click on the last place that shows this text. A terminal counts from 1. */
-function clickOn(shown: string, text: string): string {
-  const lines = shown.split('\n');
-  const row = lines.findLastIndex((line) => line.includes(text) && line.includes('click to open'));
-  const place = `${lines[row]?.indexOf(text) ?? 0};${row + 1}`;
-  return `\u001B[<0;${place}M\u001B[<0;${place}m`;
 }

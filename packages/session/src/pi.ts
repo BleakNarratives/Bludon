@@ -42,6 +42,12 @@ export async function openPi(options: PiOptions): Promise<AgentSession> {
   }
 }
 
+/** Pi tells its plugins only about the end of a session that it replaces, so Udon tells the rest. */
+export async function closePi(session: AgentSession): Promise<void> {
+  await session.extensionRunner.emit({ reason: 'quit', type: 'session_shutdown' });
+  session.dispose();
+}
+
 type StartOptions = Omit<PiOptions, 'model' | 'providers'>;
 
 async function startPi(
@@ -75,7 +81,6 @@ export interface PluginModel {
 
 /**
  * The models of a plugin exist only after Pi has loaded it. A plugin that cannot load has none.
- * The session never starts, because a plugin can then keep the process alive.
  */
 export async function listPluginModels(
   plugin: ModelProvider,
@@ -92,8 +97,10 @@ export async function listPluginModels(
       repo: home,
       tools: [],
     });
+    // A plugin can wait for the start of a session before it names its models.
+    await session.bindExtensions({});
     const models = session.modelRuntime.getModels(plugin.piName);
-    session.dispose();
+    await closePi(session);
     return models.map(({ id, name }) => ({
       id: `${plugin.name}/${id}`,
       name,

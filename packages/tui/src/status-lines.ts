@@ -1,6 +1,7 @@
 import { BoxRenderable } from '@opentui/core';
 import type { RenderContext } from '@opentui/core';
 
+import type { CommandName } from './commands.ts';
 import { createMachineLabels, createSessionLabels } from './labels.ts';
 import type { Standing } from './labels.ts';
 import { Status } from './status.ts';
@@ -17,7 +18,11 @@ export class StatusLines {
   readonly #session: Status;
   readonly #machine: Status;
 
-  public constructor(context: RenderContext, theme: Theme) {
+  public constructor(
+    context: RenderContext,
+    theme: Theme,
+    onCommand: (command: CommandName) => void,
+  ) {
     this.root = new BoxRenderable(context, {
       columnGap: 1,
       flexDirection: 'row',
@@ -27,8 +32,8 @@ export class StatusLines {
       rowGap: 1,
       width: '100%',
     });
-    this.#session = new Status(context, theme);
-    this.#machine = new Status(context, theme);
+    this.#session = new Status(context, theme, onCommand);
+    this.#machine = new Status(context, theme, onCommand);
     this.root.add(this.#session);
     this.root.add(this.#machine);
   }

@@ -3,8 +3,9 @@ import type { Facts } from './facts.ts';
 import type { Label } from './status.ts';
 
 const FULL_PERCENT = 100;
-/** More ports do not fit. `/sandbox` shows all of them. */
-const MAX_PORTS = 4;
+
+/** No logos of companies, because those need a special font. */
+const ICONS = { branch: '⎇', folder: '▢', model: '◆', ports: '⇄', sandbox: '▣' } as const;
 
 /** What the lines under the message box are about. */
 export interface Standing {
@@ -21,8 +22,8 @@ export interface Standing {
 export function createSessionLabels({ branch, facts, model }: Standing): readonly Label[] {
   const { contextPercent = 0, sessionPercent, weekPercent } = facts;
   return [
-    { role: 'info', text: model },
-    ...(branch === undefined ? [] : [{ role: 'ok', text: branch } as const]),
+    { icon: ICONS.model, role: 'info', text: model },
+    ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
     createLimit('context', contextPercent, 'works'),
     ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
     ...(weekPercent === undefined ? [] : [createLimit('week', weekPercent)]),
@@ -32,21 +33,27 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
 /** The second line: the sandbox and what its machine has. Without one, the developer must see that. */
 export function createMachineLabels({ place, sandbox }: Standing): readonly Label[] {
   if (sandbox === null) {
-    return [{ role: 'ink', text: 'your folder, no sandbox' }];
+    return [{ icon: ICONS.folder, role: 'ink', text: 'your folder, no sandbox' }];
   }
   const { cpuPercent, memory, ports = [] } = place?.sandbox?.machine ?? {};
-  const shown = ports.slice(0, MAX_PORTS).map((one) => namePort(one));
-  const rest = ports.length - shown.length;
   return [
-    { role: 'accent', text: sandbox.replace(':', ' · ') },
+    { icon: ICONS.sandbox, role: 'accent', text: sandbox.replace(':', ' · ') },
     ...(cpuPercent === undefined ? [] : [createLimit('cpu', cpuPercent)]),
     ...(memory === undefined
       ? []
       : [createLimit('memory', (1 - memory.free / memory.total) * FULL_PERCENT)]),
-    ...(shown.length === 0
-      ? []
-      : [{ role: 'ok', text: [...shown, ...(rest > 0 ? [`+${rest}`] : [])].join(' ') } as const]),
+    ...createPorts(ports),
   ];
+}
+
+/** One port has a name. Of more, only the number fits, and `/ports` shows them. */
+function createPorts(ports: readonly OpenPort[]): readonly Label[] {
+  const [first] = ports;
+  if (first === undefined) {
+    return [];
+  }
+  const text = ports.length === 1 ? namePort(first) : `${ports.length} ports`;
+  return [{ command: 'ports', icon: ICONS.ports, role: 'ok', text }];
 }
 
 /** Says it when the port has another number on this computer. */

@@ -92,8 +92,32 @@ test('shows the machine and the servers of the sandbox', async () => {
   const labels = await screen.waitFor('%     memory');
   expect(shown).toMatch(/local · folder\s+your computer, no wall/u);
   expect(shown).toMatch(/cpu \d+ cores\s+\d+%/u);
-  expect(shown).toMatch(/:\d+\s+bun/u);
-  expect(labels).toMatch(/local · folder\s+cpu \d+%\s+memory \d+%\s+:\d+/u);
+  expect(shown).toMatch(/servers \/ports shows them\s+1/u);
+  expect(labels).toMatch(/local · folder\s+cpu \d+%\s+memory \d+%\s+⇄ :\d+/u);
+});
+
+test('lists each server, however many there are', async () => {
+  const desk = await createDesk();
+  const command = `'${process.execPath}' -e "
+    const page = () => new Response('<p>', { headers: { 'content-type': 'text/html' } });
+    Bun.serve({ fetch: page, port: 0 });
+    for (let count = 0; count < 7; count += 1) Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } });
+    await Bun.write('up', '1');
+    setTimeout(process.exit, 60000)" >/dev/null 2>&1 & until [ -s up ]; do sleep 0.1; done`;
+  await using screen = await desk.open(
+    [{ args: { command }, tool: 'bash' }, { text: 'They run.' }],
+    LOCAL,
+  );
+  await screen.waitFor('What should we make?');
+  await screen.press(`start them${ENTER}`);
+  await screen.waitFor('⇄ 8 ports');
+
+  await screen.press(`/ports${ENTER}`);
+  const shown = await screen.waitFor('web page');
+
+  expect(shown).toContain('On your computer');
+  expect(shown.match(/:\d+\s+bun\s/gu)).toHaveLength(8);
+  expect(shown.match(/ localhost:\d+/gu)).toHaveLength(7);
 });
 
 test('keeps the servers and the folder after another model', async () => {

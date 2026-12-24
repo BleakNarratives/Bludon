@@ -1,15 +1,12 @@
-import { setTimeout as wait } from 'node:timers/promises';
-
 import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 
+import { followMachine } from './follow-machine.ts';
 import { MachineView } from './machine-view.ts';
 import type { MachineEvents, MachineState } from './machine-view.ts';
 import { Frame } from './panel.ts';
 import type { Panel, PanelHost } from './panel.ts';
 import type { Talk } from './talk.ts';
 import type { Theme } from './theme.ts';
-
-const LOOK_MS = 2000;
 
 export interface SandboxPanelEvents extends MachineEvents {
   /** The developer wants to see all places. */
@@ -63,26 +60,11 @@ class SandboxPanel implements Panel {
   }
 }
 
-/** Asks the machine again and again, as long as the developer looks. */
+/** Shows the machine of the session for as long as the developer looks. */
 export async function openSandbox(
   host: PanelHost,
   talk: Talk,
   events: SandboxPanelEvents,
 ): Promise<void> {
-  const panel = new SandboxPanel(host.context, host.theme, events);
-  host.open(panel);
-  panel.show(talk.machine);
-  while (host.isOpen(panel)) {
-    const isThere = await talk.lookAtMachine();
-    if (!host.isOpen(panel)) {
-      break;
-    }
-    if (!isThere) {
-      // The chat says why.
-      host.close();
-      break;
-    }
-    panel.show(talk.machine);
-    await wait(LOOK_MS, undefined, { ref: false });
-  }
+  await followMachine(host, talk, new SandboxPanel(host.context, host.theme, events));
 }

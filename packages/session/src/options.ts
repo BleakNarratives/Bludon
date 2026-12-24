@@ -80,6 +80,8 @@ export interface UdonSession extends AsyncDisposable {
   readonly describePlace: () => Promise<Place>;
   /** Opens a server of the sandbox on this computer. Gives nothing when that is not possible. */
   readonly openPort: (port: number) => Promise<number | undefined>;
+  /** Closes it on this computer. The server goes on in the sandbox. */
+  readonly closePort: (port: number) => Promise<void>;
   /** Leaves the servers alone at the end, because the same session opens again at once. */
   readonly keepServers: () => void;
   /** Stops the turn and its commands. */

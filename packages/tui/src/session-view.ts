@@ -71,7 +71,7 @@ export class SessionView {
     });
     this.#menuBox = new BoxRenderable(context, { flexShrink: 0, visible: false, width: '100%' });
     this.#menuBox.add(this.#menu);
-    this.#status = new StatusLines(context, theme);
+    this.#status = new StatusLines(context, theme, onCommand);
   }
 
   public get children(): readonly BoxRenderable[] {

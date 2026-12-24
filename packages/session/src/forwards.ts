@@ -12,6 +12,8 @@ export class Forwards implements AsyncDisposable {
   readonly #open = new Map<number, Promise<Forward | undefined>>();
   /** The developer opened these in this session. */
   readonly #clicked = new Set<number>();
+  /** The developer closed these. They stay closed, also when the recipe names them. */
+  readonly #refused = new Set<number>();
   #isClosed = false;
 
   public constructor(sandbox: Sandbox) {
@@ -31,7 +33,9 @@ export class Forwards implements AsyncDisposable {
     await Promise.all(gone.map(async (port) => this.#close(port)));
     return Promise.all(
       ports.map(async (one) => {
-        const isWanted = trusted.includes(one.port) || this.#clicked.has(one.port);
+        const isWanted =
+          !this.#refused.has(one.port) &&
+          (trusted.includes(one.port) || this.#clicked.has(one.port));
         const localPort = isWanted ? await this.#find(one.port) : undefined;
         return localPort === undefined ? one : { ...one, localPort };
       }),
@@ -43,8 +47,16 @@ export class Forwards implements AsyncDisposable {
     if (this.#sandbox.isOnSharedMachine) {
       return port;
     }
+    this.#refused.delete(port);
     this.#clicked.add(port);
     return this.#find(port);
+  }
+
+  /** The server goes on in the sandbox, but nothing on this computer leads to it. */
+  public async close(port: number): Promise<void> {
+    this.#clicked.delete(port);
+    this.#refused.add(port);
+    await this.#close(port);
   }
 
   public async [Symbol.asyncDispose](): Promise<void> {

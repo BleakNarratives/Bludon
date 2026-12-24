@@ -252,13 +252,29 @@ test('goes back to the models after a sign-in that did not work', async () => {
   await screen.waitFor('What should we make?');
 
   await screen.press(`/model${ENTER}`);
-  await screen.waitFor('Connect a provider');
+  await screen.waitFor('Connect an account');
   await screen.press('DeepSeek');
   await screen.press(ENTER);
-  await screen.waitUntilGone('Connect a provider');
+  await screen.waitFor('enter answers');
   await screen.press(ENTER);
   await screen.waitFor('The key is empty. Nothing changed.');
   await screen.press(ESCAPE);
 
-  await expect(screen.waitFor('Connect a provider')).resolves.toContain('Models');
+  await expect(screen.waitFor('Connect an account')).resolves.toContain('Models');
+});
+
+test('shows the models of a plugin each time that the list opens', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([]);
+  await screen.waitFor('What should we make?');
+
+  await screen.press(`/model${ENTER}`);
+  const first = await screen.waitFor('Connect an account');
+  await screen.press(ESCAPE);
+  await screen.waitUntilGone('Connect an account');
+  await screen.press(`/model${ENTER}`);
+  const second = await screen.waitFor('Connect an account');
+
+  expect(first).toContain('Claude subscription');
+  expect(second).toContain('Claude subscription');
 });

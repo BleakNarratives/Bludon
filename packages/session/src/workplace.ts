@@ -60,6 +60,8 @@ export interface Workplace extends AsyncDisposable {
   readonly describe: () => Place | Promise<Place>;
   /** Opens a server of the sandbox on this computer. Missing when it is there already. */
   readonly openPort?: (port: number) => Promise<number | undefined>;
+  /** Closes it on this computer. The server goes on. */
+  readonly closePort?: (port: number) => Promise<void>;
   /** What the agent has to know about a new place. */
   readonly notice?: string;
   /** From now on, the files stay after the session closes. */

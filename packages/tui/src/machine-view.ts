@@ -1,8 +1,7 @@
 import { Renderable } from '@opentui/core';
 import type { MouseEvent, OptimizedBuffer, RenderContext } from '@opentui/core';
 
-import type { Machine, OpenPort, Place, Space } from './backend.ts';
-import { namePort } from './labels.ts';
+import type { Machine, Place, Space } from './backend.ts';
 import { PANEL_PADDING } from './panel.ts';
 import { cut, drawSpan, toLine } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
@@ -14,13 +13,12 @@ const FULL = 100;
 const HIGH = { cpu: 80, disk: 95, memory: 90 } as const;
 const GRAPH = { half: 0.5, height: 4 } as const;
 const TINT = { chip: 0.3, empty: 0.09, end: 0.4, graph: 0.62, start: 0.5, touched: 0.12 } as const;
-const MAX_PORTS = 6;
 const NAME_WIDTH = 9;
 
 /** What a click on a line does. */
 export interface MachineEvents {
   readonly onCopy: (text: string) => void;
-  readonly onOpen: (port: number) => void;
+  readonly onPorts: () => void;
 }
 
 /** What the panel knows now. The machine needs a moment to answer. */
@@ -102,7 +100,7 @@ export class MachineView extends Renderable {
     this.#drawSpace(buffer, 'memory', { role: 'info', space: machine.memory });
     this.#drawSpace(buffer, 'disk', { role: 'accent', space: machine.disk });
     if (place !== undefined && sandbox !== undefined) {
-      this.#drawPorts(buffer, sandbox.machine.ports);
+      this.#drawPorts(buffer, sandbox.machine.ports.length);
       this.#drawFolders(buffer, place.folder, sandbox.folder);
     }
   }
@@ -179,29 +177,19 @@ export class MachineView extends Renderable {
     this.#row += 1 + 1;
   }
 
-  #drawPorts(buffer: OptimizedBuffer, ports: readonly OpenPort[]): void {
-    this.#drawHeading(buffer, 'servers', {
-      detail: '',
-      value: ports.length === 0 ? 'none' : String(ports.length),
+  /** There can be many, so they have a list of their own. */
+  #drawPorts(buffer: OptimizedBuffer, count: number): void {
+    this.#targets.set(this.#row, () => {
+      this.#events.onPorts();
     });
-    for (const one of ports.slice(0, MAX_PORTS)) {
-      const { localPort, port, program = '' } = one;
-      const text = ` ${namePort(one)} `;
-      const hint = localPort === undefined ? 'only in the sandbox, click to open' : '';
-      this.#listen(buffer, 'open', () => {
-        this.#events.onOpen(port);
-      });
-      this.#fill(buffer, { color: tintOf(this.#theme, TINT.chip, 'ok'), width: text.length });
-      this.#write(
-        buffer,
-        { isBold: true, text },
-        { strength: STRENGTH.quiet, text: [toLine(program), hint].filter(Boolean).join(' · ') },
-      );
+    if (this.#row === this.#touched) {
+      const color = tintOf(this.#theme, TINT.touched);
+      buffer.fillRect(this.screenX, this.#row, this.width, 1, color);
     }
-    const rest = ports.length - MAX_PORTS;
-    if (rest > 0) {
-      this.#write(buffer, { strength: STRENGTH.faint, text: `and ${rest} more` });
-    }
+    this.#drawHeading(buffer, 'servers', {
+      detail: '/ports shows them',
+      value: count === 0 ? 'none' : String(count),
+    });
     this.#row += 1;
   }
 

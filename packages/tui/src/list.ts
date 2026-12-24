@@ -32,6 +32,8 @@ const HALF = 0.5;
 
 /** Rows to choose from, with the keys and with the mouse. */
 export class List extends Renderable {
+  /** What stands here when there are no rows. */
+  public empty = 'Nothing here';
   readonly #onChoose: (row: Row) => void;
   readonly #onMove: (row: Row) => void;
   #theme: Theme;
@@ -138,7 +140,7 @@ export class List extends Renderable {
       drawSpan(
         buffer,
         { column: this.screenX + PADDING, row: this.screenY },
-        { color: ink, text: 'Nothing here' },
+        { color: ink, text: this.empty },
       );
     }
   }

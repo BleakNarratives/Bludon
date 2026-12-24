@@ -68,6 +68,8 @@ export interface Conversation {
   readonly describePlace: () => Promise<Place>;
   /** Opens a server of the sandbox on this computer. Gives nothing when that is not possible. */
   readonly openPort: (port: number) => Promise<number | undefined>;
+  /** Closes it on this computer. The server goes on in the sandbox. */
+  readonly closePort: (port: number) => Promise<void>;
   readonly abort: () => Promise<void>;
   /** Leaves the servers of the agent alone at `close`, because the session opens again at once. */
   readonly keepServers: () => void;
@@ -211,6 +213,8 @@ export interface Backend {
   readonly settings: unknown;
   readonly saveSettings: (settings: object) => Promise<void>;
   readonly openUrl: (url: string) => Promise<void>;
+  /** Asks the server. A database, for example, has no page for a browser. */
+  readonly isWebPage: (url: string) => Promise<boolean>;
   /** The terminal copies too, but not every terminal can. */
   readonly copy: (text: string) => Promise<void>;
 }

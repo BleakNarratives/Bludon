@@ -59,6 +59,7 @@ export function createSession({
   };
   return {
     abort: async () => pi.abort(),
+    closePort: async (port) => place.closePort?.(port),
     describePlace: async () => place.describe(),
     history,
     id: row.id,

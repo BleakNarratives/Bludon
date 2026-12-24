@@ -93,6 +93,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
   It uses the cheapest small model of the same provider and the same maker, for example Haiku for a Claude session. Without one, it uses the model of the session.
 - Under the message box: the model, the branch, the context, and the limits of the subscription. Each limit fills its own label.
   With a sandbox, the right side of the same line shows the provider, the CPU, the memory and the open ports.
+  The model, the branch, the sandbox and the ports have a simple sign in front. The lists have none. Logos of companies need a special font, so Udon uses none. The user approved this on 2026-12-24.
 
 The look:
 
@@ -520,16 +521,22 @@ Open:
 
 - The right side of the line under the message box shows the provider, the CPU, the memory and the open ports. In a narrow terminal they get a line of their own, with an empty line above.
 - The machine in `/sandbox` shows the CPU as a graph that moves, the memory and the disk as bars, the servers and both folders. It asks the machine every 2 seconds while it is open.
-  A click on a server opens it in the browser. A click on a folder copies its path.
+  It says only how many servers there are. A click on a folder copies its path.
+- `/ports` lists every server, those on this computer first. The user approved this on 2026-12-24. There is one list and no `/forwards`, because a forward is only a state of a port.
+  - Enter opens the port on this computer. A web page then opens in the browser. For all others, such as a database, Udon copies the address.
+  - `c` copies the address, and `x` closes the port on this computer. The server goes on in the sandbox. A port that the developer closed stays closed, also when the recipe names it.
+  - Udon asks the server with one HTTP request if it has a web page. A port number says nothing: an API can use 3000 too. Udon follows no redirect, because the server is not trusted.
+  - The status line shows one port by its number and more ports only as a count: `⇄ 7 ports`. A click opens `/ports`.
+  - Later: a program of the sandbox that connects to a server of the developer. That opens a door to their computer, so it is a decision of its own.
 - A server in a container can open on the same port of `localhost`. Built on 2026-12-24. When the developer uses that port already, Udon takes another one and shows both: `:3000→52114`.
-  - The ports of `servers` in the recipe open by themselves. All others, also those of `services`, open only after a click in `/sandbox`, and then until the session ends.
+  - The ports of `servers` in the recipe open by themselves. All others, also those of `services`, open only after a yes in `/ports`, and then until the session ends.
     The agent chooses its ports. It could take the port of a database of the developer that does not run now, and then their programs would send it their password. The user decided this on 2026-12-24.
   - Udon keeps these ports with the yes to the recipe, because the agent can change the recipe later without a new question. `udon environment` is a new yes, so it takes the new ports.
   - Only this computer can connect. The port closes when the server or the session ends.
   - An engine can only open ports when a container starts, and nobody knows them then. So each connection is a small program (`exec`) in the container that owns the network, where the agent cannot change anything.
     In Docker on one Mac, a connection took 22 to 122 ms more. 40 requests at once and a WebSocket worked.
   - This is the optional ability `forward` of a provider. The session only follows which ports are open.
-  - Udon looks for servers while the agent works, once after it, and while `/sandbox` is open. So a server of the recipe opens with the first message. `udon run` opens none.
+  - Udon looks for servers while the agent works, once after it, and while `/sandbox` or `/ports` is open. So a server of the recipe opens with the first message. `udon run` opens none.
   - A browser shares the cookies of `localhost` between all ports. So a page of the agent can read cookies of other projects there, as with each local server.
 - One shell script asks the machine, so a provider needs no code for this. In a container it reads the limits of the container.
 - The CPU value is what all cores together do at that moment.
@@ -778,6 +785,46 @@ Rules:
 - A server runs in the background with its own log. The agent can read the log, restart the server and see which port it uses.
 - The port of a server appears on `localhost` of the developer. When the port is taken, Udon picks another one and says so.
 - `local:folder` and a session without a sandbox skip all of this: the developer's computer is ready already. The local containers use it.
+
+### VMPal and Cua, planned
+
+The user decided on 2026-12-24 that Udon will support VMPal and Cua Spaces as sandboxes, each on this computer and on another one. Nothing is built or tried yet. All facts here are from their docs, read on the same day.
+
+| Proposed value | Where                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `local:vmpal`  | A small Linux virtual machine of VMPal on this computer                                   |
+| `vmpal:<name>` | The same on another Mac of the developer, over SSH                                        |
+| `local:cua`    | A Space on this computer: a container, a virtual machine or a micro VM                    |
+| `cua:<name>`   | A Space on another computer of the developer                                              |
+| `cua:<cloud>`  | A Space in the cloud account of the developer: AWS, Google Cloud, Azure, Hetzner or Modal |
+
+- `/sandbox` shows each one under "This computer" or "Another computer". Another computer needs the same yes as Sail before the files of a project go there, also when the developer owns it.
+- Each one is a package of its own in `providers/sandbox`. They use `command-runner`, like Docker and Sail, and must pass the same `provider-tests`.
+- Both can also run macOS and Windows with a screen. So they fit the computer-use tool and projects that need a Mac, for example an iOS app. The first version runs only Linux.
+
+**VMPal**
+
+- It has no npm package. Udon would run its command: `vmpal sandbox create`, `exec`, `cp` and `rm`. It makes a virtual machine from a container image, on a Mac or on Linux.
+- A sandbox starts without a network. `--network internet` opens only public addresses. That is the rule that we built by hand for Docker.
+- It is free for individuals, and a company needs a paid license. It is not open source. So it is never a default, and the developer installs it.
+
+**Cua**
+
+- `@trycua/cua` is an npm package with a native part, like the SDK of Sail. The license of the SDK is MIT. The part that runs inside of a Space, `cua-spacesd`, is FSL-1.1-MIT: free to use, but not for a hosted service that competes with Cua.
+- It can forward a port to `localhost`, which `/ports` needs.
+- Cua rents no machines any more: its cloud for sandboxes ended on 2026-10-18. "Remote" means a computer or a cloud account of the developer.
+- A Space in a cloud account connects through the relay of cua.ai. Read what the relay can see before we build this.
+- The desktop app gets no new features, its README says. The SDK had a release two days before we read this, so Udon would use the SDK and not the app.
+
+To try first, before the adapters:
+
+1. Does `vmpal sandbox exec` stream its output, and does it stop a command? The docs say that `vmpal exec` reads output as text and takes no input, but Udon sends files through a pipe.
+2. Can VMPal make a sandbox on another Mac? For another Mac, the docs show only commands on the Mac itself, and that is no wall. One way could be to run `vmpal sandbox` there.
+3. Does VMPal forward a port of a sandbox? The docs name this only for its full virtual machines.
+4. Does the Cua SDK load under Bun and in the compiled Udon, as the SDK of Sail does?
+5. Does Cua close the private addresses of this computer to a sandbox? The pages that we read do not say it.
+
+Docs that we read: https://vmpal.com/docs/command-line/commands, https://vmpal.com/docs/command-line/ci, https://vmpal.com/docs/remote-control, https://vmpal.com/pricing, https://cua.ai/docs/cua-sdk/guides/local-runtimes, https://cua.ai/docs/cua-sdk/concepts/how-sandboxes-work, https://cua.ai/docs/spaces/concepts/how-spaces-works, https://github.com/trycua/cua
 
 ### One solution for every provider
 

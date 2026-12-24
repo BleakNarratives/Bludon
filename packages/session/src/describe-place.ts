@@ -22,6 +22,8 @@ export interface PlaceReader extends AsyncDisposable {
     readonly describe: () => Promise<Place>;
     /** Opens a server on this computer. Gives nothing when that is not possible. */
     readonly openPort: (port: number) => Promise<number | undefined>;
+    /** Closes it on this computer. The server goes on. */
+    readonly closePort: (port: number) => Promise<void>;
   };
 }
 
@@ -34,6 +36,7 @@ export function createPlaceReader(
   const forwards = new Forwards(sandbox);
   return {
     view: {
+      closePort: async (port) => forwards.close(port),
       describe: async () => {
         const machine = await readMachine(sandbox);
         // The developer can allow the recipe while the session runs.

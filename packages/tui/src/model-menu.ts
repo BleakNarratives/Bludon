@@ -16,7 +16,10 @@ export interface ModelMenuOptions {
   readonly onConnected: () => Promise<void>;
 }
 
-const CONNECT = 'Connect a provider';
+const GROUPS = {
+  account: 'Connect an account or a subscription',
+  key: 'Connect with a key',
+} as const;
 
 /** The models that work now under the name of their provider, then the providers that the developer can connect. */
 export async function createModelMenu(options: ModelMenuOptions): Promise<readonly Entry[]> {
@@ -40,15 +43,13 @@ export async function createModelMenu(options: ModelMenuOptions): Promise<readon
       // Most people have a subscription.
       .toSorted((one, other) => Number(hasAccount(other)) - Number(hasAccount(one)))
       .map((source) => ({
-        group: CONNECT,
-        hint: hasAccount(source) ? 'sign in' : 'add a key',
+        group: hasAccount(source) ? GROUPS.account : GROUPS.key,
         id: `connect ${source.id}`,
         run: async () => signIn(source, options),
         text: source.name,
       })),
     {
-      group: CONNECT,
-      hint: 'add',
+      group: GROUPS.key,
       id: 'connect',
       run: async () => connect(options),
       text: 'Your own address',

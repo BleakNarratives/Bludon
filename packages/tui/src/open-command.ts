@@ -2,21 +2,13 @@ import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
 import { openDelivery } from './delivery-panel.ts';
 import { openModels } from './model-panel.ts';
-import { openPlaces } from './move-panel.ts';
 import { openOldWork } from './old-work-panel.ts';
 import { openQuestions, openSessions } from './open-lists.ts';
-import { openSandbox } from './sandbox-panel.ts';
+import { openMachine } from './open-machine.ts';
 import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
 import { ThemePanel } from './theme-panel.ts';
 
 export type { CommandHost } from './command-host.ts';
-
-async function openServer({ backend, talk }: CommandHost, port: number): Promise<void> {
-  const localPort = await talk.openPort(port);
-  if (localPort !== undefined) {
-    await backend.openUrl(`http://localhost:${localPort}`);
-  }
-}
 
 export function openCommand(command: CommandName, host: CommandHost): void {
   switch (command) {
@@ -44,8 +36,9 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       openFiles(command, host);
       break;
     }
+    case 'ports':
     case 'sandbox': {
-      openSandboxes(host);
+      openMachine(command, host);
       break;
     }
     case 'details': {
@@ -66,23 +59,6 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       break;
     }
   }
-}
-
-/** The list comes first, like for the models. The place in use opens its machine. */
-function openSandboxes(host: CommandHost): void {
-  void openPlaces(host, () => {
-    void openSandbox(host, host.talk, {
-      onCopy: (text) => {
-        void host.copy(text);
-      },
-      onMove: () => {
-        openSandboxes(host);
-      },
-      onOpen: (port) => {
-        void openServer(host, port);
-      },
-    });
-  });
 }
 
 function openFiles(command: 'apply' | 'clean' | 'questions', host: CommandHost): void {

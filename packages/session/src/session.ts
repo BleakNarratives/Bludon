@@ -8,7 +8,7 @@ import { describeLeftovers, openBackground } from './leftovers.ts';
 import { createSession } from './live-session.ts';
 import { openWorkplace } from './open-workplace.ts';
 import type { OpenSessionOptions, UdonSession } from './options.ts';
-import { openPi } from './pi.ts';
+import { closePi, openPi } from './pi.ts';
 
 /** Opens a new session, or an earlier one. This is the only way into the engine for a screen. */
 export async function openSession(options: OpenSessionOptions): Promise<UdonSession> {
@@ -38,7 +38,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   });
   resources.defer(async () => {
     await pi.abort();
-    pi.dispose();
+    await closePi(pi);
   });
 
   start({

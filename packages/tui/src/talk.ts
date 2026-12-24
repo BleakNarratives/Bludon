@@ -171,26 +171,17 @@ export class Talk {
    * its place exist. Gives false when that did not work.
    */
   public async lookAtMachine(): Promise<boolean> {
-    try {
-      await this.#watch.look(await this.#connection.open());
-      return true;
-    } catch (error) {
-      this.#fail(error);
-      this.#onChange();
-      return false;
-    }
+    return (await this.#ask(async (opened) => this.#watch.look(opened))) !== undefined;
   }
 
   /** Opens a server of the sandbox on this computer, and gives its port there. */
   public async openPort(port: number): Promise<number | undefined> {
-    try {
-      const conversation = await this.#connection.open();
-      return await conversation.openPort(port);
-    } catch (error) {
-      this.#fail(error);
-      this.#onChange();
-      return undefined;
-    }
+    return this.#ask(async (conversation) => conversation.openPort(port));
+  }
+
+  /** Closes it on this computer. The server goes on in the sandbox. */
+  public async closePort(port: number): Promise<void> {
+    await this.#ask(async (conversation) => conversation.closePort(port));
   }
 
   /** Goes on with another model. The conversation stays. */
@@ -287,6 +278,19 @@ export class Talk {
     } catch (error) {
       this.#fail(error);
       return 'failed';
+    }
+  }
+
+  /** The chat says what went wrong, and then this gives nothing. */
+  async #ask<Answer>(
+    question: (conversation: Conversation) => Promise<Answer>,
+  ): Promise<Answer | undefined> {
+    try {
+      return await question(await this.#connection.open());
+    } catch (error) {
+      this.#fail(error);
+      this.#onChange();
+      return undefined;
     }
   }
 
