@@ -17,7 +17,7 @@ export function createSessionBackend(
   return {
     ...createPlaceBackend(home),
     listSessions: async () => listSessions(home, repo),
-    open: async ({ model, moveTo, onRecipe, onRemote, session }, onEvent) => {
+    open: async ({ model, moveTo, onRecipe, onRemote, onStep, session }, onEvent) => {
       const opened = await openSession({
         home,
         model,
@@ -25,6 +25,7 @@ export function createSessionBackend(
         onEvent,
         onRecipe,
         onRemote,
+        onStep,
         providers: PLUGINS,
         repo,
         resume: session,

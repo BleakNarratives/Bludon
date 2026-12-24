@@ -2,11 +2,12 @@ import { BoxRenderable, MarkdownRenderable, SyntaxStyle, TextRenderable } from '
 import type { Renderable, RenderContext } from '@opentui/core';
 
 import { describeAction, kindOf, readDiff } from './actions.ts';
+import { createNote } from './note-view.ts';
 import { toStyledText } from './text.ts';
 import type { Span } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
 import type { Theme } from './theme.ts';
-import type { Action, Answer, Item, Message, Note } from './transcript.ts';
+import type { Action, Answer, Item, Message } from './transcript.ts';
 
 /** What all parts of one chat share. */
 export interface ItemOptions {
@@ -14,6 +15,8 @@ export interface ItemOptions {
   readonly theme: Theme;
   readonly syntax: SyntaxStyle;
   readonly isOpen: boolean;
+  /** Things of one kind that follow each other stand together. This is the first one. */
+  readonly isFirst: boolean;
   readonly onToggle: () => void;
 }
 
@@ -118,15 +121,6 @@ function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Rende
     flexShrink: 0,
     streaming: !isComplete,
     syntaxStyle: syntax,
-    width: '100%',
-  });
-}
-
-function createNote({ isProblem, text }: Note, { context, theme }: ItemOptions): Renderable {
-  const color = isProblem ? inkOf(theme, STRENGTH.full, 'asks') : inkOf(theme, STRENGTH.quiet);
-  return new TextRenderable(context, {
-    content: toStyledText([{ color, isBold: isProblem, text }]),
-    flexShrink: 0,
     width: '100%',
   });
 }

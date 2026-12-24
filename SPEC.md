@@ -76,7 +76,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 
 The user chose this on 2026-12-22, from drafts that ran in the terminal.
 
-- There is one screen: the session. It works like the chat of Claude Code. `udon` always starts a new session.
+- There is one screen: the session. It works like the chat of Claude Code. `udon` starts a new session.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
@@ -93,10 +93,14 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
   It uses the cheapest small model of the same provider and the same maker, for example Haiku for a Claude session. Without one, it uses the model of the session.
 - Under the message box: the model, the branch, the context, and the limits of the subscription. Each limit fills its own label.
   With a sandbox, the right side of the same line shows the provider, the CPU, the memory and the open ports.
-  The model, the branch, the sandbox and the ports have a simple sign in front. The lists have none. Logos of companies need a special font, so Udon uses none. The user approved this on 2026-12-24.
+  The model, the branch, the sandbox and the ports have an icon of a Nerd Font in front, as in NERDTree. The user asked for this on 2026-12-24.
+  They show only when the terminal can draw them, else there is no icon. No terminal says which font it has. So Udon looks for an installed Nerd Font, and it knows the terminals that bring the symbols with them: Ghostty, Kitty and WezTerm. Over SSH, only those count.
+  An empty line keeps these labels apart from the message box.
 
 The look:
 
+- What Udon itself says has a bar on the left and the name `udon` over it, so nobody takes it for an answer of the model. The user asked for this on 2026-12-24.
+  Messages that follow each other share one bar. Each step of the recipe is one line, and the line changes when the step ends: `✓ bun install  3 s`. After a failure, the bar is red and the end of the output stands under the step.
 - The background is one soft light. Its colour shows the state: amber while Udon works, red when it waits for an answer, green when nothing waits.
 - The edge of the message box is a light too. It runs around the box while Udon works.
 - The logo is a bowl of noodles with a face. Its eyes follow the mouse, and the cursor while the developer types. It chews while it works, cries after a failure, laughs after a success and sleeps when nobody is there.
@@ -446,6 +450,10 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Esc in a question goes one step back, to the list, also after an error.
 - Another place needs a yes, other than another model, because the old sandbox goes. The conversation stays.
 - Each sandbox provider tells its name for people, if it is ready, and if it needs a key. So the list and `udon login` know a new provider at once.
+- The move starts with the yes and does not wait for a message. The user missed a sign of this on 2026-12-24, so the screen shows it until the end.
+  The status line names the new place at once. The last line of the chat says the step and its seconds: it looks for work in the old sandbox, starts the new one, copies the files. Then the chat says that the session works there.
+  A session that opens with the first message shows the same steps. The steps of the recipe come after that, as in each new sandbox.
+- A message during the move waits, and goes to the new place.
 - The new place opens first, and then the old sandbox goes. When the new one does not open, the session stays where it was, and Udon says why.
 - The recipe runs after the move, as in each new sandbox. When it fails, the session is in its new place already, and the agent can repair the recipe there.
 - Only the files of the project move. The recipe prepares the rest again, so the data of a database, running programs, packages and files that git ignores do not come along. Udon says this before, and the agent learns its new place with the next message.
@@ -466,6 +474,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Each session has its own machine. It sleeps when the session closes, and the next command wakes it. Only Udon deletes it, because it can have work that is nowhere else.
   A machine that only tries or saves a recipe ends by itself: after 10 minutes without work, or after one hour.
 - A saved state keeps the memory too, because that starts faster. It stays for 30 days, and a project has one.
+  It has the files and the commits of the project, and it stays when the machine goes. So the question before the first file leaves the computer says this too.
 - A server opens on `localhost` only. No port is open at Sail.
 - The machines have names without a meaning, and they are private to the account of the developer.
 - The tests of the adapter are only in `providers/sandbox/sail`. They start real machines, so they run only when `UDON_TEST_SAIL` names a folder with a key. The CLI does not test one provider.
@@ -526,7 +535,7 @@ Open:
   - Enter opens the port on this computer. A web page then opens in the browser. For all others, such as a database, Udon copies the address.
   - `c` copies the address, and `x` closes the port on this computer. The server goes on in the sandbox. A port that the developer closed stays closed, also when the recipe names it.
   - Udon asks the server with one HTTP request if it has a web page. A port number says nothing: an API can use 3000 too. Udon follows no redirect, because the server is not trusted.
-  - The status line shows one port by its number and more ports only as a count: `⇄ 7 ports`. A click opens `/ports`.
+  - The status line shows one port by its number and more ports only as a count: `7 ports`. A click opens `/ports`.
   - Later: a program of the sandbox that connects to a server of the developer. That opens a door to their computer, so it is a decision of its own.
 - A server in a container can open on the same port of `localhost`. Built on 2026-12-24. When the developer uses that port already, Udon takes another one and shows both: `:3000→52114`.
   - The ports of `servers` in the recipe open by themselves. All others, also those of `services`, open only after a yes in `/ports`, and then until the session ends.
@@ -542,6 +551,7 @@ Open:
 - The CPU value is what all cores together do at that moment.
 - Udon asks every 5 seconds while the agent works, and once after it. It does not ask an idle machine, because that would keep it awake.
 - On a machine that other programs use too, Udon shows only the ports of programs that run in the sandbox folder. CPU and memory are those of the whole machine.
+- A server at an address of `169.254` belongs to the company of the machine, for example the agent of Sail. Udon does not show it.
 - Without `lsof` on the machine, a port has no program name.
 
 Not solved:
@@ -880,7 +890,7 @@ To test first:
 
 1. Does an agent write a correct recipe for our own repositories without help, and how long does it take?
 2. Do file watchers of dev servers notice the changes that the file sync writes, also after a start from memory?
-3. Are the times the same for a provider with only disk snapshots? Vercel or Runloop would be a good second one.
+3. Are the times the same for a provider with only disk snapshots? Vercel would be a good second one.
 
 Docs that we read: https://docs.sailresearch.com/sailboxes-forking, https://docs.e2b.dev/sandbox/snapshots, https://www.daytona.io/docs/en/snapshots, https://modal.com/docs/guide/sandbox-snapshots,
 https://vercel.com/docs/sandbox/concepts/snapshots, https://developers.cloudflare.com/sandbox/concepts/lifetime, https://docs.fly.io/sprites/concepts/checkpoints,
@@ -890,6 +900,188 @@ https://cloud.morph.so/docs/examples/snapshot-build-caching, https://www.freesty
 Sources: https://boxes.dev/help/how-boxes-works, https://boxes.dev/help/local-agent-setup, https://boxes.dev/help/template-box-snapshots,
 https://boxes.dev/help/lifecycle-and-maintenance, https://boxes.dev/help/environment-files, https://boxes.dev/help/preview-your-app,
 https://docs.sailresearch.com/sailboxes-credentials
+
+### Every provider we could add
+
+The user asked on 2026-12-24 to list all sandboxes, here and on another computer. We add them one by one, each as an adapter in `providers/sandbox`.
+All facts are from docs and lists, read on 2026-12-24. Only Docker, Podman, Apple `container` and Sail were tried. A version is the newest one on npm on that day.
+
+**On another computer, with an npm package**
+
+| Provider       | Systems               | Package                        | Good to know                                                          |
+| -------------- | --------------------- | ------------------------------ | --------------------------------------------------------------------- |
+| Namespace      | Linux, macOS, Windows | `@namespacelabs/sdk` 1.7.0     | A Mac by the minute. Windows is early access                          |
+| NoMac          | macOS                 | `@nomac/sdk` 1.5.0             | Made for agents. A fresh Mac with Xcode, by the minute                |
+| Daytona        | Linux, macOS, Windows | `@daytona/sdk` 2.19.0          | A Mac is a whole reserved machine, paid per 24 hours. Closed source   |
+| Modal          | Linux, Windows        | `modal` 0.12.1                 | Windows Server 2025 since 2026-12-14, beta, billed by the second. GPU |
+| E2B            | Linux                 | `e2b` 2.68.0                   | Open source. Keeps the memory in a pause                              |
+| Vercel         | Linux                 | `@vercel/sandbox` 5.4.1        | Bills only CPU that works. Keeps the disk by itself                   |
+| Cloudflare     | Linux                 | `@cloudflare/sandbox` 1.0.3    | Needs a Worker in the account of the developer                        |
+| Blaxel         | Linux                 | `@blaxel/core` 0.3.49          | Sleeps with its memory                                                |
+| Fly Sprites    | Linux                 | `@fly/sprites` 0.3.0           | One lasting machine with 100 GB                                       |
+| Freestyle      | Linux                 | `freestyle-sandboxes` 0.1.46   | Copies a running machine. The package names no license, so ask first  |
+| Tensorlake     | Linux                 | `tensorlake` 0.6.4             | Keeps the memory                                                      |
+| Upstash Box    | Linux                 | `@upstash/box` 0.8.3           | A container, no own kernel. No own images yet                         |
+| Northflank     | Linux                 | `@northflank/js-client` 0.13.1 | Also in the cloud account of the developer. GPU                       |
+| Koyeb          | Linux                 | `@koyeb/sandbox-sdk` 1.2.0     | GPU. Nothing survives a stop                                          |
+| Beam           | Linux                 | `@beamcloud/beam-js` 1.1.6     | Open source. GPU. No pause                                            |
+| Deno           | Linux                 | `@deno/sandbox` 0.13.2         | Last release in March 2026                                            |
+| Morph          | Linux                 | `morphcloud` 0.0.20            | Last release in October 2025                                          |
+| Together (CSB) | Linux                 | `@codesandbox/sdk` 2.4.2       | The old CodeSandbox. Last release in December 2025                    |
+
+- **NoMac** (the user added it on 2026-12-24) is the closest fit to the helper Mac in the next section. A Mac is ready in 30 to 60 seconds and is deleted when it stops. The SDK is MIT.
+  - It stops by itself after 10 idle minutes, after 2 hours, or at a limit of $5. We can change all three.
+  - Its docs say $1.20 an hour, and its home page says $0.90. The credit is paid before.
+  - It keeps a drive of 20 GB between the Macs, for 30 days without use. Udon starts a Mac without it (`drive: none`), or says it in the question.
+  - The Mac can get the secrets that the developer saved at NoMac. The adapter must keep them out, because the helper gets no secrets.
+  - To check: a port forward, and commands with streamed output and cancel in the SDK.
+- **Tuist** has Linux and macOS sandboxes with a command and an HTTP API. It was made for iOS work: it chooses the Xcode version and copies the project before a command.
+- **Runloop** is winding down, so we do not build it.
+- **Macs without a sandbox API of their own:** MacStadium Orka, Scaleway (at least 24 hours) and Mac computers of the developer over SSH. One SSH adapter could serve them, and every Linux server too.
+- **Windows desktops:** Orgo and AgentBay (Alibaba).
+- **Other Linux services, only names so far:** Docker Cloud Sandboxes, Depot, Railway, Fly Machines, exe.dev, OpenComputer, Tenki, Islo, Isorun, HopX, InstaVM, Leap0, Superserve, Runtime, Archil, boat, Novita, Lightning AI, Prime, Unikraft Cloud, Control Plane, Baseten.
+- **Clouds:** AWS Lambda MicroVMs, AWS AgentCore, Azure Container Apps sessions, Google Agent Platform.
+- Services that run only a browser or only a short piece of code do not fit. The agent needs a shell and files.
+
+**On this computer**
+
+| Tool             | Runs on               | Systems inside        | License         | Good to know                                                                       |
+| ---------------- | --------------------- | --------------------- | --------------- | ---------------------------------------------------------------------------------- |
+| microsandbox     | macOS, Linux, Windows | Linux                 | Apache-2.0      | npm package `microsandbox` 0.8.7. A small virtual machine for each one             |
+| Docker Sandboxes | macOS, Linux, Windows | Linux                 | closed          | Command `sbx`. Needs a Docker login                                                |
+| smolvm           | macOS, Linux, Windows | Linux                 | Apache-2.0      | Starts from a container image                                                      |
+| Lima             | macOS, Linux, Windows | Linux                 | Apache-2.0      | A lasting machine, so it starts slower                                             |
+| Tart             | macOS (Apple silicon) | macOS, Linux          | FSL-1.1         | Of OpenAI. FSL: free, but not for a competing service. The image of macOS is 25 GB |
+| Lume             | macOS (Apple silicon) | macOS, Linux          | MIT             | A part of Cua                                                                      |
+| Vitrine          | macOS (Apple silicon) | macOS, Linux, Windows | Apache-2.0      | Version 0.3. Windows runs through QEMU                                             |
+| Windows Sandbox  | Windows, not Home     | Windows               | part of Windows | Empty after each close. Command `wsb`                                              |
+| `srt`, nono      | macOS, Linux          | the same system       | Apache-2.0      | No machine, only rules for a process. No help for a Mac job on Linux               |
+
+- Only names so far: BoxLite, Matchlock, Pullrun, Terrarium, Local SandBox, Brig, SmolVM (Celesto), Incus, Kata, OpenSandbox, NVIDIA OpenShell, Microsoft MXC, ClodPod.
+- VMPal and Cua have their own section above.
+
+**Order that we propose.** Each step brings something that the ones before it do not have:
+
+1. **microsandbox**: a stronger wall on this computer, on all three systems, without Docker.
+2. **Tart or Lume**: the first macOS sandbox. It is free and the files stay here.
+3. **NoMac**: a Mac for a developer without one. Its list price is lower than the one of Namespace, and it brings Xcode and the simulators.
+4. **Namespace**: Linux, macOS and Windows from one package. Its Windows is early access, so compare it with Modal first.
+5. **SSH**: any computer of the developer.
+6. **E2B or Vercel**: the ones that many developers have already.
+
+Before each adapter: read its license, try it under Bun and in the compiled Udon, and check its price and its limits again.
+
+Sources: https://agentsandboxes.org (126 sandboxes), https://github.com/restyler/awesome-sandbox, https://upstash.com/blog/ai-agent-sandbox-providers-compared-2026 (written by one of the providers),
+https://namespace.so/docs/reference/typescript-sdk/devbox/manage, https://namespace.so/pricing, https://www.daytona.com/docs/sandboxes, https://www.daytona.com/docs/macos-sandboxes/reservations,
+https://modal.com/docs/guide/sandbox-windows, https://nomac.app/docs, https://nomac.app/docs/session, https://nomac.app/platform/macos, https://tuist.dev/en/docs/guides/features/sandboxes, https://www.scaleway.com/en/developers/api/apple-silicon,
+https://docs.docker.com/ai/sandboxes/install, https://github.com/openai/tart, https://github.com/trycua/cua, https://github.com/lima-vm/lima, https://github.com/cioufong/vitrine
+
+### A job that needs another system, proposed
+
+The user asked on 2026-12-24 how the agent says that a job needs a Mac or Windows, also in the middle of a conversation. This is a proposal. Nothing is built.
+
+**The main idea: the session stays, and a helper machine joins it.** The agent keeps working where it is. Only the commands that need the other system run on the helper.
+Moving the whole session would cost the tools, the databases and the servers that run already, and a Mac by the minute would also wait while the model thinks.
+
+**Who does what**
+
+| Who           | Does                                                                      |
+| ------------- | ------------------------------------------------------------------------- |
+| The agent     | says what it needs and why. It never names a provider, a price or a place |
+| Udon          | knows the places, the accounts and the prices, and picks the best one     |
+| The developer | says yes or no                                                            |
+
+**How it goes**
+
+1. The agent calls the tool `request_machine` with the system (`macos`, `windows` or `linux`), a reason, the commands that it wants to run, and a version when one matters, for example of Xcode.
+   Later the same tool can ask for a GPU, more memory or another processor.
+2. Udon sorts the places that offer this system:
+   1. a helper that this session has already. Udon then asks nothing.
+   2. this computer, because it is free and the files stay here
+   3. another place with an account
+   4. another place without an account, with the sign-in as the next step
+3. The question opens. The agent does not wait: it goes on with the work that needs no helper.
+4. After the yes, the agent gives a command to the helper with `on: macos` in its normal command tool. Udon copies the changed files there before each command.
+5. Files that the agent names come back: a screenshot, a log, a lockfile. Nothing else does. So the project has one truth, and there are no conflicts.
+6. The helper ends 20 minutes after its last command, and with the session.
+
+**The question**
+
+```text
+┌ The agent needs a Mac ──────────────────────────────────────┐
+│                                                             │
+│ Why                                                         │
+│   The app target builds only with Xcode.                    │
+│   It wants to run: xcodebuild test -scheme App              │
+│                                                             │
+│ Where                                                       │
+│ › This Mac, in a virtual machine      free · 25 GB download │
+│   NoMac                                  about $0.02 / min  │
+│   Tuist                                       needs a login │
+│   No Mac                    the agent says what it left out │
+│                                                             │
+│ The session stays in Docker. Only these commands go there.  │
+│                                                             │
+│ ctrl+r starts it   ↑ ↓ chooses   esc later                  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+- The first line is the recommendation of Udon. A line says its price and what leaves the computer. The numbers here are examples, and an adapter must give the real ones.
+- `esc` closes the question, and the status line keeps `needs a Mac`. `/sandbox` opens it again. "No Mac" is an answer: the agent does not ask again for this system in this session.
+- The yes counts for this project, this system and this place. Another place, or one that costs more, asks again.
+- `udon run` cannot ask. It uses a place that the developer allowed before, or goes on without one and says so.
+- The status line shows both places: `docker + macos`. `/sandbox` lists the helper, and `x` stops it.
+
+**Udon also notices it early**
+
+- Udon looks for signs when a session opens: `.xcodeproj`, `Package.swift` with an Apple platform, `Podfile`, a `.csproj` with a Windows target, `runs-on: macos` or `windows` in the CI workflow.
+- A sign alone never asks and never starts a machine. Many jobs in an iOS project need no Mac. The agent only gets one line: this project has parts that need macOS, and here is how to ask.
+- A command that fails because its system is wrong, such as `xcodebuild: command not found`, gets the same line in its output.
+
+**The recipe remembers it**
+
+```yaml
+machines:
+  macos: { xcode: 27.2, install: pod install, check: xcodebuild test -scheme App }
+```
+
+The agent writes this after the first helper worked. The next session then knows it from the start, and a teammate gets the same machine. It names the system, never the provider.
+
+**When there is no place or the answer is no,** the agent does the rest and names what it could not check. It never says that such a part is tested. CI is the next chance: section "Checks and CI" sends a check for another system there.
+
+**Rules**
+
+- A place on another computer asks as Sail does today, because the files of the project go there.
+- The helper gets no secret of the recipe. A signing key for Apple is a question of its own, later.
+- Running directly on the Mac of the developer is faster, but it is no wall. Udon offers it only when no virtual machine is possible, and says so.
+
+**How others do it**
+
+- Amp keeps the thread on Linux and starts a Mac when the work needs one. It copies the changes before each command and deletes the Mac after 20 idle minutes. The developer is not asked, because Amp pays through its own credits. Our idea is closest to this one.
+- Tuist gives the same to other agents, with a command, an MCP server and a plugin.
+- Factory gives each machine a description, and the main agent reads it and picks one. We let Udon pick, because a model can be wrong about money.
+- Devin, Warp and GitHub choose the system in a file before the work starts. That is our recipe, but it does not help in the middle of a conversation. Warp lets its main agent choose another machine for one task.
+
+To test first:
+
+1. Does the agent ask at the right time, and not too often? Try it with the fake provider and then with three real projects.
+2. How long does a macOS machine need on this Mac, with Xcode in it? Xcode makes the download much larger.
+3. How fast is the copy before each command in a large project?
+
+What the code needs: `systems` in `SandboxProvider`, a price in its `check`, a second sandbox in a session, a sync that goes only one way, and the list in the question.
+
+Sources: https://ampcode.com/docs/markdown/orbs/mac, https://tuist.dev/en/docs/guides/features/sandboxes, https://docs.warp.dev/factories/runners/, https://docs.factory.com/workstreams/machines,
+https://docs.devin.ai/onboard-devin/environment/macos-support, https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment
+
+### The `udon` skill, proposed
+
+The user asked on 2026-12-24 for a skill that loads by itself, so that the agent knows how to use Udon. This is a proposal. Nothing is built.
+
+- Udon ships the skill inside of its program. The agent always sees its name and one line, and reads the rest only when it needs it. A project does not have to add anything.
+- It explains: where the session runs, what the recipe can do, how a server and its port reach the developer, how to ask for a helper machine, and what only the developer can do.
+- **A skill gives knowledge, and a tool gives the ability.** The agent in a sandbox has no `udon` command, and it must not get one: a command in there could then open ports of this computer or move the session.
+  So the agent gets small tools that ask, and Udon does the work outside after the yes: `request_machine`, `request_port` and `request_move`.
+- The text of the skill must match the program. So a test starts each tool that the skill names.
 
 ## Security audit
 

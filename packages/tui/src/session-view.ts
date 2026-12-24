@@ -168,7 +168,7 @@ export class SessionView {
 
   public tick(isAsking: boolean): Mood {
     this.#now += 1;
-    const { isNew, isWorking, suggestion, transcript } = this.#talk;
+    const { isNew, isWorking, opening, suggestion, transcript } = this.#talk;
     if (this.#wasWorking && !isWorking) {
       this.#turnEndedAt = this.#now;
     }
@@ -179,9 +179,9 @@ export class SessionView {
       turnEnd: this.#now - this.#turnEndedAt,
     };
     const feeling = chooseFeeling({ isAsking, isWorking, since, transcript });
-    const mood = chooseMood(isAsking, isWorking);
+    const mood = chooseMood(isAsking, isWorking || opening !== undefined);
     this.chat.tick(feeling, this.#now, this.#mouse ?? this.composer.caret);
-    this.chat.tickLive(isWorking, this.#now);
+    this.chat.tickLive(isWorking, opening, this.#now);
     this.composer.tick({
       face: this.chat.drawSmallFace(feeling, this.#now),
       isNew,

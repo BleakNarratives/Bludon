@@ -4,16 +4,25 @@ import type { Label } from './status.ts';
 
 const FULL_PERCENT = 100;
 
-/** No logos of companies, because those need a special font. */
-const ICONS = { branch: '⎇', folder: '▢', model: '◆', ports: '⇄', sandbox: '▣' } as const;
+/** The places of these icons in each Nerd Font. */
+const ICONS = {
+  branch: '\uE0A0',
+  folder: '\uF07B',
+  model: '\uEC10',
+  ports: '\uF1E6',
+  sandbox: '\uF1B2',
+} as const;
 
 /** What the lines under the message box are about. */
 export interface Standing {
   readonly model: string;
   readonly branch: string | undefined;
   readonly facts: Facts;
+  readonly hasIcons: boolean;
   /** The provider. Null when the session works in the folder of the developer. */
   readonly sandbox: string | null;
+  /** The new place, while the session moves. */
+  readonly movesTo: string | undefined;
   /** Missing until the machine has answered. */
   readonly place: Place | undefined;
 }
@@ -31,7 +40,10 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
 }
 
 /** The second line: the sandbox and what its machine has. Without one, the developer must see that. */
-export function createMachineLabels({ place, sandbox }: Standing): readonly Label[] {
+export function createMachineLabels({ movesTo, place, sandbox }: Standing): readonly Label[] {
+  if (movesTo !== undefined) {
+    return [{ icon: ICONS.sandbox, role: 'works', text: `moves to ${movesTo}` }];
+  }
   if (sandbox === null) {
     return [{ icon: ICONS.folder, role: 'ink', text: 'your folder, no sandbox' }];
   }
@@ -57,7 +69,13 @@ function createPorts(ports: readonly OpenPort[]): readonly Label[] {
 }
 
 /** Says it when the port has another number on this computer. */
-export function namePort({ localPort, port }: OpenPort): string {
+export function namePort({
+  localPort,
+  port,
+}: {
+  readonly localPort?: number | undefined;
+  readonly port: number;
+}): string {
   return localPort === undefined || localPort === port ? `:${port}` : `:${port}→${localPort}`;
 }
 

@@ -1,3 +1,5 @@
+import type { OpenStep } from './backend.ts';
+import type { Opening } from './connection.ts';
 import { toLine } from './text.ts';
 import type { Action, Call, LiveCall } from './transcript.ts';
 
@@ -35,6 +37,21 @@ export function describeAction({ calls, state, tool }: Action): ActionLine {
     return { more, target: `${calls.length} files`, verb };
   }
   return { more: summarize(tool, state, first), target: toLine(first.target), verb };
+}
+
+const STEPS = {
+  checks: 'looks for work in the old sandbox',
+  copies: 'copies your files',
+  starts: 'starts the sandbox',
+} as const satisfies Record<OpenStep, string>;
+
+/** Says what the developer waits for until the session is open. */
+export function describeOpening({ movesTo, step }: Opening): string | undefined {
+  const text = step === undefined ? undefined : STEPS[step];
+  if (movesTo === undefined) {
+    return text;
+  }
+  return `moves to ${movesTo}${text === undefined ? '' : `: ${text}`}`;
 }
 
 export function describeLive(call: LiveCall | undefined): string {

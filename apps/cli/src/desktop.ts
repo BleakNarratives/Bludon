@@ -3,6 +3,8 @@ import clipboard from 'clipboardy';
 
 import { openBrowser } from './browser.ts';
 
+export { hasIconFont } from './icon-font.ts';
+
 const ANSWER_MS = 2000;
 const REDIRECT = { first: 300, last: 399 } as const;
 

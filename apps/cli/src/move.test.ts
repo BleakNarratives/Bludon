@@ -28,6 +28,7 @@ describe('moving a session', () => {
     await using screen = await start(desk, 'echo one >> one.txt');
 
     const question = await moveTo(screen, FOLDER);
+    await screen.waitFor('This session works in your folder now.');
     await screen.waitFor('your folder, no sandbox');
     const shown = await say(screen, 'again', 2);
 
@@ -112,10 +113,13 @@ describe('moving a session', () => {
 
     await moveTo(screen, 'Sail');
     await screen.waitFor('Send this project to Sail?');
+    const waiting = await screen.waitFor('moves to Sail');
     await screen.press(ESC);
     await screen.waitFor('stay on this computer');
+    await screen.waitUntilGone('moves to Sail');
     await say(screen, 'again', 2);
 
+    expect(waiting).not.toContain('esc stops');
     await expect(listSandboxes(desk)).resolves.toStrictEqual(before);
     await expect(desk.file('one.txt').text()).resolves.toBe('one\none\n');
   });

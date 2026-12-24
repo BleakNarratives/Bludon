@@ -76,6 +76,9 @@ export interface Conversation {
   readonly close: () => Promise<void>;
 }
 
+/** What Udon does until a session is open. */
+export type OpenStep = 'checks' | 'copies' | 'starts';
+
 export interface OpenOptions {
   readonly model: string | undefined;
   /** An earlier session. A new one starts when it is missing. */
@@ -83,6 +86,7 @@ export interface OpenOptions {
   readonly onRecipe: RecipeDialog;
   /** Asks before the files of the project go to another computer. It gets the name of the place. */
   readonly onRemote: (place: string) => Promise<boolean>;
+  readonly onStep: (step: OpenStep) => void;
   /** Where the session works from now on. It stays where it was when this is missing. */
   readonly moveTo?: Move | undefined;
 }
@@ -183,6 +187,8 @@ export interface Endpoint {
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */
 export interface Backend {
+  /** Whether the terminal can draw the icons of a Nerd Font. */
+  readonly hasIcons: boolean;
   readonly version: string;
   readonly folder: string;
   /** The sandbox of a new session. Missing when it works in the folder itself. */

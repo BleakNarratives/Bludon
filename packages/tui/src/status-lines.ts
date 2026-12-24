@@ -29,6 +29,8 @@ export class StatusLines {
       flexShrink: 0,
       flexWrap: 'wrap',
       justifyContent: 'space-between',
+      // The hint on the edge of the message box is close.
+      marginTop: 1,
       rowGap: 1,
       width: '100%',
     });
@@ -39,8 +41,8 @@ export class StatusLines {
   }
 
   public show(standing: Standing): void {
-    this.#session.show(createSessionLabels(standing));
-    this.#machine.show(createMachineLabels(standing));
+    this.#session.show(createSessionLabels(standing), standing.hasIcons);
+    this.#machine.show(createMachineLabels(standing), standing.hasIcons);
   }
 
   public repaint(theme: Theme): void {

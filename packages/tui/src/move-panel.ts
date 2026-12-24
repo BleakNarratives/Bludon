@@ -97,6 +97,8 @@ async function choose(host: CommandHost, place: KnownPlace, onBack: () => void):
     host.view.tell(place.help ?? HINTS[place.state]);
   } else if (host.talk.isWorking) {
     host.view.tell('esc stops Udon first, then it can move');
+  } else if (host.talk.opening !== undefined) {
+    host.view.tell('it opens a place already, so wait a moment');
   } else if (place.state === 'ready' || (await connect(host, place, onBack))) {
     askToMove(host, place, onBack);
   }
@@ -176,12 +178,12 @@ function askToMove(host: CommandHost, place: KnownPlace, onBack: () => void): vo
 
 async function move(host: CommandHost, place: KnownPlace, dropsWork: boolean): Promise<void> {
   const { talk } = host;
-  if (talk.isWorking) {
+  if (talk.isWorking || talk.opening !== undefined) {
     host.view.tell('Udon works again, so it did not move');
     return;
   }
-  host.view.tell(`goes to ${place.name}`);
-  const left = await talk.move({ dropsWork, place: place.id });
+  const name = place.id === FOLDER ? 'your folder' : place.name;
+  const left = await talk.move({ ...place, name }, dropsWork);
   if (left !== undefined && host.talk === talk) {
     askToDrop(host, place, left);
   }

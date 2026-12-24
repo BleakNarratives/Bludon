@@ -86,6 +86,8 @@ export interface SandboxPlaceOptions {
   /** The developer said yes to the recipe before, so the sandbox can start with its result. */
   readonly isTrusted: boolean;
   readonly onEvent: (event: UdonEvent) => void;
+  /** Says what the developer waits for. */
+  readonly onStep: ((step: 'copies' | 'starts') => void) | undefined;
 }
 
 /** Opens the sandbox of a session, and keeps it equal to a folder on this computer. */
@@ -154,9 +156,10 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
 }
 
 async function openFiles(
-  { onEvent }: SandboxPlaceOptions,
+  { onEvent, onStep }: SandboxPlaceOptions,
   place: Pick<SharedFilesOptions, 'folder' | 'sandbox' | 'state'>,
 ): Promise<SharedFiles> {
+  onStep?.('copies');
   return openSharedFiles({
     ...place,
     onError: (error) => {

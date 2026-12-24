@@ -18,6 +18,9 @@ export interface Move {
   readonly dropsWork?: boolean;
 }
 
+/** What Udon does until a session is open. On another computer, each step takes seconds. */
+export type OpenStep = 'checks' | 'copies' | 'starts';
+
 export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
   readonly home: string;
@@ -38,6 +41,8 @@ export interface OpenSessionOptions {
   /** The id of a session, or `latest` for the last one in this repository. */
   readonly resume?: string | undefined;
   readonly onEvent: (event: UdonEvent) => void;
+  /** Says what the developer waits for. The events come only when the session is open. */
+  readonly onStep?: ((step: OpenStep) => void) | undefined;
   /**
    * Asks the developer before the first recipe of a project runs, and before a recipe gets their
    * secrets. Without it, the answer is no.

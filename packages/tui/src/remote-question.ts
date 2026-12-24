@@ -16,6 +16,13 @@ export async function askRemote(
       ],
       title: `Goes to a computer of ${place}`,
     },
+    {
+      lines: [
+        'with a recipe: a copy of the machine, and the project in it',
+        'also after you delete the sandbox',
+      ],
+      title: 'Stays there for 30 days',
+    },
     { lines: ['files that git ignores', 'your login for the model'], title: 'Stays here' },
     {
       lines: ['It can cost money.', 'The machine sleeps when you close the session.'],

@@ -3,47 +3,12 @@ import type { FileQuestion, Outcome, UdonEvent } from '@udon/events';
 
 import { readFacts } from './facts.ts';
 import type { Facts } from './facts.ts';
+import type { Action, Item } from './items.ts';
 import { describeNews } from './news.ts';
 import type { News } from './news.ts';
+import { findRunningStep, stopSteps } from './steps.ts';
 
-export interface Call {
-  readonly target: string;
-  readonly output: string;
-}
-
-export interface Message {
-  readonly kind: 'message';
-  readonly text: string;
-  /** Udon works and has not read the message yet. */
-  readonly isWaiting: boolean;
-  /** The developer said it while Udon worked. */
-  readonly isAside: boolean;
-  /** What Udon said at once, while it worked. */
-  readonly quickAnswer?: string;
-}
-
-export interface Answer {
-  readonly kind: 'answer';
-  readonly text: string;
-  readonly isComplete: boolean;
-}
-
-/** One thing that Udon did. Several files that it reads one after the other are one thing. */
-export interface Action {
-  readonly kind: 'action';
-  readonly tool: string;
-  readonly calls: readonly Call[];
-  /** `stopped` means that the developer stopped it. */
-  readonly state: 'failed' | 'ok' | 'runs' | 'stopped';
-}
-
-export interface Note {
-  readonly kind: 'note';
-  readonly text: string;
-  readonly isProblem: boolean;
-}
-
-export type Item = Action | Answer | Message | Note;
+export type { Action, Answer, Call, Item, Message, Note } from './items.ts';
 
 export interface LiveCall {
   readonly tool: string;
@@ -88,6 +53,12 @@ export class Transcript {
       : undefined;
   }
 
+  /** The step of the recipe that runs now. */
+  public get step(): string | undefined {
+    const item = this.#items[findRunningStep(this.#items)];
+    return item?.kind === 'note' ? item.step?.title : undefined;
+  }
+
   /** Udon has not read the last message yet. */
   public get hasWaiting(): boolean {
     return this.#items.some((item) => waits(item));
@@ -105,6 +76,11 @@ export class Transcript {
 
   public say(text: string, isWaiting: boolean): void {
     this.#items.push({ isAside: isWaiting, isWaiting, kind: 'message', text: clean(text) });
+  }
+
+  /** The session closed, so nobody says any more how its steps end. */
+  public stopSteps(): void {
+    stopSteps(this.#items);
   }
 
   /** The developer chose another model. */
@@ -171,11 +147,32 @@ export class Transcript {
     return index;
   }
 
+  #noteStep({ reason, seconds, state, title }: EventOf<'environment'>): void {
+    const step = { seconds, state, title: clean(title) };
+    const note = {
+      isProblem: state === 'failed',
+      kind: 'note',
+      step,
+      text: clean(reason),
+    } as const;
+    const index = findRunningStep(this.#items, step.title);
+    if (index === -1) {
+      this.#add(note);
+    } else {
+      this.#items[index] = note;
+    }
+  }
+
   #tell(event: News): void {
+    if (event.type === 'environment') {
+      this.#noteStep(event);
+      return;
+    }
     if (event.type === 'files_waiting') {
       this.#questions = event.questions;
     }
     if (event.type === 'session_opened') {
+      this.stopSteps();
       this.#facts = { ...this.#facts, ...readFacts(event) };
       if (event.folder === this.#folder) {
         // Another model opens the same session again, and that is no news.
@@ -281,9 +278,7 @@ export class Transcript {
 }
 
 function isBad(event: News): boolean {
-  return event.type === 'environment'
-    ? event.state === 'failed'
-    : event.type === 'files_waiting' || event.type === 'sync_failed';
+  return event.type === 'files_waiting' || event.type === 'sync_failed';
 }
 
 function waits(item: Item): boolean {

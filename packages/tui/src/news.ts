@@ -1,4 +1,4 @@
-import { describeEnvironment, describeLeftover, describeWaiting } from '@udon/events';
+import { describeLeftover, describeWaiting } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 /** What the chat says in a line of its own, because neither the developer nor the agent said it. */
@@ -16,11 +16,8 @@ export type News = Extract<
 >;
 
 /** Gives an empty text when there is nothing to say. */
-export function describeNews(event: News): string {
+export function describeNews(event: Exclude<News, { type: 'environment' }>): string {
   switch (event.type) {
-    case 'environment': {
-      return describeEnvironment(event);
-    }
     case 'files_waiting': {
       const way = event.questions.length > 0 ? ['Type /questions to answer.'] : [];
       return [...describeWaiting(event), ...way].join('\n');

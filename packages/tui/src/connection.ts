@@ -1,12 +1,19 @@
 import type { UdonEvent } from '@udon/events';
 
-import type { Backend, Conversation, Move, RecipeDialog } from './backend.ts';
+import type { Backend, Conversation, KnownPlace, Move, OpenStep, RecipeDialog } from './backend.ts';
 
 export interface ConnectionEvents {
   readonly onEvent: (event: UdonEvent) => void;
   readonly onRecipe: RecipeDialog;
   /** `signal` takes the question back. */
   readonly onRemote: (place: string, signal: AbortSignal) => Promise<boolean>;
+}
+
+export interface Opening {
+  /** Missing before the first step. */
+  readonly step?: OpenStep;
+  /** Missing when the session opens where it was. */
+  readonly movesTo?: string;
 }
 
 /** Opens the engine of one session when somebody needs it, and opens it again after a change. */
@@ -16,11 +23,12 @@ export class Connection {
   readonly #backend: Backend;
   readonly #events: ConnectionEvents;
   #moveTo: Move | undefined;
+  #opening: Opening | undefined;
   /** A session that still closes has the folder, and a new one would not get it. */
   #closing: Promise<void> = Promise.resolve();
   #conversation: Promise<Conversation> | undefined;
   /** Ends the questions of a session that opens, because nobody waits for it any more. */
-  #opening = new AbortController();
+  #asking = new AbortController();
 
   public constructor(backend: Backend, model: string | undefined, events: ConnectionEvents) {
     this.#backend = backend;
@@ -31,6 +39,11 @@ export class Connection {
   /** The conversation that is open now. */
   public get current(): Promise<Conversation> | undefined {
     return this.#conversation;
+  }
+
+  /** What the developer waits for. Missing when nothing opens. */
+  public get opening(): Opening | undefined {
+    return this.#opening;
   }
 
   public async open(): Promise<Conversation> {
@@ -45,25 +58,29 @@ export class Connection {
   }
 
   /** Opens the same session in another place. After a failure, it opens where it was. */
-  public async move(moveTo: Move): Promise<Conversation> {
+  public async move({ id, name }: KnownPlace, dropsWork: boolean): Promise<Conversation> {
     const before = this.#moveTo;
-    await this.close();
-    this.#moveTo = moveTo;
+    // A message can come while the old place closes, and it has to go to the new one.
+    this.#moveTo = { dropsWork, place: id };
+    this.#opening = { movesTo: name };
     try {
+      await this.close();
       const conversation = await this.open();
       // The yes of the developer was only for the work that they saw.
-      this.#moveTo = { ...moveTo, dropsWork: false };
+      this.#moveTo = { dropsWork: false, place: id };
       return conversation;
     } catch (error) {
       this.#moveTo = before;
       throw error;
+    } finally {
+      this.#opening = undefined;
     }
   }
 
   public async close(): Promise<void> {
     const open = this.#conversation;
     this.#conversation = undefined;
-    this.#opening.abort();
+    this.#asking.abort();
     this.#closing = closeQuietly(open);
     await this.#closing;
   }
@@ -76,18 +93,28 @@ export class Connection {
   async #start(): Promise<Conversation> {
     await this.#closing;
     const { onEvent, onRecipe, onRemote } = this.#events;
-    const opening = new AbortController();
-    this.#opening = opening;
-    return this.#backend.open(
-      {
-        model: this.model,
-        moveTo: this.#moveTo,
-        onRecipe,
-        onRemote: async (place) => onRemote(place, opening.signal),
-        session: this.sessionId,
-      },
-      onEvent,
-    );
+    const asking = new AbortController();
+    this.#asking = asking;
+    const { movesTo } = this.#opening ?? {};
+    const target = movesTo === undefined ? {} : { movesTo };
+    this.#opening = target;
+    try {
+      return await this.#backend.open(
+        {
+          model: this.model,
+          moveTo: this.#moveTo,
+          onRecipe,
+          onRemote: async (place) => onRemote(place, asking.signal),
+          onStep: (step) => {
+            this.#opening = { ...target, step };
+          },
+          session: this.sessionId,
+        },
+        onEvent,
+      );
+    } finally {
+      this.#opening = undefined;
+    }
   }
 }
 

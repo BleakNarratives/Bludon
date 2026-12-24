@@ -93,7 +93,7 @@ test('shows the machine and the servers of the sandbox', async () => {
   expect(shown).toMatch(/local · folder\s+your computer, no wall/u);
   expect(shown).toMatch(/cpu \d+ cores\s+\d+%/u);
   expect(shown).toMatch(/servers \/ports shows them\s+1/u);
-  expect(labels).toMatch(/local · folder\s+cpu \d+%\s+memory \d+%\s+⇄ :\d+/u);
+  expect(labels).toMatch(/local · folder\s+cpu \d+%\s+memory \d+%\s+\S* ?:\d+/u);
 });
 
 test('lists each server, however many there are', async () => {
@@ -110,7 +110,7 @@ test('lists each server, however many there are', async () => {
   );
   await screen.waitFor('What should we make?');
   await screen.press(`start them${ENTER}`);
-  await screen.waitFor('⇄ 8 ports');
+  await screen.waitFor('8 ports');
 
   await screen.press(`/ports${ENTER}`);
   const shown = await screen.waitFor('web page');

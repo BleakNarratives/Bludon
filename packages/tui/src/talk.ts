@@ -4,12 +4,13 @@ import type {
   Backend,
   Conversation,
   Delivery,
+  KnownPlace,
   ModelChoice,
-  Move,
   RecipeDialog,
 } from './backend.ts';
 import { Connection } from './connection.ts';
-import type { ConnectionEvents } from './connection.ts';
+import type { ConnectionEvents, Opening } from './connection.ts';
+import { describeBrought } from './describe-brought.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
@@ -49,6 +50,11 @@ export class Talk {
 
   public get isWorking(): boolean {
     return this.#isWorking;
+  }
+
+  /** What the developer waits for until the session is open. */
+  public get opening(): Opening | undefined {
+    return this.#connection.opening;
   }
 
   /** The most logical next message. Empty when there is none. */
@@ -146,20 +152,10 @@ export class Talk {
     return undefined;
   }
 
-  public async bring({ apart, bring, files }: Delivery): Promise<void> {
+  public async bring(delivery: Delivery): Promise<void> {
     try {
-      const left = await bring();
-      const count = files.length - left.length;
-      const lines = [
-        `Your project has ${count} ${count === 1 ? 'file' : 'files'} from this copy now.`,
-      ];
-      if (left.length > 0) {
-        lines.push(`Something private is in the way of these: ${left.join(', ')}`);
-      }
-      if (apart.length > 0) {
-        lines.push(`You changed these too, and yours stayed: ${apart.join(', ')}`);
-      }
-      this.transcript.note(lines.join('\n'));
+      const left = await delivery.bring();
+      this.transcript.note(describeBrought(delivery, left));
     } catch (error) {
       this.#fail(error);
     }
@@ -201,9 +197,10 @@ export class Talk {
    * Goes on in another place. The conversation stays. When the old sandbox has work that would be
    * lost, nothing moves, and this gives the error that names it.
    */
-  public async move(moveTo: Move): Promise<WorkLeftError | undefined> {
+  public async move(place: KnownPlace, dropsWork: boolean): Promise<WorkLeftError | undefined> {
     try {
-      const conversation = await this.#connection.move(moveTo);
+      const conversation = await this.#connection.move(place, dropsWork);
+      this.transcript.note(`This session works in ${place.name} now. Your files are there.`);
       this.#watch = new PlaceWatch();
       await this.#watch.look(conversation);
       return undefined;
@@ -211,6 +208,7 @@ export class Talk {
       if (error instanceof WorkLeftError) {
         return error;
       }
+      this.transcript.stopSteps();
       this.#fail(error);
       return undefined;
     } finally {
@@ -220,6 +218,7 @@ export class Talk {
 
   public async close(): Promise<void> {
     await this.#connection.close();
+    this.transcript.stopSteps();
   }
 
   /** Opens only when another session has closed. */

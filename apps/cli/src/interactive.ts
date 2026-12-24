@@ -5,7 +5,7 @@ import { createCleaner } from '@udon/session';
 import { z } from 'zod';
 
 import manifest from '../package.json' with { type: 'json' };
-import { DESKTOP } from './desktop.ts';
+import { DESKTOP, hasIconFont } from './desktop.ts';
 import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes } from './home.ts';
 import { createModelBackend } from './model-backend.ts';
 import { createSessionBackend } from './session-backend.ts';
@@ -38,6 +38,7 @@ export async function showScreen(
       cleanUp: async () => cleaner.clean(repo),
       deleteWork: cleaner.deleteWork,
       folder: shorten(repo),
+      hasIcons: await hasIconFont(),
       readBranch: async () => readBranch(repo),
       sandbox: await chooseSandbox(sandbox, repo),
       saveSettings: async (next) => {

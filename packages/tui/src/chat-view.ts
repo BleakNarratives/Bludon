@@ -6,7 +6,8 @@ import {
 } from '@opentui/core';
 import type { Renderable, RenderContext, SyntaxStyle } from '@opentui/core';
 
-import { describeLive } from './actions.ts';
+import { describeLive, describeOpening } from './actions.ts';
+import type { Opening } from './connection.ts';
 import { drawSmallFace, Face, FACE_HEIGHT } from './face.ts';
 import type { Feeling } from './face.ts';
 import { createItemView, createSyntax } from './item-view.ts';
@@ -174,13 +175,18 @@ export class ChatView {
   }
 
   /** The line at the end of the chat that says what Udon does now. */
-  public tickLive(isWorking: boolean, now: number): void {
-    this.#live.visible = isWorking;
-    if (!isWorking) {
+  public tickLive(isWorking: boolean, opening: Opening | undefined, now: number): void {
+    const { step: recipe } = this.#transcript;
+    const setup = isWorking || recipe === undefined ? undefined : `sets up the sandbox: ${recipe}`;
+    const step = (opening && describeOpening(opening)) ?? setup;
+    this.#live.visible = isWorking || step !== undefined;
+    if (!this.#live.visible) {
       this.#liveTicks = 0;
       return;
     }
-    const text = describeLive(this.#transcript.live);
+    const text = step ?? describeLive(this.#transcript.live);
+    // Nothing stops a place that opens.
+    const esc = this.#transcript.hasWaiting ? 'esc reads your message now' : 'esc stops';
     this.#liveTicks = text === this.#liveText ? this.#liveTicks + 1 : 0;
     this.#liveText = text;
     const seconds = Math.floor(this.#liveTicks / TICKS_IN_SECOND);
@@ -193,7 +199,7 @@ export class ChatView {
       { color: inkOf(this.#theme), text },
       {
         color: inkOf(this.#theme, STRENGTH.faint),
-        text: `${seconds < SLOW_SECONDS ? '' : `  ${seconds}s`}  ${this.#transcript.hasWaiting ? 'esc reads your message now' : 'esc stops'}`,
+        text: `${seconds < SLOW_SECONDS ? '' : `  ${seconds}s`}${step === undefined ? `  ${esc}` : ''}`,
       },
     ]);
   }
@@ -207,8 +213,12 @@ export class ChatView {
       this.#shown[index] = { isOpen, item, view };
       return;
     }
+    const isJoined =
+      (item.kind === 'action' || item.kind === 'note') &&
+      this.#transcript.items[index - 1]?.kind === item.kind;
     const next = createItemView(item, {
       context: this.#context,
+      isFirst: !isJoined,
       isOpen,
       onToggle: () => {
         this.#toggle(index);
@@ -219,8 +229,7 @@ export class ChatView {
     // The live line shows a call until it has ended.
     next.visible = item.kind !== 'action' || item.calls.length > 0;
     // The things that Udon did stand together. All others have air.
-    const isNext = item.kind === 'action' && this.#transcript.items[index - 1]?.kind === 'action';
-    next.marginTop = isNext ? 0 : 1;
+    next.marginTop = isJoined ? 0 : 1;
     if (item.kind === 'message' && item.isWaiting) {
       const first = this.#transcript.items.findIndex(
         (other) => other.kind === 'message' && other.isWaiting,

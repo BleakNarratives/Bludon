@@ -19,6 +19,8 @@ const STEPS = new Map([
   ['up', -1],
 ]);
 
+type Shown = Omit<OpenPort, 'localPort'> & { readonly localPort?: number | undefined };
+
 /** All servers of the sandbox. Those on this computer come first. */
 class PortsPanel implements Panel {
   public readonly root: Renderable;
@@ -28,7 +30,7 @@ class PortsPanel implements Panel {
   readonly #list: List;
   /** Whether a server gave a page for a browser. Udon asks each one once. */
   readonly #pages = new Map<number, boolean>();
-  #ports: readonly OpenPort[] = [];
+  #ports: readonly Shown[] = [];
 
   public constructor(host: CommandHost) {
     this.#host = host;
@@ -46,7 +48,7 @@ class PortsPanel implements Panel {
     this.root = this.#frame.root;
   }
 
-  get #chosen(): OpenPort | undefined {
+  get #chosen(): Shown | undefined {
     return this.#ports.find(({ port }) => String(port) === this.#list.chosen?.id);
   }
 
@@ -103,7 +105,7 @@ class PortsPanel implements Panel {
     this.#list.show(rows, this.#list.chosen?.id);
   }
 
-  #describe({ localPort }: OpenPort): string {
+  #describe({ localPort }: Shown): string {
     if (localPort === undefined) {
       return '';
     }
@@ -138,6 +140,9 @@ class PortsPanel implements Panel {
     const chosen = this.#chosen;
     if (chosen === undefined) {
       return;
+    }
+    if (chosen.localPort === undefined) {
+      view.tell(`opens :${chosen.port} …`);
     }
     const port = chosen.localPort ?? (await talk.openPort(chosen.port));
     if (port === undefined) {
@@ -178,6 +183,13 @@ class PortsPanel implements Panel {
     await talk.closePort(port);
     this.#pages.delete(localPort);
     view.tell(`closed :${port}, the server goes on`);
+    // The next look at a machine far away can take seconds.
+    this.#ports = this.#ports.map((one) =>
+      one.port === port ? { ...one, localPort: undefined } : one,
+    );
+    if (this.#host.isOpen(this)) {
+      this.#draw();
+    }
     await this.#look();
   }
 

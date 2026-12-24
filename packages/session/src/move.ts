@@ -9,13 +9,14 @@ import type { Workplace } from './workplace.ts';
 
 /** Gives the sandbox that can go after the move. Throws when the session has to stay. */
 export async function checkOldPlace(
-  { home, sandboxes }: Pick<OpenSessionOptions, 'home' | 'sandboxes'>,
+  { home, onStep, sandboxes }: Pick<OpenSessionOptions, 'home' | 'onStep' | 'sandboxes'>,
   { job, sessionId }: { readonly job: JobPlace | null; readonly sessionId: string },
   { dropsWork = false }: Move,
 ): Promise<Sandbox | undefined> {
   if (job === null || job.sandbox === '') {
     return undefined;
   }
+  onStep?.('checks');
   const state = findState(home, sessionId);
   if (await hasOpenQuestions(state)) {
     throw new Error(

@@ -7,8 +7,8 @@ import { inkOf, tintOf } from './theme.ts';
 import type { Role, Theme } from './theme.ts';
 
 export interface Label {
-  /** One simple sign that every font has, so that the eye finds the label. */
-  readonly icon?: string;
+  /** Shows only when the terminal has a font for it. */
+  readonly icon?: string | undefined;
   readonly text: string;
   /** What a click opens. */
   readonly command?: CommandName;
@@ -39,7 +39,8 @@ export class Status extends Renderable {
     this.#onCommand = onCommand;
   }
 
-  public show(labels: readonly Label[]): void {
+  public show(all: readonly Label[], hasIcons: boolean): void {
+    const labels = hasIcons ? all : all.map((label) => ({ ...label, icon: undefined }));
     if (!Bun.deepEquals(labels, this.#labels)) {
       this.#labels = labels;
       this.visible = labels.length > 0;

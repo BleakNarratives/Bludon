@@ -75,6 +75,8 @@ if command -v lsof >/dev/null; then
   ports=$(lsof -nP -iTCP -sTCP:LISTEN -Fpcn 2>/dev/null | awk '
     /^p/ { id = substr($0, 2) }
     /^c/ { name = substr($0, 2) }
+    # The company of the machine has servers of its own at such an address, and nobody needs them.
+    /^n169\.254\./ { next }
     /^n/ { sub(/.*:/, ""); print "port=" $0 " " id " " name }')
   echo "$ports"
   ids=$(echo "$ports" | awk '{ print $2 }' | sort -u | paste -sd , -)
@@ -83,7 +85,7 @@ if command -v lsof >/dev/null; then
     /^n/ { print "home=" id " " substr($0, 2) }'
 else
   cat /proc/net/tcp /proc/net/tcp6 2>/dev/null |
-    awk '$4 == "0A" { sub(/.*:/, "", $2); print "hexPort=" $2 }'
+    awk '$4 == "0A" && $2 !~ /^....FEA9:/ { sub(/.*:/, "", $2); print "hexPort=" $2 }'
 fi
 exit 0
 `;

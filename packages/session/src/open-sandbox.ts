@@ -11,10 +11,17 @@ import type { SandboxPlaceOptions } from './workplace.ts';
 
 /** A sandbox can be gone after a while. The record has all files, so a new one gets them. */
 export async function findSandbox(
-  { folder, isTrusted, project, provider }: SandboxPlaceOptions & { readonly folder: string },
+  {
+    folder,
+    isTrusted,
+    onStep,
+    project,
+    provider,
+  }: SandboxPlaceOptions & { readonly folder: string },
   saved: JobPlace | null,
   undo: AsyncDisposableStack,
 ): Promise<Sandbox> {
+  onStep?.('starts');
   const earlier = saved === null ? undefined : await provider.reopen(saved.sandbox);
   if (earlier !== undefined) {
     return earlier;

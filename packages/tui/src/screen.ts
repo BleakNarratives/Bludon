@@ -234,7 +234,9 @@ export class Screen implements CommandHost {
     this.view.showStatus({
       branch: this.#branch,
       facts,
+      hasIcons: this.backend.hasIcons,
       model: this.model.name,
+      movesTo: this.#talk.opening?.movesTo,
       place: this.#talk.machine.place,
       sandbox,
     });

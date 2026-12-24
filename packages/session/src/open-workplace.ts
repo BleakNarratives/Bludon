@@ -67,7 +67,7 @@ interface Wanted {
 }
 
 async function openPlace(
-  { home, onRecipe, onRemote, runner, sandboxes }: OpenSessionOptions,
+  { home, onRecipe, onRemote, onStep, runner, sandboxes }: OpenSessionOptions,
   { onEvent, record, row }: WorkplaceNeeds,
   { isLocked, name, project, saved, wanted }: Wanted,
 ): Promise<Workplace> {
@@ -98,6 +98,7 @@ async function openPlace(
     home,
     isTrusted: record.isTrusted(project),
     onEvent,
+    onStep,
     project,
     provider,
     record,

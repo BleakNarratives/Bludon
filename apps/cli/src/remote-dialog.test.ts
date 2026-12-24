@@ -36,6 +36,7 @@ describe('a project and another computer', () => {
     const { problem } = await desk.run(['run', '--sandbox', 'sail', 'hi'], []);
 
     expect(question).toContain('files that git ignores');
+    expect(question).toContain('Stays there for 30 days');
     expect(problem).toContain('udon login sail');
   });
 });
