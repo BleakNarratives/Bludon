@@ -2,6 +2,7 @@ import { Command, Option } from '@commander-js/extra-typings';
 import { clean } from '@udon/events';
 
 import manifest from '../package.json' with { type: 'json' };
+import { showEnvironment } from './environment.ts';
 import { DEFAULT_MODEL } from './home.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
@@ -42,6 +43,14 @@ program
       model,
       resume: session,
     });
+  });
+
+program
+  .command('environment')
+  .description('try .udon/environment.yaml in an empty sandbox, and check the project there')
+  .option('--sandbox <name>', 'where to try it (default: local)')
+  .action(async ({ sandbox }) => {
+    process.exitCode = await showEnvironment(sandbox);
   });
 
 program

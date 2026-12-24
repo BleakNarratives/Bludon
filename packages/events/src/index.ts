@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 4;
+export const STREAM_VERSION = 5;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -54,6 +54,16 @@ const udonEvent = z.discriminatedUnion('type', [
     areCommitsUnsafe: z.boolean(),
     questions: z.array(fileQuestion),
     type: z.literal('files_waiting'),
+  }),
+  /** A step of the recipe that gets the sandbox ready. */
+  z.strictObject({
+    /** The end of the output, after a failure. */
+    reason: z.string(),
+    seconds: z.number(),
+    state: z.enum(['failed', 'ready', 'starts']),
+    /** What it installs. */
+    title: z.string(),
+    type: z.literal('environment'),
   }),
   /** The files did not sync. Udon tries it again. */
   z.strictObject({ reason: z.string(), type: z.literal('sync_failed') }),
@@ -116,6 +126,8 @@ const REASONS = {
   'same-lines': 'you and the agent changed the same lines',
 } as const satisfies Record<FileQuestion['kind'], string>;
 
+const FAILURE_LINES = 8;
+
 const LEFTOVERS = {
   gone: 'Lost the result of a command',
   server: 'Stopped what ran in the background when you left',
@@ -125,6 +137,26 @@ const LEFTOVERS = {
 /** Says for a person what became of a command. The command itself comes after it. */
 export function describeLeftover(state: LeftoverState): string {
   return LEFTOVERS[state];
+}
+
+/** Says for a person how far the sandbox is. */
+export function describeEnvironment({
+  reason,
+  seconds,
+  state,
+  title,
+}: Extract<UdonEvent, { type: 'environment' }>): string {
+  switch (state) {
+    case 'starts': {
+      return `Gets the sandbox ready: ${title}`;
+    }
+    case 'ready': {
+      return `Ready after ${seconds} s: ${title}`;
+    }
+    case 'failed': {
+      return `The sandbox is not ready. This failed: ${title}\n${reason.split('\n').slice(-FAILURE_LINES).join('\n')}`;
+    }
+  }
 }
 
 /** Says in lines for a person what they have to settle. */

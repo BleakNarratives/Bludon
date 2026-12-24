@@ -1,0 +1,7 @@
+# How a sandbox gets what this project needs. Try it with "bun run udon environment".
+system: [lsof]
+tools: { bun: 1.5.0 }
+install:
+  run: bun install --frozen-lockfile
+  when-changed: [bun.lock, package.json, '**/package.json', 'patches/**']
+check: bun run verify

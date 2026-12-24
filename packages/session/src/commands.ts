@@ -78,10 +78,14 @@ async function runCommand(
   let id: number | undefined;
   let exitCode: number | null = null;
   try {
+    const { env, problem } = (await place.prepare?.(request.signal)) ?? { env: {} };
+    if (problem !== undefined) {
+      request.onOutput(Buffer.from(`[Udon] ${problem}\n[Udon] Your command ran anyway:\n`));
+    }
     exitCode = await place.runner.run({
       ...request,
       cwd: place.folder,
-      env: { ...place.env, PI_CODING_AGENT_DIR: undefined },
+      env: { ...place.env, ...env, PI_CODING_AGENT_DIR: undefined },
       onReady: (handle) => {
         id = record.startCommand(sessionId, request.command, handle);
       },

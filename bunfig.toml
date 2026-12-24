@@ -117,13 +117,14 @@ all = "error"
 "import/no-restricted-paths" = [
   "error",
   { zones = [
-    { target = "./packages/events", from = ["./packages/provider-api", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
-    { target = "./packages/provider-api", from = ["./packages/events", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
-    { target = "./packages/provider-tests", from = ["./packages/events", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
-    { target = "./packages/workspace", from = ["./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/events", from = ["./packages/provider-api", "./packages/environment", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/provider-api", from = ["./packages/events", "./packages/environment", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/provider-tests", from = ["./packages/events", "./packages/environment", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/environment", from = ["./packages/events", "./packages/workspace", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/workspace", from = ["./packages/environment", "./packages/session", "./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
     { target = "./packages/session", from = ["./packages/tui", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
-    { target = "./packages/tui", from = ["./packages/provider-api", "./packages/workspace", "./packages/session", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
-    { target = "./providers", from = ["./packages/events", "./packages/workspace", "./packages/session", "./packages/tui", "./apps"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./packages/tui", from = ["./packages/provider-api", "./packages/environment", "./packages/workspace", "./packages/session", "./apps", "./providers"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
+    { target = "./providers", from = ["./packages/events", "./packages/environment", "./packages/workspace", "./packages/session", "./packages/tui", "./apps"], message = "Dependencies point down only. See SPEC.md, Folder structure." },
   ] },
 ]
 

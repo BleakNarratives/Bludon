@@ -1,15 +1,26 @@
-import { describeLeftover, describeWaiting } from '@udon/events';
+import { describeEnvironment, describeLeftover, describeWaiting } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 /** What the chat says in a line of its own, because neither the developer nor the agent said it. */
 export type News = Extract<
   UdonEvent,
-  { type: 'files_waiting' | 'leftover_command' | 'retrying' | 'session_opened' | 'sync_failed' }
+  {
+    type:
+      | 'environment'
+      | 'files_waiting'
+      | 'leftover_command'
+      | 'retrying'
+      | 'session_opened'
+      | 'sync_failed';
+  }
 >;
 
 /** Gives an empty text when there is nothing to say. */
 export function describeNews(event: News): string {
   switch (event.type) {
+    case 'environment': {
+      return describeEnvironment(event);
+    }
     case 'files_waiting': {
       const way = event.questions.length > 0 ? ['Type /questions to answer.'] : [];
       return [...describeWaiting(event), ...way].join('\n');

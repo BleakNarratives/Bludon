@@ -118,6 +118,7 @@ export class Transcript {
 
   public apply(event: UdonEvent): void {
     switch (event.type) {
+      case 'environment':
       case 'files_waiting':
       case 'leftover_command':
       case 'retrying':
@@ -184,7 +185,7 @@ export class Transcript {
     }
     const text = describeNews(event);
     if (text !== '') {
-      this.note(text, event.type === 'files_waiting' || event.type === 'sync_failed');
+      this.note(text, isBad(event));
     }
   }
 
@@ -277,6 +278,12 @@ export class Transcript {
       }
     }
   }
+}
+
+function isBad(event: News): boolean {
+  return event.type === 'environment'
+    ? event.state === 'failed'
+    : event.type === 'files_waiting' || event.type === 'sync_failed';
 }
 
 function waits(item: Item): boolean {

@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
+import type { Prepared } from '@udon/environment';
 import type { FileQuestion, UdonEvent } from '@udon/events';
 import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api';
 import { copyProject, openSharedFiles } from '@udon/workspace';
@@ -10,9 +11,12 @@ import type {
   JobRecord,
   Question,
   SharedFiles,
+  SharedFilesOptions,
   Waiting,
 } from '@udon/workspace';
 
+import { prepareSandbox } from './environment.ts';
+import type { SandboxEnvironment } from './environment.ts';
 import { findCopies, findState } from './job-places.ts';
 import { readMachine } from './machine.ts';
 import type { Machine } from './machine.ts';
@@ -50,6 +54,8 @@ export interface Workplace extends AsyncDisposable {
   readonly isCopy: boolean;
   /** The variables that a command gets. */
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** Missing where nothing keeps the commands of a recipe away from the computer of the developer. */
+  readonly prepare?: (signal?: AbortSignal) => Promise<Prepared>;
   /** Missing when the agent works in the folder of the developer. */
   readonly files?: AgentFiles;
   /** Missing too, because then no file ever waits. */
@@ -100,7 +106,7 @@ export interface SandboxPlaceOptions {
 
 /** Opens the sandbox of a session, and keeps it equal to a folder on this computer. */
 export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Workplace> {
-  const { home, onEvent, project, record, sessionId } = options;
+  const { home, project, record, sessionId } = options;
   const saved = record.findJob(sessionId);
   const state = findState(home, sessionId);
   await using undo = new AsyncDisposableStack();
@@ -109,17 +115,8 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
   if (saved === null) {
     undo.defer(async () => rm(state, { force: true, recursive: true }));
   }
-  const files = await openSharedFiles({
-    folder,
-    onError: (error) => {
-      onEvent({ reason: describe(error), type: 'sync_failed' });
-    },
-    onWaiting: (waiting) => {
-      onEvent(toWaitingEvent(waiting));
-    },
-    sandbox,
-    state,
-  });
+  const files = await openFiles(options, { folder, sandbox, state });
+  const environment = openRecipe(options, sandbox, { files, folder });
   // The last one in is the first one out: the sync ends before its folders go.
   const cleanup = undo.move();
   let isKept = saved !== null;
@@ -140,6 +137,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     isCopy: folder !== project,
     keep,
     ownFolder: folder,
+    ...(environment !== undefined && { prepare: environment.prepare }),
     ...(folder !== project && {
       prepareDelivery: async () => files.prepareDelivery(project),
     }),
@@ -152,10 +150,46 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
       };
     },
     [Symbol.asyncDispose]: async () => {
+      await environment?.[Symbol.asyncDispose]();
       await files[Symbol.asyncDispose]();
       await (isKept ? rest() : cleanup.disposeAsync());
     },
   };
+}
+
+async function openFiles(
+  { onEvent }: SandboxPlaceOptions,
+  place: Pick<SharedFilesOptions, 'folder' | 'sandbox' | 'state'>,
+): Promise<SharedFiles> {
+  return openSharedFiles({
+    ...place,
+    onError: (error) => {
+      onEvent({ reason: describe(error), type: 'sync_failed' });
+    },
+    onWaiting: (waiting) => {
+      onEvent(toWaitingEvent(waiting));
+    },
+  });
+}
+
+/** Without a wall, a recipe would install things on the computer of the developer. */
+function openRecipe(
+  { onEvent }: SandboxPlaceOptions,
+  sandbox: Sandbox,
+  { files, folder }: { readonly files: SharedFiles; readonly folder: string },
+): SandboxEnvironment | undefined {
+  if (sandbox.isOnSharedMachine) {
+    return undefined;
+  }
+  return prepareSandbox(
+    files,
+    { own: folder, there: sandbox.folder },
+    {
+      onNews: (news) => {
+        onEvent({ ...news, type: 'environment' });
+      },
+    },
+  );
 }
 
 async function describePlace(folder: string, sandbox: Sandbox, name: string): Promise<Place> {

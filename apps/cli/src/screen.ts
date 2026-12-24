@@ -1,6 +1,6 @@
 import { styleText } from 'node:util';
 
-import { clean, describeLeftover, describeWaiting } from '@udon/events';
+import { clean, describeEnvironment, describeLeftover, describeWaiting } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 const MAX_TARGET = 100;
@@ -30,12 +30,12 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
       const start = `${verb} session ${event.sessionId} with ${event.model}`;
       return dim(start) + describePlace(event);
     }
-    case 'leftover_command': {
-      return dim(`${describeLeftover(event.state)}: ${shorten(event.command)}`);
-    }
+    case 'environment':
     case 'files_waiting':
+    case 'leftover_command':
+    case 'retrying':
     case 'sync_failed': {
-      return describeFiles(event);
+      return describeNews(event);
     }
     case 'text': {
       return clean(event.delta);
@@ -49,17 +49,11 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
     case 'tool_ended': {
       return event.ok ? undefined : red(`x ${calls.get(event.callId) ?? 'tool'}`);
     }
-    case 'retrying': {
-      return dim(`Trying again (${event.attempt}): ${event.reason}`);
-    }
     case 'turn_ended': {
       return describeEnd(event);
     }
-    case 'message_read':
-    case 'quick_answer':
-    case 'context':
-    case 'limits':
-    case 'user_message': {
+    default: {
+      // The others are for a screen that stays open.
       return undefined;
     }
   }
@@ -69,9 +63,21 @@ function describePlace({ folder, isCopy }: UdonEvent & { type: 'session_opened' 
   return isCopy ? dim(`This session works in a copy of the project: ${folder}`) : '';
 }
 
-function describeFiles(
-  event: UdonEvent & { type: 'files_waiting' | 'sync_failed' },
+function describeNews(
+  event: UdonEvent & {
+    type: 'environment' | 'files_waiting' | 'leftover_command' | 'retrying' | 'sync_failed';
+  },
 ): string | undefined {
+  if (event.type === 'leftover_command') {
+    return dim(`${describeLeftover(event.state)}: ${shorten(event.command)}`);
+  }
+  if (event.type === 'retrying') {
+    return dim(`Trying again (${event.attempt}): ${event.reason}`);
+  }
+  if (event.type === 'environment') {
+    const text = describeEnvironment(event);
+    return event.state === 'failed' ? red(text) : dim(text);
+  }
   if (event.type === 'sync_failed') {
     return red(`The files did not sync: ${event.reason}`);
   }

@@ -56,7 +56,7 @@ export async function openWorkplace(
   });
 }
 
-async function findProvider(
+export async function findProvider(
   sandboxes: readonly SandboxProvider[],
   name: string,
 ): Promise<SandboxProvider> {

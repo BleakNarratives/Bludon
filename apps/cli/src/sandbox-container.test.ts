@@ -4,8 +4,7 @@ import { mkdtemp, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { createLocalSandboxes } from '@udon/sandbox-local';
-
+import { readSandboxes, removeSandboxes } from './containers.fixture.ts';
 import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 
@@ -114,21 +113,6 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
 
   expect(events[0]).toMatchObject({ sandbox: 'local:folder' });
 });
-
-/** A session keeps its container, and nothing of a test may stay on the computer. */
-async function removeSandboxes(desk: Desk): Promise<void> {
-  const docker = createLocalSandboxes(desk.home).find(({ name }) => name === 'local:docker');
-  for (const sandbox of readSandboxes(desk)) {
-    const found = await docker?.reopen(sandbox);
-    await found?.destroy();
-  }
-}
-
-function readSandboxes({ home }: Desk): readonly string[] {
-  using record = new Database(path.join(home, 'state/record.db'), { readonly: true });
-  const jobs = record.query<{ sandbox: string }, []>('SELECT sandbox FROM jobs').all();
-  return jobs.map(({ sandbox }) => sandbox);
-}
 
 async function waitUntilForgotten(desk: Desk): Promise<void> {
   const end = performance.now() + 30_000;

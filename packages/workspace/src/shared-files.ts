@@ -40,6 +40,8 @@ export interface SharedFiles extends AsyncDisposable {
    */
   readonly share: (place: string) => Promise<void>;
   readonly waiting: () => Waiting;
+  /** Gives the id of the content of each file, with each save that was made until now. */
+  readonly list: () => Promise<ReadonlyMap<string, string>>;
   /** Finds what the folder has and the project, that it is a copy of, does not. */
   readonly prepareDelivery: (project: string) => Promise<Delivery>;
   readonly read: (question: Question) => Promise<FileVersions>;
@@ -71,6 +73,11 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
         await privacy.share(question.path);
       }
       await engine.answer(question, content);
+    },
+    list: async () => {
+      await syncFolder();
+      const entries = await files.trees.list(own.history.tree());
+      return new Map([...entries].map(([name, { content }]) => [name, content]));
     },
     prepareDelivery: async (project) => {
       await syncAll();

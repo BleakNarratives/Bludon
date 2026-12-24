@@ -174,6 +174,7 @@ udon/
     checks/                   picks the checks to run, runs them, records the proof
     memory/                   project and personal memory
     rules/                    inform, warn, block, waivers
+    environment/              the recipe of a sandbox and its steps
     config/                   schema, project and personal files, project detection
     events/                   the event stream that every screen reads
     provider-api/             one contract per provider kind
@@ -204,7 +205,7 @@ udon/
   2. `session`
   3. `workflow`, `advisors`, `narrator`
   4. `agents`
-  5. `memory`, `rules`, `checks`, `workspace`
+  5. `memory`, `rules`, `checks`, `workspace`, `environment`
   6. `config`, `events`, `provider-api`
 - `tui` imports only `events`. `apps/cli` connects it to `session`.
 - `providers/<kind>/<name>` is one package. The kind folder holds no code and no `package.json`.
@@ -560,7 +561,25 @@ Open point: `pi-lsp-adapter` starts language servers on its own machine. They ca
 
 ## How the environment gets ready
 
-The user asked for this on 2026-12-23, with boxes.dev as the example. The design is proposed, not confirmed by the user.
+The user asked for this on 2026-12-23, with boxes.dev as the example, and approved the design on the same day. It comes in three parts:
+
+1. **Run a recipe.** Built on 2026-12-23. The developer writes it by hand.
+2. **Start faster.** Udon keeps the finished steps as an image. Not built.
+3. **Let an agent write the recipe.** Not built. After it, we decide if a sandbox becomes the default.
+
+Databases, servers and secrets come after these.
+
+What works now:
+
+- The recipe knows `system` (packages of Debian or Ubuntu), `tools`, `install` and `check`. Another name is an error.
+- mise (MIT) installs the tools. Udon has one version of it for all, and checks its sum. A version with a point needs quotes when it looks like a number, because YAML reads 3.10 as 3.1.
+- The steps run in the background when the sandbox opens. Only the commands of the agent wait for them.
+- Each step has a key: its own text, the ids of its `when-changed` files and the key before it. A step runs again when its key changes, also in the middle of a session. The sandbox keeps the keys outside of the project.
+- When a step fails, the command of the agent runs anyway, and its output says once what failed. So the agent can repair the recipe.
+- `udon environment` runs the recipe and then `check` in a new sandbox, with a copy of the project. It deletes both.
+- A recipe never runs in `local:folder`, because nothing keeps it away from the computer there.
+- Not built yet: the approval of a recipe from an unknown repository. Until then a recipe runs without a question, but only in a container, where it can do what the agent can do.
+- Udon's own recipe is in `.udon/environment.yaml`. The tests of the containers do not run in a sandbox, because it has no Docker.
 
 An empty sandbox cannot run the project. It needs the tools, the dependencies, the databases, the secrets and the servers.
 
@@ -585,6 +604,7 @@ A snapshot belongs to one provider and nobody can review it. A recipe works with
 
 ```yaml
 # .udon/environment.yaml, written by the setup agent
+system: [lsof]
 tools: { bun: 1.5.0, node: 24 }
 install:
   run: bun install --frozen-lockfile
@@ -616,7 +636,7 @@ Rules:
 - A recipe can run commands, so a recipe from an unknown repository needs approval on first use.
 - A server runs in the background with its own log. The agent can read the log, restart the server and see which port it uses.
 - The port of a server appears on `localhost` of the developer. When the port is taken, Udon picks another one and says so.
-- The local provider skips all of this: the developer's computer is ready already.
+- `local:folder` and a session without a sandbox skip all of this: the developer's computer is ready already. The local containers use it.
 
 ### One solution for every provider
 

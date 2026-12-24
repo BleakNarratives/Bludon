@@ -37,6 +37,17 @@
         "@xterm/headless": "6.0.0",
       },
     },
+    "packages/environment": {
+      "name": "@udon/environment",
+      "version": "0.0.0",
+      "dependencies": {
+        "@udon/provider-api": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/events": {
       "name": "@udon/events",
       "version": "0.0.0",
@@ -73,6 +84,7 @@
       "dependencies": {
         "@earendil-works/pi-ai": "catalog:",
         "@earendil-works/pi-coding-agent": "catalog:",
+        "@udon/environment": "workspace:*",
         "@udon/events": "workspace:*",
         "@udon/provider-api": "workspace:*",
         "@udon/workspace": "workspace:*",
@@ -304,6 +316,8 @@
     "@types/retry": ["@types/retry@0.12.0", "", {}, "sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA=="],
 
     "@udon/cli": ["@udon/cli@workspace:apps/cli"],
+
+    "@udon/environment": ["@udon/environment@workspace:packages/environment"],
 
     "@udon/events": ["@udon/events@workspace:packages/events"],
 

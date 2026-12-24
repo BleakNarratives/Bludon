@@ -1,5 +1,6 @@
 import type { Sandbox } from '@udon/provider-api';
 
+import { UDON } from './git.ts';
 import type { Git } from './git.ts';
 import type { Head } from './head.ts';
 import { REPOSITORY, runScript } from './sandbox-script.ts';
@@ -37,7 +38,7 @@ const MOVE = `
   git symbolic-ref HEAD "$TO_BRANCH" || exit 1
   git update-index -q --refresh > /dev/null
   git config user.name "$NAME"
-  [ -z "$EMAIL" ] || git config user.email "$EMAIL"
+  git config user.email "$EMAIL"
   echo moved
 `;
 
@@ -79,7 +80,8 @@ export class SandboxCommits {
       this.#sandbox.writeFile(SHALLOW, shallow),
     ]);
     const output = await runScript(this.#sandbox, MOVE, {
-      EMAIL: identity.email,
+      // Without one, git on Linux makes no commit.
+      EMAIL: identity.email === '' ? UDON.email : identity.email,
       FROM: from?.commit ?? '',
       FROM_BRANCH: from?.branch ?? '',
       // The history must show which commits the agent made.
