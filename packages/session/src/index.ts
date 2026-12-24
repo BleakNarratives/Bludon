@@ -9,4 +9,5 @@ export { proveEnvironment } from './prove.ts';
 export { SETUP_MESSAGE } from './setup.ts';
 export { openSession } from './session.ts';
 export type { OpenSessionOptions, UdonSession } from './options.ts';
-export type { FileChoice, Place } from './workplace.ts';
+export type { Place } from './describe-place.ts';
+export type { FileChoice } from './workplace.ts';

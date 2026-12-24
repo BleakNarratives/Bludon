@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-import { readRecipe, RECIPE_FILE } from '@udon/environment';
+import { listServerPorts, readRecipe, RECIPE_FILE } from '@udon/environment';
 import type { Recipe } from '@udon/environment';
 import type { SandboxProvider } from '@udon/provider-api';
 import { findProject, openRecord, refuseHome } from '@udon/workspace';
@@ -33,7 +33,7 @@ export async function proveEnvironment(options: ProveOptions): Promise<boolean> 
   const provider = await findProvider(options.sandboxes, options.sandbox);
   await using resources = new AsyncDisposableStack();
   const { files, folder, sandbox } = await openBuilder(project, provider, resources);
-  await trust(home, project);
+  await trust(home, project, recipe);
   const environment = resources.use(
     prepareSandbox(files, { own: folder, there: sandbox.folder }, { onNews, onOutput }),
   );
@@ -54,9 +54,9 @@ export async function proveEnvironment(options: ProveOptions): Promise<boolean> 
 }
 
 /** Who tries a recipe allows it. */
-async function trust(home: string, project: string): Promise<void> {
+async function trust(home: string, project: string, recipe: Recipe): Promise<void> {
   using record = await openRecord(home);
-  record.trust(project);
+  record.trust(project, listServerPorts(recipe));
 }
 
 async function loadRecipe(project: string): Promise<Recipe> {

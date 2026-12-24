@@ -466,14 +466,23 @@ Open:
 - In Apple `container`, names such as `example.com` were not found on the Mac where we tried it. Cloudflare WARP runs there, and it answers name lookups only on `127.0.2.2`, which the container cannot reach.
   A public name server such as `1.1.1.1` works. But it sees each name that the agent looks up, and it goes around the rules of WARP. So the developer must choose it.
 - A project that needs a server on this computer, for example a database, cannot reach it from Docker or Podman. The config needs a list of exceptions.
-- The developer cannot open a server that runs in a container yet.
 - `local:folder` still reaches everything that the developer can, through a command or an absolute path.
 
 **The machine.** The user asked for this on 2026-12-23.
 
 - A second line under the message box shows the provider, the CPU, the memory and the open ports. It is there only when the session has a sandbox.
 - `/sandbox` shows the CPU as a graph that moves, the memory and the disk as bars, the servers and both folders. It asks the machine every 2 seconds while it is open.
-  A click on a server opens it in the browser when it runs on this computer. A click on a folder copies its path.
+  A click on a server opens it in the browser. A click on a folder copies its path.
+- A server in a container can open on the same port of `localhost`. Built on 2026-12-24. When the developer uses that port already, Udon takes another one and shows both: `:3000→52114`.
+  - The ports of `servers` in the recipe open by themselves. All others, also those of `services`, open only after a click in `/sandbox`, and then until the session ends.
+    The agent chooses its ports. It could take the port of a database of the developer that does not run now, and then their programs would send it their password. The user decided this on 2026-12-24.
+  - Udon keeps these ports with the yes to the recipe, because the agent can change the recipe later without a new question. `udon environment` is a new yes, so it takes the new ports.
+  - Only this computer can connect. The port closes when the server or the session ends.
+  - An engine can only open ports when a container starts, and nobody knows them then. So each connection is a small program (`exec`) in the container that owns the network, where the agent cannot change anything.
+    In Docker on one Mac, a connection took 22 to 122 ms more. 40 requests at once and a WebSocket worked.
+  - This is the optional ability `forward` of a provider. The session only follows which ports are open.
+  - Udon looks for servers while the agent works, once after it, and while `/sandbox` is open. So a server of the recipe opens with the first message. `udon run` opens none.
+  - A browser shares the cookies of `localhost` between all ports. So a page of the agent can read cookies of other projects there, as with each local server.
 - One shell script asks the machine, so a provider needs no code for this. In a container it reads the limits of the container.
 - The CPU value is what all cores together do at that moment.
 - Udon asks every 5 seconds while the agent works, and once after it. It does not ask an idle machine, because that would keep it awake.

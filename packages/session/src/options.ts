@@ -3,7 +3,8 @@ import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provid
 import type { Delivery } from '@udon/workspace';
 
 import type { AskRecipe } from './approval.ts';
-import type { FileChoice, Place } from './workplace.ts';
+import type { Place } from './describe-place.ts';
+import type { FileChoice } from './workplace.ts';
 
 export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
@@ -58,6 +59,8 @@ export interface UdonSession extends AsyncDisposable {
   readonly prepareDelivery: () => Promise<Delivery | undefined>;
   /** Asks the machine where the session works, so each answer is new. */
   readonly describePlace: () => Promise<Place>;
+  /** Opens a server of the sandbox on this computer. Gives nothing when that is not possible. */
+  readonly openPort: (port: number) => Promise<number | undefined>;
   /** Leaves the servers alone at the end, because the same session opens again at once. */
   readonly keepServers: () => void;
   /** Stops the turn and its commands. */

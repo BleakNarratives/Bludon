@@ -63,6 +63,11 @@ const HIDDEN = /\r(?!\n)|[^\P{Cc}\r\n\t]|[\p{Cf}\u2028\u2029]/u;
 /** How a sandbox gets what the project needs. */
 export type Recipe = Readonly<z.infer<typeof recipe>>;
 
+/** The ports that the developer wants to open. A database is no server, so its port is not here. */
+export function listServerPorts({ servers }: Recipe): readonly number[] {
+  return Object.values(servers).map(({ port }) => port);
+}
+
 export function readRecipe(text: string): Recipe {
   if (HIDDEN.test(text)) {
     throw new Error(`${RECIPE_FILE} has a hidden character, so nobody can see what it runs.`);

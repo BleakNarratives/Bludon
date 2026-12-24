@@ -1,4 +1,4 @@
-import type { Place } from './backend.ts';
+import type { OpenPort, Place } from './backend.ts';
 import type { Facts } from './facts.ts';
 import type { Label } from './status.ts';
 
@@ -35,7 +35,7 @@ export function createMachineLabels({ place, sandbox }: Standing): readonly Labe
     return [];
   }
   const { cpuPercent, memory, ports = [] } = place?.sandbox?.machine ?? {};
-  const shown = ports.slice(0, MAX_PORTS).map(({ port }) => `:${port}`);
+  const shown = ports.slice(0, MAX_PORTS).map((one) => namePort(one));
   const rest = ports.length - shown.length;
   return [
     { role: 'accent', text: sandbox.replace(':', ' · ') },
@@ -47,6 +47,11 @@ export function createMachineLabels({ place, sandbox }: Standing): readonly Labe
       ? []
       : [{ role: 'ok', text: [...shown, ...(rest > 0 ? [`+${rest}`] : [])].join(' ') } as const]),
   ];
+}
+
+/** Says it when the port has another number on this computer. */
+export function namePort({ localPort, port }: OpenPort): string {
+  return localPort === undefined || localPort === port ? `:${port}` : `:${port}→${localPort}`;
 }
 
 function createLimit(name: string, percent: number, role: 'ink' | 'works' = 'ink'): Label {

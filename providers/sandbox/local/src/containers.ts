@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createContainerRunner } from './container-runner.ts';
 import { ask, explain, isThere, must, requireReady } from './engines.ts';
 import type { Engine } from './engines.ts';
+import { forwardPort } from './forward.ts';
 import { createClearing, findImage, saveImage } from './images.ts';
 import { createNetwork, joinNetwork, nameOf as nameNetwork, wakeNetwork } from './network.ts';
 import { startContainer } from './start.ts';
@@ -96,6 +97,8 @@ function openContainer(engine: Engine, id: string): Sandbox {
       }
     },
     folder: FOLDER,
+    // The agent can change every program in its own container, but not in the one with the network.
+    forward: async (port) => forwardPort(engine, names.at(-1) ?? name, port),
     id,
     isOnSharedMachine: false,
     readFile: async (file) => {

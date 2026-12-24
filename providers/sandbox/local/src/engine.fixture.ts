@@ -13,6 +13,7 @@ import type { Engine } from './engines.ts';
 /** The other tests run at the same time, and an image has all files of a system. */
 const SAVE_LIMIT_MS = 180_000;
 const GONE_LIMIT_MS = 30_000;
+const LARGE = 3_000_000;
 const OWNER = `const { ownSandbox } = await import('${new URL('owner.fixture.ts', import.meta.url).href}'); await ownSandbox`;
 
 /** The second try names the network card itself, so the kernel does not look at the routes. */
@@ -106,6 +107,48 @@ export function testEngine(engine: Engine, variable?: string): void {
       expect(left).not.toContain(id);
     });
 
+    it('opens a server on the same port of this computer, until nobody wants it', async () => {
+      const port = findFreePort();
+      const sandbox = await provider.create();
+      await collect(sandbox, serve(port));
+
+      const forward = await sandbox.forward?.(port);
+      const url = `http://localhost:${port}/large`;
+      const sizes = await Promise.all(
+        [1, 2, 3].map(async () => {
+          const response = await fetch(url);
+          const content = await response.bytes();
+          return content.length;
+        }),
+      );
+      await forward?.[Symbol.asyncDispose]();
+      const later = await fetch(url).catch(() => 'closed');
+      await sandbox.destroy();
+
+      expect(forward?.port).toBe(port);
+      expect(sizes).toStrictEqual([LARGE, LARGE, LARGE]);
+      expect(later).toBe('closed');
+    });
+
+    it('leaves a port to the developer that they use already', async () => {
+      using own = Bun.serve({ fetch: () => new Response('of the developer'), port: 0 });
+      const port = Number(own.port);
+      const sandbox = await provider.create();
+      await collect(sandbox, serve(port));
+
+      const forward = await sandbox.forward?.(port);
+      const answers = await Promise.all(
+        [port, forward?.port].map(async (one) => {
+          const response = await fetch(`http://localhost:${one}/note`);
+          return response.text();
+        }),
+      );
+      await forward?.[Symbol.asyncDispose]();
+      await sandbox.destroy();
+
+      expect(answers).toStrictEqual(['of the developer', 'of the sandbox\n']);
+    });
+
     it.skipIf(!engine.closesHost)('cannot reach the servers of this computer', async () => {
       using open = Bun.serve({ fetch: () => new Response('reached'), port: 0 });
       using local = Bun.serve({
@@ -191,6 +234,21 @@ export function testEngine(engine: Engine, variable?: string): void {
       },
     );
   });
+}
+
+/**
+ * Starts a server in the background, and waits until it answers. The system can give a client the
+ * same port before the server has it, so the server tries again.
+ */
+function serve(port: number): string {
+  return `echo of the sandbox > note; head -c ${LARGE} /dev/zero > large
+    until python3 -m http.server ${port} --bind 127.0.0.1; do sleep 0.1; done >/dev/null 2>&1 &
+    until curl -s localhost:${port}/note; do sleep 0.1; done`;
+}
+
+function findFreePort(): number {
+  using server = Bun.serve({ fetch: () => new Response(), port: 0 });
+  return Number(server.port);
 }
 
 async function look(provider: SandboxProvider, state: StateName): Promise<string> {

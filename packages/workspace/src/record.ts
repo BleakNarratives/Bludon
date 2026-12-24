@@ -4,9 +4,11 @@ import path from 'node:path';
 
 import { createLocks } from './locks.ts';
 import type { Locks } from './locks.ts';
+import { createTrust } from './trust.ts';
+import type { Trust } from './trust.ts';
 
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 5;
+const RECORD_FORMAT = 6;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -47,7 +49,16 @@ const LOCAL_FOLDERS = "UPDATE jobs SET provider = 'local:folder' WHERE provider 
 /** The projects whose recipe the developer allowed. */
 const TRUST = 'CREATE TABLE trusted_projects (folder TEXT PRIMARY KEY) STRICT';
 
-const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS, TRUST] as const;
+/** The ports of the servers in that recipe. The agent can change the recipe later, but not these. */
+const TRUSTED_PORTS = `
+  CREATE TABLE trusted_ports (
+    folder TEXT NOT NULL REFERENCES trusted_projects (folder),
+    port INTEGER NOT NULL,
+    PRIMARY KEY (folder, port)
+  ) STRICT;
+`;
+
+const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS, TRUST, TRUSTED_PORTS] as const;
 
 export interface SessionRow {
   readonly id: string;
@@ -81,7 +92,7 @@ export interface CommandRow {
   readonly handle: string;
 }
 
-export interface JobRecord extends Disposable, Locks {
+export interface JobRecord extends Disposable, Locks, Trust {
   readonly addSession: (session: SessionRow) => void;
   /** A session keeps its folder, but it can get another sandbox. */
   readonly saveJob: (sessionId: string, job: JobPlace) => void;
@@ -103,9 +114,6 @@ export interface JobRecord extends Disposable, Locks {
   readonly stoppedServers: (sessionId: string) => readonly string[];
   readonly forgetServers: (sessionId: string) => void;
   readonly unfinishedCommands: (sessionId: string) => readonly CommandRow[];
-  /** The developer allowed the recipe of the project in this folder. */
-  readonly isTrusted: (project: string) => boolean;
-  readonly trust: (project: string) => void;
 }
 
 /** Opens the record of all sessions in `home`, and creates it the first time. */
@@ -254,22 +262,6 @@ function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'oldJobs' |
           'INSERT OR REPLACE INTO jobs (session_id, folder, provider, sandbox) VALUES ($sessionId, $place, $provider, $sandbox)',
         )
         .run({ place, provider, sandbox, sessionId });
-    },
-  };
-}
-
-function createTrust(database: Database): Pick<JobRecord, 'isTrusted' | 'trust'> {
-  return {
-    isTrusted: (project) =>
-      database
-        .query<object, { project: string }>(
-          'SELECT folder FROM trusted_projects WHERE folder = $project',
-        )
-        .get({ project }) !== null,
-    trust: (project) => {
-      database
-        .query('INSERT OR IGNORE INTO trusted_projects (folder) VALUES ($project)')
-        .run({ project });
     },
   };
 }

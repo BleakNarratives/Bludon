@@ -41,6 +41,12 @@ export interface SavedState {
   readonly savedAt: Date;
 }
 
+/** A port of a sandbox that is open on this computer too. Only this computer can connect. */
+export interface Forward extends AsyncDisposable {
+  /** The port on this computer. It is the same one, or another one when that is taken. */
+  readonly port: number;
+}
+
 /**
  * A machine or folder for one job, apart from the files of the developer.
  * Its commands get the variables of the request and what a shell needs, never those of the developer.
@@ -69,6 +75,8 @@ export interface Sandbox extends CommandRunner {
    * this one replaces it. Missing when the provider cannot do it.
    */
   readonly save?: (name: StateName, signal?: AbortSignal) => Promise<void>;
+  /** Missing when the sandbox has the ports of this computer, or when the provider cannot do it. */
+  readonly forward?: (port: number) => Promise<Forward>;
   /** Stops all commands and deletes all files. Does nothing the second time. */
   readonly destroy: () => Promise<void>;
 }

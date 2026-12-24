@@ -1,7 +1,8 @@
 import { Renderable } from '@opentui/core';
 import type { MouseEvent, OptimizedBuffer, RenderContext } from '@opentui/core';
 
-import type { Machine, Place, Space } from './backend.ts';
+import type { Machine, OpenPort, Place, Space } from './backend.ts';
+import { namePort } from './labels.ts';
 import { PANEL_PADDING } from './panel.ts';
 import { cut, drawSpan, toLine } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
@@ -101,7 +102,7 @@ export class MachineView extends Renderable {
     this.#drawSpace(buffer, 'memory', { role: 'info', space: machine.memory });
     this.#drawSpace(buffer, 'disk', { role: 'accent', space: machine.disk });
     if (place !== undefined && sandbox !== undefined) {
-      this.#drawPorts(buffer, sandbox);
+      this.#drawPorts(buffer, sandbox.machine.ports);
       this.#drawFolders(buffer, place.folder, sandbox.folder);
     }
   }
@@ -177,28 +178,23 @@ export class MachineView extends Renderable {
     this.#row += 1 + 1;
   }
 
-  #drawPorts(
-    buffer: OptimizedBuffer,
-    { isOnSharedMachine, machine }: NonNullable<Place['sandbox']>,
-  ): void {
-    const { ports } = machine;
+  #drawPorts(buffer: OptimizedBuffer, ports: readonly OpenPort[]): void {
     this.#drawHeading(buffer, 'servers', {
       detail: '',
       value: ports.length === 0 ? 'none' : String(ports.length),
     });
-    for (const { port, program = '' } of ports.slice(0, MAX_PORTS)) {
-      const text = ` :${port} `;
-      // Another machine has its own localhost, so there is nothing to open yet.
-      if (isOnSharedMachine) {
-        this.#listen(buffer, 'open', () => {
-          this.#events.onOpen(port);
-        });
-      }
+    for (const one of ports.slice(0, MAX_PORTS)) {
+      const { localPort, port, program = '' } = one;
+      const text = ` ${namePort(one)} `;
+      const hint = localPort === undefined ? 'only in the sandbox, click to open' : '';
+      this.#listen(buffer, 'open', () => {
+        this.#events.onOpen(port);
+      });
       this.#fill(buffer, { color: tintOf(this.#theme, TINT.chip, 'ok'), width: text.length });
       this.#write(
         buffer,
         { isBold: true, text },
-        { strength: STRENGTH.quiet, text: toLine(program) },
+        { strength: STRENGTH.quiet, text: [toLine(program), hint].filter(Boolean).join(' · ') },
       );
     }
     const rest = ports.length - MAX_PORTS;

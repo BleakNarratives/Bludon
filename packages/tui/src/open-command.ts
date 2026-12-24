@@ -10,6 +10,13 @@ import { ThemePanel } from './theme-panel.ts';
 
 export type { CommandHost } from './command-host.ts';
 
+async function openServer({ backend, talk }: CommandHost, port: number): Promise<void> {
+  const localPort = await talk.openPort(port);
+  if (localPort !== undefined) {
+    await backend.openUrl(`http://localhost:${localPort}`);
+  }
+}
+
 export function openCommand(command: CommandName, host: CommandHost): void {
   switch (command) {
     case 'theme': {
@@ -42,7 +49,7 @@ export function openCommand(command: CommandName, host: CommandHost): void {
           void host.copy(text);
         },
         onOpen: (port) => {
-          void host.backend.openUrl(`http://localhost:${port}`);
+          void openServer(host, port);
         },
       });
       break;

@@ -14,9 +14,9 @@ import type {
 } from '@udon/workspace';
 
 import type { AskRecipe } from './approval.ts';
+import { createPlaceReader } from './describe-place.ts';
+import type { Place } from './describe-place.ts';
 import { findState } from './job-places.ts';
-import { readMachine } from './machine.ts';
-import type { Machine } from './machine.ts';
 import { openRecipe } from './open-recipe.ts';
 import type { RecipeEnvironment } from './open-recipe.ts';
 import { createCopy, findSandbox } from './open-sandbox.ts';
@@ -29,18 +29,6 @@ export interface AgentFiles {
   /** Gives undefined when there is no such file. */
   readonly read: (file: string) => Promise<Uint8Array | undefined>;
   readonly write: (file: string, content: Uint8Array) => Promise<void>;
-}
-
-/** What the developer can know about where a session works. */
-export interface Place {
-  /** The files on this computer. */
-  readonly folder: string;
-  /** Missing when the agent works in the folder of the developer. */
-  readonly sandbox?: Pick<Sandbox, 'folder' | 'isOnSharedMachine'> & {
-    /** The provider. */
-    readonly name: string;
-    readonly machine: Machine;
-  };
 }
 
 /** Where a session works: in the folder of the developer, or in a sandbox. */
@@ -67,6 +55,8 @@ export interface Workplace extends AsyncDisposable {
   /** The sandbox provider. Null in the folder of the developer. */
   readonly sandbox: string | null;
   readonly describe: () => Place | Promise<Place>;
+  /** Opens a server of the sandbox on this computer. Missing when it is there already. */
+  readonly openPort?: (port: number) => Promise<number | undefined>;
   /** From now on, the files stay after the session closes. */
   readonly keep: () => void;
   /** The same session opens again at once, so its machine goes on. */
@@ -123,6 +113,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
   }
   const files = await openFiles(options, { folder, sandbox, state });
   const environment = openRecipe(options, sandbox, { files, folder });
+  const reader = createPlaceReader(folder, sandbox, options);
   // The last one in is the first one out: the sync ends before its folders go.
   const cleanup = undo.move();
   let isKept = saved !== null;
@@ -135,7 +126,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     keep();
   }
   return {
-    describe: async () => describePlace(folder, sandbox, options.provider.name),
+    ...reader.view,
     // The variables of the developer can hold secrets. The sandbox has what a shell needs.
     env: {},
     files: createAgentFiles(sandbox, files),
@@ -157,7 +148,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
       staysAwake = true;
     },
     [Symbol.asyncDispose]: async () => {
-      await environment?.[Symbol.asyncDispose]();
+      await Promise.all([reader[Symbol.asyncDispose](), environment?.[Symbol.asyncDispose]()]);
       const isResting = isKept && !staysAwake;
       if (isResting) {
         // A database writes its files. When this fails, the machine stops anyway.
@@ -187,18 +178,6 @@ async function openFiles(
       onEvent(toWaitingEvent(waiting));
     },
   });
-}
-
-async function describePlace(folder: string, sandbox: Sandbox, name: string): Promise<Place> {
-  return {
-    folder,
-    sandbox: {
-      folder: sandbox.folder,
-      isOnSharedMachine: sandbox.isOnSharedMachine,
-      machine: await readMachine(sandbox),
-      name,
-    },
-  };
 }
 
 function createAgentFiles(sandbox: Sandbox, files: SharedFiles): AgentFiles {

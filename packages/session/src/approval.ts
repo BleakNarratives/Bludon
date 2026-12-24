@@ -1,3 +1,4 @@
+import { listServerPorts, readRecipe } from '@udon/environment';
 import type { JobRecord } from '@udon/workspace';
 
 /** Shows a recipe to the developer. `signal` takes the question back. */
@@ -23,7 +24,7 @@ export function createApproval(
     answer ??= ask(recipe, signal);
     const isAllowed = await answer;
     if (isAllowed) {
-      record.trust(project);
+      record.trust(project, listServerPorts(readRecipe(recipe)));
     }
     return isAllowed;
   };

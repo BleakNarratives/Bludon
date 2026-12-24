@@ -170,6 +170,18 @@ export class Talk {
     }
   }
 
+  /** Opens a server of the sandbox on this computer, and gives its port there. */
+  public async openPort(port: number): Promise<number | undefined> {
+    try {
+      const conversation = await this.#open();
+      return await conversation.openPort(port);
+    } catch (error) {
+      this.#fail(error);
+      this.#onChange();
+      return undefined;
+    }
+  }
+
   /** Goes on with another model. The conversation stays. */
   public async use(model: ModelChoice): Promise<void> {
     this.#model = model.id;

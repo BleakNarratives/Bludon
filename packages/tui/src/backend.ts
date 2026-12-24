@@ -6,6 +6,13 @@ export interface Space {
   readonly total: number;
 }
 
+export interface OpenPort {
+  readonly port: number;
+  readonly program?: string;
+  /** Where it is on this computer. Missing until the developer opens it. */
+  readonly localPort?: number;
+}
+
 export interface Machine {
   readonly system?: string;
   readonly cpus?: number;
@@ -13,7 +20,7 @@ export interface Machine {
   readonly cpuPercent?: number;
   readonly memory?: Space;
   readonly disk?: Space;
-  readonly ports: readonly { readonly port: number; readonly program?: string }[];
+  readonly ports: readonly OpenPort[];
 }
 
 /** Where a session works. It has no sandbox when it works in the folder of the developer. */
@@ -59,6 +66,8 @@ export interface Conversation {
   /** Gives nothing when the session works in the project itself. */
   readonly prepareDelivery: () => Promise<Delivery | undefined>;
   readonly describePlace: () => Promise<Place>;
+  /** Opens a server of the sandbox on this computer. Gives nothing when that is not possible. */
+  readonly openPort: (port: number) => Promise<number | undefined>;
   readonly abort: () => Promise<void>;
   /** Leaves the servers of the agent alone at `close`, because the session opens again at once. */
   readonly keepServers: () => void;

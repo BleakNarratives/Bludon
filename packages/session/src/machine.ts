@@ -5,6 +5,8 @@ export interface OpenPort {
   readonly port: number;
   /** Missing when the machine does not say it. */
   readonly program?: string;
+  /** Where it is on this computer. Missing until the developer opens it. */
+  readonly localPort?: number;
 }
 
 /** How much there is, and how much of it is free. In bytes. */
