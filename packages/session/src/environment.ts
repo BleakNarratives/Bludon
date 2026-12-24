@@ -19,6 +19,8 @@ export interface SandboxEnvironment extends AsyncDisposable {
   readonly first: Promise<Prepared>;
   /** Waits until the sandbox is ready. Rejects with `aborted` when the developer stops the wait. */
   readonly prepare: (signal?: AbortSignal) => Promise<Prepared>;
+  /** Ends the programs of the recipe, for example a database. */
+  readonly stop: () => Promise<void>;
 }
 
 /** Starts to get the sandbox ready in the background, with the recipe of the project. */
@@ -64,6 +66,7 @@ export function prepareSandbox(
       last = next;
       return untilStopped(next, signal);
     },
+    stop: environment.stop,
     [Symbol.asyncDispose]: async () => {
       closing.abort();
       await last;
@@ -78,7 +81,12 @@ async function prepareAfter(
   const before = await early;
   const now = await environment.prepare();
   const problem = now.problem ?? before?.problem;
-  return { env: now.env, ...(problem !== undefined && { problem }) };
+  const note = now.note ?? before?.note;
+  return {
+    ...now,
+    ...(note !== undefined && { note }),
+    ...(problem !== undefined && { problem }),
+  };
 }
 
 async function untilStopped<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {

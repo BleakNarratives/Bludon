@@ -1,6 +1,7 @@
 import type { CommandRunner } from '@udon/provider-api';
 import { z } from 'zod';
 
+import { describePrograms, STOP_PROGRAMS } from './programs.ts';
 import { readRecipe, RECIPE_FILE } from './recipe.ts';
 import { listSteps, TOOL_VARIABLES } from './steps.ts';
 import type { FileIds, Step } from './steps.ts';
@@ -27,6 +28,10 @@ export interface Prepared {
   readonly env: Readonly<Record<string, string>>;
   /** What went wrong, only the first time. The command can still run. */
   readonly problem?: string;
+  /** What the agent has to know, only the first time. */
+  readonly note?: string;
+  /** Something was installed, so a new saved state makes the next start faster. */
+  readonly hasInstalled: boolean;
 }
 
 export interface EnvironmentOptions {
@@ -48,6 +53,11 @@ export interface Environment {
    * the agent has to work also when a step does not, because it can repair the recipe.
    */
   readonly prepare: () => Promise<Prepared>;
+  /**
+   * Ends the programs that the recipe started, so that their files are whole. It works also after
+   * the signal. The next `prepare` starts them again.
+   */
+  readonly stop: () => Promise<void>;
 }
 
 class Preparing {
@@ -55,6 +65,9 @@ class Preparing {
   #done: Map<string, string> | undefined;
   #env: Prepared['env'] = {};
   #toolsKey = '';
+  /** The steps that started a program. */
+  readonly #started = new Map<string, string>();
+  #hasInstalled = false;
   /** The same step fails again until something changes. */
   #failed = '';
 
@@ -63,27 +76,52 @@ class Preparing {
   }
 
   public async run(): Promise<Prepared> {
+    this.#hasInstalled = false;
+    const before = this.#started.size;
+    const problem = await this.#runSteps();
+    const names = [...this.#started.values()];
+    return {
+      env: this.#env,
+      hasInstalled: this.#hasInstalled,
+      ...(names.length > before && { note: describePrograms(names) }),
+      ...(problem !== undefined && problem !== '' && { problem }),
+    };
+  }
+
+  public async stop(): Promise<void> {
+    if (this.#started.size === 0) {
+      return;
+    }
+    await this.#ask(STOP_PROGRAMS, { signal: new AbortController().signal });
+    for (const step of this.#started.keys()) {
+      this.#done?.delete(step);
+    }
+    this.#started.clear();
+  }
+
+  /** Gives a text when something failed. It is empty when the agent knows it. */
+  async #runSteps(): Promise<string | undefined> {
     try {
       const files = await this.#options.listFiles();
       const text = await this.#options.loadRecipe();
       if (text === undefined) {
-        return { env: {} };
+        return undefined;
       }
       for (const step of listSteps(readRecipe(text), files)) {
         const problem = await this.#runStep(step);
         if (problem !== undefined) {
-          return { env: this.#env, ...(problem !== '' && { problem }) };
+          return problem;
         }
       }
       this.#failed = '';
-      return { env: this.#env };
+      return undefined;
     } catch (error) {
       const problem = error instanceof Error ? error.message : String(error);
       if (this.#options.signal.aborted || !this.#isNew(problem)) {
-        return { env: this.#env };
+        return '';
       }
       this.#options.onNews({ reason: problem, seconds: 0, state: 'failed', title: RECIPE_FILE });
-      return { env: this.#env, problem };
+      return problem;
     }
   }
 
@@ -107,6 +145,11 @@ class Preparing {
         return `The environment of the project is not ready. This step failed: ${step.title}\n${failure}`;
       }
       this.#done.set(step.name, step.key);
+      if (step.program === undefined) {
+        this.#hasInstalled = true;
+      } else {
+        this.#started.set(step.name, step.program);
+      }
     }
     if (step.name === 'tools' && this.#toolsKey !== step.key) {
       const { output } = await this.#ask(TOOL_VARIABLES);
@@ -121,7 +164,7 @@ class Preparing {
     const { title } = step;
     const start = performance.now();
     onNews({ reason: '', seconds: 0, state: 'starts', title });
-    const { exitCode, output } = await this.#ask(writeStep(step), onOutput);
+    const { exitCode, output } = await this.#ask(writeStep(step), { onOutput });
     const seconds = Math.round((performance.now() - start) / MS_PER_SECOND);
     if (exitCode === 0) {
       onNews({ reason: '', seconds, state: 'ready', title });
@@ -146,9 +189,15 @@ class Preparing {
 
   async #ask(
     command: string,
-    onOutput?: (chunk: Buffer) => void,
+    {
+      onOutput,
+      signal = this.#options.signal,
+    }: {
+      readonly onOutput?: EnvironmentOptions['onOutput'];
+      readonly signal?: AbortSignal;
+    } = {},
   ): Promise<{ readonly exitCode: number; readonly output: string }> {
-    const { folder, runner, signal } = this.#options;
+    const { folder, runner } = this.#options;
     const chunks: Buffer[] = [];
     const exitCode = await runner.run({
       command,
@@ -171,16 +220,18 @@ class Preparing {
 export function openEnvironment(options: EnvironmentOptions): Environment {
   const preparing = new Preparing(options);
   let last: Promise<unknown> = Promise.resolve();
+  const afterLast = async <T>(work: () => Promise<T>): Promise<T> => {
+    const before = last;
+    const next = (async () => {
+      await before;
+      return work();
+    })();
+    last = Promise.allSettled([next]);
+    return next;
+  };
   return {
-    prepare: async () => {
-      const before = last;
-      const next = (async () => {
-        await before;
-        return preparing.run();
-      })();
-      last = next;
-      return next;
-    },
+    prepare: async () => afterLast(async () => preparing.run()),
+    stop: async () => afterLast(async () => preparing.stop()),
   };
 }
 
@@ -188,7 +239,15 @@ export function openEnvironment(options: EnvironmentOptions): Environment {
  * A step that ended well leaves its key. What it starts in the background must not hold the lock.
  * Bash ignores `set -e` in a group before `||`, so the exit code has a line of its own.
  */
-function writeStep({ key, name, script }: Step): string {
+function writeStep({ key, name, program, script }: Step): string {
+  if (program !== undefined) {
+    return `
+      mkdir -p ${STATE} && exec 9> ${STATE}/lock && flock 9 || exit 1
+      (
+${script}
+      ) 9>&-
+    `;
+  }
   return `
     state=${STATE}
     mkdir -p "$state" && exec 9> "$state/lock" && flock 9 || exit 1

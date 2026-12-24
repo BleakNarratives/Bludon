@@ -570,11 +570,12 @@ The user asked for this on 2026-12-23, with boxes.dev as the example, and approv
 2. **Start faster.** Udon keeps the finished steps as an image. Built on 2026-12-24 for Docker, Podman and Apple `container`.
 3. **Let an agent write the recipe.** Not built. After it, we decide if a sandbox becomes the default.
 
-Databases, servers and secrets come after these.
+The user asked on 2026-12-24 to take over what boxes.dev does better. So databases and servers came before part 3, and part 3 is the agent that writes the setup.
+Secrets come after these.
 
 What works now:
 
-- The recipe knows `system` (packages of Debian or Ubuntu), `tools`, `install` and `check`. Another name is an error.
+- The recipe knows `system` (packages of Debian or Ubuntu), `tools`, `install`, `services`, `prepare`, `servers` and `check`. Another name is an error.
 - mise (MIT) installs the tools. Udon has one version of it for all, and checks its sum. A version with a point needs quotes when it looks like a number, because YAML reads 3.10 as 3.1.
 - The steps run in the background when the sandbox opens. Only the commands of the agent wait for them.
 - Each step has a key: its own text, the ids of its `when-changed` files and the key before it. A step runs again when its key changes, also in the middle of a session. The sandbox keeps the keys outside of the project.
@@ -594,6 +595,15 @@ What works now:
 - Udon packs the files with `tar` in the sandbox, not with the `commit` of the engine. `commit` lost all hard links in our test, so each package was there twice: in the cache of Bun and in the project.
   Docker and Podman take the archive with `import`. Apple `container` cannot make an image of a container, but it loads an archive in the open image format (OCI), so Udon writes one.
 - The sandbox of a builder is temporary. Its container reads from a pipe of Udon. When Udon ends, also after `kill -9`, the system closes the pipe, the container ends, and the engine deletes it.
+- `services` are programs that the project needs, for example a database. `prepare` fills them with data. `servers` are programs of the project, and they start last.
+  Udon starts what does not run yet and waits until `ready` ends well, at most 120 s. A server without `ready` is ready when its port takes connections.
+- The data is in the image. Udon ends the services before it saves the image, and before the sandbox of a session stops, so that their files are whole.
+  Each new sandbox then has the database with its data. The engines on this computer cannot save the memory, so the program itself starts again.
+- With a provider that saves the memory, the same code finds that the service runs already, and starts nothing. Not tried, because the Sail adapter does not exist yet.
+- `prepare` runs again when its command, its files, a service, `tools` or `system` changed. New packages alone do not run it again.
+  The old data is still there, so the command must work a second time without double rows. The agent that writes recipes (part 3) must know this rule and prove it: it runs `prepare` twice.
+- When the recipe changes, only the changed service or server starts again. The agent learns once what runs and where the logs are. When it fails to start, the agent gets the end of the log.
+- Udon starts a service once for each time that a session opens. When it ends in the middle of a session, the agent has to start it again.
 - Udon's own recipe is in `.udon/environment.yaml`. The tests of the containers do not run in a sandbox, because it has no Docker.
 
 Measured on one busy Mac with a clone of Udon, in Docker, until a first command with a type check was over. One run each:
@@ -603,6 +613,9 @@ Measured on one busy Mac with a clone of Udon, in Docker, until a first command 
 | `udon environment`, everything from an empty sandbox | 36 s  |
 | Session, first start from the image                  | 13 s  |
 | Session, next start, `install` ran again             | 4.6 s |
+
+Tried on 2026-12-24 with a real Postgres 17 in Docker: `udon environment` made 200,000 rows and saved them. A new session had them, Postgres was ready in less than 1 s, and its log said that it was shut down cleanly.
+Rows that the agent added were there after the session closed and opened again.
 
 The two session times are from the first version, which used `commit`. The image had 1.76 GB then and has 1.40 GB now. The rest is real: 615 MB of packages (326 MB of them the Claude Agent SDK), Bun, `mise` and Debian.
 
@@ -633,7 +646,7 @@ What is different in Udon, read again on 2026-12-24:
 | Question                    | boxes.dev                                                        | Udon                                                                  |
 | --------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
 | What is the truth?          | The Template box, a machine that people and agents change        | The recipe in git                                                     |
-| What is saved?              | Disk and memory, so a database goes on in each copy              | Only the disk. Servers have to start again                            |
+| What is saved?              | Disk and memory, so a database goes on in each copy              | The disk, with the data of the database. Udon starts the programs     |
 | Where does it come from?    | The Template box as it is, with uncommitted edits                | An empty sandbox where only the recipe ran                            |
 | When is it new?             | By hand, on a schedule, or when a watched file changes on GitHub | At the next start after the recipe changed, and at least each 30 days |
 | Can an old secret be in it? | Yes, their pages warn about it                                   | Only when the project syncs it or the recipe writes it                |
@@ -652,9 +665,11 @@ install:
   when-changed: [bun.lock, '**/package.json']
 services:
   database: { run: postgres, ready: pg_isready }
-prepare: bun run db:migrate && bun run db:seed
+prepare:
+  run: bun run db:migrate && bun run db:seed
+  when-changed: ['migrations/**']
 servers:
-  web: { run: bun run dev, port: 3000, ready: 'http://localhost:3000/health' }
+  web: { run: bun run dev, port: 3000, ready: curl -fs localhost:3000/health }
 secrets: [DATABASE_URL, STRIPE_TEST_KEY]
 check: bun run verify
 ```

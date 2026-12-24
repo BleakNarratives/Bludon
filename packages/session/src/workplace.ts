@@ -123,7 +123,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
   // The last one in is the first one out: the sync ends before its folders go.
   const cleanup = undo.move();
   let isKept = saved !== null;
-  let rest = sandbox.suspend;
+  let staysAwake = false;
   const keep = (): void => {
     isKept = true;
     record.saveJob(sessionId, { folder, provider: options.provider.name, sandbox: sandbox.id });
@@ -148,14 +148,22 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     sandbox: options.provider.name,
     settle: async (file, choice) => settle(files, file, choice),
     stayAwake: () => {
-      rest = async () => {
-        // The next session goes on with it.
-      };
+      staysAwake = true;
     },
     [Symbol.asyncDispose]: async () => {
       await environment?.[Symbol.asyncDispose]();
+      const isResting = isKept && !staysAwake;
+      if (isResting) {
+        // A database writes its files. When this fails, the machine stops anyway.
+        await Promise.allSettled([environment?.stop()]);
+      }
       await files[Symbol.asyncDispose]();
-      await (isKept ? rest() : cleanup.disposeAsync());
+      if (isResting) {
+        await sandbox.suspend();
+      }
+      if (!isKept) {
+        await cleanup.disposeAsync();
+      }
     },
   };
 }

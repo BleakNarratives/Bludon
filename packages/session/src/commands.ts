@@ -78,7 +78,10 @@ async function runCommand(
   let id: number | undefined;
   let exitCode: number | null = null;
   try {
-    const { env, problem } = (await place.prepare?.(request.signal)) ?? { env: {} };
+    const { env, note, problem } = (await place.prepare?.(request.signal)) ?? { env: {} };
+    if (note !== undefined) {
+      request.onOutput(Buffer.from(`[Udon] ${note}\n`));
+    }
     if (problem !== undefined) {
       request.onOutput(Buffer.from(`[Udon] ${problem}\n[Udon] Your command ran anyway:\n`));
     }

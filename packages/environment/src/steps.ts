@@ -1,3 +1,5 @@
+import { findPort, startProgram } from './programs.ts';
+import type { Program } from './programs.ts';
 import type { Recipe } from './recipe.ts';
 
 /** One version for all, two weeks old when we chose it. The sums come from its release page. */
@@ -9,22 +11,26 @@ const MISE = {
 const MISE_PROGRAM = '"$HOME/.local/bin/mise"';
 
 export interface Step {
-  readonly name: 'install' | 'system' | 'tools';
-  /** What it installs, for a person. */
+  readonly name: string;
+  /** The program that it starts. Such a step leaves nothing that a saved state can keep. */
+  readonly program?: string | undefined;
+  /** What it does, for a person. */
   readonly title: string;
   readonly script: string;
   /** Another key means that the step has to run again. */
   readonly key: string;
 }
 
+type Draft = Omit<Step, 'key'> & { readonly ids: readonly string[] };
+
 /** The id of the content of each file in the project. */
 export type FileIds = ReadonlyMap<string, string>;
 
-/** The steps of a recipe in their order. When one runs again, all after it do too. */
+/** The steps of a recipe in their order. When one runs again, all after it do too, except after `install`. */
 export function listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
-  const { install, system, tools } = recipe;
+  const { install, prepare, servers, services, system, tools } = recipe;
   const wanted = Object.entries(tools);
-  const drafts: (Omit<Step, 'key'> & { readonly ids: readonly string[] })[] = [];
+  const drafts: Draft[] = [];
   if (system.length > 0) {
     drafts.push({
       ids: [],
@@ -37,25 +43,52 @@ export function listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
     const title = wanted.map((tool) => tool.join(' ')).join(', ');
     drafts.push({ ids: [], name: 'tools', script: installTools(wanted), title });
   }
-  if (install !== undefined) {
-    const ids = findIds(install['when-changed'], files);
-    drafts.push({ ids, name: 'install', script: install.run, title: install.run });
-  }
+  drafts.push(
+    ...listWork('install', install, files),
+    ...Object.entries(services).map(([name, service]) => startStep({ ...service, name })),
+    ...listWork('prepare', prepare, files),
+    ...Object.entries(servers).map(([name, { port, ready = findPort(port), run }]) =>
+      startStep({ name, ready, run }),
+    ),
+  );
   let before = '';
-  return drafts.map(({ ids, name, script, title }) => {
-    const text = JSON.stringify([before, script, ids]);
-    before = new Bun.CryptoHasher('sha256').update(text).digest('hex');
-    return { key: before, name, script, title };
+  return drafts.map(({ ids, name, program, script, title }) => {
+    // Udon can change how it starts a program. That is no reason to run the next steps again.
+    const text = JSON.stringify([before, program ?? script, ids]);
+    const key = new Bun.CryptoHasher('sha256').update(text).digest('hex');
+    // New packages are no reason to fill a database again on top of its old data.
+    if (name !== 'install') {
+      before = key;
+    }
+    return { key, name, program, script, title };
   });
 }
 
 /**
- * Names what a saved state must have to be a good start: the packages and the tools. The install
- * command is not in it, because it runs again on top of the old result when its files changed.
+ * Names what a saved state must have to be a good start: the packages and the tools. The other
+ * steps are not in it, because they run again on top of the old result when something changed.
  */
 export function findStartKey(recipe: Recipe): string {
-  const steps = listSteps(recipe, new Map()).filter(({ name }) => name !== 'install');
+  const { system, tools } = recipe;
+  const steps = listSteps({ servers: {}, services: {}, system, tools }, new Map());
   return steps.at(-1)?.key ?? '';
+}
+
+function listWork(name: string, work: Recipe['install'], files: FileIds): readonly Draft[] {
+  return work === undefined
+    ? []
+    : [{ ids: findIds(work['when-changed'], files), name, script: work.run, title: work.run }];
+}
+
+function startStep(program: Program): Draft {
+  const { name, ready, run } = program;
+  return {
+    ids: [run, ready],
+    name: `start-${name}`,
+    program: name,
+    script: startProgram(program),
+    title: `start ${name}`,
+  };
 }
 
 function findIds(patterns: readonly string[], files: FileIds): readonly string[] {

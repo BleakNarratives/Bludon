@@ -7,7 +7,9 @@ import type { SandboxProvider } from '@udon/provider-api';
 import { findProject, openRecord, refuseHome } from '@udon/workspace';
 
 import { openBuilder, saveState } from './builder.ts';
+import type { Copy } from './builder.ts';
 import { prepareSandbox } from './environment.ts';
+import type { SandboxEnvironment } from './environment.ts';
 import { findProvider } from './open-workplace.ts';
 
 export interface ProveOptions {
@@ -26,7 +28,7 @@ export interface ProveOptions {
  * nothing changes in the project. Gives false when something failed.
  */
 export async function proveEnvironment(options: ProveOptions): Promise<boolean> {
-  const { home, onCheck, onNews, onOutput, repo } = options;
+  const { home, onNews, onOutput, repo } = options;
   const project = await findProject(repo);
   // It can be the first command that somebody runs.
   await mkdir(home, { mode: 0o700, recursive: true });
@@ -39,14 +41,31 @@ export async function proveEnvironment(options: ProveOptions): Promise<boolean> 
   const environment = resources.use(
     prepareSandbox(files, { own: folder, there: sandbox.folder }, { onNews, onOutput }),
   );
-  const { env, problem } = await environment.prepare();
+  const { hasInstalled, problem } = await environment.first;
   if (problem !== undefined) {
     return false;
   }
-  // The check can leave files of its own, so this comes before it.
-  await saveState(sandbox, { folder, project });
-  if (check === undefined) {
-    return true;
+  // The check can leave files of its own, so this comes before it. The files of a database are
+  // Only whole after its end.
+  if (hasInstalled) {
+    await environment.stop();
+    await saveState(sandbox, { folder, project });
+  }
+  return check === undefined || (await runCheck({ environment, files, sandbox }, check, options));
+}
+
+async function runCheck(
+  {
+    environment,
+    files,
+    sandbox,
+  }: Pick<Copy, 'files' | 'sandbox'> & { readonly environment: SandboxEnvironment },
+  check: string,
+  { onCheck, onOutput }: Pick<ProveOptions, 'onCheck' | 'onOutput'>,
+): Promise<boolean> {
+  const { env, problem } = await environment.prepare();
+  if (problem !== undefined) {
+    return false;
   }
   onCheck(check);
   const exitCode = await files.runner.run({

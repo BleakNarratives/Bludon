@@ -34,6 +34,7 @@ export async function buildState(
   );
   const { problem } = await environment.prepare(signal);
   if (problem === undefined && !signal.aborted) {
+    await environment.stop();
     await saveState(sandbox, { folder, project }, signal);
   }
 }

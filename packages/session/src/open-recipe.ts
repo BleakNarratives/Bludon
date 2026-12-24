@@ -18,21 +18,19 @@ export function openRecipe(
   if (sandbox.isOnSharedMachine) {
     return undefined;
   }
-  let hasInstalled = false;
   const environment = prepareSandbox(
     files,
     { own: folder, there: sandbox.folder },
     {
       approve,
       onNews: (news) => {
-        hasInstalled ||= news.state === 'ready';
         onEvent({ ...news, type: 'environment' });
       },
     },
   );
   const closing = new AbortController();
   const build = async (): Promise<void> => {
-    const { problem } = await environment.first;
+    const { hasInstalled, problem } = await environment.first;
     if (!hasInstalled || problem !== undefined || sandbox.save === undefined) {
       return;
     }
