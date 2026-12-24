@@ -29,7 +29,9 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
       return `Trying again (${event.attempt}): ${event.reason}`;
     }
     case 'session_opened': {
-      return event.isCopy ? `This session works in a copy of the project: ${event.folder}` : '';
+      return event.isCopy
+        ? `This session works in a copy of the project: ${event.folder}\nType /apply to bring its work to your project.`
+        : '';
     }
     case 'sync_failed': {
       return `The files did not sync: ${event.reason}`;

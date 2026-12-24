@@ -1,6 +1,13 @@
 import { bold, fg, RGBA, StyledText, TextAttributes } from '@opentui/core';
 import type { OptimizedBuffer } from '@opentui/core';
 
+const SPINNER = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+
+/** One picture of the mark that turns while something works. */
+export function drawSpinner(now: number): string {
+  return SPINNER.charAt(now % SPINNER.length);
+}
+
 export interface Point {
   readonly column: number;
   readonly row: number;

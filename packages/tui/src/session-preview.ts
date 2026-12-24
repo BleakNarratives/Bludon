@@ -1,8 +1,10 @@
 import { BoxRenderable, ScrollBoxRenderable, TextRenderable } from '@opentui/core';
 import type { RenderContext, SyntaxStyle } from '@opentui/core';
 
+import { describeLive } from './actions.ts';
 import type { Backend, EarlierSession } from './backend.ts';
 import { createItemView, createSyntax } from './item-view.ts';
+import { namePlace } from './labels.ts';
 import { cut, toLine, toStyledText } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
 import type { Theme } from './theme.ts';
@@ -15,12 +17,18 @@ const TITLE_LENGTH = 200;
 const PADDING = 2;
 const GROUND = 0.04;
 
+interface Read {
+  readonly items: readonly Item[];
+  /** The step that runs now. */
+  readonly live: string;
+}
+
 /** The end of a conversation, as it looks in the chat. */
 export class SessionPreview {
   public readonly root: BoxRenderable;
   readonly #context: RenderContext;
   readonly #readHistory: Backend['readHistory'];
-  readonly #known = new Map<string, readonly Item[]>();
+  readonly #known = new Map<string, Read>();
   readonly #head: TextRenderable;
   readonly #body: ScrollBoxRenderable;
   #theme: Theme;
@@ -56,15 +64,21 @@ export class SessionPreview {
   }
 
   public async show(session: EarlierSession): Promise<void> {
+    const version = nameVersion(session);
+    const isSame = this.#session !== undefined && nameVersion(this.#session) === version;
     this.#session = session;
-    this.#draw();
-    if (this.#known.has(session.id)) {
+    if (!isSame) {
+      this.#draw();
+    }
+    const known = this.#known.get(version);
+    // An agent that works says more and more.
+    if (known !== undefined && session.state !== 'works') {
       return;
     }
-    const items = await this.#read(session.id);
-    this.#known.set(session.id, items);
+    const found = await this.#read(session.id);
+    this.#known.set(version, found);
     // The developer can be at another session by now.
-    if (this.#session === session) {
+    if (this.#session === session && !Bun.deepEquals(found, known)) {
       this.#draw();
     }
   }
@@ -89,7 +103,7 @@ export class SessionPreview {
     this.#syntax.destroy();
   }
 
-  async #read(id: string): Promise<readonly Item[]> {
+  async #read(id: string): Promise<Read> {
     const transcript = new Transcript();
     try {
       for (const event of await this.#readHistory(id)) {
@@ -98,7 +112,10 @@ export class SessionPreview {
     } catch {
       transcript.note('Udon cannot read this conversation.', true);
     }
-    return transcript.items.slice(-LAST_ITEMS);
+    return {
+      items: transcript.items.slice(-LAST_ITEMS),
+      live: describeLive(transcript.live),
+    };
   }
 
   #clear(): void {
@@ -119,7 +136,7 @@ export class SessionPreview {
       { color: inkOf(theme, STRENGTH.faint), text: `\n${session.id}` },
     ]);
     this.#clear();
-    const items = this.#known.get(session.id) ?? [];
+    const { items = [], live = '' } = this.#known.get(nameVersion(session)) ?? {};
     for (const [index, item] of items.entries()) {
       const isJoined =
         (item.kind === 'action' || item.kind === 'note') && items[index - 1]?.kind === item.kind;
@@ -133,13 +150,25 @@ export class SessionPreview {
         syntax: this.#syntax,
         theme,
       });
+      // The last line shows a call until it has ended.
+      view.visible = item.kind !== 'action' || item.calls.length > 0;
       view.marginTop = isJoined ? 0 : 1;
       this.#body.add(view);
+    }
+    if (session.state === 'works' && live !== '') {
+      const line = { content: live, fg: inkOf(theme, STRENGTH.full, 'works'), marginTop: 1 };
+      this.#body.add(new TextRenderable(this.#context, line));
     }
   }
 }
 
-function describe({ model, sandbox }: EarlierSession): string {
-  const place = sandbox === null ? 'your folder' : sandbox.replace(':', ' · ');
-  return model === undefined ? place : `${place}   ${model}`;
+function describe(session: EarlierSession): string {
+  return [session.folder, namePlace(session), session.model]
+    .filter((part) => part !== undefined)
+    .join('   ');
+}
+
+/** The end of a conversation is another one after its state changed. */
+function nameVersion({ id, state }: EarlierSession): string {
+  return `${id} ${state}`;
 }

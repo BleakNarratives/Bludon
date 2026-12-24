@@ -38,6 +38,8 @@ export interface OpenSessionOptions {
    * Without it, the session works in `repo` itself. An earlier session stays where it was.
    */
   readonly sandbox?: string | undefined;
+  /** Nobody looks at a new session, so it gets a copy of the project from the start. */
+  readonly startsAway?: boolean | undefined;
   /** Moves an earlier session to another place. It stays where it is when this fails. */
   readonly moveTo?: Move | undefined;
   /** The id of a session, or `latest` for the last one in this repository. */
@@ -50,6 +52,8 @@ export interface OpenSessionOptions {
    * secrets. Without it, the answer is no.
    */
   readonly onRecipe?: RecipeDialog;
+  /** The agent waits for this before each tool call. False stops the call. */
+  readonly mayGoOn?: (() => Promise<boolean>) | undefined;
   /** Asks before the files of a project go to another computer for the first time. */
   readonly onRemote?: AskRemote | undefined;
 }
@@ -91,6 +95,19 @@ export interface UdonSession extends AsyncDisposable {
   readonly closePort: (port: number) => Promise<void>;
   /** Leaves the servers alone at the end, because the same session opens again at once. */
   readonly keepServers: () => void;
+  /** Why Udon stopped the session without the developer. Missing after the next message. */
+  readonly stopReason: string | undefined;
+  /** Remembers that, for the next time that somebody opens the session. */
+  readonly noteStop: (reason: string) => void;
+  /** Remembers what the session does without a screen. Null when the developer came back. */
+  readonly noteAway: (away: 'ready' | 'works' | null) => void;
+  /** Takes one of the places for sessions without a screen. Gives nothing when all are taken. */
+  readonly takeBackgroundPlace: (count: number) => Disposable | undefined;
+  /**
+   * Gives the session a copy of the project, where it works after the next start. Gives what the
+   * agent must know then. Missing when the session does not work in the project itself.
+   */
+  readonly leaveProject: (() => Promise<string>) | undefined;
   /** Stops the turn and its commands. */
   readonly abort: () => Promise<void>;
 }

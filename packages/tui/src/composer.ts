@@ -27,6 +27,8 @@ export interface ComposerState {
   /** A short message, for example after a copy. */
   readonly news: string;
   readonly runsCommand: boolean;
+  /** What stands in the empty box, when it is no chat. */
+  readonly input?: string;
   /** The most logical next message. Empty when there is none. */
   readonly suggestion: string;
 }
@@ -137,7 +139,7 @@ export class Composer {
       if (suggestion !== '') {
         return ' tab writes it ';
       }
-      return isNew ? ' / commands ' : '';
+      return isNew ? ' / commands   ← agents ' : ' ← agents ';
     }
     if (runsCommand) {
       return ' enter runs ';
@@ -146,7 +148,10 @@ export class Composer {
   }
 }
 
-function describeInput({ isNew, mood, suggestion }: ComposerState): string {
+function describeInput({ input, isNew, mood, suggestion }: ComposerState): string {
+  if (input !== undefined) {
+    return input;
+  }
   if (mood === 'works') {
     return 'Write at any time';
   }

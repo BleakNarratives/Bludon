@@ -1,32 +1,52 @@
 import { realpath } from 'node:fs/promises';
-import path from 'node:path';
 
 import { createCleaner, findSession, listSessions } from '@udon/session';
-import type { ScreenOptions } from '@udon/tui';
-import { z } from 'zod';
+import type { LeftSession, ScreenOptions } from '@udon/tui';
 
 import manifest from '../package.json' with { type: 'json' };
 import { DESKTOP, hasIconFont } from './desktop.ts';
-import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes } from './home.ts';
+import {
+  chooseModel,
+  chooseSandbox,
+  findHome,
+  findSettings,
+  listSandboxes,
+  readSettings,
+  shorten,
+} from './home.ts';
 import { createModelBackend } from './model-backend.ts';
 import { createSessionBackend } from './session-backend.ts';
-
-const savedModel = z.object({ model: z.string() });
 
 export interface ShowOptions {
   readonly model: string | undefined;
   /** The id of an earlier session, or `latest`. The developer chooses from a list with `true`. */
   readonly resume?: string | true | undefined;
+  /** Opens the list of the agents first. */
+  readonly showsAgents?: boolean;
   readonly sandbox?: string | undefined;
 }
 
 /** Opens the screen in the current folder, until the developer leaves. */
-export async function showScreen({ model, resume, sandbox }: ShowOptions): Promise<void> {
+export async function showScreen(options: ShowOptions): Promise<void> {
+  let left = await showProject(options);
+  while (left.next !== undefined) {
+    // The next one can belong to another project, and it keeps its own model and place.
+    left = await showProject({ model: undefined, resume: left.next });
+  }
+  const { goesOn, id } = left;
+  if (id !== undefined) {
+    const title = goesOn
+      ? 'Udon works on in the background. Look at it with'
+      : 'Go on with this session';
+    process.stdout.write(`${title}:\n  udon --resume ${id}\n`);
+  }
+}
+
+async function showProject(options: ShowOptions): Promise<LeftSession> {
+  const { model, sandbox } = options;
   const home = findHome();
-  const { earlier, repo } = await findEarlier(home, { model, resume });
-  const settingsFile = Bun.file(path.join(home, 'state', 'screen.json'));
-  const settings = await readSettings(settingsFile);
-  const chosen = savedModel.safeParse(settings).data?.model;
+  const { earlier, repo } = await findEarlier(home, options);
+  const settings = await readSettings(home);
   // Only the screen needs its native library, so the other commands do not load it.
   const { openScreen } = await import('@udon/tui');
   const leaving = new AbortController();
@@ -35,7 +55,7 @@ export async function showScreen({ model, resume, sandbox }: ShowOptions): Promi
     sandboxes: listSandboxes(home),
     signal: leaving.signal,
   });
-  const { goesOn, id } = await openScreen({
+  const left = await openScreen({
     backend: {
       ...DESKTOP,
       ...createModelBackend(home),
@@ -47,31 +67,26 @@ export async function showScreen({ model, resume, sandbox }: ShowOptions): Promi
       readBranch: async () => readBranch(repo),
       sandbox: await chooseSandbox(sandbox, repo),
       saveSettings: async (next) => {
-        await settingsFile.write(`${JSON.stringify(next)}\n`);
+        await findSettings(home).write(`${JSON.stringify(next)}\n`);
       },
       settings,
       version: manifest.version,
     },
     earlier,
-    model: model ?? Bun.env['UDON_MODEL'] ?? chosen ?? DEFAULT_MODEL,
+    model: await chooseModel(home, model),
   });
   leaving.abort();
-  if (id !== undefined) {
-    const title = goesOn
-      ? 'Udon works on in the background. Look at it with'
-      : 'Go on with this session';
-    process.stdout.write(`${title}:\n  udon --resume ${id}\n`);
-  }
+  return left;
 }
 
 /** Finds a mistake before the screen opens, because the terminal then still shows it. */
 async function findEarlier(
   home: string,
-  { model, resume }: ShowOptions,
+  { model, resume, showsAgents = false }: ShowOptions,
 ): Promise<{ readonly earlier: ScreenOptions['earlier']; readonly repo: string }> {
   const repo = await realpath(process.cwd());
   if (resume === undefined) {
-    return { earlier: undefined, repo };
+    return { earlier: showsAgents ? 'agents' : undefined, repo };
   }
   if (resume !== true) {
     // A session works in its own folder, wherever the developer is now.
@@ -83,15 +98,6 @@ async function findEarlier(
     throw new Error(`There is no session for ${repo}.`);
   }
   return { earlier: true, repo };
-}
-
-/** A file that is missing or broken is no reason to stay closed. */
-async function readSettings(file: Bun.BunFile): Promise<unknown> {
-  try {
-    return await file.json();
-  } catch {
-    return {};
-  }
 }
 
 /** The branch of the repository. Nothing when the folder is no repository. */
@@ -109,11 +115,4 @@ async function readBranch(repo: string): Promise<string | undefined> {
   } catch {
     return undefined;
   }
-}
-
-function shorten(folder: string): string {
-  const own = Bun.env['HOME'];
-  return own !== undefined && folder.startsWith(`${own}${path.sep}`)
-    ? `~${folder.slice(own.length)}`
-    : folder;
 }

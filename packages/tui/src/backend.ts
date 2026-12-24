@@ -58,6 +58,8 @@ export interface Conversation {
   readonly isWorking: boolean;
   /** Messages from before that the agent has not read. */
   readonly waiting: readonly { readonly answer: UdonEvent | undefined; readonly text: string }[];
+  /** Why Udon stopped the session without the developer. */
+  readonly stopReason: string | undefined;
   /** Waits for the end of the turn that runs now. */
   readonly waitForTurn: () => Promise<Outcome>;
   readonly send: (message: string) => Promise<Outcome>;
@@ -148,10 +150,17 @@ export interface EarlierSession {
   readonly text: string;
   readonly usedAt: Date;
   readonly model: string | undefined;
-  /** Null when the session works in the folder of the developer. */
+  /** The project, as a person reads it. */
+  readonly folder: string;
+  /** Null when it has none. */
   readonly sandbox: string | null;
-  /** It works without a screen, or another Udon shows it and so no other one can open it. */
-  readonly state: 'closed' | 'elsewhere' | 'works';
+  /** Without a sandbox, it works in a copy of the project. */
+  readonly isCopy: boolean;
+  /**
+   * `works` and `waits` have no screen. `ready` ended without one, and `stopped` did not end. Another Udon shows a
+   * session that is `elsewhere`, so no other one can open it.
+   */
+  readonly state: 'closed' | 'elsewhere' | 'ready' | 'stopped' | 'waits' | 'works';
 }
 
 /** An old session with work that is nowhere else. */
@@ -223,8 +232,12 @@ export interface Backend {
     options: OpenOptions,
     onEvent: (event: UdonEvent) => void,
   ) => Promise<Conversation>;
+  /** Starts a new session that works in the background. Its questions get no answer. */
+  readonly startAway: (task: string, model: string) => Promise<void>;
   readonly readBranch: () => Promise<string | undefined>;
   readonly listSessions: () => Promise<readonly EarlierSession[]>;
+  /** What works in the background now, in all projects, and what the developer has not seen yet. */
+  readonly listAway: () => Promise<readonly EarlierSession[]>;
   /** What was said in a session, without opening it. */
   readonly readHistory: (id: string) => Promise<readonly UdonEvent[]>;
   /** Deletes old sandboxes and copies without work. Gives the sessions that hold some. */

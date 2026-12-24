@@ -30,6 +30,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     conversation,
     folder: place.folder,
     home,
+    mayGoOn: options.mayGoOn,
     model,
     onEvent,
     providers,

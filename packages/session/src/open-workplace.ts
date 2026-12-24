@@ -8,7 +8,7 @@ import { findState, NO_SANDBOX } from './job-places.ts';
 import { noteRecipe, tellLostRecipe } from './known-recipe.ts';
 import { checkOldPlace, describeMove, dropOldPlace, orRest } from './move.ts';
 import type { OpenSessionOptions } from './options.ts';
-import { openOwnFolder } from './own-folder.ts';
+import { openNewCopy, openOwnFolder } from './own-folder.ts';
 import { RecipeGate } from './recipe-gate.ts';
 import { openSandboxPlace } from './workplace.ts';
 import type { Workplace } from './workplace.ts';
@@ -29,11 +29,22 @@ export async function openWorkplace(
   options: OpenSessionOptions,
   needs: WorkplaceNeeds,
 ): Promise<Workplace> {
+  const { record, row } = needs;
+  const project = await findProject(row.repo);
+  const isEarlier = record.findSession(row.id) !== null;
+  return options.startsAway === true && !isEarlier
+    ? openAway(options, needs, project)
+    : openHere(options, needs, { isEarlier, project });
+}
+
+async function openHere(
+  options: OpenSessionOptions,
+  needs: WorkplaceNeeds,
+  { isEarlier, project }: { readonly isEarlier: boolean; readonly project: string },
+): Promise<Workplace> {
   const { home, moveTo, sandbox = NO_SANDBOX } = options;
   const { record, resources, row } = needs;
-  const project = await findProject(row.repo);
   const { provider, saved } = await findEarlierPlace(home, needs, project);
-  const isEarlier = record.findSession(row.id) !== null;
   const now = isEarlier ? provider : sandbox;
   const wanted = saved?.folder ?? project;
   const lock = record.lockFolder(wanted);
@@ -57,6 +68,19 @@ export async function openWorkplace(
   return { ...next, notice: describeMove(now, next) };
 }
 
+/** Nobody looks at the new session, so the folder of the project stays free for the developer. */
+async function openAway(
+  options: OpenSessionOptions,
+  needs: WorkplaceNeeds,
+  project: string,
+): Promise<Workplace> {
+  const { home, runner, sandbox: name = NO_SANDBOX } = options;
+  const { record, row } = needs;
+  return name === NO_SANDBOX
+    ? openNewCopy({ home, project, record, sessionId: row.id }, runner)
+    : openPlace(options, needs, { isLocked: false, name, project, saved: null, wanted: project });
+}
+
 interface Wanted {
   readonly name: string;
   readonly project: string;
@@ -74,7 +98,11 @@ async function openPlace(
   if (name === NO_SANDBOX) {
     const state = findState(home, row.id);
     return wanted === project
-      ? openOwnFolder({ folder: row.repo, runner })
+      ? openOwnFolder({
+          folder: row.repo,
+          leaving: { home, project, record, sessionId: row.id },
+          runner,
+        })
       : openOwnFolder({ copyOf: { project, state }, folder: wanted, runner });
   }
   if (saved !== null && !isLocked) {

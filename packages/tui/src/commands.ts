@@ -9,6 +9,7 @@ export const COMMANDS = [
   { hint: 'each command and file', name: 'log' },
   { hint: 'open or close all details in the chat', name: 'details' },
   { hint: 'go on with an earlier session', name: 'sessions' },
+  { hint: 'what works in the background, in all projects', name: 'agents' },
   { hint: 'old sessions that still hold work', name: 'clean' },
   { hint: 'start a new session', name: 'new' },
   { hint: 'leave, and let the agent finish its work', name: 'background' },

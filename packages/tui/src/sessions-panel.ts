@@ -9,42 +9,59 @@ import type { FrameText, Panel } from './panel.ts';
 import { SessionPreview } from './session-preview.ts';
 import { toLine } from './text.ts';
 import type { Theme } from './theme.ts';
-import { describeAge } from './when.ts';
 
 /** Below this, only the list fits. */
 const MIN_WIDTH = 100;
 const LIST_WIDTH = '46%';
 
+/** What one list of sessions shows. */
+export interface SessionsView {
+  readonly title: string;
+  /** What stands there when it has none. */
+  readonly empty: string;
+  readonly read: () => Promise<readonly EarlierSession[]>;
+  /** In the order of the list. */
+  readonly createRows: (sessions: readonly EarlierSession[]) => readonly {
+    readonly group: string;
+    readonly hint: string;
+    readonly session: EarlierSession;
+  }[];
+  readonly onOpen: (session: EarlierSession, tell: (problem: string) => void) => void;
+}
+
 /** The list on the left, and the end of the chosen conversation on the right. */
-class SessionsPanel implements Panel {
+export class SessionsPanel implements Panel {
   public readonly root: Renderable;
   public readonly ownsKeys = true;
   public readonly isWide = true;
   readonly #host: CommandHost;
+  readonly #view: SessionsView;
   #text: FrameText;
   readonly #frame: Frame;
   readonly #finder: Finder;
   readonly #preview: SessionPreview;
   #sessions: readonly EarlierSession[] = [];
 
-  public constructor(host: CommandHost) {
+  public constructor(host: CommandHost, view: SessionsView) {
     const { context, theme } = host;
     this.#host = host;
+    this.#view = view;
     this.#text = {
       keys: `enter opens   ↑ ↓ chooses   esc ${host.talk.isNew ? 'starts a new one' : 'closes'}`,
-      title: 'Sessions',
+      title: view.title,
     };
     this.#frame = new Frame(context, theme, this.#text);
     this.#finder = new Finder(context, theme, {
+      empty: view.empty,
       onChoose: ({ id }) => {
         this.#open(id);
       },
       onEmpty: () => {
         this.#preview.empty();
       },
-      onMove: ({ id }) => {
+      onMove: () => {
         this.#frame.setText(this.#text);
-        this.#look(id);
+        this.#look();
       },
     });
     this.#preview = new SessionPreview(context, theme, host.backend.readHistory);
@@ -71,30 +88,11 @@ class SessionsPanel implements Panel {
     this.root = this.#frame.root;
   }
 
-  public show(sessions: readonly EarlierSession[]): void {
-    this.#sessions = sessions;
-    this.#text = { ...this.#text, title: `Sessions of this folder  ${sessions.length}` };
-    this.#frame.setText(this.#text);
-    const now = new Date();
-    const own = this.#host.talk.sessionId;
-    this.#finder.show(
-      sessions.map(({ id, state, text, title, usedAt }) => {
-        const { group, time } = describeAge(usedAt, now);
-        return {
-          group,
-          hidden: `${id} ${text}`,
-          hint:
-            id === own
-              ? 'this one'
-              : { closed: time, elsewhere: 'open elsewhere', works: 'works now' }[state],
-          id,
-          text: toLine(title) || 'no text',
-        };
-      }),
-    );
-    const [first] = sessions;
-    if (first !== undefined) {
-      this.#look(first.id);
+  public async refresh(): Promise<void> {
+    const sessions = await this.#view.read();
+    // The developer can have closed the list by now.
+    if (this.#host.isOpen(this)) {
+      this.#show(sessions);
     }
   }
 
@@ -117,35 +115,39 @@ class SessionsPanel implements Panel {
     this.root.destroyRecursively();
   }
 
+  #show(sessions: readonly EarlierSession[]): void {
+    this.#sessions = sessions;
+    this.#text = { ...this.#text, title: `${this.#view.title}  ${sessions.length}` };
+    this.#frame.setText(this.#text);
+    this.#finder.show(
+      this.#view.createRows(sessions).map(({ group, hint, session: { id, text, title } }) => ({
+        group,
+        hidden: `${id} ${text}`,
+        hint,
+        id,
+        text: toLine(title) || 'no text',
+      })),
+      this.#finder.chosen?.id,
+    );
+    this.#look();
+  }
+
   #open(id: string): void {
-    const isOwn = id === this.#host.talk.sessionId;
-    if (
-      !isOwn &&
-      this.#sessions.some((session) => session.id === id && session.state === 'elsewhere')
-    ) {
-      this.#frame.setText({ ...this.#text, title: 'Another Udon has this session open' });
-      return;
-    }
-    this.#host.close();
-    if (!isOwn) {
-      void this.#host.startSession(id);
+    const session = this.#sessions.find((one) => one.id === id);
+    if (session !== undefined) {
+      this.#view.onOpen(session, (title) => {
+        this.#frame.setText({ ...this.#text, title });
+      });
     }
   }
 
-  #look(id: string): void {
+  #look(): void {
+    const id = this.#finder.chosen?.id;
     const session = this.#sessions.find((one) => one.id === id);
-    if (session !== undefined && this.#preview.root.visible) {
+    if (session === undefined) {
+      this.#preview.empty();
+    } else if (this.#preview.root.visible) {
       void this.#preview.show(session);
     }
-  }
-}
-
-/** Opens the earlier sessions of the project, with what was said in the chosen one. */
-export async function openSessions(host: CommandHost): Promise<void> {
-  const panel = new SessionsPanel(host);
-  host.open(panel);
-  const sessions = await host.backend.listSessions();
-  if (host.isOpen(panel)) {
-    panel.show(sessions);
   }
 }

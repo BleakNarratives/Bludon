@@ -58,6 +58,31 @@ test('leaves with /background, and joins the work that still runs', async () => 
   await expect(second.waitFor('All of it is ready.')).resolves.toContain('and the short one');
 });
 
+test('works in a copy without a screen, and brings the work with /apply', async () => {
+  const desk = await createDesk();
+  await desk.file('.gitignore').write('packages/\n');
+  await desk.file('packages/one.txt').write('installed\n');
+  await finishAway(desk, [
+    WORK[0],
+    { args: { command: 'cat packages/one.txt > made.txt' }, tool: 'bash' },
+    { text: 'All of it is ready.' },
+  ]);
+
+  const isInProject = await desk.file('made.txt').exists();
+  await using screen = await desk.open([{ text: 'Fine.' }], ['--continue']);
+  await screen.waitFor('Type /apply');
+  const shown = await screen.waitFor('no sandbox · copy');
+  await screen.press(`/apply${ENTER}`);
+  await screen.waitFor('enter brings all');
+  await screen.press(ENTER);
+  await screen.waitFor('Your project has 1 file from this copy now.');
+
+  expect(isInProject).toBe(false);
+  expect(shown).toContain('All of it is ready.');
+  expect(shown).not.toContain('[Udon]');
+  await expect(desk.file('made.txt').text()).resolves.toBe('installed\n');
+});
+
 test('leaves no process behind when the developer leaves', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([
@@ -87,6 +112,18 @@ test('opens the session again when its process broke', async () => {
 
   await expect(screen.waitFor('All of it is ready.')).resolves.toContain('go on');
 });
+
+/** Leaves in the first step, and waits until the work is over. */
+async function finishAway(desk: Desk, answers: Parameters<Desk['open']>[0]): Promise<void> {
+  await using screen = await desk.open(answers);
+  await screen.waitFor('What should');
+  await screen.press(`do the long job${ENTER}`);
+  await waitForFile(desk.file('pid'));
+  await screen.press(`/background${ENTER}`);
+  await screen.exited;
+  await desk.file('go').write('');
+  await waitForEnd(desk);
+}
 
 async function readProcess(desk: Desk): Promise<number> {
   return Number(await desk.file('pid').text());

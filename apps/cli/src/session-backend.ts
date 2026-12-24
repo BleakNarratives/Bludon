@@ -1,10 +1,35 @@
-import { findUsualPlace, listSessions, readHistory, saveUsualPlace } from '@udon/session';
+import { findUsualPlace, listAway, listSessions, readHistory, saveUsualPlace } from '@udon/session';
+import type { EarlierSession as FoundSession } from '@udon/session';
 import { connectSession, readStatus } from '@udon/session-host';
+import type {
+  ConnectOptions,
+  HostedSession,
+  ScreenDialogs,
+  SessionStatus,
+} from '@udon/session-host';
 import type { Backend, EarlierSession } from '@udon/tui';
 
-import { chooseSandbox } from './home.ts';
+import { chooseSandbox, shorten } from './home.ts';
 import { nameHostCommand } from './host.ts';
 import { createPlaceBackend } from './place-backend.ts';
+
+/** Nobody is there to answer, so the answer to each question is no. */
+const NOBODY: ScreenDialogs = {
+  onEvent: () => {
+    // The process of the session keeps the news for the next screen.
+  },
+  onRecipe: {
+    allow: answerNo,
+    askValue: async () => {
+      await answerNo();
+      return '';
+    },
+  },
+  onRemote: answerNo,
+  onStep: () => {
+    // The list says that it starts.
+  },
+};
 
 /** The sessions of one project, for the screen. */
 export function createSessionBackend(
@@ -14,60 +39,104 @@ export function createSessionBackend(
 ): Pick<
   Backend,
   | 'connectPlace'
+  | 'listAway'
   | 'listPlaces'
   | 'listSessions'
   | 'open'
   | 'readHistory'
   | 'readUsualPlace'
   | 'saveUsualPlace'
+  | 'startAway'
 > {
+  const titles = new Map<string, string>();
+  const connect = createConnect(home, repo, sandbox);
   return {
     ...createPlaceBackend(home),
+    listAway: async () => {
+      const found = await listAway(home, titles);
+      const sessions = await Promise.all(found.map(async (session) => describe(home, session)));
+      // Somebody looks at the others now.
+      return sessions.filter(({ state }) => state !== 'elsewhere' && state !== 'closed');
+    },
     listSessions: async () => {
       const sessions = await listSessions(home, repo);
-      return Promise.all(
-        sessions.map(async ({ id, isOpen, model, sandbox: place, text, title, usedAt }) => ({
-          id,
-          model,
-          sandbox: place,
-          state: isOpen ? await readState(home, id) : 'closed',
-          text,
-          title,
-          usedAt,
-        })),
-      );
+      return Promise.all(sessions.map(async (session) => describe(home, session)));
     },
-    open: async ({ model, moveTo, onRecipe, onRemote, onStep, session }, onEvent) => {
-      const id = session ?? Bun.randomUUIDv7();
-      return connectSession({
-        command: nameHostCommand(id),
-        folder: repo,
-        home,
+    open: async ({ model, moveTo, session, ...dialogs }, onEvent) =>
+      connect(session ?? Bun.randomUUIDv7(), {
+        ...dialogs,
         onEvent,
-        onRecipe,
-        onRemote,
-        onStep,
-        sessionId: id,
-        wanted: {
-          model,
-          moveTo,
-          resume: session,
-          // The project can get a recipe while the screen is open.
-          sandbox: await chooseSandbox(moveTo?.place ?? sandbox, repo),
-        },
-      });
-    },
+        wanted: { model, moveTo, resume: session },
+      }),
     readHistory: async (id) => readHistory(home, id),
     readUsualPlace: async () => {
       const { isChosen, place } = await findUsualPlace(home, repo);
       return isChosen ? place : null;
     },
     saveUsualPlace: async (place) => saveUsualPlace(home, repo, place),
+    startAway: async (task, model) => {
+      const opened = await connect(Bun.randomUUIDv7(), {
+        ...NOBODY,
+        wanted: { model, startsAway: true },
+      });
+      await opened.sendAway(task);
+    },
+  };
+}
+
+type Connect = (
+  id: string,
+  options: Pick<ConnectOptions, keyof ScreenDialogs | 'wanted'>,
+) => Promise<HostedSession>;
+
+function createConnect(home: string, repo: string, sandbox: string | undefined): Connect {
+  return async (id, { wanted, ...dialogs }) =>
+    connectSession({
+      ...dialogs,
+      command: nameHostCommand(id),
+      folder: repo,
+      home,
+      sessionId: id,
+      wanted: {
+        ...wanted,
+        // The project can get a recipe while the screen is open.
+        sandbox: await chooseSandbox(wanted.moveTo?.place ?? sandbox, repo),
+      },
+    });
+}
+
+async function describe(home: string, session: FoundSession): Promise<EarlierSession> {
+  const { id, isCopy, isOpen, model, repo, sandbox, text, title, usedAt } = session;
+  const status = isOpen ? await readStatus(home, id) : undefined;
+  return {
+    folder: shorten(repo),
+    id,
+    isCopy,
+    model,
+    sandbox,
+    state: isOpen ? nameState(status) : findEnd(session),
+    text,
+    title: title === '' ? (status?.title ?? '') : title,
+    usedAt,
   };
 }
 
 /** Another process has the session. It can work there without a screen. */
-async function readState(home: string, id: string): Promise<EarlierSession['state']> {
-  const status = await readStatus(home, id);
-  return status === undefined || status.hasScreen ? 'elsewhere' : 'works';
+function nameState(status: SessionStatus | undefined): EarlierSession['state'] {
+  if (status === undefined || status.hasScreen) {
+    return 'elsewhere';
+  }
+  return status.isWaiting ? 'waits' : 'works';
+}
+
+async function answerNo(): Promise<boolean> {
+  await Promise.resolve();
+  return false;
+}
+
+function findEnd({ isReady, isStopped }: FoundSession): EarlierSession['state'] {
+  if (isStopped) {
+    return 'stopped';
+  }
+  return isReady ? 'ready' : 'closed';
 }

@@ -230,6 +230,9 @@ export class Talk {
       for (const event of conversation.history) {
         this.transcript.apply(event);
       }
+      if (conversation.stopReason !== undefined) {
+        this.transcript.note(`${conversation.stopReason} Write to go on.`);
+      }
       if (conversation.isWorking) {
         this.#join(conversation);
       }

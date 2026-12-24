@@ -39,17 +39,42 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
   ];
 }
 
+/** Where a session works, in a few words. */
+export function namePlace({
+  isCopy = false,
+  sandbox,
+}: {
+  readonly isCopy?: boolean | undefined;
+  readonly sandbox: string | null;
+}): string {
+  if (sandbox !== null) {
+    return sandbox.replace(':', ' · ');
+  }
+  return isCopy ? 'no sandbox · copy' : 'no sandbox';
+}
+
 /** The second line: the sandbox and what its machine has. Without one, the developer must see that. */
-export function createMachineLabels({ movesTo, place, sandbox }: Standing): readonly Label[] {
+export function createMachineLabels({
+  facts,
+  movesTo,
+  place,
+  sandbox,
+}: Standing): readonly Label[] {
   if (movesTo !== undefined) {
     return [{ icon: ICONS.sandbox, role: 'works', text: `moves to ${movesTo}` }];
   }
   if (sandbox === null) {
-    return [{ icon: ICONS.folder, role: 'ink', text: 'your folder, no sandbox' }];
+    return [
+      {
+        icon: ICONS.folder,
+        role: 'ink',
+        text: namePlace({ isCopy: facts.isCopy, sandbox }),
+      },
+    ];
   }
   const { cpuPercent, memory, ports = [] } = place?.sandbox?.machine ?? {};
   return [
-    { icon: ICONS.sandbox, role: 'accent', text: sandbox.replace(':', ' · ') },
+    { icon: ICONS.sandbox, role: 'accent', text: namePlace({ sandbox }) },
     ...(cpuPercent === undefined ? [] : [createLimit('cpu', cpuPercent)]),
     ...(memory === undefined
       ? []

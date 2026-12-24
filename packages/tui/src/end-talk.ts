@@ -1,7 +1,7 @@
 import type { Talk } from './talk.ts';
 
-/** `goes on` lets the agent finish its work without a screen. */
-export type Ending = 'ends' | 'goes on';
+/** `goes on` lets the agent finish its work without a screen. So does `next`, which opens another session. */
+export type Ending = 'ends' | 'goes on' | { readonly next: string };
 
 /** What the developer left behind. */
 export interface LeftSession {
@@ -9,14 +9,17 @@ export interface LeftSession {
   readonly id: string | undefined;
   /** The agent works on without a screen. */
   readonly goesOn: boolean;
+  /** The session that the developer wants to see now. */
+  readonly next?: string;
 }
 
 export async function endTalk(talk: Talk, how: Ending): Promise<LeftSession> {
-  if (how === 'goes on') {
-    return { goesOn: await talk.leave(), id: talk.sessionId };
+  if (how === 'ends') {
+    await stopAndClose(talk);
+    return { goesOn: false, id: talk.sessionId };
   }
-  await stopAndClose(talk);
-  return { goesOn: false, id: talk.sessionId };
+  const goesOn = await talk.leave();
+  return { goesOn, id: talk.sessionId, ...(how !== 'goes on' && how) };
 }
 
 export async function stopAndClose(talk: Talk): Promise<void> {

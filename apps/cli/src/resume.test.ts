@@ -32,7 +32,7 @@ test('shows the sessions with --resume, and opens one by its id', async () => {
   await using first = await desk.open([], ['--resume', id]);
 
   await expect(list.waitFor('the first job')).resolves.toContain('the second job');
-  await expect(list.waitFor('Two is done.')).resolves.toContain('your folder');
+  await expect(list.waitFor('Two is done.')).resolves.toContain('no sandbox');
   await expect(first.waitFor('One is done.')).resolves.not.toContain('Two is done.');
 });
 

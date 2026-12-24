@@ -2,6 +2,8 @@ import type { UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
+  /** The session does not work in the folder of the developer. */
+  readonly isCopy?: boolean;
   readonly model?: { readonly id: string; readonly name: string };
   /** Null when the session works in the folder of the developer. */
   readonly sandbox?: string | null;
@@ -15,7 +17,11 @@ export function readFacts(
 ): Facts {
   switch (event.type) {
     case 'session_opened': {
-      return { model: { id: event.model, name: event.modelName }, sandbox: event.sandbox };
+      return {
+        isCopy: event.isCopy,
+        model: { id: event.model, name: event.modelName },
+        sandbox: event.sandbox,
+      };
     }
     case 'context': {
       return event.percent === null ? {} : { contextPercent: event.percent };

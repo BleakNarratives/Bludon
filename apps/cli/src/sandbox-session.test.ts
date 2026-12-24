@@ -277,9 +277,10 @@ async function makeOld({ home }: Desk): Promise<void> {
     new Bun.Glob('**/record.db').scan({ absolute: true, cwd: home }),
   );
   using database = new Database(file, { strict: true });
-  database.run('DROP TABLE jobs');
-  database.run('DROP INDEX open_commands');
+  database.run('DROP TABLE jobs; DROP INDEX open_commands');
   database.run('ALTER TABLE commands DROP COLUMN rest');
+  database.run('ALTER TABLE sessions DROP COLUMN stop_reason');
+  database.run('ALTER TABLE sessions DROP COLUMN away');
   const tables = 'trusted_ports trusted_projects given_secrets project_places recipe_projects';
   for (const table of [...tables.split(' '), 'remote_places']) {
     database.run(`DROP TABLE ${table}`);

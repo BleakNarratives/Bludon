@@ -24,7 +24,7 @@ test.skipIf(Bun.which('docker') === null || process.platform === 'linux')(
     await screen.waitFor('Done.', 2);
     await screen.waitFor('What is next?');
     await moveTo(screen, 'Your folder');
-    await screen.waitFor('your folder, no sandbox');
+    await screen.waitFor('no sandbox');
     await screen.press(`go${ENTER}`);
     await screen.waitFor('Done.', 3);
     const left = readSandboxes(desk);

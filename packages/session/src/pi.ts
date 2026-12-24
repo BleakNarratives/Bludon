@@ -13,6 +13,7 @@ import type { ModelProvider } from '@udon/provider-api';
 import { watchLimits } from './limits.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
 import { openPiHome, openRuntime } from './runtime.ts';
+import { waitBeforeCalls } from './wait-before-calls.ts';
 
 export interface PiOptions {
   readonly home: string;
@@ -26,6 +27,7 @@ export interface PiOptions {
   /** They take the place of Pi's tools with the same name. */
   readonly tools: readonly ReturnType<typeof defineTool>[];
   readonly onEvent: (event: UdonEvent) => void;
+  readonly mayGoOn?: (() => Promise<boolean>) | undefined;
 }
 
 /** Starts Pi with one model provider. Nothing else of the developer's own Pi is used. */
@@ -131,7 +133,7 @@ function chooseModel(model: string, plugins: readonly ModelProvider[]): ChosenMo
 async function loadProvider(
   plugin: ModelProvider | undefined,
   settingsManager: SettingsManager,
-  { folder, home, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
+  { folder, home, mayGoOn, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
 ): Promise<DefaultResourceLoader> {
   const { factories, paths } = (await plugin?.load(home)) ?? { factories: [], paths: [] };
   const loader = new DefaultResourceLoader({
@@ -140,7 +142,7 @@ async function loadProvider(
     additionalSkillPaths: [path.join(repo, '.agents', 'skills')],
     agentDir: piHome,
     cwd: repo,
-    extensionFactories: [...factories, watchLimits(onEvent)],
+    extensionFactories: [...factories, watchLimits(onEvent), waitBeforeCalls(mayGoOn)],
     // The repository must not add code to Udon through its own `.pi` folder.
     noExtensions: true,
     settingsManager,

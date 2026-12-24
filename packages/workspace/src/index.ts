@@ -8,7 +8,7 @@ export type {
   ProjectPlaces,
   Trust,
 } from './record.ts';
-export { copyProject, findProject, refuseHome } from './job-folder.ts';
+export { copyProject, findProject, refuseHome, startCopy } from './job-folder.ts';
 export { openSharedFiles } from './shared-files.ts';
 export type { SharedFiles, SharedFilesOptions } from './shared-files.ts';
 export { hasCopyWork, hasOpenQuestions, prepareCopyDelivery } from './old-copy.ts';

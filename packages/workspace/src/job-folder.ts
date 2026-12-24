@@ -3,9 +3,11 @@ import { cp, exists, lstat, mkdir, realpath, rename, rm } from 'node:fs/promises
 import { homedir } from 'node:os';
 import path from 'node:path';
 
+import { openFolder } from './folder-side.ts';
 import { readLine } from './git.ts';
 import type { Git } from './git.ts';
-import { openOwnGit } from './record-of-files.ts';
+import { Privacy } from './privacy.ts';
+import { openFileRecord, openOwnGit } from './record-of-files.ts';
 
 const NO_REPOSITORY = 128;
 
@@ -53,6 +55,22 @@ export async function copyProject(project: string, job: string): Promise<void> {
     verbatimSymlinks: true,
   });
   await separate(project, job);
+}
+
+/** Copies a project for a session without a sandbox, and records what the copy starts with. */
+export async function startCopy(
+  project: string,
+  { folder, state }: { readonly folder: string; readonly state: string },
+): Promise<void> {
+  // A crash can leave a half copy.
+  await rm(path.dirname(folder), { force: true, recursive: true });
+  await rm(state, { force: true, recursive: true });
+  await copyProject(project, folder);
+  const { empty, git, trees } = await openFileRecord(state, folder);
+  const privacy = await new Privacy(state, trees).load();
+  const line = trees.openLine('refs/udon/folder');
+  line.add(empty, 'sent');
+  line.add(await openFolder(folder, git, privacy).read(empty), 'sent');
 }
 
 async function separate(project: string, job: string): Promise<void> {

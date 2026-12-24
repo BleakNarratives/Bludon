@@ -39,7 +39,7 @@ export interface Workplace extends AsyncDisposable {
   /** The same files on this computer. */
   readonly ownFolder: string;
   readonly runner: CommandRunner;
-  /** Another session has the folder of the developer, so this one works in a copy. */
+  /** The session works in a copy, and not in the folder of the developer. */
   readonly isCopy: boolean;
   /** The variables that a command gets. */
   readonly env: Readonly<Record<string, string | undefined>>;
@@ -64,6 +64,8 @@ export interface Workplace extends AsyncDisposable {
   readonly closePort?: (port: number) => Promise<void>;
   /** What the agent has to know about a new place. */
   readonly notice?: string;
+  /** Only there where the session works in the project itself. See `leaveProject` of the session. */
+  readonly leaveProject?: () => Promise<string>;
   /** From now on, the files stay after the session closes. */
   readonly keep: () => void;
   /** The same session opens again at once, so its machine goes on. */

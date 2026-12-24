@@ -3,7 +3,7 @@ import type { MouseEvent, OptimizedBuffer, RenderContext } from '@opentui/core';
 
 import { toRgba } from './color.ts';
 import type { Rgb } from './color.ts';
-import { cut, drawSpan } from './text.ts';
+import { cut, drawSpan, drawSpinner } from './text.ts';
 import type { Span } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
 import type { Theme } from './theme.ts';
@@ -19,6 +19,8 @@ export interface Row {
   readonly hint?: string;
   /** Stand on the right as small fields of color. */
   readonly colors?: readonly Rgb[];
+  /** A mark turns in front of the text. Without `true` or `false`, the row has no place for it. */
+  readonly isBusy?: boolean;
   /** Rows next to each other with the same group stand under its name. */
   readonly group?: string;
 }
@@ -30,6 +32,7 @@ const CHOSEN = 0.18;
 const DETAIL_LEFT = 14;
 const COLOR_WIDTH = 2;
 const PADDING = 2;
+const MARK_WIDTH = 2;
 const HALF = 0.5;
 
 /** Rows to choose from, with the keys and with the mouse. */
@@ -42,6 +45,7 @@ export class List extends Renderable {
   #rows: readonly Row[] = [];
   #lines: readonly Line[] = [];
   #index = 0;
+  #now = 0;
 
   public constructor(
     context: RenderContext,
@@ -86,6 +90,14 @@ export class List extends Renderable {
   public repaint(theme: Theme): void {
     this.#theme = theme;
     this.requestRender();
+  }
+
+  /** Turns the marks of the busy rows. */
+  public tick(now: number): void {
+    this.#now = now;
+    if (this.#rows.some(({ isBusy }) => isBusy === true)) {
+      this.requestRender();
+    }
   }
 
   /** One step goes around the end of the list. A page stops there. */
@@ -157,7 +169,7 @@ export class List extends Renderable {
 
   #draw(
     buffer: OptimizedBuffer,
-    { colors = [], detail = '', hint = '', text }: Row,
+    { colors = [], detail = '', hint = '', isBusy, text }: Row,
     { isChosen, top }: { readonly isChosen: boolean; readonly top: number },
   ): void {
     if (isChosen) {
@@ -172,7 +184,12 @@ export class List extends Renderable {
     const quiet = inkOf(this.#theme, STRENGTH.quiet);
     const ink = isChosen ? inkOf(this.#theme) : quiet;
     const left = this.screenX + PADDING;
-    write(left, { color: ink, isBold: isChosen, text: cut(text, room) });
+    const indent = isBusy === undefined ? 0 : MARK_WIDTH;
+    if (isBusy === true) {
+      const color = inkOf(this.#theme, STRENGTH.full, 'works');
+      write(left, { color, isBold: true, text: drawSpinner(this.#now) });
+    }
+    write(left + indent, { color: ink, isBold: isChosen, text: cut(text, room - indent) });
     write(this.screenX + DETAIL_LEFT, { color: quiet, text: cut(detail, room - DETAIL_LEFT) });
     write(right - hint.length, { color: inkOf(this.#theme, STRENGTH.faint), text: hint });
     for (const [index, color] of colors.entries()) {

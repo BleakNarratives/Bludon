@@ -13,6 +13,11 @@ export class Story {
     return this.#events;
   }
 
+  /** The first message of the developer. */
+  public get title(): string {
+    return this.#events.find((event) => event.type === 'user_message')?.text ?? '';
+  }
+
   /** The messages that the agent has not read. */
   public get waiting(): readonly WaitingMessage[] {
     return this.#waiting.map((text) => ({ answer: this.#answers.get(text), text }));

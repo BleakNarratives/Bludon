@@ -13,7 +13,7 @@ describe('a session without a named sandbox', () => {
     const desk = await createDesk();
 
     await using screen = await desk.open(ANSWER);
-    const shown = await screen.waitFor('your folder, no sandbox');
+    const shown = await screen.waitFor('no sandbox');
     const { events } = await desk.run(['run', 'hi'], ANSWER);
 
     expect(shown).toContain('What should we make?');
@@ -48,6 +48,26 @@ describe('a session without a named sandbox', () => {
       expect(isLeft).toBe(false);
       expect(JSON.stringify(events[0])).toMatch(/"sandbox":"local:/u);
       expect(JSON.stringify(events)).toContain('now it is gone');
+    },
+  );
+
+  it.skipIf(Bun.which('docker') === null)(
+    'keeps the work of an agent from the list out of the project',
+    async () => {
+      const desk = await createDesk();
+      await writeRecipe(desk, 'check: exit 0');
+      const work = { args: { command: 'echo blue > wall.txt' }, tool: 'bash' };
+      await using list = await desk.open([work, { text: 'It is painted.' }], ['agents']);
+      await list.waitFor('no agents yet');
+      await list.press('paint the wall\r');
+      const shown = await list.waitFor('It is painted.');
+      await list.press('\u0003');
+      await list.exited;
+      await removeSandboxes(desk);
+
+      expect(shown).toMatch(/paint the wall .*local/u);
+      expect(shown).not.toContain('failed');
+      await expect(desk.file('wall.txt').exists()).resolves.toBe(false);
     },
   );
 

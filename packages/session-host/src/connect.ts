@@ -14,9 +14,11 @@ import type { Door } from './door.ts';
 import type { HostedDelivery, OpenedSession, SessionStatus, WantedSession } from './protocol.ts';
 import { Screen } from './screen.ts';
 import type { ScreenDialogs } from './screen.ts';
-import { createWire } from './wire.ts';
+import { createWire, ProcessEndedError } from './wire.ts';
 
 const RETRY_MS = 10;
+/** A sandbox can take some time to stop. */
+const CLOSING_MS = 20_000;
 
 export interface HostedSession
   extends
@@ -34,6 +36,8 @@ export interface HostedSession
   readonly ended: Promise<void>;
   /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */
   readonly leave: () => Promise<boolean>;
+  /** Sends a message and leaves at once. */
+  readonly sendAway: (message: string) => Promise<void>;
   /** Stops the work and closes the session. */
   readonly close: () => Promise<void>;
 }
@@ -50,18 +54,44 @@ export interface ConnectOptions extends ScreenDialogs {
 
 /** Connects a screen to the process of a session, and starts that process when it is missing. */
 export async function connectSession(options: ConnectOptions): Promise<HostedSession> {
+  const deadline = performance.now() + CLOSING_MS;
+  let mayBreak = true;
+  while (performance.now() < deadline) {
+    try {
+      const session = await tryToOpen(options);
+      if (session !== undefined) {
+        return session;
+      }
+    } catch (error) {
+      // It can end between the connection and the question. A second time is no accident.
+      if (!(error instanceof ProcessEndedError) || !mayBreak) {
+        throw error;
+      }
+      mayBreak = false;
+    }
+    await Bun.sleep(RETRY_MS);
+  }
+  throw new Error('This session still closes. Open it again in a moment.');
+}
+
+/** Gives nothing while the process of the session closes, because its work ended a moment ago. */
+async function tryToOpen(options: ConnectOptions): Promise<HostedSession | undefined> {
   const address = await findAddress(options.home, options.sessionId);
   const socket = (await tryToConnect(address)) ?? (await start(address, options));
   const ended = waitForEnd(socket);
   const door = new RpcSession<Door>(createWire(socket)).getRemoteMain();
   try {
     const opened = await door.open(options.wanted, new Screen(options));
+    if ('isClosing' in opened) {
+      socket.end();
+      return undefined;
+    }
     if ('workLeft' in opened) {
       throw new WorkLeftError(opened.workLeft);
     }
-    const { history, id, isWorking, waiting } = opened;
+    const { history, id, isWorking, stopReason, waiting } = opened;
     const ends = createEnds(door, socket, ended);
-    return { ...createCalls(door), ...ends, ended, history, id, isWorking, waiting };
+    return { ...createCalls(door), ...ends, ended, history, id, isWorking, stopReason, waiting };
   } catch (error) {
     socket.end();
     throw error;
@@ -88,7 +118,7 @@ export async function readStatus(
 
 function createCalls(
   door: RpcStub<Door>,
-): Omit<HostedSession, keyof OpenedSession | 'close' | 'ended' | 'leave'> {
+): Omit<HostedSession, keyof OpenedSession | 'close' | 'ended' | 'leave' | 'sendAway'> {
   return {
     abort: async () => {
       await askWhenThere(door.abort());
@@ -111,7 +141,7 @@ function createEnds(
   door: RpcStub<Door>,
   socket: Socket,
   ended: Promise<void>,
-): Pick<HostedSession, 'close' | 'leave'> {
+): Pick<HostedSession, 'close' | 'leave' | 'sendAway'> {
   return {
     close: async () => {
       await askWhenThere(door.close());
@@ -123,6 +153,11 @@ function createEnds(
       socket.end();
       await ended;
       return goesOn ?? false;
+    },
+    sendAway: async (message) => {
+      await door.sendAway(message);
+      socket.end();
+      await ended;
     },
   };
 }

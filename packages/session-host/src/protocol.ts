@@ -2,7 +2,10 @@ import type { UdonEvent } from '@udon/events';
 import type { OpenSessionOptions, RecipeDialog, UdonSession } from '@udon/session';
 
 /** What a screen says about the session that it wants. The process knows the rest itself. */
-export type WantedSession = Pick<OpenSessionOptions, 'model' | 'moveTo' | 'resume' | 'sandbox'>;
+export type WantedSession = Pick<
+  OpenSessionOptions,
+  'model' | 'moveTo' | 'resume' | 'sandbox' | 'startsAway'
+>;
 
 export type OpenStep = Parameters<NonNullable<OpenSessionOptions['onStep']>>[0];
 export type RecipeQuestion = Parameters<RecipeDialog['allow']>[0];
@@ -28,18 +31,29 @@ export interface OpenedSession {
   readonly id: string;
   /** The agent works already, because the session went on without a screen. */
   readonly isWorking: boolean;
+  /** Why Udon stopped the session without the developer. */
+  readonly stopReason: string | undefined;
   /** Messages of the developer that the agent has not read. */
   readonly waiting: readonly WaitingMessage[];
 }
 
 export interface SessionStatus {
   readonly hasScreen: boolean;
+  /** Too many other sessions work without a screen now. */
+  readonly isWaiting: boolean;
   readonly isWorking: boolean;
+  /** The first message. The conversation gets its file only with the first answer. */
+  readonly title: string;
 }
 
 /** An error loses its class on the way, so this one has a field of its own. */
 export interface WorkLeft {
   readonly workLeft: readonly string[];
+}
+
+/** The work ended a moment ago. Another process can open the session when this one has gone. */
+export interface Closing {
+  readonly isClosing: true;
 }
 
 type Delivery = NonNullable<Awaited<ReturnType<UdonSession['prepareDelivery']>>>;

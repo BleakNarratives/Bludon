@@ -6,6 +6,7 @@ import type { UdonEvent } from '@udon/events';
 import { openRecord } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
+import { NO_SANDBOX } from './job-places.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { toHistory } from './translate.ts';
 
@@ -18,25 +19,79 @@ export interface EarlierSession {
   readonly usedAt: Date;
   /** Missing when the record does not know the session. */
   readonly model: string | undefined;
-  /** The sandbox provider. Null when the session works in the folder of the developer. */
+  /** The folder of its project. */
+  readonly repo: string;
+  /** The sandbox provider. Null when it has none. */
   readonly sandbox: string | null;
+  /** Without a sandbox, it works in a copy of the project and not in the project itself. */
+  readonly isCopy: boolean;
   /** A Udon has it open now, so no other one can open it. */
   readonly isOpen: boolean;
+  /** Udon stopped it without the developer, or its process broke. */
+  readonly isStopped: boolean;
+  /** Its work ended without the developer, who has not looked yet. */
+  readonly isReady: boolean;
 }
 
 /** The earlier sessions of a repository, the last one first. */
 export async function listSessions(home: string, repo: string): Promise<readonly EarlierSession[]> {
   const sessions = await SessionManager.list(repo, findTranscripts(home));
   using record = await openRecord(home);
-  return sessions.map(({ allMessagesText, firstMessage, id, modified }) => ({
-    id,
-    isOpen: record.isSessionOpen(id),
-    model: record.findSession(id)?.model,
-    sandbox: record.findJob(id)?.provider ?? null,
-    text: allMessagesText,
-    title: firstMessage,
-    usedAt: modified,
-  }));
+  return sessions.map(({ allMessagesText, firstMessage, id, modified }) =>
+    describe(record, {
+      id,
+      model: record.findSession(id)?.model,
+      repo,
+      text: allMessagesText,
+      title: firstMessage,
+      usedAt: modified,
+    }),
+  );
+}
+
+/**
+ * The sessions of all projects that work or worked without the developer. A title never changes,
+ * so `titles` keeps them for the next look.
+ */
+export async function listAway(
+  home: string,
+  titles: Map<string, string>,
+): Promise<readonly EarlierSession[]> {
+  using record = await openRecord(home);
+  return record.awaySessions().map(({ id, model, repo, transcript, usedAt }) => {
+    const title = titles.get(id) ?? readTitle(home, repo, transcript);
+    if (title !== '') {
+      titles.set(id, title);
+    }
+    return describe(record, { id, model, repo, text: title, title, usedAt: new Date(usedAt) });
+  });
+}
+
+/** Adds what the record knows about the state. */
+function describe(
+  record: JobRecord,
+  said: Pick<EarlierSession, 'id' | 'model' | 'repo' | 'text' | 'title' | 'usedAt'>,
+): EarlierSession {
+  const { id } = said;
+  const isOpen = record.isSessionOpen(id);
+  const away = record.findAway(id);
+  const provider = record.findJob(id)?.provider ?? null;
+  return {
+    ...said,
+    isCopy: provider === NO_SANDBOX,
+    isOpen,
+    isReady: away === 'ready',
+    isStopped: record.findStop(id) !== undefined || (away === 'works' && !isOpen),
+    sandbox: provider === NO_SANDBOX ? null : provider,
+  };
+}
+
+function readTitle(home: string, repo: string, transcript: string): string {
+  const conversation = SessionManager.open(transcript, findTranscripts(home), repo);
+  const messages = conversation
+    .getEntries()
+    .flatMap((entry) => (entry.type === 'message' ? [entry.message] : []));
+  return toHistory(messages).find((event) => event.type === 'user_message')?.text ?? '';
 }
 
 /** Tells what was said in a session, without opening it. */

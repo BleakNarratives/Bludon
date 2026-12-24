@@ -1123,7 +1123,7 @@ A search on 2026-12-24, in the issues of Claude Code and Codex. What we do about
 | The agent forgets a part after resume ([7](https://github.com/openai/codex/issues/9198), [8](https://github.com/anthropics/claude-code/issues/22107))                                                | Pi keeps the conversation in one file. A long session that was made shorter is not tested yet                             |
 | The first message after a long break costs a lot, because the cache of the model is gone ([9](https://github.com/anthropics/claude-code/issues/38029))                                               | Open. Proposed: say the size before the message, and offer to go on with a summary                                        |
 
-Also open: sessions of all folders in one list, a name for a session, and a project folder that got another name.
+Also open: closed sessions of all folders in one list, a name for a session, and a project folder that got another name.
 
 ### Work in the background
 
@@ -1138,10 +1138,35 @@ Built:
 - The process ends when no screen is there and nothing is left to do. `udon --resume` shows such a session as "works now", and opens it in the middle of its work.
 - When the process breaks, the chat says so, and the next message opens the session again.
 - Without a screen, the answer to each question of Udon is no. So a new recipe or a remote place does not start on its own.
+- At most three sessions work without a screen at the same time, over all projects. Another one waits before its next step, so no command stops in the middle. A session with a screen never waits.
+  Each place is a lock file, so the system frees it when a process dies.
+- A session that worked for 60 minutes without a screen stops. The list says "needs you", the chat says why, and the next message goes on. The time that it waits does not count.
+- Both numbers are in `~/.config/udon/config.yaml`: `background: { at-once: 3, minutes: 60 }`. `packages/config` reads the file, and a mistake in it stops the start of a session with its name.
 - `udon run` and `udon resume` keep the engine in their own process, because a script waits for the result.
+- `udon agents` and `/agents` open the home of the agents, a screen of its own. The user asked for this on 2026-12-24, as in Claude Code. It opens also when there are none.
+  The top says which model, place and folder a new agent gets, and how many agents are in each state. The list is in the middle, with the end of the chosen conversation next to it.
+  - The box at the bottom starts a new session in the background, and the developer stays in the list. Enter in the empty box opens the chosen agent, and Esc goes to a chat.
+  - The left arrow in the empty box of a chat opens the list, and the right arrow opens the chosen agent. The user asked for the left arrow on 2026-12-24.
+    The session of that chat stands first, as "Open here". It keeps its screen, so its work goes on where it is, and Esc goes back to it.
+  - A session that starts from the list works in a copy of the project from its first step on, also in a sandbox. So nothing from this list writes to the folder of the developer before `/apply`.
+  - The task does not get lost when the developer leaves at once: Udon first hands it over.
+  - A mark turns in front of each agent that starts or works.
+- The list shows what works without a screen, in all projects. The groups are: Needs you, Ready to look at, Works now, Waits for its turn. The list follows the work while it is open.
+  - "Ready" means that the work ended and the developer has not opened the session since. "Needs you" means that Udon stopped it, that it failed, or that its process broke.
+  - Enter opens the session in its own project. The session that was open goes on in the background.
+  - A session that another Udon shows is not in the list.
+- `--resume` stays the list of all sessions of one folder. Each row says where the session works. The two lists have different questions: what was said here, and what runs now. The user agreed to this on 2026-12-24.
+- One plain word that is no command, such as `udon agnets`, is a mistake and no message. `udon run agnets` sends it.
+- A message on the command line uses the model that the developer chose on the screen, unless they name another one.
 
-Not built: the groups, the question at Ctrl+C, answers from the list, a copy of its own for each session in the background, the limits, the line about the result, and the messages of the computer.
-Until the limits exist, only the end of the turn stops a session in the background.
+- Without a screen, a session does not work in the folder of the developer. The command that runs now ends there. Before the next step, Udon copies the project, and the work goes on in the copy.
+  The copy has everything, also files that git ignores and installed packages. The session stays there when the developer comes back, and `/apply` brings its files. Commits do not come along yet.
+  - What the agent started in the background stops with the move, for example a server.
+  - When Udon cannot make the copy, the session stops and says why. It never goes on in the project.
+  - The copy is no wall. A session without a sandbox can still write to any path on the computer, and Udon only tells the agent not to touch the project.
+  - A session in a sandbox keeps its sandbox. The first one of a project that did not start from the list still sends each save to the folder of the developer, as "Where the files live" says. If that must stop too without a screen is an open question.
+
+Not built: stop from the list, the question at Ctrl+C, answers from the list, the line about the result, and the messages of the computer.
 
 What hurts people there, from the same search:
 
@@ -1155,7 +1180,7 @@ What hurts people there, from the same search:
 The whole design:
 
 - There is no second kind of thing. A session in the background is a session, with the same id, list and `--resume`.
-- The list of the sessions gets its groups from the state: Needs you, Ready to look at, Works, then the days. `udon agents` and `/agents` open the same list. A message typed there starts a new session in the background.
+- The list of the agents gets its groups from the state. A message typed there starts a new session in the background.
 - `/background` lets the open session go on without the screen. The question at Ctrl+C offers the same.
 - Each session has a process of its own, which does not belong to the terminal. The screen connects to it through the event stream. So the engine of "Where a session runs" is one process for each session, not one for all: when one breaks, the others go on.
 - The process holds the lock of the session, and the system frees it when the process dies. So Udon never says "works" about a dead process. A session that ended without a result says "stopped in the middle", never "done".

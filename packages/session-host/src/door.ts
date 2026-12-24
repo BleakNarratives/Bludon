@@ -6,6 +6,7 @@ import type { RpcStub } from 'capnweb';
 
 import type { LiveSession } from './live.ts';
 import type {
+  Closing,
   OpenedSession,
   ScreenLink,
   SessionStatus,
@@ -26,7 +27,7 @@ export class Door extends RpcTarget {
   public async open(
     wanted: WantedSession,
     link: RpcStub<ScreenLink>,
-  ): Promise<OpenedSession | WorkLeft> {
+  ): Promise<Closing | OpenedSession | WorkLeft> {
     const screen = keep(link);
     // The terminal can close while the session opens.
     this.#screen = screen;
@@ -46,6 +47,12 @@ export class Door extends RpcTarget {
 
   public async send(message: string): Promise<Outcome> {
     return this.#live.send(message);
+  }
+
+  public async sendAway(message: string): Promise<void> {
+    if (this.#screen !== undefined) {
+      await this.#live.sendAway(message, this.#screen);
+    }
   }
 
   public async steer(message: string): Promise<boolean> {

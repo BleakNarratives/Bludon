@@ -53,6 +53,17 @@ export interface Desk {
     answers: readonly FakeStep[],
     place?: string,
   ) => Promise<Finished>;
+  /** The same, without UDON_MODEL. */
+  readonly runWithoutModel: (
+    args: readonly string[],
+    answers: readonly FakeStep[],
+  ) => Promise<Finished>;
+}
+
+interface Launch {
+  readonly env?: Record<string, string | undefined>;
+  readonly input?: Blob | 'ignore';
+  readonly place?: string;
 }
 
 /** Udon keeps its record in `udonHome`, or else next to the project. `programs` replaces PATH. */
@@ -83,11 +94,11 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
   const launch = async (
     args: readonly string[],
     answers: readonly FakeStep[],
-    { input = 'ignore', place = repo }: { input?: Blob | 'ignore'; place?: string } = {},
+    { env = {}, input = 'ignore', place = repo }: Launch = {},
   ): Promise<UdonProcess> =>
     Bun.spawn([process.execPath, command, ...args], {
       cwd: place,
-      env: await createEnv(answers),
+      env: { ...(await createEnv(answers)), ...env },
       stderr: 'pipe',
       stdin: input,
       stdout: 'pipe',
@@ -105,6 +116,8 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
       }),
     repo,
     run: async (args, answers, place = repo) => finish(await start(args, answers, place)),
+    runWithoutModel: async (args, answers) =>
+      finish(await launch([...args, '--json'], answers, { env: { UDON_MODEL: undefined } })),
     show: async (args, answers) => {
       const udon = await launch(args, answers);
       return udon.stdout.text();

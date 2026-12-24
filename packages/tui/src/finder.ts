@@ -13,6 +13,8 @@ export interface FinderEvents {
   readonly onChoose: (row: Row) => void;
   /** Tells which row is chosen now, before the developer accepts it. */
   readonly onMove?: (row: Row) => void;
+  /** What stands there when there are no rows. */
+  readonly empty?: string;
   /** No row fits the search. */
   readonly onEmpty?: () => void;
 }
@@ -50,9 +52,14 @@ export class Finder {
       }
     });
     this.#list = new List(context, theme, events);
+    this.#list.empty = events.empty ?? this.#list.empty;
     this.root.add(this.#input);
     this.root.add(this.#list);
     this.repaint(theme);
+  }
+
+  public get chosen(): Row | undefined {
+    return this.#list.chosen;
   }
 
   public get count(): number {

@@ -1,10 +1,21 @@
 import type { Outcome, UdonEvent } from '@udon/events';
 import type { OpenSessionOptions, UdonSession } from '@udon/session';
 
-import type { OpenedSession, ScreenLink, SessionStatus, WantedSession } from './protocol.ts';
+import { Asking } from './asking.ts';
+import { Background, describeLimit, noteEnd } from './background.ts';
+import type { BackgroundLimits } from './background.ts';
+import type {
+  Closing,
+  OpenedSession,
+  ScreenLink,
+  SessionStatus,
+  WantedSession,
+} from './protocol.ts';
 import { Story } from './story.ts';
 
-type Hooks = Required<Pick<OpenSessionOptions, 'onEvent' | 'onRecipe' | 'onRemote' | 'onStep'>>;
+type Hooks = Required<
+  Pick<OpenSessionOptions, 'mayGoOn' | 'onEvent' | 'onRecipe' | 'onRemote' | 'onStep'>
+>;
 
 /** Opens the engine. Only the command knows the providers. */
 export type OpenHosted = (wanted: WantedSession, hooks: Hooks) => Promise<UdonSession>;
@@ -15,16 +26,23 @@ export type OpenHosted = (wanted: WantedSession, hooks: Hooks) => Promise<UdonSe
  */
 export class LiveSession {
   readonly #open: OpenHosted;
+  readonly #background: Background;
+  readonly #asking = new Asking(() => this.#screen);
   readonly #story = new Story();
   readonly #end = Promise.withResolvers<boolean>();
   #opening: Promise<UdonSession> | undefined;
   #screen: ScreenLink | undefined;
   #turn: Promise<Outcome> | undefined;
   #closing: Promise<void> | undefined;
-  #questions = 0;
+  /** The session leaves the folder of the developer. */
+  #moving: Promise<void> | undefined;
+  #model: string | undefined;
 
-  public constructor(open: OpenHosted) {
+  public constructor(open: OpenHosted, limits: BackgroundLimits) {
     this.#open = open;
+    this.#background = new Background(limits, () => {
+      void this.#stopAtLimit(limits.minutes);
+    });
   }
 
   /** Settles when the session has closed. */
@@ -33,7 +51,12 @@ export class LiveSession {
   }
 
   public get status(): SessionStatus {
-    return { hasScreen: this.#screen !== undefined, isWorking: this.#turn !== undefined };
+    return {
+      hasScreen: this.#screen !== undefined,
+      isWaiting: this.#background.isWaiting,
+      isWorking: this.#turn !== undefined,
+      title: this.#story.title,
+    };
   }
 
   public get turn(): Promise<Outcome> | undefined {
@@ -45,25 +68,33 @@ export class LiveSession {
     return this.#opening !== undefined;
   }
 
-  public async open(wanted: WantedSession, screen: ScreenLink): Promise<OpenedSession> {
+  get #isWorking(): boolean {
+    return this.#turn !== undefined || this.#moving !== undefined;
+  }
+
+  public async open(wanted: WantedSession, screen: ScreenLink): Promise<Closing | OpenedSession> {
     if (this.#screen !== undefined) {
       throw new Error('Another Udon has this session open.');
     }
     if (this.#closing !== undefined) {
-      throw new Error('This session closes now. Open it again in a moment.');
+      return { isClosing: true };
     }
     this.#screen = screen;
     if (this.#opening !== undefined) {
-      const { id } = await this.#opening;
+      this.#background.stop(true);
+      await this.#moving;
+      const { id, noteAway } = await this.#opening;
+      noteAway(null);
       // The same way as the news, so nothing can come before what was earlier.
       screen.onEvents(this.#story.events);
-      return { ...this.#describe(id), history: [] };
+      return { ...this.#describe(id), history: [], stopReason: undefined };
     }
+    this.#model = wanted.model;
     this.#opening = this.#open(wanted, this.#createHooks());
     try {
-      const { history, id } = await this.#opening;
+      const { history, id, stopReason } = await this.#opening;
       this.#story.add(...history);
-      return { ...this.#describe(id), history };
+      return { ...this.#describe(id), history, stopReason };
     } catch (error) {
       this.#end.resolve(true);
       throw error;
@@ -72,6 +103,7 @@ export class LiveSession {
 
   /** The session, for all that needs no more than the engine. */
   public async use(): Promise<UdonSession> {
+    await this.#moving;
     if (this.#opening === undefined) {
       throw new Error('This session is not open yet.');
     }
@@ -81,18 +113,15 @@ export class LiveSession {
   public async send(message: string): Promise<Outcome> {
     const session = await this.use();
     this.#story.say(message);
-    this.#turn = session.send(message);
-    let outcome: Outcome = 'failed';
-    try {
-      outcome = await this.#turn;
-      return outcome;
-    } finally {
-      this.#turn = undefined;
-      // A screen gets the end of the turn first, and it can have the next message.
-      if (this.#screen === undefined) {
-        void this.#goOn(outcome);
-      }
-    }
+    return this.#run(session, message);
+  }
+
+  /** Sends a message and leaves, so the agent works without a screen from the start. */
+  public async sendAway(message: string, screen: ScreenLink): Promise<void> {
+    const session = await this.use();
+    this.#story.say(message);
+    void this.#run(session, message);
+    await this.leave(screen);
   }
 
   public async steer(message: string): Promise<boolean> {
@@ -116,7 +145,8 @@ export class LiveSession {
       return true;
     }
     this.#screen = undefined;
-    if (this.#turn !== undefined) {
+    if (this.#isWorking) {
+      this.#workAway(await this.use());
       return true;
     }
     return this.#goOn('done');
@@ -127,7 +157,92 @@ export class LiveSession {
     await this.#closing;
   }
 
+  async #run(session: UdonSession, message: string): Promise<Outcome> {
+    const turn = session.send(message);
+    this.#turn = turn;
+    let outcome: Outcome = 'failed';
+    try {
+      outcome = await turn;
+      return outcome;
+    } finally {
+      this.#turn = undefined;
+      // A screen gets the end of the turn first, and it can have the next message.
+      if (this.#screen === undefined && this.#moving === undefined) {
+        if (this.#closing === undefined) {
+          noteEnd(session, outcome, this.#story.events);
+        }
+        void this.#goOn(outcome);
+      }
+    }
+  }
+
+  #workAway(session: UdonSession): void {
+    session.noteAway('works');
+    this.#background.start(session);
+  }
+
+  /** The agent asks before each step. */
+  async #mayGoOn(): Promise<boolean> {
+    if (!(await this.#background.mayGoOn())) {
+      return false;
+    }
+    const session = await this.#opening;
+    if (session?.leaveProject !== undefined && this.#screen === undefined) {
+      this.#moving ??= this.#leaveProject(session, session.leaveProject);
+    }
+    return this.#moving === undefined;
+  }
+
+  /** Nobody looks at the work, so it must not happen in the folder of the developer. */
+  async #leaveProject(session: UdonSession, copy: () => Promise<string>): Promise<void> {
+    let problem = '';
+    try {
+      this.#story.forgetWaiting();
+      const unread = session.takeUnread();
+      await session.abort();
+      await this.#turn;
+      // The next message takes this back, so it stays only after a crash.
+      session.noteStop('Udon stopped while it made a copy of the project for this session.');
+      const notice = await copy();
+      await session[Symbol.asyncDispose]();
+      const wanted = { model: this.#model, resume: session.id };
+      this.#opening = this.#open(wanted, this.#createHooks());
+      const next = await this.#opening;
+      next.noteAway('works');
+      for (const message of unread) {
+        this.#story.say(message);
+      }
+      void this.#run(next, [notice, ...unread].join('\n\n'));
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
+    }
+    this.#moving = undefined;
+    if (problem !== '') {
+      await this.#giveUp(problem);
+    }
+  }
+
+  async #giveUp(problem: string): Promise<void> {
+    try {
+      const session = await this.#opening;
+      session?.noteStop(
+        `This session could not get a copy of the project, so Udon stopped it. ${problem}`,
+      );
+    } catch {
+      // The session did not open in its copy, and its record says so already.
+    }
+    await this.close();
+  }
+
+  async #stopAtLimit(minutes: number): Promise<void> {
+    const session = await this.use();
+    session.noteStop(describeLimit(minutes));
+    await this.close();
+  }
+
   async #closeAll(): Promise<void> {
+    this.#background.stop(false);
+    await this.#moving;
     try {
       const session = await this.#opening;
       if (this.#turn !== undefined) {
@@ -140,14 +255,15 @@ export class LiveSession {
     this.#end.resolve(true);
   }
 
-  #describe(id: string): Omit<OpenedSession, 'history'> {
-    return { id, isWorking: this.#turn !== undefined, waiting: this.#story.waiting };
+  #describe(id: string): Omit<OpenedSession, 'history' | 'stopReason'> {
+    return { id, isWorking: this.#isWorking, waiting: this.#story.waiting };
   }
 
   /** Without a screen, nobody else gives the agent the messages that it has not read. */
   async #goOn(outcome: Outcome): Promise<boolean> {
     const next = outcome === 'done' ? await this.#takeLast() : [];
-    if (next.length > 0) {
+    if (next.length > 0 && this.#closing === undefined) {
+      this.#workAway(await this.use());
       void this.send(next.join('\n\n'));
       return true;
     }
@@ -166,46 +282,19 @@ export class LiveSession {
 
   #createHooks(): Hooks {
     return {
+      ...this.#asking.createHooks(),
+      mayGoOn: async () => this.#mayGoOn(),
       onEvent: (event: UdonEvent) => {
+        if (this.#moving !== undefined && event.type === 'turn_ended') {
+          // The work goes on in another folder, so it did not end.
+          return;
+        }
         this.#story.add(event);
         this.#screen?.onEvents([event]);
       },
-      onRecipe: {
-        allow: async (question, signal) =>
-          this.#ask(signal, false, async (screen, key) => screen.allowRecipe(question, key)),
-        askValue: async (name, signal) =>
-          this.#ask(signal, '', async (screen, key) => screen.askValue(name, key)),
-      },
-      onRemote: async (place) =>
-        this.#ask(undefined, false, async (screen) => screen.allowRemote(place)),
       onStep: (step) => {
         this.#screen?.onStep(step);
       },
     };
-  }
-
-  /** Without a screen, or when it goes, the answer is no. */
-  async #ask<Answer>(
-    signal: AbortSignal | undefined,
-    no: Answer,
-    question: (screen: ScreenLink, key: number) => Promise<Answer>,
-  ): Promise<Answer> {
-    const screen = this.#screen;
-    if (screen === undefined || signal?.aborted === true) {
-      return no;
-    }
-    this.#questions += 1;
-    const key = this.#questions;
-    const takeBack = (): void => {
-      screen.takeBack(key);
-    };
-    signal?.addEventListener('abort', takeBack);
-    try {
-      return await question(screen, key);
-    } catch {
-      return no;
-    } finally {
-      signal?.removeEventListener('abort', takeBack);
-    }
   }
 }

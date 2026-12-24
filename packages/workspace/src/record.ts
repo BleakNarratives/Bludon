@@ -39,6 +39,9 @@ export interface OldJob extends JobPlace {
   readonly usedAt: number;
 }
 
+/** `ready` means that the work ended. A session that `works` and has no process broke off. */
+export type Away = 'ready' | 'works';
+
 export interface CommandRow {
   readonly id: number;
   readonly command: string;
@@ -54,6 +57,15 @@ export interface JobRecord extends Disposable, Locks, ProjectPlaces, Trust {
   readonly findJob: (sessionId: string) => JobPlace | null;
   readonly findSession: (id: string) => SessionRow | null;
   readonly latestSession: (repo: string) => SessionRow | null;
+  /** Udon stopped the session without the developer, and this says why. */
+  readonly noteStop: (id: string, reason: string) => void;
+  /** That reason, until the next message. */
+  readonly findStop: (id: string) => string | undefined;
+  /** What the session does without a screen. Null when the developer came back. */
+  readonly noteAway: (id: string, away: Away | null) => void;
+  readonly findAway: (id: string) => Away | null;
+  /** The sessions that work or worked without the developer, who has not looked yet. */
+  readonly awaySessions: () => readonly (Pick<OldJob, 'usedAt'> & SessionRow)[];
   /** Makes this the latest session of its repository. */
   readonly noteUse: (id: string) => void;
   readonly startCommand: (sessionId: string, command: string, handle: string) => number;
@@ -113,6 +125,7 @@ function createRecord(database: Database, folder: string): JobRecord {
   const columns = 'id, repo, model, transcript';
   return {
     ...createJobs(database),
+    ...createLimits(database),
     ...createLocks(folder),
     ...createProjectPlaces(database),
     ...createServers(database),
@@ -141,7 +154,7 @@ function createRecord(database: Database, folder: string): JobRecord {
         .get({ repo }),
     noteUse: (id) => {
       database
-        .query('UPDATE sessions SET used_at = $now WHERE id = $id')
+        .query('UPDATE sessions SET used_at = $now, stop_reason = NULL WHERE id = $id')
         .run({ id, now: Date.now() });
     },
     startCommand: (sessionId, command, handle) => {
@@ -161,6 +174,37 @@ function createRecord(database: Database, folder: string): JobRecord {
           'SELECT id, command, handle FROM commands WHERE session_id = $sessionId AND ended_at IS NULL ORDER BY id',
         )
         .all({ sessionId }),
+  };
+}
+
+function createLimits(
+  database: Database,
+): Pick<JobRecord, 'awaySessions' | 'findAway' | 'findStop' | 'noteAway' | 'noteStop'> {
+  return {
+    awaySessions: () =>
+      database
+        .query<Pick<OldJob, 'usedAt'> & SessionRow, []>(
+          'SELECT id, repo, model, transcript, used_at AS usedAt FROM sessions WHERE away IS NOT NULL OR stop_reason IS NOT NULL ORDER BY used_at DESC, rowid DESC',
+        )
+        .all(),
+    findAway: (id) =>
+      database
+        .query<{ away: Away | null }, { id: string }>('SELECT away FROM sessions WHERE id = $id')
+        .get({ id })?.away ?? null,
+    findStop: (id) =>
+      database
+        .query<{ reason: string | null }, { id: string }>(
+          'SELECT stop_reason AS reason FROM sessions WHERE id = $id',
+        )
+        .get({ id })?.reason ?? undefined,
+    noteAway: (id, away) => {
+      database.query('UPDATE sessions SET away = $away WHERE id = $id').run({ away, id });
+    },
+    noteStop: (id, reason) => {
+      database
+        .query('UPDATE sessions SET stop_reason = $reason WHERE id = $id')
+        .run({ id, reason });
+    },
   };
 }
 

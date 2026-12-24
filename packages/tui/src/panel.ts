@@ -20,6 +20,8 @@ export interface Panel {
   readonly paste?: (text: string) => boolean;
   /** Udon waits for an answer. */
   readonly isAsking?: boolean;
+  /** Some parts of a panel move. */
+  readonly tick?: () => void;
   readonly repaint: (theme: Theme) => void;
   readonly close: () => void;
 }

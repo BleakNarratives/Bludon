@@ -1,4 +1,5 @@
 import type { Backend, ModelChoice } from './backend.ts';
+import type { Ending } from './end-talk.ts';
 import type { PanelHost } from './panel.ts';
 import type { SessionView } from './session-view.ts';
 import type { Stage } from './stage.ts';
@@ -10,12 +11,10 @@ export interface CommandHost extends PanelHost {
   readonly stage: Stage;
   readonly view: SessionView;
   readonly talk: Talk;
-  readonly model: { readonly id: string };
+  readonly model: { readonly id: string; readonly name: string };
   readonly startSession: (id?: string) => Promise<void>;
   readonly useModel: (model: ModelChoice) => Promise<void>;
   readonly copy: (text: string) => Promise<void>;
   readonly save: () => Promise<void>;
-  readonly leave: () => void;
-  /** Leaves, and the agent finishes its work without a screen. */
-  readonly leaveWorking: () => void;
+  readonly leave: (how: Ending) => void;
 }

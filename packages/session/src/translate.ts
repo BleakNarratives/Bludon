@@ -6,6 +6,8 @@ import type {
 import type { UdonEvent, Usage } from '@udon/events';
 import { z } from 'zod';
 
+import { dropLeaveNotice } from './leave-project.ts';
+
 /** The argument that says best what a tool call is about. */
 const TARGET_KEYS = ['command', 'path', 'pattern'] as const;
 
@@ -94,7 +96,10 @@ export function joinAnswer(message: string, answer: string): string {
 }
 
 function toMessage(content: string): readonly UdonEvent[] {
-  const [text = '', note] = content.split(NOTE);
+  const [text = '', note] = dropLeaveNotice(content).split(NOTE);
+  if (text === '') {
+    return [];
+  }
   const answer = note?.replace(NOTE_END, '');
   return [
     { text, type: 'user_message' },

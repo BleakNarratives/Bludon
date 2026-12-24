@@ -29,7 +29,7 @@ describe('moving a session', () => {
 
     const question = await moveTo(screen, FOLDER);
     await screen.waitFor('This session works in your folder now.');
-    await screen.waitFor('your folder, no sandbox');
+    await screen.waitFor('no sandbox');
     const shown = await say(screen, 'again', 2);
 
     expect(question).toContain('No sandbox there');
@@ -42,7 +42,7 @@ describe('moving a session', () => {
     const desk = await createDesk();
     await using screen = await start(desk, 'true');
     await moveTo(screen, FOLDER);
-    await screen.waitFor('your folder, no sandbox');
+    await screen.waitFor('no sandbox');
     await leave(screen);
 
     const { events } = await desk.run(['resume', 'hi'], [{ text: 'Ok' }]);
@@ -79,7 +79,7 @@ describe('moving a session', () => {
     await moveTo(screen, FOLDER);
     await screen.waitFor('The old sandbox still has work');
     await screen.press(CTRL_R);
-    await screen.waitFor('your folder, no sandbox');
+    await screen.waitFor('no sandbox');
 
     await expect(listSandboxes(desk)).resolves.toBeEmpty();
     await expect(desk.file('late.txt').exists()).resolves.toBe(false);

@@ -6,6 +6,7 @@ import type { Socket } from 'node:net';
 import { RpcSession } from 'capnweb';
 
 import { findAddress } from './address.ts';
+import type { BackgroundLimits } from './background.ts';
 import { Door } from './door.ts';
 import { LiveSession } from './live.ts';
 import type { OpenHosted } from './live.ts';
@@ -17,13 +18,14 @@ const GOODBYE_MS = 1000;
 
 export interface HostOptions {
   readonly home: string;
+  readonly limits: BackgroundLimits;
   readonly sessionId: string;
   readonly open: OpenHosted;
 }
 
 /** Runs one session for the screens that connect, until nobody needs it. */
-export async function hostSession({ home, open, sessionId }: HostOptions): Promise<void> {
-  const live = new LiveSession(open);
+export async function hostSession({ home, limits, open, sessionId }: HostOptions): Promise<void> {
+  const live = new LiveSession(open, limits);
   const { log, socket } = await findAddress(home, sessionId);
   const alone = setTimeout(() => {
     if (!live.isUsed) {

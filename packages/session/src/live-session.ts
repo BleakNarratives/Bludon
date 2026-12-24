@@ -58,12 +58,14 @@ export function createSession({
     return outcome;
   };
   return {
+    ...createLimits(record, row.id),
     abort: async () => pi.abort(),
     closePort: async (port) => place.closePort?.(port),
     describePlace: async () => place.describe(),
     history,
     id: row.id,
     keepServers: parts.keepServers,
+    leaveProject: place.leaveProject,
     openPort: async (port) => place.openPort?.(port),
     prepareDelivery: async () => place.prepareDelivery?.(),
     resume: async () => send(GO_ON),
@@ -81,6 +83,27 @@ export function createSession({
     suggest: helpers.suggest,
     takeUnread: helpers.takeUnread,
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
+  };
+}
+
+/** What a session needs while it works without a screen. */
+function createLimits(
+  record: JobRecord,
+  id: string,
+): Pick<UdonSession, 'noteAway' | 'noteStop' | 'stopReason' | 'takeBackgroundPlace'> {
+  if (record.findAway(id) === 'works' && record.findStop(id) === undefined) {
+    record.noteStop(id, 'This session broke off in the middle of its work.');
+  }
+  record.noteAway(id, null);
+  return {
+    noteAway: (away) => {
+      record.noteAway(id, away);
+    },
+    noteStop: (reason) => {
+      record.noteStop(id, reason);
+    },
+    stopReason: record.findStop(id),
+    takeBackgroundPlace: record.takeBackgroundPlace,
   };
 }
 

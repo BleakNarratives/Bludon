@@ -2,6 +2,7 @@ import { Command, Option } from '@commander-js/extra-typings';
 import { clean } from '@udon/events';
 
 import manifest from '../package.json' with { type: 'json' };
+import { showAgents } from './agents.ts';
 import { showEnvironment } from './environment.ts';
 import { DEFAULT_MODEL } from './home.ts';
 import { host } from './host.ts';
@@ -40,6 +41,7 @@ program
   )
   .option('--json', 'print one event per line, for programs', false)
   .action(async (words, { continue: isLast, json, model, resume, sandbox }) => {
+    refuseUnknown(program.args);
     process.exitCode = await runSession({
       json,
       message: words.join(' '),
@@ -65,6 +67,11 @@ program
       resume: session,
     });
   });
+
+program
+  .command('agents')
+  .description('show what works in the background, in all projects')
+  .action(showAgents);
 
 program
   .command('setup')
@@ -123,6 +130,15 @@ program
   .description('list the models that you can use now')
   .argument('[provider]')
   .action(showModels);
+
+/** One plain word is a command that Udon does not have, and no work for an agent. */
+function refuseUnknown([word = '', ...others]: readonly string[]): void {
+  if (others.length === 0 && /^[a-z][a-z-]*$/u.test(word) && word !== 'run') {
+    throw new Error(
+      `Udon has no command "${word}". All commands: udon --help\nTo send it as a message: udon run ${word}`,
+    );
+  }
+}
 
 try {
   await program.parseAsync();

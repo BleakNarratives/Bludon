@@ -5,7 +5,7 @@ import { openModels } from './model-panel.ts';
 import { openOldWork } from './old-work-panel.ts';
 import { openQuestions } from './open-lists.ts';
 import { openMachine } from './open-machine.ts';
-import { openSessions } from './sessions-panel.ts';
+import { openSessionList } from './session-lists.ts';
 import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
 import { ThemePanel } from './theme-panel.ts';
 
@@ -46,8 +46,9 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       host.view.chat.toggleDetails();
       break;
     }
+    case 'agents':
     case 'sessions': {
-      void openSessions(host);
+      openSessionList(command, host);
       break;
     }
     case 'new': {
@@ -64,11 +65,7 @@ export function openCommand(command: CommandName, host: CommandHost): void {
 }
 
 function leave(command: 'background' | 'exit', host: CommandHost): void {
-  if (command === 'background') {
-    host.leaveWorking();
-  } else {
-    host.leave();
-  }
+  host.leave(command === 'background' ? 'goes on' : 'ends');
 }
 
 function openFiles(command: 'apply' | 'clean' | 'questions', host: CommandHost): void {

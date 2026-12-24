@@ -22,7 +22,7 @@ test('shows icons when a font for them is installed', async () => {
   );
   await using screen = await desk.open([]);
 
-  const shown = await screen.waitFor('your folder, no sandbox');
+  const shown = await screen.waitFor('no sandbox');
 
-  expect(shown).toContain('\uF07B your folder');
+  expect(shown).toContain('\uF07B no sandbox');
 });

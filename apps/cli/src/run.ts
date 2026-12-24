@@ -6,7 +6,7 @@ import { localRunner } from '@udon/sandbox-local';
 import { findSession, openSession } from '@udon/session';
 import type { UdonSession } from '@udon/session';
 
-import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLUGINS } from './home.ts';
+import { chooseModel, chooseSandbox, findHome, listSandboxes, PLUGINS } from './home.ts';
 import { showScreen } from './interactive.ts';
 import { createRemoteDialog } from './remote-dialog.ts';
 import { createPlainScreen } from './screen.ts';
@@ -50,9 +50,9 @@ export async function runSession(options: RunOptions): Promise<number> {
     await openSession({
       home,
       model:
-        options.model ??
-        Bun.env['UDON_MODEL'] ??
-        (resume === undefined ? DEFAULT_MODEL : undefined),
+        resume === undefined
+          ? await chooseModel(home, options.model)
+          : (options.model ?? Bun.env['UDON_MODEL']),
       onEvent: json
         ? (event) => {
             print(encodeEvent(event));

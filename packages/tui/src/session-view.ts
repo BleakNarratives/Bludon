@@ -28,6 +28,7 @@ export class SessionView {
   readonly #menu: List;
   readonly #menuBox: BoxRenderable;
   readonly #status: StatusLines;
+  readonly #onCommand: SessionEvents['onCommand'];
   #talk: Talk;
   #now = 0;
   #mouse: Point | undefined;
@@ -43,6 +44,7 @@ export class SessionView {
     { onCommand, talk }: SessionEvents & { readonly talk: Talk },
   ) {
     this.#talk = talk;
+    this.#onCommand = onCommand;
     this.chat = new ChatView(context, theme, talk.transcript);
     this.composer = new Composer(context, theme, {
       onChange: (text) => {
@@ -125,6 +127,15 @@ export class SessionView {
     if (this.chat.isOnBowl(point)) {
       this.#tickledAt = this.#now;
     }
+  }
+
+  /** The box keeps its keys while it has text. Gives false then. */
+  public goToAgents(): boolean {
+    if (this.composer.text !== '') {
+      return false;
+    }
+    this.#onCommand('agents');
+    return true;
   }
 
   /** Puts the suggested message into the empty box. Gives false when there is nothing to put. */

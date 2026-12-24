@@ -7,9 +7,12 @@ import { createLocalSandboxes } from '@udon/sandbox-local';
 import { createSailSandboxes } from '@udon/sandbox-sail';
 import { findUsualPlace, NO_SANDBOX } from '@udon/session';
 import { xdgConfig } from 'xdg-basedir';
+import { z } from 'zod';
 
 /** The model providers that Pi does not have. */
 export const PLUGINS = [claudeSubscription, fakeModel] as const;
+
+const savedModel = z.object({ model: z.string() });
 
 export const DEFAULT_MODEL = 'claude-subscription/claude-opus-5-5';
 
@@ -46,4 +49,32 @@ export async function chooseSandbox(
   const named = nameSandbox(option);
   const { place } = named === undefined ? await findUsualPlace(findHome(), repo) : { place: named };
   return place === NO_SANDBOX ? undefined : place;
+}
+
+/** The settings of the screen. */
+export function findSettings(home: string): Bun.BunFile {
+  return Bun.file(path.join(home, 'state', 'screen.json'));
+}
+
+/** A file that is missing or broken is no reason to stay closed. */
+export async function readSettings(home: string): Promise<unknown> {
+  try {
+    return await findSettings(home).json();
+  } catch {
+    return {};
+  }
+}
+
+/** The model for a new session: what the developer names now, or what they chose on the screen. */
+export async function chooseModel(home: string, option: string | undefined): Promise<string> {
+  const named = option ?? Bun.env['UDON_MODEL'];
+  return named ?? savedModel.safeParse(await readSettings(home)).data?.model ?? DEFAULT_MODEL;
+}
+
+/** A folder as a person reads it. */
+export function shorten(folder: string): string {
+  const own = Bun.env['HOME'];
+  return own !== undefined && folder.startsWith(`${own}${path.sep}`)
+    ? `~${folder.slice(own.length)}`
+    : folder;
 }

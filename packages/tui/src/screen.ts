@@ -19,8 +19,9 @@ export interface ScreenOptions {
   readonly backend: Backend;
   /** `<provider>/<model>` */
   readonly model: string;
-  /** The session to open first, or `true` for the list of them. It keeps its own model without one. */
-  readonly earlier?: true | { readonly id: string; readonly model: string | undefined } | undefined;
+  /** The session to open first, or `true` for the list of them, or the list of the agents. It keeps its own model without one. */
+  readonly earlier?:
+    'agents' | true | { readonly id: string; readonly model: string | undefined } | undefined;
 }
 
 /** The one screen of Udon: a session. */
@@ -90,13 +91,14 @@ export class Screen implements CommandHost {
     void this.#readBranch();
     void this.#readModelName();
     void this.#cleanUp();
-    if (this.#earlier === true) {
-      openCommand('sessions', this);
+    if (this.#earlier === true || this.#earlier === 'agents') {
+      openCommand(this.#earlier === true ? 'sessions' : 'agents', this);
     } else if (this.#earlier !== undefined) {
       void this.startSession(this.#earlier.id, this.#earlier.model);
     }
     const how = await this.#left.promise;
     this.#hasLeft = true;
+    this.close();
     clearInterval(timer);
     this.stage.leave();
     return endTalk(this.#talk, how);
@@ -112,13 +114,8 @@ export class Screen implements CommandHost {
 
   public readonly isOpen: CommandHost['isOpen'] = (panel) => this.#panels.current === panel;
 
-  public readonly leave = (): void => {
-    this.#left.resolve('ends');
-  };
-
-  /** The session goes on without a screen until its work is done. */
-  public readonly leaveWorking = (): void => {
-    this.#left.resolve('goes on');
+  public readonly leave = (how: Ending): void => {
+    this.#left.resolve(how);
   };
 
   /** Starts a new session, or opens an earlier one. */
@@ -195,7 +192,9 @@ export class Screen implements CommandHost {
       void this.copy(selection.getSelectedText());
     });
     // The terminal was closed, or somebody stopped the program.
-    this.#renderer.on('destroy', this.leaveWorking);
+    this.#renderer.on('destroy', () => {
+      this.leave('goes on');
+    });
     this.#renderer.on('resize', () => {
       this.#fit();
     });
@@ -230,7 +229,7 @@ export class Screen implements CommandHost {
       void this.#stopAll();
       return;
     }
-    this.leave();
+    this.leave('ends');
   }
 
   async #stopAll(): Promise<void> {
@@ -246,6 +245,7 @@ export class Screen implements CommandHost {
     }
     this.#wasWorking = isWorking;
     this.stage.tick(this.view.tick(this.#panels.current?.isAsking ?? false));
+    this.#panels.current?.tick?.();
     const { facts } = transcript;
     const { sandbox = this.backend.sandbox ?? null } = facts;
     this.view.showStatus({
@@ -291,7 +291,8 @@ export class Screen implements CommandHost {
   async #readModelName(): Promise<void> {
     const models = await this.backend.listModels();
     const model = models.find(({ id }) => id === this.#model.id);
-    if (model !== undefined) {
+    // By then, the developer can have left.
+    if (model !== undefined && !this.#hasLeft) {
       this.#model = model;
       this.#showTitle();
     }

@@ -18,6 +18,7 @@
       "dependencies": {
         "@clack/prompts": "1.9.0",
         "@commander-js/extra-typings": "15.1.0",
+        "@udon/config": "workspace:*",
         "@udon/events": "workspace:*",
         "@udon/model-claude-subscription": "workspace:*",
         "@udon/model-fake": "workspace:*",
@@ -44,6 +45,16 @@
       "version": "0.0.0",
       "dependencies": {
         "@udon/provider-api": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
+    "packages/config": {
+      "name": "@udon/config",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -377,6 +388,8 @@
     "@udon/cli": ["@udon/cli@workspace:apps/cli"],
 
     "@udon/command-runner": ["@udon/command-runner@workspace:packages/command-runner"],
+
+    "@udon/config": ["@udon/config@workspace:packages/config"],
 
     "@udon/environment": ["@udon/environment@workspace:packages/environment"],
 

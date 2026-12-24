@@ -8,21 +8,19 @@ import type { Renderable, RenderContext, SyntaxStyle } from '@opentui/core';
 
 import { describeLive, describeOpening } from './actions.ts';
 import type { Opening } from './connection.ts';
-import { drawSmallFace, Face, FACE_HEIGHT } from './face.ts';
+import { drawSmallFace, FACE_HEIGHT } from './face.ts';
 import type { Feeling } from './face.ts';
 import { createItemView, createSyntax } from './item-view.ts';
+import { Logo } from './logo.ts';
 import type { Point } from './text.ts';
-import { toStyledText } from './text.ts';
+import { drawSpinner, toStyledText } from './text.ts';
 import { inkOf, STRENGTH } from './theme.ts';
 import type { Theme } from './theme.ts';
 import type { Item, Transcript } from './transcript.ts';
 
-const SPINNER = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 const TICKS_IN_SECOND = 8;
 /** Before that, the seconds say nothing. */
 const SLOW_SECONDS = 3;
-const LOGO_GAP = 3;
-const TITLE_TOP = 3;
 
 export interface Title {
   readonly version: string;
@@ -40,8 +38,7 @@ interface Shown {
 export class ChatView {
   public readonly root: ScrollBoxRenderable;
   readonly #context: RenderContext;
-  readonly #face: Face;
-  readonly #title: TextRenderable;
+  readonly #logo: Logo;
   readonly #list: BoxRenderable;
   readonly #live: TextRenderable;
   /** The messages that the agent has not read. They stand after the step that runs now. */
@@ -71,13 +68,7 @@ export class ChatView {
       verticalScrollbarOptions: { visible: false },
       width: '100%',
     });
-    this.#face = new Face(context, theme);
-    this.#title = new TextRenderable(context, {
-      flexShrink: 1,
-      marginTop: TITLE_TOP,
-      truncate: true,
-      wrapMode: 'none',
-    });
+    this.#logo = new Logo(context, theme);
     this.#list = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
     this.#waiting = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
     this.#live = new TextRenderable(context, {
@@ -86,39 +77,26 @@ export class ChatView {
       visible: false,
       width: '100%',
     });
-    const logo = new BoxRenderable(context, {
-      columnGap: LOGO_GAP,
-      flexDirection: 'row',
-      flexShrink: 0,
-      height: FACE_HEIGHT,
-      width: '100%',
-    });
-    logo.add(this.#face);
-    logo.add(this.#title);
-    this.root.add(logo);
+    this.root.add(this.#logo.root);
     this.root.add(this.#list);
     this.root.add(this.#live);
     this.root.add(this.#waiting);
   }
 
   public isOnBowl({ column, row }: Point): boolean {
-    const { height, screenX, screenY, width } = this.#face;
+    const { height, screenX, screenY, width } = this.#logo.face;
     const isInside = column >= screenX && column < screenX + width;
     return isInside && row > screenY && row < screenY + height;
   }
 
   /** A small face for when the chat has scrolled the bowl away. Empty while the bowl is there. */
   public drawSmallFace(feeling: Feeling, now: number): string {
-    const isBowlVisible = this.#face.screenY + FACE_HEIGHT > this.root.screenY + 1;
+    const isBowlVisible = this.#logo.face.screenY + FACE_HEIGHT > this.root.screenY + 1;
     return isBowlVisible ? '' : drawSmallFace(feeling, now);
   }
 
   public setTitle({ folder, model, version }: Title): void {
-    const quiet = inkOf(this.#theme, STRENGTH.quiet);
-    this.#title.content = toStyledText([
-      { color: inkOf(this.#theme), isBold: true, text: 'Udon' },
-      { color: quiet, text: ` ${version}\n${model}\n${folder}` },
-    ]);
+    this.#logo.setText(version, [model, folder]);
   }
 
   /** Starts again with another session. */
@@ -131,7 +109,7 @@ export class ChatView {
 
   public repaint(theme: Theme): void {
     this.#theme = theme;
-    this.#face.repaint(theme);
+    this.#logo.repaint(theme);
     const old = this.#syntax;
     this.#syntax = createSyntax(this.#context, theme);
     this.#rebuild();
@@ -171,7 +149,7 @@ export class ChatView {
   }
 
   public tick(feeling: Feeling, now: number, target: Point | undefined): void {
-    this.#face.tick(feeling, now, target);
+    this.#logo.face.tick(feeling, now, target);
   }
 
   /** The line at the end of the chat that says what Udon does now. */
@@ -194,7 +172,7 @@ export class ChatView {
       {
         color: inkOf(this.#theme, STRENGTH.full, 'works'),
         isBold: true,
-        text: `${SPINNER.charAt(now % SPINNER.length)} `,
+        text: `${drawSpinner(now)} `,
       },
       { color: inkOf(this.#theme), text },
       {

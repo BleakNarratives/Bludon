@@ -2,6 +2,14 @@ import type { Socket } from 'node:net';
 
 import type { RpcTransport } from 'capnweb';
 
+export class ProcessEndedError extends Error {
+  public override readonly name = 'ProcessEndedError';
+
+  public constructor() {
+    super('The process of this session has stopped. Write to open it again.');
+  }
+}
+
 /** The package knows web sockets and message ports. This is the same for a local socket: a line is a message. */
 export function createWire(socket: Socket): RpcTransport {
   const { readable, writable } = new TransformStream<string, string>(
@@ -33,7 +41,7 @@ export function createWire(socket: Socket): RpcTransport {
     receive: async () => {
       const { done, value } = await reader.read();
       if (done) {
-        throw new Error('The process of this session has stopped. Write to open it again.');
+        throw new ProcessEndedError();
       }
       return value;
     },

@@ -31,7 +31,7 @@ const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({
     /** Where the developer finds the files of the session. */
     folder: z.string(),
-    /** The folder is a copy of the project, because another session works in the project. */
+    /** The folder is a copy of the project. The session does not work in the project itself. */
     isCopy: z.boolean(),
     model: z.string(),
     /** The name of the model for a person. */
