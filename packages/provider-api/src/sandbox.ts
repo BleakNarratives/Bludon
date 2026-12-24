@@ -91,9 +91,26 @@ export interface NewSandbox {
   readonly isTemporary?: boolean;
 }
 
+/** Can a sandbox start now? */
+export interface Readiness {
+  readonly state: 'missing' | 'off' | 'ready' | 'unconnected';
+  /** What the developer does when it is missing or off. */
+  readonly help?: string;
+}
+
 export interface SandboxProvider {
   /** The name in the config. */
   readonly name: string;
+  /** The name for people. Without it, the developer cannot choose this provider from a list. */
+  readonly title?: string;
+  /** Missing when it is always ready. */
+  readonly check?: () => Promise<Readiness>;
+  /** Missing when it needs no account. */
+  readonly account?: {
+    /** Keeps the key on this computer when the provider accepts it. */
+    readonly connect: (key: string) => Promise<void>;
+    readonly disconnect: () => Promise<void>;
+  };
   /** Its sandboxes run on another computer, so the files of the project leave this one. */
   readonly isRemote?: boolean;
   /** A name can stand for several providers. This picks the one that a new session gets. */

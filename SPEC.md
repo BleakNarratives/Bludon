@@ -92,7 +92,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
   The empty message box shows it in a faint colour. Tab or the right arrow puts it into the box, so the developer can change it or send it. Any other key ignores it. It never sends anything by itself.
   It uses the cheapest small model of the same provider and the same maker, for example Haiku for a Claude session. Without one, it uses the model of the session.
 - Under the message box: the model, the branch, the context, and the limits of the subscription. Each limit fills its own label.
-  With a sandbox, a second line shows the provider, the CPU, the memory and the open ports.
+  With a sandbox, the right side of the same line shows the provider, the CPU, the memory and the open ports.
 
 The look:
 
@@ -437,7 +437,14 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 
 **Another place for a session.** The user asked for this on 2026-12-24, and it is built for all places.
 
-- `/sandbox` shows the place, and ctrl+g lists the others: the folder of the developer, Docker, Podman, Apple and Sail. The conversation stays.
+- `/sandbox` lists the places like `/model` lists the models. The user asked for this on 2026-12-24. The places on this computer and the ones on another computer are apart. In each group, the place in use comes first, then what is ready, and then what needs something: a key, a start or an installation.
+- `/model` shows the models under the name of their provider, and the provider in use comes first.
+- The last row makes the place in use the one where new sessions of this project open. Without it, the recipe decides.
+- Enter on the place in use opens its machine: CPU, memory, disk and servers. ctrl+g goes back to the list.
+- A place that needs a key asks for it in the same panel. One that does not run says what to do, and the session stays.
+- Esc in a question goes one step back, to the list, also after an error.
+- Another place needs a yes, other than another model, because the old sandbox goes. The conversation stays.
+- Each sandbox provider tells its name for people, if it is ready, and if it needs a key. So the list and `udon login` know a new provider at once.
 - The new place opens first, and then the old sandbox goes. When the new one does not open, the session stays where it was, and Udon says why.
 - The recipe runs after the move, as in each new sandbox. When it fails, the session is in its new place already, and the agent can repair the recipe there.
 - Only the files of the project move. The recipe prepares the rest again, so the data of a database, running programs, packages and files that git ignores do not come along. Udon says this before, and the agent learns its new place with the next message.
@@ -445,7 +452,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Each move needs a yes, and the way to the folder of the developer says that the wall goes. An agent can never move a session.
 - A session that works does not move. The developer waits, or stops it.
 - A session in a copy goes on in its copy, also without a sandbox. `/apply` brings its work.
-- The same list can start the new sessions of the project in this place. The record of Udon keeps the choice, not the project. `--sandbox` and `UDON_SANDBOX` come before it, and without it the recipe decides.
+- The record of Udon keeps the choice, not the project. `--sandbox` and `UDON_SANDBOX` come before it, and without it the recipe decides.
 - Udon remembers each project where it saw a recipe. When the file is gone, new sessions still open in a container, and Udon says that it is gone. An agent in a sandbox can delete the file, and that must not take the wall away. Only the developer chooses the folder.
 - Open: the news for the agent is lost when the developer leaves before the next message.
 
@@ -511,8 +518,8 @@ Open:
 
 **The machine.** The user asked for this on 2026-12-23.
 
-- A second line under the message box shows the provider, the CPU, the memory and the open ports. It is there only when the session has a sandbox.
-- `/sandbox` shows the CPU as a graph that moves, the memory and the disk as bars, the servers and both folders. It asks the machine every 2 seconds while it is open.
+- The right side of the line under the message box shows the provider, the CPU, the memory and the open ports. In a narrow terminal they get a line of their own, with an empty line above.
+- The machine in `/sandbox` shows the CPU as a graph that moves, the memory and the disk as bars, the servers and both folders. It asks the machine every 2 seconds while it is open.
   A click on a server opens it in the browser. A click on a folder copies its path.
 - A server in a container can open on the same port of `localhost`. Built on 2026-12-24. When the developer uses that port already, Udon takes another one and shows both: `:3000→52114`.
   - The ports of `servers` in the recipe open by themselves. All others, also those of `services`, open only after a click in `/sandbox`, and then until the session ends.

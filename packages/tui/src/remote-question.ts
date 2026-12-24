@@ -1,4 +1,4 @@
-import { createLine } from './text-panel.ts';
+import { createSections } from './sections.ts';
 import type { WaitingQuestion } from './waiting-question.ts';
 
 /** Asks before the files of a project leave this computer. */
@@ -7,20 +7,25 @@ export async function askRemote(
   place: string,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const lines = [
-    `The agent will work on a computer of ${place}, not on yours. These go there:`,
-    '',
-    'the files of this project and its last 100 commits',
-    'the secrets of its recipe, when you allow them',
-    '',
-    'Files that git ignores stay here. Your login for the model stays here too.',
-    `${place} can cost money. The machine sleeps when you close the session.`,
-    'Udon asks this once for each project.',
+  const sections = [
+    {
+      lines: [
+        'the files of this project',
+        'its last 100 commits',
+        'the secrets of its recipe, if you allow them',
+      ],
+      title: `Goes to a computer of ${place}`,
+    },
+    { lines: ['files that git ignores', 'your login for the model'], title: 'Stays here' },
+    {
+      lines: ['It can cost money.', 'The machine sleeps when you close the session.'],
+      title: 'Cost',
+    },
+    { lines: ['Udon asks this once for each project.'], title: 'Only once' },
   ];
   return waiting.ask(
     {
-      content: (context, theme) =>
-        lines.map((line) => createLine(context, theme, [line || ' ', ''])),
+      content: (context, theme) => createSections(context, theme, sections),
       no: 'keeps it here',
       title: `Send this project to ${place}?`,
       yes: 'sends it',

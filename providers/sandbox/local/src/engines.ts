@@ -1,5 +1,9 @@
 import { availableParallelism } from 'node:os';
 
+import type { Readiness } from '@udon/provider-api';
+
+const CHECK_LIMIT_MS = 5000;
+
 /** A program that runs containers. Their commands are almost the same. */
 export interface Engine {
   /** The part after `local:`. */
@@ -77,7 +81,7 @@ export interface EngineResult {
   readonly output: Uint8Array;
 }
 
-export async function isReady({ check, program }: Engine): Promise<boolean> {
+export async function isReady({ check, program }: Engine, limitMs?: number): Promise<boolean> {
   if (Bun.which(program) === null) {
     return false;
   }
@@ -86,6 +90,7 @@ export async function isReady({ check, program }: Engine): Promise<boolean> {
     stdin: 'ignore',
     stdout: 'ignore',
     windowsHide: true,
+    ...(limitMs !== undefined && { timeout: limitMs }),
   });
   return (await child.exited) === 0;
 }
@@ -108,6 +113,16 @@ export async function ask(
     child.exited,
   ]);
   return { errors, exitCode, output };
+}
+
+/** Somebody waits for this answer, so an engine that hangs counts as one that does not run. */
+export async function checkEngine(engine: Engine): Promise<Readiness> {
+  if (Bun.which(engine.program) === null) {
+    return { help: `${engine.title} is not installed on this computer.`, state: 'missing' };
+  }
+  return (await isReady(engine, CHECK_LIMIT_MS))
+    ? { state: 'ready' }
+    : { help: `${engine.title} does not run. ${engine.start}`, state: 'off' };
 }
 
 /** A clear reason, because "exit 1" does not tell the developer that the engine is off. */

@@ -17,10 +17,17 @@ interface Open {
   readonly stop: (error: Error) => void;
 }
 
+export interface AskPanelOptions {
+  readonly title: string;
+  /** What esc does. The panel only closes without it. */
+  readonly onBack?: () => void;
+}
+
 /** Asks one question after the other, for example in a sign-in. */
 export class AskPanel implements Panel, Dialog {
   public readonly root: Renderable;
   public readonly ownsKeys = true;
+  readonly #onBack: (() => void) | undefined;
   readonly #context: RenderContext;
   readonly #frame: Frame;
   readonly #news: TextRenderable;
@@ -32,10 +39,14 @@ export class AskPanel implements Panel, Dialog {
   #open: Open | undefined;
   #secret = '';
 
-  public constructor(context: RenderContext, theme: Theme, title: string) {
+  public constructor(context: RenderContext, theme: Theme, { onBack, title }: AskPanelOptions) {
+    this.#onBack = onBack;
     this.#context = context;
     this.#theme = theme;
-    this.#frame = new Frame(context, theme, { keys: 'enter answers   esc stops', title });
+    this.#frame = new Frame(context, theme, {
+      keys: `enter answers   esc ${onBack === undefined ? 'stops' : 'goes back'}`,
+      title,
+    });
     this.root = this.#frame.root;
     const place = {
       flexShrink: 0,
@@ -83,6 +94,10 @@ export class AskPanel implements Panel, Dialog {
   };
 
   public press(key: KeyEvent): boolean {
+    if (key.name === 'escape') {
+      this.#onBack?.();
+      return this.#onBack !== undefined;
+    }
     if (this.#open === undefined) {
       return true;
     }

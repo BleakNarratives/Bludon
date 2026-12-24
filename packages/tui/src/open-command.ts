@@ -45,17 +45,7 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       break;
     }
     case 'sandbox': {
-      void openSandbox(host, host.talk, {
-        onCopy: (text) => {
-          void host.copy(text);
-        },
-        onMove: () => {
-          void openPlaces(host);
-        },
-        onOpen: (port) => {
-          void openServer(host, port);
-        },
-      });
+      openSandboxes(host);
       break;
     }
     case 'details': {
@@ -76,6 +66,23 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       break;
     }
   }
+}
+
+/** The list comes first, like for the models. The place in use opens its machine. */
+function openSandboxes(host: CommandHost): void {
+  void openPlaces(host, () => {
+    void openSandbox(host, host.talk, {
+      onCopy: (text) => {
+        void host.copy(text);
+      },
+      onMove: () => {
+        openSandboxes(host);
+      },
+      onOpen: (port) => {
+        void openServer(host, port);
+      },
+    });
+  });
 }
 
 function openFiles(command: 'apply' | 'clean' | 'questions', host: CommandHost): void {

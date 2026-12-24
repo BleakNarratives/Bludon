@@ -1,21 +1,14 @@
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
-import { localRunner } from '@udon/sandbox-local';
-import {
-  createCleaner,
-  findUsualPlace,
-  listSessions,
-  openSession,
-  saveUsualPlace,
-} from '@udon/session';
-import type { Backend } from '@udon/tui';
+import { createCleaner } from '@udon/session';
 import { z } from 'zod';
 
 import manifest from '../package.json' with { type: 'json' };
 import { DESKTOP } from './desktop.ts';
-import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLACES, PLUGINS } from './home.ts';
+import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes } from './home.ts';
 import { createModelBackend } from './model-backend.ts';
+import { createSessionBackend } from './session-backend.ts';
 
 const savedModel = z.object({ model: z.string() });
 
@@ -65,45 +58,6 @@ async function readSettings(file: Bun.BunFile): Promise<unknown> {
   } catch {
     return {};
   }
-}
-
-function createSessionBackend(
-  home: string,
-  repo: string,
-  sandbox: string | undefined,
-): Pick<Backend, 'listSessions' | 'open' | 'places' | 'readUsualPlace' | 'saveUsualPlace'> {
-  return {
-    listSessions: async () => listSessions(home, repo),
-    open: async ({ model, moveTo, onRecipe, onRemote, session }, onEvent) => {
-      const opened = await openSession({
-        home,
-        model,
-        moveTo,
-        onEvent,
-        onRecipe,
-        onRemote,
-        providers: PLUGINS,
-        repo,
-        resume: session,
-        runner: localRunner,
-        // The project can get a recipe while the screen is open.
-        sandbox: await chooseSandbox(moveTo?.place ?? sandbox, repo),
-        sandboxes: listSandboxes(home),
-      });
-      return {
-        ...opened,
-        close: async () => {
-          await opened[Symbol.asyncDispose]();
-        },
-      };
-    },
-    places: PLACES,
-    readUsualPlace: async () => {
-      const { isChosen, place } = await findUsualPlace(home, repo);
-      return isChosen ? place : null;
-    },
-    saveUsualPlace: async (place) => saveUsualPlace(home, repo, place),
-  };
 }
 
 /** The branch of the repository. Nothing when the folder is no repository. */

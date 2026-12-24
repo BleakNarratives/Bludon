@@ -8,14 +8,25 @@ import type { Theme } from './theme.ts';
 
 export type { Standing } from './labels.ts';
 
-/** The lines under the message box: one for the session, and one for its machine when it has one. */
+/**
+ * What stands under the message box: the session on the left, and its machine on the right. In a
+ * narrow terminal, the machine gets a line of its own, with an empty line between.
+ */
 export class StatusLines {
   public readonly root: BoxRenderable;
   readonly #session: Status;
   readonly #machine: Status;
 
   public constructor(context: RenderContext, theme: Theme) {
-    this.root = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
+    this.root = new BoxRenderable(context, {
+      columnGap: 1,
+      flexDirection: 'row',
+      flexShrink: 0,
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: 1,
+      width: '100%',
+    });
     this.#session = new Status(context, theme);
     this.#machine = new Status(context, theme);
     this.root.add(this.#session);

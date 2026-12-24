@@ -24,7 +24,7 @@ export class Status extends Renderable {
   #labels: readonly Label[] = [];
 
   public constructor(context: RenderContext, theme: Theme) {
-    super(context, { flexShrink: 0, height: 1, visible: false, width: '100%' });
+    super(context, { flexShrink: 0, height: 1, maxWidth: '100%', visible: false, width: 0 });
     this.#theme = theme;
   }
 
@@ -32,6 +32,7 @@ export class Status extends Renderable {
     if (!Bun.deepEquals(labels, this.#labels)) {
       this.#labels = labels;
       this.visible = labels.length > 0;
+      this.width = labels.reduce((sum, { text }) => sum + text.length + SIDES * PADDING + 1, -1);
       this.requestRender();
     }
   }

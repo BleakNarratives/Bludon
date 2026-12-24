@@ -9,6 +9,7 @@ export type {
   Dialog,
   EarlierSession,
   Endpoint,
+  KnownPlace,
   ModelChoice,
   ModelSource,
   OpenOptions,

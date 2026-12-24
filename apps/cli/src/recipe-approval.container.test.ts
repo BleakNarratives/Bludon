@@ -2,6 +2,7 @@ import { describe, expect, it, setDefaultTimeout } from 'bun:test';
 
 import { removeSandboxes } from './containers.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
+import { openMachine } from './move.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
 
 // Saving an image takes long while other programs use the disk of the engine.
@@ -113,8 +114,7 @@ describe.skipIf(noDocker)('a recipe that nobody allowed yet', () => {
 
     await using screen = await desk.open([], DOCKER);
     await screen.waitFor(READY);
-    await screen.press('/sandbox');
-    await screen.press(ENTER);
+    await openMachine(screen);
     await screen.waitFor('cpu');
     await screen.press(ESC);
     const shown = await screen.waitFor('echo run > /opt/log');

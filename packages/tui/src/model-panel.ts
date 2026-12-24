@@ -40,7 +40,12 @@ export async function openModels(host: PanelHost, options: ModelPanelOptions): P
       await options.onUse(model);
     },
     openDialog: (title) => {
-      dialog = new AskPanel(host.context, host.theme, title);
+      dialog = new AskPanel(host.context, host.theme, {
+        onBack: () => {
+          void openModels(host, options);
+        },
+        title,
+      });
       host.open(dialog);
       return dialog;
     },

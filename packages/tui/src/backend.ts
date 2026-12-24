@@ -79,7 +79,7 @@ export interface OpenOptions {
   /** An earlier session. A new one starts when it is missing. */
   readonly session: string | undefined;
   readonly onRecipe: RecipeDialog;
-  /** Asks before the files of the project go to another computer. It gets the id of the place. */
+  /** Asks before the files of the project go to another computer. It gets the name of the place. */
   readonly onRemote: (place: string) => Promise<boolean>;
   /** Where the session works from now on. It stays where it was when this is missing. */
   readonly moveTo?: Move | undefined;
@@ -98,8 +98,13 @@ export interface KnownPlace {
   readonly name: string;
   /** Without a wall, the agent has all rights of the developer. */
   readonly hasWall: boolean;
+  /** The session works here now, or it starts here. */
+  readonly isHere: boolean;
   /** It is another computer, so the files of the project leave this one. */
-  readonly isRemote?: boolean;
+  readonly isRemote: boolean;
+  readonly state: 'missing' | 'off' | 'ready' | 'unconnected';
+  /** What the developer does when it is missing or off. */
+  readonly help?: string;
 }
 
 export interface RecipeQuestion {
@@ -180,7 +185,10 @@ export interface Backend {
   readonly folder: string;
   /** The sandbox of a new session. Missing when it works in the folder itself. */
   readonly sandbox: string | undefined;
-  readonly places: readonly KnownPlace[];
+  /** Looks which places are ready. It gets the place of the session. */
+  readonly listPlaces: (current: string) => Promise<readonly KnownPlace[]>;
+  /** Keeps the key of an account when the place accepts it. */
+  readonly connectPlace: (id: string, key: string) => Promise<void>;
   /** Where the developer wants new sessions of this project. Null when Udon decides. */
   readonly readUsualPlace: () => Promise<string | null>;
   readonly saveUsualPlace: (place: string | null) => Promise<void>;

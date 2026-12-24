@@ -36,11 +36,10 @@ export function createAccount(home: string): () => Promise<Account> {
 }
 
 async function openAccount(home: string): Promise<Account> {
-  const file = Bun.file(findKey(home));
-  if (!(await file.exists())) {
+  if (!(await hasKey(home))) {
     throw new Error('Udon has no key for Sail. Save one: udon login sail');
   }
-  const key = await file.text();
+  const key = await Bun.file(findKey(home)).text();
   return connect(key.trim());
 }
 
@@ -59,8 +58,12 @@ async function connect(apiKey: string): Promise<Account> {
   };
 }
 
+export async function hasKey(home: string): Promise<boolean> {
+  return Bun.file(findKey(home)).exists();
+}
+
 /** Saves the key when Sail accepts it. */
-export async function saveSailKey(home: string, key: string): Promise<void> {
+export async function saveKey(home: string, key: string): Promise<void> {
   const wanted = key.trim();
   if (wanted === '') {
     throw new Error('The key is empty.');
@@ -72,7 +75,7 @@ export async function saveSailKey(home: string, key: string): Promise<void> {
   await chmod(file, PRIVATE);
 }
 
-export async function deleteSailKey(home: string): Promise<void> {
+export async function deleteKey(home: string): Promise<void> {
   await rm(findKey(home), { force: true });
 }
 

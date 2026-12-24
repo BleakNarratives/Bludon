@@ -4,12 +4,11 @@ import type { Sailbox } from '@sailresearch/sdk';
 import { isPortTaken } from '@udon/command-runner';
 import type { Forward, NewSandbox, Sandbox, SandboxProvider } from '@udon/provider-api';
 
-import { createAccount } from './account.ts';
+import { createAccount, deleteKey, hasKey, saveKey } from './account.ts';
 import type { Account } from './account.ts';
 import { createSailRunner } from './programs.ts';
 import { findSaved, saveState } from './saved.ts';
 
-export const SAIL = 'sail';
 const FOLDER = '/workspace';
 /** Sail takes money only for what a machine uses. These are its limits. */
 const LIMITS = { memoryLimitGib: 16, vcpuCount: 4 } as const;
@@ -21,6 +20,11 @@ const GONE: ReadonlySet<string> = new Set(['failed', 'terminated', 'terminating'
 export function createSailSandboxes(home: string): SandboxProvider {
   const open = createAccount(home);
   return {
+    account: {
+      connect: async (key) => saveKey(home, key),
+      disconnect: async () => deleteKey(home),
+    },
+    check: async () => ({ state: (await hasKey(home)) ? 'ready' : 'unconnected' }),
     create: async (wanted = {}) => {
       const account = await open();
       const box = await start(account, wanted);
@@ -34,7 +38,7 @@ export function createSailSandboxes(home: string): SandboxProvider {
       return sandbox;
     },
     isRemote: true,
-    name: SAIL,
+    name: 'sail',
     reopen: async (id) => {
       if (id === '') {
         return;
@@ -46,6 +50,7 @@ export function createSailSandboxes(home: string): SandboxProvider {
       }
       return box === undefined ? undefined : openSailbox(account, box);
     },
+    title: 'Sail',
   };
 }
 

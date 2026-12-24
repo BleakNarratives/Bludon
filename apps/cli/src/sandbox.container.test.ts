@@ -5,6 +5,7 @@ import path from 'node:path';
 import { linkPrograms, readSandboxes, removeSandboxes } from './containers.fixture.ts';
 import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
+import { openMachine } from './move.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
 import type { UdonScreen } from './terminal.fixture.ts';
 
@@ -164,7 +165,7 @@ async function showServers(screen: UdonScreen): Promise<string> {
   await screen.waitFor('What should we make?');
   await screen.press('start it\r');
   await screen.waitFor('It runs.');
-  await screen.press('/sandbox\r');
+  await openMachine(screen);
   return screen.waitFor('click to open');
 }
 

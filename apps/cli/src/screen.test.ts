@@ -245,3 +245,20 @@ test('connects a provider with a key that never appears', async () => {
   expect(shown).toContain('Models');
   expect(screen.readOutput()).not.toContain('my-secret-key');
 });
+
+test('goes back to the models after a sign-in that did not work', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([]);
+  await screen.waitFor('What should we make?');
+
+  await screen.press(`/model${ENTER}`);
+  await screen.waitFor('Connect a provider');
+  await screen.press('DeepSeek');
+  await screen.press(ENTER);
+  await screen.waitUntilGone('Connect a provider');
+  await screen.press(ENTER);
+  await screen.waitFor('The key is empty. Nothing changed.');
+  await screen.press(ESCAPE);
+
+  await expect(screen.waitFor('Connect a provider')).resolves.toContain('Models');
+});

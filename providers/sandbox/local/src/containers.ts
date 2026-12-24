@@ -4,7 +4,7 @@ import type { Sandbox, SandboxProvider } from '@udon/provider-api';
 import { z } from 'zod';
 
 import { createContainerRunner } from './container-runner.ts';
-import { ask, explain, isThere, must, requireReady } from './engines.ts';
+import { ask, checkEngine, explain, isThere, must, requireReady } from './engines.ts';
 import type { Engine } from './engines.ts';
 import { forwardPort } from './forward.ts';
 import { createClearing, findImage, saveImage } from './images.ts';
@@ -27,6 +27,7 @@ const WRITE = 'mkdir -p "$(dirname "$1")" && exec cat > "$1"';
  */
 export function createContainerSandboxes(engine: Engine): SandboxProvider {
   return {
+    check: async () => checkEngine(engine),
     clearSaved: createClearing(engine),
     create: async ({ from, isTemporary = false } = {}) => {
       await requireReady(engine);
@@ -64,6 +65,7 @@ export function createContainerSandboxes(engine: Engine): SandboxProvider {
       await must(engine, ['start', name]);
       return openContainer(engine, id);
     },
+    title: engine.title,
   };
 }
 

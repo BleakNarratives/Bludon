@@ -5,7 +5,7 @@ import path from 'node:path';
 import { linkPrograms } from './containers.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
-import { ENTER, moveTo, openPlaces } from './move.fixture.ts';
+import { ENTER, moveTo, openMachine, openPlaces } from './move.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
 import type { UdonScreen } from './terminal.fixture.ts';
 
@@ -31,7 +31,7 @@ describe('moving a session', () => {
     await screen.waitFor('your folder, no sandbox');
     const shown = await say(screen, 'again', 2);
 
-    expect(question).toContain('There is no sandbox there.');
+    expect(question).toContain('No sandbox there');
     expect(shown).toContain('work');
     await expect(desk.file('one.txt').text()).resolves.toBe('one\none\n');
     await expect(listSandboxes(desk)).resolves.toBeEmpty();
@@ -60,8 +60,9 @@ describe('moving a session', () => {
     await screen.press(ESC);
     await screen.waitUntilGone('The old sandbox still has work');
     const kept = await listSandboxes(desk);
-    // The session opened again in its old place, so the late file is out now.
-    await openPlaces(screen);
+    // The machine shows when the session is open again in its old place, so the late file is out.
+    await openMachine(screen);
+    await screen.waitFor('servers');
 
     expect(shown).toContain('late.txt');
     expect(kept).toStrictEqual([sandbox]);
@@ -103,16 +104,57 @@ describe('moving a session', () => {
   });
 
   it('stays where it was when the new place does not open', async () => {
-    const desk = await createDesk(undefined, await linkPrograms(...PROGRAMS));
+    const desk = await createDesk();
     await using screen = await start(desk, 'echo one >> one.txt');
     const before = await listSandboxes(desk);
+    // With a key, the place looks ready. Nobody reads the key before the yes.
+    await Bun.write(path.join(desk.home, 'sail.key'), 'made-up');
 
-    await moveTo(screen, 'Docker');
-    await screen.waitFor('Docker is not installed on this computer.');
+    await moveTo(screen, 'Sail');
+    await screen.waitFor('Send this project to Sail?');
+    await screen.press(ESC);
+    await screen.waitFor('stay on this computer');
     await say(screen, 'again', 2);
 
     await expect(listSandboxes(desk)).resolves.toStrictEqual(before);
     await expect(desk.file('one.txt').text()).resolves.toBe('one\none\n');
+  });
+
+  it('shows what is ready, and what the others need', async () => {
+    const desk = await createDesk(undefined, await linkPrograms(...PROGRAMS));
+    await using screen = await start(desk, 'true');
+
+    const shown = await openPlaces(screen);
+    await screen.press('Docker');
+    await screen.press(ENTER);
+    const told = await screen.waitFor('Docker is not installed on this computer.');
+    await screen.press(ESC);
+    await openPlaces(screen);
+    await screen.press('Sail');
+    await screen.press(ENTER);
+    await screen.waitFor('Key of your Sail account');
+    await screen.press(ENTER);
+    await screen.waitFor('The key is empty.');
+    await screen.press(ESC);
+    const back = await screen.waitFor('Another computer');
+
+    expect(shown).toMatch(
+      /This computer\s[^]*local:folder\s+in use\s[^]*Your folder\s+no wall\s[^]*Docker\s+not installed\s/u,
+    );
+    expect(shown).toMatch(/Another computer\s[^]*Sail\s+add a key\s/u);
+    expect(told).toContain('Sandbox');
+    expect(back).toContain('Always open this project');
+  });
+
+  it('shows before the first message where the session will work', async () => {
+    const desk = await createDesk();
+    await using screen = await desk.open([], LOCAL);
+    await screen.waitFor('What should we make?');
+
+    const shown = await openPlaces(screen);
+
+    expect(shown).toMatch(/local:folder\s+in use/u);
+    expect(shown).toMatch(/Your folder\s+no wall/u);
   });
 
   it('starts the new sessions of a project where the developer wants them', async () => {
@@ -122,9 +164,9 @@ describe('moving a session', () => {
     await screen.waitFor('What should we make?');
 
     await openPlaces(screen);
-    await screen.press('Start new');
+    await screen.press('Always');
     await screen.press(ENTER);
-    await screen.waitFor('new sessions start here too');
+    await screen.waitFor('new sessions open here from now on');
     const { events } = await desk.run(['run', 'hi'], [{ text: 'Ok' }]);
 
     // Without this choice, the recipe asks for a container, and no engine is here.

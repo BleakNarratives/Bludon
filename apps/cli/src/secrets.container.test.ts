@@ -70,7 +70,8 @@ describe.skipIf(Bun.which('docker') === null)('a secret of the developer', () =>
       [COUNT, { text: 'First is over' }, COUNT, RESULTS],
       DOCKER,
     );
-    const asked = await startWork(screen);
+    await startWork(screen);
+    const asked = await screen.waitFor('+4 check: echo sent away');
     await screen.waitFor('First is over');
     await screen.press(CTRL_R);
     await screen.waitUntilGone('Give the recipe your secrets?');
@@ -80,7 +81,7 @@ describe.skipIf(Bun.which('docker') === null)('a secret of the developer', () =>
     const { text } = await desk.run(['resume', 'again'], [RESULTS]);
     await removeSandboxes(desk);
 
-    expect(asked).toContain('+4 check: echo sent away');
+    expect(asked).toContain('Give the recipe your secrets?');
     expect(text).toContain('it has 0 characters');
     expect(text).toContain(`it has ${VALUE.length} characters`);
   });

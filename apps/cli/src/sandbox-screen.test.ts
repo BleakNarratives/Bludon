@@ -6,11 +6,11 @@ import type { UdonEvent } from '@udon/events';
 
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
+import { ENTER, openMachine } from './move.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
 
-const ENTER = '\r';
 const LOCAL = ['--sandbox', 'local:folder'] as const;
 /** Starts a server in the background, and waits until it runs. It ends by itself after a while. */
 const SERVER = {
@@ -87,7 +87,7 @@ test('shows the machine and the servers of the sandbox', async () => {
   await screen.press(`start it${ENTER}`);
   await screen.waitFor('It runs.');
 
-  await screen.press(`/sandbox${ENTER}`);
+  await openMachine(screen);
   const shown = await screen.waitFor('servers');
   const labels = await screen.waitFor('%     memory');
   expect(shown).toMatch(/local · folder\s+your computer, no wall/u);
@@ -108,7 +108,7 @@ test('keeps the servers and the folder after another model', async () => {
   await screen.waitFor('in use');
   await screen.press(ENTER);
   await screen.waitFor('from now on');
-  await screen.press(`/sandbox${ENTER}`);
+  await openMachine(screen);
   const shown = await screen.waitFor('servers');
   const wasRunning = isRunning(server);
   await screen.press('\u0003');
@@ -124,7 +124,7 @@ test('says that a session without a sandbox works in the folder', async () => {
   await using screen = await desk.open([]);
   await screen.waitFor('What should we make?');
 
-  await screen.press(`/sandbox${ENTER}`);
+  await openMachine(screen);
 
   // The facts of the machine come a little later than the panel.
   await expect(screen.waitFor('udon setup')).resolves.toContain('works right in your folder');
@@ -134,7 +134,7 @@ test('leaves nothing behind when nobody wrote a message', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], LOCAL);
   await screen.waitFor('What should we make?');
-  await screen.press(`/sandbox${ENTER}`);
+  await openMachine(screen);
   await screen.waitFor('servers');
 
   await screen.press('\u0003');

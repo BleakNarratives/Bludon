@@ -2,26 +2,36 @@ import { createInterface } from 'node:readline';
 
 import { autocomplete, log, password, select, text } from '@clack/prompts';
 import { clean } from '@udon/events';
-import { deleteSailKey, SAIL, saveSailKey } from '@udon/sandbox-sail';
+import type { SandboxProvider } from '@udon/provider-api';
 import { openModelAccess } from '@udon/session';
 import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from '@udon/session';
 
 import { openBrowser } from './browser.ts';
-import { findHome, PLUGINS } from './home.ts';
+import { findHome, listSandboxes, PLUGINS } from './home.ts';
 
 type Question = Parameters<SignInDialog['prompt']>[0];
 type News = Parameters<SignInDialog['notify']>[0];
 
+type WithAccount = Required<Pick<SandboxProvider, 'account'>> & SandboxProvider;
+
+/** The sandbox providers that need a key. */
+function listAccounts(): readonly WithAccount[] {
+  return listSandboxes(findHome()).filter((one): one is WithAccount => one.account !== undefined);
+}
+
+function findAccount(id: string): WithAccount | undefined {
+  return listAccounts().find(({ name }) => name === id);
+}
+
 export async function signIn(id: string | undefined): Promise<void> {
   const access = await openModelAccess(findHome(), PLUGINS);
   const chosen = id ?? (await pickSource(access));
-  if (chosen === SAIL) {
-    const key = await createDialog().prompt({
-      message: 'Key of your Sail account',
-      type: 'secret',
-    });
-    await saveSailKey(findHome(), key);
-    print('Connected Sail. Work there: udon --sandbox sail');
+  const sandbox = findAccount(chosen);
+  if (sandbox !== undefined) {
+    const { name, title = name } = sandbox;
+    const message = `Key of your ${title} account`;
+    await sandbox.account.connect(await createDialog().prompt({ message, type: 'secret' }));
+    print(`Connected ${title}. Work there: udon --sandbox ${name}`);
     return;
   }
   const plugin = PLUGINS.find(({ name }) => name === chosen);
@@ -37,9 +47,10 @@ export async function signIn(id: string | undefined): Promise<void> {
 }
 
 export async function signOut(id: string): Promise<void> {
-  if (id === SAIL) {
-    await deleteSailKey(findHome());
-    print('Removed the key of Sail from this computer.');
+  const sandbox = findAccount(id);
+  if (sandbox !== undefined) {
+    await sandbox.account.disconnect();
+    print(`Removed the key of ${id} from this computer.`);
     return;
   }
   const access = await openModelAccess(findHome(), PLUGINS);
@@ -81,7 +92,11 @@ async function pickSource(access: ModelAccess): Promise<string> {
           label: name,
           value: id,
         })),
-        { hint: 'machines for sandboxes, no models', label: 'Sail', value: SAIL },
+        ...listAccounts().map(({ name, title = name }) => ({
+          hint: 'machines for sandboxes, no models',
+          label: title,
+          value: name,
+        })),
       ],
     }),
   );

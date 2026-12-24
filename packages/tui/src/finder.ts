@@ -96,8 +96,8 @@ export class Finder {
 
   #filter(chosenId: string | undefined): void {
     const words = simplify(this.#input.value).split(' ');
-    const fitting = this.#rows.filter(({ hint = '', text }) => {
-      const row = simplify(`${text} ${hint}`);
+    const fitting = this.#rows.filter(({ group = '', hint = '', text }) => {
+      const row = simplify(`${text} ${hint} ${group}`);
       return words.every((word) => row.includes(word));
     });
     this.#list.show(fitting, chosenId);

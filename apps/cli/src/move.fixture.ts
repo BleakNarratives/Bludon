@@ -1,17 +1,20 @@
 import type { UdonScreen } from './terminal.fixture.ts';
 
 export const ENTER = '\r';
-const CTRL_G = '\u0007';
 
-/** Opens the list of places. The session has to be idle. */
-export async function openPlaces(screen: UdonScreen): Promise<void> {
+/** Opens the list of places. */
+export async function openPlaces(screen: UdonScreen): Promise<string> {
   await screen.press(`/sandbox${ENTER}`);
-  await screen.waitFor('goes to another place');
-  await screen.press(CTRL_G);
-  await screen.waitFor('Go on in another place');
+  return screen.waitFor('Always open this project');
 }
 
-/** Chooses a place by its name, and says yes. */
+/** Opens the machine where the session works. */
+export async function openMachine(screen: UdonScreen): Promise<void> {
+  await openPlaces(screen);
+  await screen.press(ENTER);
+}
+
+/** Chooses a place by its name, and says yes. The session has to be idle. */
 export async function moveTo(screen: UdonScreen, name: string): Promise<string> {
   await openPlaces(screen);
   await screen.press(name);

@@ -16,13 +16,21 @@ export interface ModelMenuOptions {
   readonly onConnected: () => Promise<void>;
 }
 
-/** The models that work now, then the providers that the developer can connect. */
+const CONNECT = 'Connect a provider';
+
+/** The models that work now under the name of their provider, then the providers that the developer can connect. */
 export async function createModelMenu(options: ModelMenuOptions): Promise<readonly Entry[]> {
   const { backend, current, onUse } = options;
   const [models, sources] = await Promise.all([backend.listModels(), backend.listSources()]);
+  const inUse = models.find(({ id }) => id === current)?.source;
+  const sorted = [...Map.groupBy(models, ({ source }) => source)]
+    // The provider in use comes first.
+    .toSorted(([one], [other]) => Number(other === inUse) - Number(one === inUse))
+    .flatMap(([, own]) => own);
   return [
-    ...models.map((model) => ({
-      hint: model.id === current ? 'in use' : model.source,
+    ...sorted.map((model) => ({
+      group: model.source,
+      hint: model.id === current ? 'in use' : '',
       id: model.id,
       run: async () => onUse(model),
       text: model.name,
@@ -32,12 +40,14 @@ export async function createModelMenu(options: ModelMenuOptions): Promise<readon
       // Most people have a subscription.
       .toSorted((one, other) => Number(hasAccount(other)) - Number(hasAccount(one)))
       .map((source) => ({
+        group: CONNECT,
         hint: hasAccount(source) ? 'sign in' : 'add a key',
         id: `connect ${source.id}`,
         run: async () => signIn(source, options),
         text: source.name,
       })),
     {
+      group: CONNECT,
       hint: 'add',
       id: 'connect',
       run: async () => connect(options),

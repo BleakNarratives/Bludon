@@ -17,7 +17,12 @@ export interface Row {
   readonly hint?: string;
   /** Stand on the right as small fields of color. */
   readonly colors?: readonly Rgb[];
+  /** Rows next to each other with the same group stand under its name. */
+  readonly group?: string;
 }
+
+/** A row, the name of a group, or the empty line above it. */
+type Line = { readonly heading: string } | { readonly index: number; readonly row: Row };
 
 const CHOSEN = 0.18;
 const DETAIL_LEFT = 14;
@@ -31,6 +36,7 @@ export class List extends Renderable {
   readonly #onMove: (row: Row) => void;
   #theme: Theme;
   #rows: readonly Row[] = [];
+  #lines: readonly Line[] = [];
   #index = 0;
 
   public constructor(
@@ -58,12 +64,14 @@ export class List extends Renderable {
 
   /** The chosen row stays in the middle. */
   get #first(): number {
-    const last = Math.max(0, this.#rows.length - this.height);
-    return Math.max(0, Math.min(last, this.#index - Math.floor(this.height * HALF)));
+    const last = Math.max(0, this.#lines.length - this.height);
+    const chosen = this.#lines.findIndex((line) => 'row' in line && line.index === this.#index);
+    return Math.max(0, Math.min(last, chosen - Math.floor(this.height * HALF)));
   }
 
   public show(rows: readonly Row[], chosenId?: string): void {
     this.#rows = rows;
+    this.#lines = toLines(rows);
     this.#index = Math.max(
       0,
       rows.findIndex(({ id }) => id === chosenId),
@@ -100,22 +108,30 @@ export class List extends Renderable {
       event.stopPropagation();
     }
     if (event.type === 'down') {
-      const index = this.#first + event.y - this.screenY;
-      if (index === this.#index) {
+      const line = this.#lines[this.#first + event.y - this.screenY];
+      if (line === undefined || !('row' in line)) {
+        return;
+      }
+      if (line.index === this.#index) {
         this.accept();
-      } else if (index < this.#rows.length) {
-        this.#choose(index);
+      } else {
+        this.#choose(line.index);
       }
     }
   }
 
   protected override renderSelf(buffer: OptimizedBuffer): void {
     const first = this.#first;
-    for (const [index, row] of this.#rows.slice(first, first + this.height).entries()) {
-      this.#draw(buffer, row, {
-        isChosen: first + index === this.#index,
-        top: this.screenY + index,
-      });
+    for (const [offset, line] of this.#lines.slice(first, first + this.height).entries()) {
+      const top = this.screenY + offset;
+      if ('row' in line) {
+        this.#draw(buffer, line.row, { isChosen: line.index === this.#index, top });
+      } else {
+        const text = cut(line.heading, this.width - PADDING - PADDING);
+        const color = inkOf(this.#theme, STRENGTH.quiet, 'accent');
+        const point = { column: this.screenX + PADDING, row: top };
+        drawSpan(buffer, point, { color, isBold: true, text });
+      }
     }
     if (this.#rows.length === 0) {
       const ink = inkOf(this.#theme, STRENGTH.faint);
@@ -160,4 +176,20 @@ export class List extends Renderable {
       buffer.fillRect(start, top, COLOR_WIDTH, 1, toRgba(color));
     }
   }
+}
+
+/** An empty line keeps the groups apart. */
+function toLines(rows: readonly Row[]): readonly Line[] {
+  return rows.flatMap((row, index): readonly Line[] => {
+    const line = { index, row };
+    const { group } = row;
+    if (group === rows[index - 1]?.group) {
+      return [line];
+    }
+    return [
+      ...(index > 0 ? [{ heading: '' }] : []),
+      ...(group === undefined ? [] : [{ heading: group }]),
+      line,
+    ];
+  });
 }

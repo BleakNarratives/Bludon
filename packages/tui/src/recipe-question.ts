@@ -4,18 +4,31 @@ import { AskPanel } from './ask-panel.ts';
 import type { RecipeDialog, RecipeQuestion as Question } from './backend.ts';
 import { createDetail } from './item-view.ts';
 import type { PanelHost } from './panel.ts';
+import { createSections } from './sections.ts';
+import type { Section } from './sections.ts';
 import { createLine } from './text-panel.ts';
 import type { Content } from './text-panel.ts';
 import type { WaitingQuestion } from './waiting-question.ts';
 
-const WHY = [
-  'This project says what a sandbox needs. Udon runs these commands in the sandbox, not on',
-  'your computer. They can use the internet. Udon asks this once for each project.',
-] as const;
-const WHY_SECRETS = [
-  'The recipe asks for secrets. Every program in the sandbox can read them and send them to',
-  'the internet, so use test keys. Udon asks again when the recipe changes.',
-] as const;
+const WHY = {
+  lines: [
+    'Installs what this project needs.',
+    'Runs in the sandbox, not on your computer.',
+    'Can use the internet.',
+    'Udon asks this once for each project.',
+  ],
+  title: 'What the recipe does',
+} as const;
+const RISK = {
+  isWarning: true,
+  lines: [
+    'Every program in the sandbox can read them',
+    'and send them to the internet.',
+    'So use test keys.',
+    'Udon asks again when the recipe changes.',
+  ],
+  title: 'Before you give secrets',
+} as const;
 
 /** Asks before the recipe of a project runs for the first time, and before it gets secrets. */
 export class RecipeQuestion implements RecipeDialog {
@@ -41,7 +54,9 @@ export class RecipeQuestion implements RecipeDialog {
   };
 
   public readonly askValue: RecipeDialog['askValue'] = async (name, signal) => {
-    const panel = new AskPanel(this.#host.context, this.#host.theme, 'A secret of this project');
+    const panel = new AskPanel(this.#host.context, this.#host.theme, {
+      title: 'A secret of this project',
+    });
     this.#host.open(panel);
     try {
       return await panel.ask({
@@ -61,15 +76,14 @@ export class RecipeQuestion implements RecipeDialog {
 }
 
 function createContent({ changes, isFirst, recipe, secrets }: Question): Content {
-  const lines = [
-    ...(isFirst ? [...WHY, ''] : []),
-    ...(secrets.length > 0 ? [...WHY_SECRETS, ''] : []),
-    ...secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`),
-    ...(secrets.length > 0 ? [''] : []),
+  const wanted = secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`);
+  const sections: readonly Section[] = [
+    ...(isFirst ? [WHY] : []),
+    ...(secrets.length > 0 ? [{ lines: wanted, title: 'Secrets it asks for' }, RISK] : []),
   ];
   const isChanged = changes !== undefined && changes.length > 0;
   return (context, theme) => [
-    ...lines.map((line) => createLine(context, theme, [line, ''])),
+    ...createSections(context, theme, sections),
     ...(isChanged
       ? [
           createLine(context, theme, ['What changed since your last yes:', '']),

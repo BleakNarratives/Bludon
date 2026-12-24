@@ -12,7 +12,7 @@ import type { Theme } from './theme.ts';
 const LOOK_MS = 2000;
 
 export interface SandboxPanelEvents extends MachineEvents {
-  /** The developer wants another place. */
+  /** The developer wants to see all places. */
   readonly onMove: () => void;
 }
 
@@ -32,7 +32,7 @@ class SandboxPanel implements Panel {
   ) {
     this.#onMove = onMove;
     this.#frame = new Frame(context, theme, {
-      keys: 'ctrl+g goes to another place   esc closes',
+      keys: 'ctrl+g all places   esc closes',
       title: 'Sandbox',
     });
     this.#view = new MachineView(context, theme, events);
