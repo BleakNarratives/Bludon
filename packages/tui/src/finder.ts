@@ -13,6 +13,8 @@ export interface FinderEvents {
   readonly onChoose: (row: Row) => void;
   /** Tells which row is chosen now, before the developer accepts it. */
   readonly onMove?: (row: Row) => void;
+  /** No row fits the search. */
+  readonly onEmpty?: () => void;
 }
 
 /** A list with a search. The developer types, and only the rows that fit stay. */
@@ -21,10 +23,14 @@ export class Finder {
   readonly #input: InputRenderable;
   readonly #list: List;
   readonly #onMove: FinderEvents['onMove'];
+  readonly #onEmpty: FinderEvents['onEmpty'];
   #rows: readonly Row[] = [];
+  /** What the search looks at, for each row. A conversation can be long, so this is done once. */
+  #texts: ReadonlyMap<string, string> | undefined;
 
   public constructor(context: RenderContext, theme: Theme, events: FinderEvents) {
     this.#onMove = events.onMove;
+    this.#onEmpty = events.onEmpty;
     this.root = new BoxRenderable(context, { flexGrow: 1, flexShrink: 1, width: '100%' });
     this.#input = new InputRenderable(context, {
       backgroundColor: 'transparent',
@@ -37,7 +43,9 @@ export class Finder {
     });
     this.#input.on(InputRenderableEvents.INPUT, () => {
       this.#filter(this.#list.chosen?.id);
-      if (this.#list.chosen !== undefined) {
+      if (this.#list.chosen === undefined) {
+        this.#onEmpty?.();
+      } else {
         this.#onMove?.(this.#list.chosen);
       }
     });
@@ -53,6 +61,7 @@ export class Finder {
 
   public show(rows: readonly Row[], chosenId?: string): void {
     this.#rows = rows;
+    this.#texts = undefined;
     this.#filter(chosenId);
   }
 
@@ -95,13 +104,25 @@ export class Finder {
   }
 
   #filter(chosenId: string | undefined): void {
+    if (this.#input.value === '') {
+      this.#list.show(this.#rows, chosenId);
+      return;
+    }
     const words = simplify(this.#input.value).split(' ');
-    const fitting = this.#rows.filter(({ group = '', hint = '', text }) => {
-      const row = simplify(`${text} ${hint} ${group}`);
-      return words.every((word) => row.includes(word));
-    });
-    this.#list.show(fitting, chosenId);
+    this.#texts ??= new Map(this.#rows.map((row) => [row.id, describe(row)]));
+    const texts = this.#texts;
+    this.#list.show(
+      this.#rows.filter(({ id }) => {
+        const text = texts.get(id) ?? '';
+        return words.every((word) => text.includes(word));
+      }),
+      chosenId,
+    );
   }
+}
+
+function describe({ group = '', hidden = '', hint = '', text }: Row): string {
+  return simplify(`${text} ${hint} ${group} ${hidden}`);
 }
 
 /** "rose" finds "Rosé". */

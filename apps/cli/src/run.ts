@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { encodeEvent } from '@udon/events';
 import type { Outcome } from '@udon/events';
 import { localRunner } from '@udon/sandbox-local';
-import { openSession } from '@udon/session';
+import { findSession, openSession } from '@udon/session';
 import type { UdonSession } from '@udon/session';
 
 import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLUGINS } from './home.ts';
@@ -15,30 +15,37 @@ import { createPlainScreen } from './screen.ts';
 const EXIT_CODES = { aborted: 130, done: 0, failed: 1 } as const satisfies Record<Outcome, number>;
 
 export interface RunOptions {
+  /** The agent just goes on when there is no message. Otherwise the screen opens. */
+  readonly goesOn?: boolean;
   readonly json: boolean;
   /** Empty when the developer gave none. */
   readonly message: string;
   readonly model: string | undefined;
-  /** The id of an earlier session, or `latest`. */
-  readonly resume?: string;
+  /** The id of an earlier session, or `latest`. The developer chooses from a list with `true`. */
+  readonly resume?: string | true | undefined;
   /** The sandbox provider for a new session. */
   readonly sandbox?: string | undefined;
 }
 
 /** Runs one session in the current folder and gives the exit code. */
 export async function runSession(options: RunOptions): Promise<number> {
-  const { json, message, resume } = options;
-  const interactive = resume === undefined && message === '';
+  const { goesOn = false, json, message, resume } = options;
+  const interactive = message === '' && !goesOn;
   if (interactive && (json || !process.stdin.isTTY)) {
     throw new Error('Give a message: udon run "what to do"');
   }
   if (interactive) {
-    await showScreen(options.model, options.sandbox);
+    await showScreen(options);
     return 0;
+  }
+  if (resume === true) {
+    throw new Error('Name the session: udon --resume <id> "what to do"');
   }
   await using resources = new AsyncDisposableStack();
   const home = findHome();
-  const repo = await realpath(process.cwd());
+  const here = await realpath(process.cwd());
+  // A session works in its own folder, wherever the developer is now.
+  const { repo } = resume === undefined ? { repo: here } : await findSession(home, here, resume);
   const session = resources.use(
     await openSession({
       home,

@@ -3,8 +3,9 @@ import type { CommandName } from './commands.ts';
 import { openDelivery } from './delivery-panel.ts';
 import { openModels } from './model-panel.ts';
 import { openOldWork } from './old-work-panel.ts';
-import { openQuestions, openSessions } from './open-lists.ts';
+import { openQuestions } from './open-lists.ts';
 import { openMachine } from './open-machine.ts';
+import { openSessions } from './sessions-panel.ts';
 import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
 import { ThemePanel } from './theme-panel.ts';
 
@@ -46,7 +47,7 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       break;
     }
     case 'sessions': {
-      void openSessions(host, host.backend, host.startSession);
+      void openSessions(host);
       break;
     }
     case 'new': {

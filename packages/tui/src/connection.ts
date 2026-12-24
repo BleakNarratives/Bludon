@@ -77,6 +77,16 @@ export class Connection {
     }
   }
 
+  /** Gives the agent a message while it works. Gives false when it does not take one now. */
+  public async steer(message: string): Promise<boolean> {
+    try {
+      const conversation = await this.#conversation;
+      return conversation?.steer(message) ?? false;
+    } catch {
+      return false;
+    }
+  }
+
   public async close(): Promise<void> {
     const open = this.#conversation;
     this.#conversation = undefined;

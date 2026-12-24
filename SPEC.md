@@ -77,6 +77,14 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 The user chose this on 2026-12-22, from drafts that ran in the terminal.
 
 - There is one screen: the session. It works like the chat of Claude Code. `udon` starts a new session.
+- `udon --continue` (`-c`) opens the last session of the folder, and `udon --resume` (`-r`) shows the list of its sessions. `udon --resume <id>` opens one of them, from any folder, and it works in its own folder. The user asked for this on 2026-12-24, as in Claude Code.
+  - Each session has an id that never changes. Udon prints the command with it when the developer leaves.
+  - The session keeps its model, unless `--model` names another one. It also stays where it was, so `--sandbox` does not go with these options. `/sandbox` moves it.
+  - With a message, for example `udon -c "now the tests"`, the answer comes without the screen. `udon resume` is for scripts: without a message, the agent just goes on.
+- The list of the sessions covers the chat, because it needs the space. On the left, the sessions stand under Today, Yesterday, This week and Before.
+  On the right stands the end of the chosen conversation, as it looks in the chat, with the place, the model and the id. A narrow terminal shows only the list.
+  - The search looks at all messages and answers, not only at the first message. It does not look at what commands printed. The title gives the number of all sessions, and none is left out.
+  - A session that another Udon has open says so, and does not open twice.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
@@ -1082,6 +1090,49 @@ The user asked on 2026-12-24 for a skill that loads by itself, so that the agent
 - **A skill gives knowledge, and a tool gives the ability.** The agent in a sandbox has no `udon` command, and it must not get one: a command in there could then open ports of this computer or move the session.
   So the agent gets small tools that ask, and Udon does the work outside after the yes: `request_machine`, `request_port` and `request_move`.
 - The text of the skill must match the program. So a test starts each tool that the skill names.
+
+### What hurts people with resume
+
+A search on 2026-12-24, in the issues of Claude Code and Codex. What we do about it:
+
+| Pain                                                                                                                                                                                                 | Udon                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| The list leaves sessions out, and people think that their work is deleted ([1](https://github.com/anthropics/claude-code/issues/26123), [2](https://github.com/anthropics/claude-code/issues/88055)) | The list shows all sessions of the folder and their number. It reads the conversations themselves, so no index can be old |
+| The first message does not say what a session was about ([2](https://github.com/anthropics/claude-code/issues/88055), [3](https://github.com/openai/codex/issues/3856))                              | A preview of the end, and a search in all that was said                                                                   |
+| An id works only in the folder where the session started ([4](https://github.com/anthropics/claude-code/issues/5768), [5](https://github.com/anthropics/claude-code/issues/68525))                   | It works from every folder                                                                                                |
+| The list is slow, up to a minute ([6](https://github.com/openai/codex/issues/19483))                                                                                                                 | 0.1 s for 300 made-up sessions with 80 MB. Larger histories are not measured                                              |
+| The agent forgets a part after resume ([7](https://github.com/openai/codex/issues/9198), [8](https://github.com/anthropics/claude-code/issues/22107))                                                | Pi keeps the conversation in one file. A long session that was made shorter is not tested yet                             |
+| The first message after a long break costs a lot, because the cache of the model is gone ([9](https://github.com/anthropics/claude-code/issues/38029))                                               | Open. Proposed: say the size before the message, and offer to go on with a summary                                        |
+
+Also open: sessions of all folders in one list, a name for a session, and a project folder that got another name.
+
+### Work in the background, proposed
+
+The user asked for this on 2026-12-24, as in the agent view of Claude Code. Nothing is built.
+
+What hurts people there, from the same search:
+
+- Work that they stopped goes on and costs money, in one report for 21 hours ([1](https://github.com/anthropics/claude-code/issues/66339), [2](https://claudeissues.com/issue/75314-10-background-agent-tasks-stuck-running-for-34-hours-no-way-to-cancel-burned-1m)).
+- An agent waits for an answer where nobody looks ([3](https://github.com/anthropics/claude-code/issues/96490)).
+- An agent dies when the laptop sleeps, and it looks as if it had finished ([4](https://github.com/anthropics/claude-code/issues/63023)).
+- A session does not open again, or opens empty ([5](https://github.com/anthropics/claude-code/issues/65216), [6](https://github.com/anthropics/claude-code/issues/72012)).
+- With more than two or three agents, people lose track, and the review takes all their time ([7](https://news.ycombinator.com/item?id=45110075), [8](https://news.ycombinator.com/item?id=46993479)).
+- Agents in one folder overwrite the work of each other ([9](https://news.ycombinator.com/item?id=46993479)).
+
+The design:
+
+- There is no second kind of thing. A session in the background is a session, with the same id, list and `--resume`.
+- The list of the sessions gets its groups from the state: Needs you, Ready to look at, Works, then the days. `udon agents` and `/agents` open the same list. A message typed there starts a new session in the background.
+- `/background` lets the open session go on without the screen. The question at Ctrl+C offers the same.
+- Each session has a process of its own, which does not belong to the terminal. The screen connects to it through the event stream. So the engine of "Where a session runs" is one process for each session, not one for all: when one breaks, the others go on.
+- The process holds the lock of the session, and the system frees it when the process dies. So Udon never says "works" about a dead process. A session that ended without a result says "stopped in the middle", never "done".
+- Stop ends the process, its commands and its sandbox work, and Udon says "stopped" only after it has looked. Nothing starts a stopped session again, except the developer.
+- A question shows in the list and in each open Udon, and the developer answers it there. The computer also shows a message.
+- A session in the background always works in its own copy, never in the folder of the developer. `/apply` brings the work.
+- At most three work at the same time by default, and the others wait. A session that has worked for an hour without a new message stops and asks. Both numbers are in the config.
+- A finished session says in one line what changed and if the checks passed. That is what makes the review short.
+
+Order: first the process and the connection of the screen, then `/background` and the groups, then the messages of the computer.
 
 ## Security audit
 

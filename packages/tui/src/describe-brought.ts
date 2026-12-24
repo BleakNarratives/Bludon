@@ -12,3 +12,13 @@ export function describeBrought({ apart, files }: Delivery, left: readonly strin
   }
   return lines.join('\n');
 }
+
+/** Says why there is nothing to bring. Gives nothing when there is something. */
+export function describeNothingToBring(delivery: Delivery | undefined): string | undefined {
+  if (delivery === undefined) {
+    return 'This session works in your project itself, so it has all files.';
+  }
+  return delivery.files.length + delivery.apart.length === 0
+    ? 'Your project has all of this work already.'
+    : undefined;
+}

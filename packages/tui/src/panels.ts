@@ -35,7 +35,7 @@ export class Panels {
     if (panel.ownsKeys) {
       this.#view.composer.blur();
     }
-    this.#layout.showPanel(panel.root);
+    this.#layout.showPanel(panel.root, panel.isWide);
     panel.focus?.();
   }
 

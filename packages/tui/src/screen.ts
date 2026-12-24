@@ -18,6 +18,8 @@ export interface ScreenOptions {
   readonly backend: Backend;
   /** `<provider>/<model>` */
   readonly model: string;
+  /** The session to open first, or `true` for the list of them. It keeps its own model without one. */
+  readonly earlier?: true | { readonly id: string; readonly model: string | undefined } | undefined;
 }
 
 /** The one screen of Udon: a session. */
@@ -29,13 +31,15 @@ export class Screen implements CommandHost {
   readonly #renderer: CliRenderer;
   readonly #layout: Layout;
   readonly #panels: Panels;
+  readonly #earlier: ScreenOptions['earlier'];
   readonly #left = Promise.withResolvers<boolean>();
   #talk: Talk;
   #model: ModelChoice;
   #branch: string | undefined;
   #wasWorking = false;
 
-  public constructor(renderer: CliRenderer, { backend, model }: ScreenOptions) {
+  public constructor(renderer: CliRenderer, { backend, earlier, model }: ScreenOptions) {
+    this.#earlier = earlier;
     this.#renderer = renderer;
     this.context = renderer.root.ctx;
     this.backend = backend;
@@ -75,19 +79,25 @@ export class Screen implements CommandHost {
     return model === undefined || model.id === this.#model.id ? this.#model : model;
   }
 
-  /** Runs until the developer leaves. */
-  public async run(): Promise<void> {
+  /** Runs until the developer leaves, and gives the id of the last session. */
+  public async run(): Promise<string | undefined> {
     const timer = setInterval(() => {
       this.#tick();
     }, TICK_MS);
     void this.#readBranch();
     void this.#readModelName();
     void this.#cleanUp();
+    if (this.#earlier === true) {
+      openCommand('sessions', this);
+    } else if (this.#earlier !== undefined) {
+      void this.startSession(this.#earlier.id, this.#earlier.model);
+    }
     await this.#left.promise;
     clearInterval(timer);
     this.stage.leave();
     await this.#talk.stop();
     await this.#talk.close();
+    return this.#talk.sessionId;
   }
 
   public readonly open: CommandHost['open'] = (panel) => {
@@ -105,7 +115,7 @@ export class Screen implements CommandHost {
   };
 
   /** Starts a new session, or opens an earlier one. */
-  public readonly startSession = async (id?: string): Promise<void> => {
+  public readonly startSession = async (id?: string, model?: string): Promise<void> => {
     const old = this.#talk;
     this.#talk = this.#createTalk();
     this.view.open(this.#talk);
@@ -114,7 +124,7 @@ export class Screen implements CommandHost {
     this.#talk.startAfter(closing);
     await closing;
     if (id !== undefined) {
-      await this.#talk.resume(id);
+      await this.#talk.resume(id, model);
       this.#showTitle();
     }
   };

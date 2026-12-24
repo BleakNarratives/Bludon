@@ -10,7 +10,7 @@ import type {
 } from './backend.ts';
 import { Connection } from './connection.ts';
 import type { ConnectionEvents, Opening } from './connection.ts';
-import { describeBrought } from './describe-brought.ts';
+import { describeBrought, describeNothingToBring } from './describe-brought.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
@@ -29,6 +29,7 @@ export class Talk {
   /** Messages that the agent could not read in the turn before. */
   readonly #unread: string[] = [];
   #watch = new PlaceWatch();
+  #resuming: Promise<void> | undefined;
   #isWorking = false;
   #suggestion = '';
 
@@ -71,30 +72,35 @@ export class Talk {
     return !this.transcript.items.some((item) => item.kind === 'message');
   }
 
-  /** Opens an earlier session and shows what was said. */
-  public async resume(sessionId: string): Promise<void> {
+  /** What opens this session again. Missing until the agent got a message. */
+  public get sessionId(): string | undefined {
+    return this.isNew ? undefined : this.#connection.sessionId;
+  }
+
+  /** Opens an earlier session and shows what was said. It keeps its own model without `model`. */
+  public async resume(sessionId: string, model?: string): Promise<void> {
     this.#connection.sessionId = sessionId;
-    // The session keeps its own model.
-    this.#connection.model = undefined;
-    try {
-      const { history } = await this.#connection.open();
-      for (const event of history) {
-        this.transcript.apply(event);
-      }
-    } catch (error) {
-      this.#fail(error);
-    }
-    this.#onChange();
+    this.#connection.model = model;
+    this.#resuming = this.#showHistory();
+    await this.#resuming;
+    this.#resuming = undefined;
   }
 
   public async say(message: string): Promise<void> {
+    if (this.#resuming !== undefined) {
+      // It waits below what was said before.
+      this.transcript.say(message, true);
+      this.#onChange();
+      await this.#resuming;
+      this.transcript.dropWaiting();
+    }
     this.transcript.say(message, this.#isWorking);
     this.#onChange();
     if (!this.#isWorking) {
       await this.#runTurns(message);
       return;
     }
-    const wasRead = await this.#steer(message);
+    const wasRead = await this.#connection.steer(message);
     if (wasRead) {
       return;
     }
@@ -123,33 +129,24 @@ export class Talk {
 
   /** Gives a file that waits the text of one side. */
   public async settle(file: string, choice: 'agent' | 'developer'): Promise<void> {
-    try {
-      const conversation = await this.#connection.open();
+    await this.#ask(async (conversation) => {
       await conversation.settleFile(file, choice);
       this.transcript.note(`${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`);
-    } catch (error) {
-      this.#fail(error);
-    }
+    });
     this.#onChange();
   }
 
   /** Finds what the project does not have yet. Gives nothing when there is nothing to bring. */
   public async prepareDelivery(): Promise<Delivery | undefined> {
-    try {
-      const conversation = await this.#connection.open();
+    return this.#ask(async (conversation) => {
       const delivery = await conversation.prepareDelivery();
-      if (delivery === undefined) {
-        this.transcript.note('This session works in your project itself, so it has all files.');
-      } else if (delivery.files.length + delivery.apart.length === 0) {
-        this.transcript.note('Your project has all of this work already.');
-      } else {
-        return delivery;
+      const reason = describeNothingToBring(delivery);
+      if (reason !== undefined) {
+        this.transcript.note(reason);
+        this.#onChange();
       }
-    } catch (error) {
-      this.#fail(error);
-    }
-    this.#onChange();
-    return undefined;
+      return reason === undefined ? delivery : undefined;
+    });
   }
 
   public async bring(delivery: Delivery): Promise<void> {
@@ -226,17 +223,20 @@ export class Talk {
     this.#connection.startAfter(closing);
   }
 
-  #takeUnread(conversation: Conversation | undefined): readonly string[] {
-    return [...(conversation?.takeUnread() ?? []), ...this.#unread.splice(0)];
+  async #showHistory(): Promise<void> {
+    try {
+      const { history } = await this.#connection.open();
+      for (const event of history) {
+        this.transcript.apply(event);
+      }
+    } catch (error) {
+      this.#fail(error);
+    }
+    this.#onChange();
   }
 
-  async #steer(message: string): Promise<boolean> {
-    try {
-      const conversation = await this.#connection.current;
-      return conversation?.steer(message) ?? false;
-    } catch {
-      return false;
-    }
+  #takeUnread(conversation: Conversation | undefined): readonly string[] {
+    return [...(conversation?.takeUnread() ?? []), ...this.#unread.splice(0)];
   }
 
   async #runTurns(...messages: readonly string[]): Promise<void> {

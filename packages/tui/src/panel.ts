@@ -10,6 +10,8 @@ export interface Panel {
   readonly root: Renderable;
   /** The message box gets no keys while such a panel is open. */
   readonly ownsKeys: boolean;
+  /** It covers the chat too. */
+  readonly isWide?: boolean;
   /** Takes the cursor. It works only after the panel is on the screen. */
   readonly focus?: () => void;
   /** Gives true when the panel used the key. A panel that only shows something uses none. */

@@ -133,7 +133,14 @@ export interface RecipeDialog {
 export interface EarlierSession {
   readonly id: string;
   readonly title: string;
+  /** All that was said, to search in. */
+  readonly text: string;
   readonly usedAt: Date;
+  readonly model: string | undefined;
+  /** Null when the session works in the folder of the developer. */
+  readonly sandbox: string | null;
+  /** A Udon has it open now, so no other one can open it. */
+  readonly isOpen: boolean;
 }
 
 /** An old session with work that is nowhere else. */
@@ -207,6 +214,8 @@ export interface Backend {
   ) => Promise<Conversation>;
   readonly readBranch: () => Promise<string | undefined>;
   readonly listSessions: () => Promise<readonly EarlierSession[]>;
+  /** What was said in a session, without opening it. */
+  readonly readHistory: (id: string) => Promise<readonly UdonEvent[]>;
   /** Deletes old sandboxes and copies without work. Gives the sessions that hold some. */
   readonly cleanUp: () => Promise<readonly OldWork[]>;
   /** Deletes the sandbox and the copy of a session, with the work in them. */

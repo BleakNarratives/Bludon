@@ -1,5 +1,11 @@
 import { localRunner } from '@udon/sandbox-local';
-import { findUsualPlace, listSessions, openSession, saveUsualPlace } from '@udon/session';
+import {
+  findUsualPlace,
+  listSessions,
+  openSession,
+  readHistory,
+  saveUsualPlace,
+} from '@udon/session';
 import type { Backend } from '@udon/tui';
 
 import { chooseSandbox, listSandboxes, PLUGINS } from './home.ts';
@@ -12,7 +18,13 @@ export function createSessionBackend(
   sandbox: string | undefined,
 ): Pick<
   Backend,
-  'connectPlace' | 'listPlaces' | 'listSessions' | 'open' | 'readUsualPlace' | 'saveUsualPlace'
+  | 'connectPlace'
+  | 'listPlaces'
+  | 'listSessions'
+  | 'open'
+  | 'readHistory'
+  | 'readUsualPlace'
+  | 'saveUsualPlace'
 > {
   return {
     ...createPlaceBackend(home),
@@ -41,6 +53,7 @@ export function createSessionBackend(
         },
       };
     },
+    readHistory: async (id) => readHistory(home, id),
     readUsualPlace: async () => {
       const { isChosen, place } = await findUsualPlace(home, repo);
       return isChosen ? place : null;

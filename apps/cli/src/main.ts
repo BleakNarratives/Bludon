@@ -25,20 +25,39 @@ program
     '--sandbox <name>',
     'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail for a machine of Sail, or none for this folder (default: local when the project has a recipe, else none)',
   )
+  .addOption(
+    new Option('-c, --continue', 'go on with the last session of this folder').conflicts([
+      'resume',
+      'sandbox',
+    ]),
+  )
+  .addOption(
+    new Option(
+      '-r, --resume [id]',
+      'go on with this session; Udon shows a list when the id is missing',
+    ).conflicts('sandbox'),
+  )
   .option('--json', 'print one event per line, for programs', false)
-  .action(async (words, { json, model, sandbox }) => {
-    process.exitCode = await runSession({ json, message: words.join(' '), model, sandbox });
+  .action(async (words, { continue: isLast, json, model, resume, sandbox }) => {
+    process.exitCode = await runSession({
+      json,
+      message: words.join(' '),
+      model,
+      resume: isLast === true ? 'latest' : resume,
+      sandbox,
+    });
   });
 
 program
   .command('resume')
-  .description('go on with the last session of this folder')
+  .description('go on with the last session of this folder without the screen, for scripts')
   .argument('[message...]', 'what to do next; the agent just goes on when it is missing')
   .option('--session <id>', 'another session than the last one', 'latest')
   .option('--model <provider/model>', 'use another model from now on')
   .option('--json', 'print one event per line, for programs', false)
   .action(async (words, { json, model, session }) => {
     process.exitCode = await runSession({
+      goesOn: true,
       json,
       message: words.join(' '),
       model,

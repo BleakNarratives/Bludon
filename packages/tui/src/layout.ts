@@ -14,6 +14,7 @@ export class Layout {
   readonly #chat: BoxRenderable;
   readonly #side: BoxRenderable;
   readonly #context: RenderContext;
+  #coversChat = false;
 
   public constructor(context: RenderContext, children: readonly Renderable[]) {
     this.#context = context;
@@ -49,7 +50,8 @@ export class Layout {
     return this.#context.height >= HIGH_SCREEN;
   }
 
-  public showPanel(panel: Renderable): void {
+  public showPanel(panel: Renderable, coversChat = false): void {
+    this.#coversChat = coversChat;
     this.#side.visible = true;
     this.#side.add(panel);
     this.fit();
@@ -62,7 +64,7 @@ export class Layout {
 
   public fit(): void {
     const { width } = this.#context;
-    const isWide = width - PANEL_WIDTH >= MIN_CHAT_WIDTH;
+    const isWide = !this.#coversChat && width - PANEL_WIDTH >= MIN_CHAT_WIDTH;
     this.#side.width = isWide ? PANEL_WIDTH : width;
     this.#chat.visible = isWide || !this.#side.visible;
     const room = this.#side.visible ? width - PANEL_WIDTH : width;

@@ -75,7 +75,12 @@ export class Transcript {
   }
 
   public say(text: string, isWaiting: boolean): void {
-    this.#items.push({ isAside: isWaiting, isWaiting, kind: 'message', text: clean(text) });
+    const item = { isAside: isWaiting, isWaiting, kind: 'message', text: clean(text) } as const;
+    if (isWaiting) {
+      this.#items.push(item);
+    } else {
+      this.#add(item);
+    }
   }
 
   /** The session closed, so nobody says any more how its steps end. */
