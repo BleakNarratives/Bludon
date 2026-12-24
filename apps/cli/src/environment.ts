@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { clean, describeEnvironment } from '@udon/events';
 import { proveEnvironment } from '@udon/session';
 
-import { chooseSandbox, findHome, listSandboxes } from './home.ts';
+import { findHome, listSandboxes, nameSandbox } from './home.ts';
 import { createRecipeDialog } from './recipe-dialog.ts';
 
 /** Shows if the recipe of this project works in an empty sandbox. Gives the exit code. */
@@ -24,7 +24,7 @@ export async function showEnvironment(sandbox: string | undefined): Promise<numb
     onOutput: output.write,
     onStage: tell,
     repo: await realpath(process.cwd()),
-    sandbox: chooseSandbox(sandbox) ?? 'local',
+    sandbox: nameSandbox(sandbox) ?? 'local',
     sandboxes: listSandboxes(home),
   });
   tell(isGood ? 'The environment works.' : 'The environment does not work yet.');

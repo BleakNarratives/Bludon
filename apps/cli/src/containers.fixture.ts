@@ -1,4 +1,6 @@
 import { Database } from 'bun:sqlite';
+import { mkdtemp, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import type { SandboxProvider } from '@udon/provider-api';
@@ -43,4 +45,13 @@ export function readSandboxes({ home }: Desk): readonly string[] {
   using record = new Database(path.join(home, 'state/record.db'), { readonly: true });
   const jobs = record.query<{ sandbox: string }, []>('SELECT sandbox FROM jobs').all();
   return jobs.map(({ sandbox }) => sandbox);
+}
+
+/** Gives a PATH with only these programs. */
+export async function linkPrograms(...names: readonly string[]): Promise<string> {
+  const programs = await mkdtemp(path.join(tmpdir(), 'udon-programs-'));
+  await Promise.all(
+    names.map(async (name) => symlink(String(Bun.which(name)), path.join(programs, name))),
+  );
+  return programs;
 }

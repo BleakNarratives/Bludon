@@ -1,0 +1,47 @@
+import { describe, expect, it, setDefaultTimeout } from 'bun:test';
+
+import { linkPrograms, removeSandboxes } from './containers.fixture.ts';
+import { createDesk } from './desk.fixture.ts';
+import { writeRecipe } from './recipe.fixture.ts';
+
+setDefaultTimeout(240_000);
+
+const ANSWER = [{ text: 'Hello.' }] as const;
+
+describe('a session without a named sandbox', () => {
+  it('works in the folder of a project that has no recipe, and says so', async () => {
+    const desk = await createDesk();
+
+    await using screen = await desk.open(ANSWER);
+    const shown = await screen.waitFor('your folder, no sandbox');
+    const { events } = await desk.run(['run', 'hi'], ANSWER);
+
+    expect(shown).toContain('What should we make?');
+    expect(events[0]).toMatchObject({ folder: desk.repo, sandbox: null });
+  });
+
+  it.skipIf(Bun.which('docker') === null)(
+    'opens a project with a recipe in a container',
+    async () => {
+      const desk = await createDesk();
+      await writeRecipe(desk, 'check: exit 0');
+
+      const { events } = await desk.run(['run', 'hi'], ANSWER);
+      await removeSandboxes(desk);
+
+      expect(JSON.stringify(events[0])).toMatch(/"sandbox":"local:/u);
+    },
+  );
+
+  it('stops when no engine runs, and works in the folder only when the developer says so', async () => {
+    const desk = await createDesk(undefined, await linkPrograms('git', 'sh', 'bash'));
+    await writeRecipe(desk, 'check: exit 0');
+
+    const stopped = await desk.run(['run', 'hi'], ANSWER);
+    const { events } = await desk.run(['run', '--sandbox', 'none', 'hi'], ANSWER);
+
+    expect(stopped).toMatchObject({ events: [], exitCode: 1 });
+    expect(stopped.problem).toContain('--sandbox none');
+    expect(events[0]).toMatchObject({ sandbox: null });
+  });
+});

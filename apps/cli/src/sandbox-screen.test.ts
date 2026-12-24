@@ -127,7 +127,7 @@ test('says that a session without a sandbox works in the folder', async () => {
   await screen.press(`/sandbox${ENTER}`);
 
   // The facts of the machine come a little later than the panel.
-  await expect(screen.waitFor('--sandbox local')).resolves.toContain('works right in your folder');
+  await expect(screen.waitFor('udon setup')).resolves.toContain('works right in your folder');
 });
 
 test('leaves nothing behind when nobody wrote a message', async () => {

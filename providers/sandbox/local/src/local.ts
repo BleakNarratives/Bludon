@@ -42,7 +42,7 @@ async function chooseEngine(): Promise<SandboxProvider> {
   if (engine === undefined) {
     const names = engines.map(({ title }) => title).join(', ');
     throw new Error(
-      `No container engine runs on this computer. Start one of these: ${names}. Or use "local:folder", which does not protect your files.`,
+      `No container engine runs on this computer. Start one of these: ${names}. Or work in your own folder, which protects nothing: udon --sandbox none`,
     );
   }
   return createContainerSandboxes(engine);

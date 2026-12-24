@@ -6,7 +6,7 @@ export type { EarlierSession } from './earlier.ts';
 export { createCleaner } from './old-work.ts';
 export type { Cleaner, OldWork } from './old-work.ts';
 export { proveEnvironment } from './prove.ts';
-export { SETUP_MESSAGE } from './setup.ts';
+export { hasRecipe, SETUP_MESSAGE } from './setup.ts';
 export { openSession } from './session.ts';
 export type { OpenSessionOptions, RecipeDialog, UdonSession } from './options.ts';
 export type { Place } from './describe-place.ts';

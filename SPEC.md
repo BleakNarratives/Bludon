@@ -13,7 +13,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Udon is provider independent. Each user picks a subscription or an API key.
 - Foundation: Pi, used as a framework. OpenCode is rejected.
 - The TUI has its own custom look, named "Broth". "The TUI" below describes it.
-- The harness runs on the developer's computer by default. The developer can choose another environment for a session.
+- The harness runs on the developer's computer by default. The agent works in a container when the project has a recipe. The developer can choose another environment for a session.
 - A session is durable: it continues after a crash, a restart or a closed laptop.
 - The developer sees the agents' changes live in their own editor, and can edit at the same time.
 - The file layer must carry multiplayer later without a rewrite.
@@ -405,8 +405,11 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 
 **The job folder and the session.** Built on 2026-12-23.
 
-- `udon --sandbox <where>`, or `UDON_SANDBOX=<where>`, gives a new session a sandbox. See "Where the sandbox runs". Without it, the session works in the folder of the developer, as before.
-  A sandbox becomes the default when Udon can prepare the environment. Until then it has no installed packages, so most projects cannot run their tests in it.
+- `udon --sandbox <where>`, or `UDON_SANDBOX=<where>`, gives a new session a sandbox. See "Where the sandbox runs". Without it, the recipe of the project decides. The user approved this on 2026-12-24:
+  - With `.udon/environment.yaml`, a new session opens in a container (`local`).
+  - Without it, the session works in the folder of the developer. A container would have no tools and packages, so the tests would not run there. The status line says that there is no sandbox, and `/sandbox` names `udon setup`.
+  - When no engine runs, Udon stops and says so. It never goes to the folder in silence.
+  - `none` means the folder of the developer, also with a recipe. Some projects need it: an app for macOS does not build in Linux, and tests that need Docker do not run in a container.
 - The session keeps the project folder and the sandbox equal, in both directions. A running command sees a save too.
 - A second session that starts in the same folder works in a copy: `jobs/<session>/<name of the repository>` in the home of Udon, with changes without a commit, private files and installed packages.
   The disk shares the content of both where it can. A copy of 23,000 files (722 MB) took 2 to 5 seconds and 168 MB on one Mac.
@@ -431,6 +434,16 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   It brings files and no commits, so the developer sees the work as changes without a commit. When a private file is in the way, Udon leaves the file out and says so.
   When the project changes between the look and the enter, Udon writes nothing.
 
+**Another place for a session.** The user asked for this on 2026-12-24. Not built yet.
+
+- `/sandbox` lists the places and moves the session: from the folder to a sandbox, from one sandbox to another, and back. The conversation stays.
+- The new place opens first. When that fails, the session stays where it was.
+- Only the files of the project move. The recipe prepares the rest again, so the data of a database and programs that somebody installed by hand do not come along. Udon says this before, and the agent learns its new place.
+- When the old sandbox has work that is nowhere else, Udon asks before it deletes the sandbox.
+- The way to the folder of the developer needs a yes, because the wall goes. The first way to a remote machine needs one too, because the code leaves the computer. An agent can never move itself.
+- A session that works does not move. The developer waits, or stops it.
+- Udon can remember the choice for a project.
+
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
 
 | Value          | Where                                                        |
@@ -440,6 +453,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 | `local:podman` | A container of Podman                                        |
 | `local:apple`  | A small virtual machine of Apple `container`                 |
 | `local:folder` | A plain folder. It is no protection                          |
+| `none`         | The folder of the developer itself, without a sandbox        |
 | `sail`         | Another computer. Not built yet                              |
 
 - `local` looks in this order. macOS: Docker, Podman, Apple. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
@@ -584,7 +598,7 @@ The user asked for this on 2026-12-23, with boxes.dev as the example, and approv
 
 1. **Run a recipe.** Built on 2026-12-23. The developer writes it by hand.
 2. **Start faster.** Udon keeps the finished steps as an image. Built on 2026-12-24 for Docker, Podman and Apple `container`.
-3. **Let an agent write the recipe.** Built on 2026-12-24 as `udon setup`. After it, we decide if a sandbox becomes the default.
+3. **Let an agent write the recipe.** Built on 2026-12-24 as `udon setup`. A project with a recipe opens in a container by default since then.
 
 The user asked on 2026-12-24 to take over what boxes.dev does better. So databases and servers came before part 3, and part 3 is the agent that writes the setup.
 The secrets are built too, see the rules of the recipe below.

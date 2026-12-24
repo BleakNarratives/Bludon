@@ -35,11 +35,12 @@ export async function showScreen(
     backend: {
       ...DESKTOP,
       ...createModelBackend(home),
-      ...createSessionBackend(home, repo, chooseSandbox(sandbox)),
+      ...createSessionBackend(home, repo, sandbox),
       cleanUp: async () => cleaner.clean(repo),
       deleteWork: cleaner.deleteWork,
       folder: shorten(repo),
       readBranch: async () => readBranch(repo),
+      sandbox: await chooseSandbox(sandbox, repo),
       saveSettings: async (next) => {
         await settingsFile.write(`${JSON.stringify(next)}\n`);
       },
@@ -64,7 +65,7 @@ function createSessionBackend(
   home: string,
   repo: string,
   sandbox: string | undefined,
-): Pick<Backend, 'listSessions' | 'open' | 'sandbox'> {
+): Pick<Backend, 'listSessions' | 'open'> {
   return {
     listSessions: async () => listSessions(home, repo),
     open: async ({ model, onRecipe, session }, onEvent) => {
@@ -77,7 +78,8 @@ function createSessionBackend(
         repo,
         resume: session,
         runner: localRunner,
-        sandbox,
+        // The project can get a recipe while the screen is open.
+        sandbox: await chooseSandbox(sandbox, repo),
         sandboxes: listSandboxes(home),
       });
       return {
@@ -87,7 +89,6 @@ function createSessionBackend(
         },
       };
     },
-    sandbox,
   };
 }
 

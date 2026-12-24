@@ -115,8 +115,9 @@ export class MachineView extends Renderable {
     this.#row += 1;
     this.#write(buffer, {
       strength: STRENGTH.quiet,
-      text: 'Start with --sandbox local to use one.',
+      text: 'A project with a recipe opens in a container.',
     });
+    this.#write(buffer, { strength: STRENGTH.quiet, text: 'To write one: udon setup' });
   }
 
   /** Name and system in one line. */

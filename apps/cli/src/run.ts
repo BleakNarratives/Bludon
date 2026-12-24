@@ -37,6 +37,7 @@ export async function runSession(options: RunOptions): Promise<number> {
   }
   await using resources = new AsyncDisposableStack();
   const home = findHome();
+  const repo = await realpath(process.cwd());
   const session = resources.use(
     await openSession({
       home,
@@ -50,10 +51,10 @@ export async function runSession(options: RunOptions): Promise<number> {
           }
         : createPlainScreen(print),
       providers: PLUGINS,
-      repo: await realpath(process.cwd()),
+      repo,
       resume,
       runner: localRunner,
-      sandbox: chooseSandbox(options.sandbox),
+      sandbox: await chooseSandbox(options.sandbox, repo),
       sandboxes: listSandboxes(home),
     }),
   );

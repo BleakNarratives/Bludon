@@ -23,7 +23,7 @@ program
   .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
   .option(
     '--sandbox <name>',
-    'run the agent in a sandbox: local, local:docker, local:podman, local:apple, or local:folder',
+    'where the agent works: local, local:docker, local:podman, local:apple, local:folder, or none for this folder (default: local when the project has a recipe, else none)',
   )
   .option('--json', 'print one event per line, for programs', false)
   .action(async (words, { json, model, sandbox }) => {

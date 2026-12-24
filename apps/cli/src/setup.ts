@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { SETUP_MESSAGE } from '@udon/session';
 
-import { chooseSandbox } from './home.ts';
+import { nameSandbox, NO_SANDBOX } from './home.ts';
 import { runSession } from './run.ts';
 
 export interface SetUpOptions {
@@ -12,9 +12,9 @@ export interface SetUpOptions {
 
 /** Lets the agent write the recipe of this project. Gives the exit code. */
 export async function setUp({ model, sandbox }: SetUpOptions): Promise<number> {
-  const name = chooseSandbox(sandbox) ?? 'local';
-  if (name === 'local:folder') {
-    throw new Error('This sandbox has no wall, so a recipe cannot run there. Use a container.');
+  const name = nameSandbox(sandbox) ?? 'local';
+  if (name === 'local:folder' || name === NO_SANDBOX) {
+    throw new Error('This place has no wall, so a recipe cannot run there. Use a container.');
   }
   const exitCode = await runSession({ json: false, message: SETUP_MESSAGE, model, sandbox: name });
   if (

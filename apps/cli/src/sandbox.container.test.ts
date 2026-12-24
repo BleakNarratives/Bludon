@@ -1,10 +1,8 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, it, setDefaultTimeout, test } from 'bun:test';
-import { mkdtemp, symlink } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { readSandboxes, removeSandboxes } from './containers.fixture.ts';
+import { linkPrograms, readSandboxes, removeSandboxes } from './containers.fixture.ts';
 import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
@@ -191,12 +189,4 @@ function clickOn(shown: string, text: string): string {
   const row = lines.findLastIndex((line) => line.includes(text) && line.includes('click to open'));
   const place = `${lines[row]?.indexOf(text) ?? 0};${row + 1}`;
   return `\u001B[<0;${place}M\u001B[<0;${place}m`;
-}
-
-async function linkPrograms(...names: readonly string[]): Promise<string> {
-  const programs = await mkdtemp(path.join(tmpdir(), 'udon-programs-'));
-  await Promise.all(
-    names.map(async (name) => symlink(String(Bun.which(name)), path.join(programs, name))),
-  );
-  return programs;
 }

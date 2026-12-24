@@ -29,10 +29,10 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
   ];
 }
 
-/** The second line: the sandbox and what its machine has. Empty without a sandbox. */
+/** The second line: the sandbox and what its machine has. Without one, the developer must see that. */
 export function createMachineLabels({ place, sandbox }: Standing): readonly Label[] {
   if (sandbox === null) {
-    return [];
+    return [{ role: 'ink', text: 'your folder, no sandbox' }];
   }
   const { cpuPercent, memory, ports = [] } = place?.sandbox?.machine ?? {};
   const shown = ports.slice(0, MAX_PORTS).map((one) => namePort(one));

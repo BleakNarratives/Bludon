@@ -4,6 +4,7 @@ import { claudeSubscription } from '@udon/model-claude-subscription';
 import { fakeModel } from '@udon/model-fake';
 import type { SandboxProvider } from '@udon/provider-api';
 import { createLocalSandboxes } from '@udon/sandbox-local';
+import { hasRecipe } from '@udon/session';
 import { xdgConfig } from 'xdg-basedir';
 
 /** The model providers that Pi does not have. */
@@ -27,8 +28,24 @@ export function listSandboxes(home: string): readonly SandboxProvider[] {
   return createLocalSandboxes(path.join(home, 'sandboxes'));
 }
 
-/** The developer turns a sandbox on, because Udon cannot install the packages of a project in it yet. */
-export function chooseSandbox(option: string | undefined): string | undefined {
+/** The name for the folder of the developer itself. */
+export const NO_SANDBOX = 'none';
+
+/** What the developer asked for. Gives nothing when they leave it to Udon. */
+export function nameSandbox(option: string | undefined): string | undefined {
   const name = option ?? Bun.env['UDON_SANDBOX'];
   return name === '' ? undefined : name;
+}
+
+/**
+ * Picks the place of a new session. A project with a recipe opens in a container. Without one, a
+ * container has none of the tools that the project needs, so the session works in its folder.
+ * When no engine runs, `local` fails: Udon never goes to the folder in silence.
+ */
+export async function chooseSandbox(
+  option: string | undefined,
+  repo: string,
+): Promise<string | undefined> {
+  const name = nameSandbox(option) ?? ((await hasRecipe(repo)) ? 'local' : NO_SANDBOX);
+  return name === NO_SANDBOX ? undefined : name;
 }
