@@ -42,6 +42,8 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - The advisors stay: they watch during the whole job. Code review is also a stage of the process, near the end.
 - All review results go to the main agent. It applies the ones that it is sure about.
 - Udon audits the security of the system that it builds, as a part of the code review. The audit is an abstract layer: the tool behind it can change. IronBee is one example, not a requirement.
+- Computer use, browser use and similar abilities are abstract layers too: the tool behind each one can change, and the engine never names it.
+  For computer use, Udon will use something like OpenAI's Skydive. The user decided this on 2026-12-24. The exact tool is open: check its license, its age and the systems that it runs on first.
 - Udon supports three kinds of model provider: every subscription that we can support, each OpenAI-compatible API, and each Anthropic-compatible API. The user gives an address and a key for the last two.
   Pi has both API kinds and most subscriptions already, so Udon exposes them and writes no client of its own.
 - Claude subscription support stays, through `pi-claude-bridge`, as a separate plugin.
