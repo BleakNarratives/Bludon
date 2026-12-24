@@ -4,7 +4,8 @@ import { removeSandboxes } from './containers.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
 
-setDefaultTimeout(90_000);
+// Saving an image takes long while other programs use the disk of the engine.
+setDefaultTimeout(240_000);
 
 const DOCKER = ['--sandbox', 'local:docker'] as const;
 /** Says if the recipe ran. The command does not hold the text of its output, so a test can wait for it. */

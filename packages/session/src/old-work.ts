@@ -10,6 +10,8 @@ import { findCopies, findState } from './job-places.ts';
 const DAY_MS = 86_400_000;
 const SANDBOX_DAYS = 7;
 const COPY_DAYS = 30;
+/** A new one also gets the newest packages. */
+const STATE_DAYS = 30;
 const GONE = '.gone';
 
 /** An old session with work that is nowhere else. Only the developer deletes it. */
@@ -67,7 +69,23 @@ async function clean(options: CleanerOptions, repo: string): Promise<readonly Ol
       found.push({ sessionId: job.sessionId, usedAt: new Date(job.usedAt) });
     }
   }
+  await clearStates(options);
   return found;
+}
+
+/** What is installed for a project is only a faster start, so nobody has to ask. */
+async function clearStates({ sandboxes, signal }: CleanerOptions): Promise<void> {
+  for (const { clearSaved } of sandboxes) {
+    try {
+      await clearSaved?.(
+        async ({ project, savedAt }) =>
+          !signal.aborted &&
+          (savedAt.getTime() < Date.now() - STATE_DAYS * DAY_MS || !(await exists(project))),
+      );
+    } catch {
+      // The next start tries again.
+    }
+  }
 }
 
 /** Deletes what holds no work. Says if something stays because of its work. */

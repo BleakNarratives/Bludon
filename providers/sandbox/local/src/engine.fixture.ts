@@ -1,12 +1,19 @@
 import { describe, expect, it, setDefaultTimeout } from 'bun:test';
-import { networkInterfaces } from 'node:os';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { networkInterfaces, tmpdir } from 'node:os';
+import path from 'node:path';
 
-import type { Sandbox } from '@udon/provider-api';
+import type { Sandbox, SandboxProvider, SavedState, StateName } from '@udon/provider-api';
 import { testSandboxProvider } from '@udon/provider-tests';
 
 import { createContainerSandboxes, IMAGE } from './containers.ts';
 import { ask, must } from './engines.ts';
 import type { Engine } from './engines.ts';
+
+/** The other tests run at the same time, and an image has all files of a system. */
+const SAVE_LIMIT_MS = 180_000;
+const GONE_LIMIT_MS = 30_000;
+const OWNER = `const { ownSandbox } = await import('${new URL('owner.fixture.ts', import.meta.url).href}'); await ownSandbox`;
 
 /** The second try names the network card itself, so the kernel does not look at the routes. */
 const CONNECT = `
@@ -58,6 +65,45 @@ export function testEngine(engine: Engine, variable?: string): void {
 
       expect(note).toStrictEqual(new TextEncoder().encode('kept\n'));
       expect(running).toBeEmpty();
+    });
+
+    it(
+      'starts with a saved state until it is cleared',
+      async () => {
+        const project = await mkdtemp(path.join(tmpdir(), "udon-state-$HOME-'quote' "));
+        const state = { key: 'tools', project };
+        const isOurs = (one: SavedState): boolean => one.project === project;
+        const builder = await provider.create();
+        await collect(builder, 'echo installed > /opt/tool; ln /opt/tool /opt/same');
+        await builder.save?.(state);
+        await builder.destroy();
+
+        const found = await look(provider, state);
+        const other = await look(provider, { ...state, key: 'other tools' });
+        await provider.clearSaved?.(isOurs);
+        const later = await look(provider, state);
+        await rm(project, { recursive: true });
+
+        expect([found, other, later]).toStrictEqual(['installed\n2 names\n', '', '']);
+      },
+      SAVE_LIMIT_MS,
+    );
+
+    it('deletes a temporary sandbox when its process is killed', async () => {
+      const owner = Bun.spawn([process.execPath, '--eval', `${OWNER}('${provider.name}');`], {
+        stdout: 'pipe',
+        windowsHide: true,
+      });
+      const { value } = await owner.stdout.getReader().read();
+      const id = new TextDecoder().decode(value);
+      const early = await provider.reopen(id);
+
+      owner.kill('SIGKILL');
+      await owner.exited;
+      const left = await waitUntilGone(engine, id);
+
+      expect(early?.id).toBe(id);
+      expect(left).not.toContain(id);
     });
 
     it.skipIf(!engine.closesHost)('cannot reach the servers of this computer', async () => {
@@ -145,6 +191,29 @@ export function testEngine(engine: Engine, variable?: string): void {
       },
     );
   });
+}
+
+async function look(provider: SandboxProvider, state: StateName): Promise<string> {
+  const sandbox = await provider.create({ from: state });
+  const output = await collect(
+    sandbox,
+    'cat /opt/tool 2> /dev/null && stat -c "%h names" /opt/tool',
+  );
+  await sandbox.destroy();
+  return output;
+}
+
+/** Gives the containers that the engine still has at the end. */
+async function waitUntilGone(engine: Engine, id: string): Promise<string> {
+  const listAll = engine.images === 'apple' ? ['list', '--all'] : ['ps', '--all'];
+  const end = performance.now() + GONE_LIMIT_MS;
+  let left = id;
+  while (left.includes(id) && performance.now() < end) {
+    await Bun.sleep(500);
+    const { output } = await ask(engine, listAll);
+    left = Buffer.from(output).toString();
+  }
+  return left;
 }
 
 /** The addresses of this computer in its networks. */

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { getQuestion, git, open, read, run, write } from './shared-files.fixture.ts';
 
 // These run many real processes, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 const SECRET = { '.env': 'SECRET', '.gitignore': '.env\nlogs/\n', 'deep/.env': 'SECRET' };
 

@@ -5,7 +5,7 @@ import { ask, git, lines, open, read, run, write } from './shared-files.fixture.
 import type { Desk } from './shared-files.fixture.ts';
 
 // These run many real processes, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 const COMMIT = 'git add -A && git commit -qm';
 

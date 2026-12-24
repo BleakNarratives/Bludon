@@ -8,7 +8,8 @@ import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
 
-setDefaultTimeout(90_000);
+// Saving an image takes long while other programs use the disk of the engine.
+setDefaultTimeout(240_000);
 
 const DOCKER = ['--sandbox', 'local:docker'] as const;
 const COUNT = { args: { command: 'echo "ran $(wc -l < /opt/log) times"' }, tool: 'bash' } as const;
@@ -70,6 +71,7 @@ describe.skipIf(noDocker)('the recipe of a project', () => {
     await writeRecipe(desk, `install: { run: echo run > /opt/log }\ncheck: ${check}`);
 
     const told = await desk.tell(['environment', ...DOCKER], '');
+    await removeSandboxes(desk);
 
     expect(told.shown).toContain(words);
     expect(told.exitCode).toBe(exitCode);
@@ -92,6 +94,7 @@ describe.skipIf(noDocker)('the recipe of a project', () => {
     await writeRecipe(desk, `install:\n  run: |\n    ${show}\ncheck: exit 0`);
 
     const { shown } = await desk.tell(['environment', ...DOCKER], '');
+    await removeSandboxes(desk);
 
     expect(shown).toContain('visible\n');
     expect(shown).not.toMatch(/[^\P{Cc}\n]/u);

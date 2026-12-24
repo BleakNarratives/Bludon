@@ -5,7 +5,7 @@ import path from 'node:path';
 import { getQuestion, lines, open, read, run, toText, write } from './shared-files.fixture.ts';
 
 // These run many real processes, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 test('merges changes in different lines of one file', async () => {
   await using desk = await open({ 'a.ts': lines() });

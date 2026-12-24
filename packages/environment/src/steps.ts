@@ -49,6 +49,15 @@ export function listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
   });
 }
 
+/**
+ * Names what a saved state must have to be a good start: the packages and the tools. The install
+ * command is not in it, because it runs again on top of the old result when its files changed.
+ */
+export function findStartKey(recipe: Recipe): string {
+  const steps = listSteps(recipe, new Map()).filter(({ name }) => name !== 'install');
+  return steps.at(-1)?.key ?? '';
+}
+
 function findIds(patterns: readonly string[], files: FileIds): readonly string[] {
   const globs = patterns.map((pattern) => new Bun.Glob(pattern));
   return [...files]

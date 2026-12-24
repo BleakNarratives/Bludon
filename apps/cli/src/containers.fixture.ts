@@ -1,17 +1,42 @@
 import { Database } from 'bun:sqlite';
 import path from 'node:path';
 
+import type { SandboxProvider } from '@udon/provider-api';
 import { createLocalSandboxes } from '@udon/sandbox-local';
 
 import type { Desk } from './desk.fixture.ts';
 
+const STATE_LIMIT_MS = 120_000;
+
 /** A session keeps its container, and nothing of a test may stay on the computer. */
 export async function removeSandboxes(desk: Desk): Promise<void> {
-  const docker = createLocalSandboxes(desk.home).find(({ name }) => name === 'local:docker');
+  const docker = findDocker(desk);
   for (const sandbox of readSandboxes(desk)) {
     const found = await docker?.reopen(sandbox);
     await found?.destroy();
   }
+  await docker?.clearSaved?.(({ project }) => project === desk.repo);
+}
+
+/** Waits until Udon saved what is installed for the project. */
+export async function waitForState(desk: Desk): Promise<void> {
+  const end = performance.now() + STATE_LIMIT_MS;
+  while (!(await hasState(desk)) && performance.now() < end) {
+    await Bun.sleep(200);
+  }
+}
+
+async function hasState(desk: Desk): Promise<boolean> {
+  const projects: string[] = [];
+  await findDocker(desk)?.clearSaved?.(({ project }) => {
+    projects.push(project);
+    return false;
+  });
+  return projects.includes(desk.repo);
+}
+
+function findDocker({ home }: Desk): SandboxProvider | undefined {
+  return createLocalSandboxes(home).find(({ name }) => name === 'local:docker');
 }
 
 export function readSandboxes({ home }: Desk): readonly string[] {

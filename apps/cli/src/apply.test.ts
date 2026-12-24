@@ -5,7 +5,7 @@ import type { Desk } from './desk.fixture.ts';
 import type { UdonScreen } from './terminal.fixture.ts';
 
 // Each test runs two sessions with the real command, also on a busy computer.
-setDefaultTimeout(60_000);
+setDefaultTimeout(120_000);
 
 const ENTER = '\r';
 const LOCAL = ['--sandbox', 'local:folder'] as const;

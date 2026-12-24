@@ -1,9 +1,12 @@
-import { expect, test } from 'bun:test';
+import { expect, setDefaultTimeout, test } from 'bun:test';
 import path from 'node:path';
 
 import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 
-const SLOW = 'touch started; sleep 3; touch finished';
+setDefaultTimeout(120_000);
+
+/** It ends only when a test lets it go on, so a slow computer changes nothing. */
+const SLOW = 'touch started; until [ -e go ]; do sleep 0.1; done; touch finished';
 
 test('changes a file and reports each step', async () => {
   const desk = await createDesk();
@@ -62,9 +65,10 @@ test('stops a command that outlived a crash, and tells the agent', async () => {
 
   expect(events).toContainEqual({ command: SLOW, state: 'stopped', type: 'leftover_command' });
   expect(text).toContain(`Udon stopped it before the end: ${SLOW}`);
-  await Bun.sleep(3500);
+  await desk.file('go').write('');
+  await Bun.sleep(1000);
   await expect(desk.file('finished').exists()).resolves.toBe(false);
-}, 20_000);
+});
 
 test('stops the running command when the developer interrupts', async () => {
   const desk = await createDesk();
@@ -79,9 +83,10 @@ test('stops the running command when the developer interrupts', async () => {
 
   expect(exitCode).toBe(130);
   expect(events.at(-1)).toMatchObject({ outcome: 'aborted', type: 'turn_ended' });
-  await Bun.sleep(3200);
+  await desk.file('go').write('');
+  await Bun.sleep(1000);
   await expect(desk.file('finished').exists()).resolves.toBe(false);
-}, 20_000);
+});
 
 test('does not let two processes work in one session', async () => {
   const desk = await createDesk();
@@ -95,10 +100,11 @@ test('does not let two processes work in one session', async () => {
 
   expect(second.exitCode).toBe(1);
   expect(second.problem).toContain('Another Udon has this session open.');
+  await desk.file('go').write('');
   const { exitCode } = await finish(first);
   expect(exitCode).toBe(0);
   await expect(desk.file('finished').exists()).resolves.toBe(true);
-}, 20_000);
+});
 
 test('does not run code from the repository', async () => {
   const desk = await createDesk();

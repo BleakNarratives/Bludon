@@ -6,14 +6,15 @@ import { z } from 'zod';
 import { createContainerRunner } from './container-runner.ts';
 import { ask, explain, isThere, must, requireReady } from './engines.ts';
 import type { Engine } from './engines.ts';
+import { createClearing, findImage, saveImage } from './images.ts';
 import { createNetwork, joinNetwork, nameOf as nameNetwork, wakeNetwork } from './network.ts';
+import { startContainer } from './start.ts';
 
 /** Debian with git, curl and Python. The recipe of a project will name an image of its own. */
 export const IMAGE = 'docker.io/library/buildpack-deps:trixie-scm';
 const FOLDER = '/workspace';
 /** Empty after each start, so nothing takes an old command for one that runs. */
 const STATE = '/run/udon';
-const STAY = `mkdir -p ${FOLDER}; exec tail -f /dev/null`;
 const NO_FILE = 44;
 
 const READ = `[ -e "$1" ] || exit ${NO_FILE}; exec cat "$1"`;
@@ -25,27 +26,25 @@ const WRITE = 'mkdir -p "$(dirname "$1")" && exec cat > "$1"';
  */
 export function createContainerSandboxes(engine: Engine): SandboxProvider {
   return {
-    create: async () => {
+    clearSaved: createClearing(engine),
+    create: async ({ from, isTemporary = false } = {}) => {
       await requireReady(engine);
       const id = Bun.randomUUIDv7();
       const name = nameOf(id);
       const sandbox = openContainer(engine, id);
-      const options = ['--detach', '--init', '--tmpfs', STATE, '--entrypoint', 'sh'];
+      const saved = from === undefined ? undefined : await findImage(engine, IMAGE, from);
+      const options = ['--init', '--name', name, '--tmpfs', STATE, ...engine.options];
       try {
         if (engine.closesHost) {
-          await createNetwork(engine, name, IMAGE);
+          await createNetwork(engine, name, { image: IMAGE, isTemporary });
           options.push(...joinNetwork(name));
         }
-        await must(engine, [
-          'run',
-          '--name',
-          name,
-          ...options,
-          ...engine.options,
-          IMAGE,
-          '-c',
-          STAY,
-        ]);
+        await startContainer(engine, {
+          image: saved ?? IMAGE,
+          isTemporary,
+          options,
+          script: `mkdir -p ${FOLDER}`,
+        });
       } catch (error) {
         await Promise.allSettled([sandbox.destroy()]);
         throw error;
@@ -109,6 +108,8 @@ function openContainer(engine: Engine, id: string): Sandbox {
       }
       return output;
     },
+    save: async (state, signal) =>
+      saveImage(engine, { base: IMAGE, container: name, name: state, signal }),
     suspend: async () => {
       await must(engine, ['stop', '--time', '1', ...names]);
     },

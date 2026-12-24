@@ -15,6 +15,8 @@ export interface PrepareOptions extends Pick<EnvironmentOptions, 'onNews' | 'onO
 }
 
 export interface SandboxEnvironment extends AsyncDisposable {
+  /** The end of the first start, also when no command waits for it. */
+  readonly first: Promise<Prepared>;
   /** Waits until the sandbox is ready. Rejects with `aborted` when the developer stops the wait. */
   readonly prepare: (signal?: AbortSignal) => Promise<Prepared>;
 }
@@ -49,13 +51,15 @@ export function prepareSandbox(
     runner: files.runner,
     signal: closing.signal,
   });
-  let first: Promise<Prepared> | undefined = environment.prepare();
+  const first = environment.prepare();
+  let untold: Promise<Prepared> | undefined = first;
   let last: Promise<unknown> = first;
   return {
+    first,
     prepare: async (signal) => {
       // The first command also gets the problem of the first start.
-      const early = first;
-      first = undefined;
+      const early = untold;
+      untold = undefined;
       const next = prepareAfter(environment, early);
       last = next;
       return untilStopped(next, signal);

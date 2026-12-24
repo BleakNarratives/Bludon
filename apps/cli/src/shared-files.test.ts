@@ -5,7 +5,7 @@ import path from 'node:path';
 import { git, lines, open, read, run, waitForText, write } from './shared-files.fixture.ts';
 
 // These run many real processes, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 test('fills the sandbox with the files of the developer', async () => {
   await using desk = await open({ 'a.ts': 'a', 'deep/ü b.ts': 'b' });

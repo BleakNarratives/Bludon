@@ -10,7 +10,7 @@ import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 const LOCAL = ['--sandbox', 'local:folder'] as const;
 /** Starts a server in the background, and waits until it runs. It ends by itself after a while. */
@@ -187,7 +187,10 @@ test('copies a second work folder of git without a tie to the first', async () =
   await Bun.write(path.join(place, 'README.md'), '# Changed\n');
   const other = await desk.start(
     ['run', 'wait'],
-    [{ args: { command: 'touch ../ready; sleep 4' }, tool: 'bash' }, { text: 'Ok' }],
+    [
+      { args: { command: 'touch ../ready; until [ -e ../go ]; do sleep 0.1; done' }, tool: 'bash' },
+      { text: 'Ok' },
+    ],
     place,
   );
   await waitForFile(Bun.file(path.join(place, '../ready')));
@@ -201,6 +204,7 @@ test('copies a second work folder of git without a tie to the first', async () =
     place,
   );
 
+  await Bun.write(path.join(place, '../go'), '');
   await finish(other);
   const folder = getFolder(events);
   expect(exitCode).toBe(0);

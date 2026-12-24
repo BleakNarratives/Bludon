@@ -8,7 +8,7 @@ import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 const ENTER = '\r';
 const LOCAL = ['--sandbox', 'local:folder'] as const;
@@ -126,7 +126,8 @@ test('says that a session without a sandbox works in the folder', async () => {
 
   await screen.press(`/sandbox${ENTER}`);
 
-  await expect(screen.waitFor('works right in your folder')).resolves.toContain('--sandbox local');
+  // The facts of the machine come a little later than the panel.
+  await expect(screen.waitFor('--sandbox local')).resolves.toContain('works right in your folder');
 });
 
 test('leaves nothing behind when nobody wrote a message', async () => {

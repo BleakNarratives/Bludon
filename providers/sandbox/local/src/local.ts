@@ -18,9 +18,9 @@ export function createLocalSandboxes(home: string): readonly SandboxProvider[] {
   return [
     {
       choose: chooseEngine,
-      create: async () => {
+      create: async (wanted) => {
         const provider = await chooseEngine();
-        return provider.create();
+        return provider.create(wanted);
       },
       name: 'local',
       reopen: async () => {

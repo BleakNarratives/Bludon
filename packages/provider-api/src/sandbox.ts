@@ -29,6 +29,18 @@ export interface CommandRunner {
   readonly stop: (handle: string) => Promise<boolean>;
 }
 
+/** Names what is installed for a project. Another key means that other things are installed. */
+export interface StateName {
+  /** The folder of the project on this computer. */
+  readonly project: string;
+  readonly key: string;
+}
+
+export interface SavedState {
+  readonly project: string;
+  readonly savedAt: Date;
+}
+
 /**
  * A machine or folder for one job, apart from the files of the developer.
  * Its commands get the variables of the request and what a shell needs, never those of the developer.
@@ -52,8 +64,23 @@ export interface Sandbox extends CommandRunner {
    * A machine that costs memory or money stops here.
    */
   readonly suspend: () => Promise<void>;
+  /**
+   * Saves all files, so that a new sandbox can start with them. A project has one saved state, and
+   * this one replaces it. Missing when the provider cannot do it.
+   */
+  readonly save?: (name: StateName, signal?: AbortSignal) => Promise<void>;
   /** Stops all commands and deletes all files. Does nothing the second time. */
   readonly destroy: () => Promise<void>;
+}
+
+export interface NewSandbox {
+  /** Starts with the files of this saved state. The sandbox is empty when there is none. */
+  readonly from?: StateName | undefined;
+  /**
+   * Only this process uses it, so nobody finds it again. A provider with machines deletes it when
+   * the process ends, also after a crash.
+   */
+  readonly isTemporary?: boolean;
 }
 
 export interface SandboxProvider {
@@ -61,7 +88,9 @@ export interface SandboxProvider {
   readonly name: string;
   /** A name can stand for several providers. This picks the one that a new session gets. */
   readonly choose?: () => Promise<SandboxProvider>;
-  readonly create: () => Promise<Sandbox>;
+  readonly create: (wanted?: NewSandbox) => Promise<Sandbox>;
+  /** Deletes the saved states that nobody wants any more. They are only a faster start. */
+  readonly clearSaved?: (isOld: (state: SavedState) => Promise<boolean> | boolean) => Promise<void>;
   /** Finds a sandbox from an earlier process. Gives undefined when it does not exist any more. */
   readonly reopen: (id: string) => Promise<Sandbox | undefined>;
 }

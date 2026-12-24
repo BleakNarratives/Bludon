@@ -455,7 +455,8 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   Udon stops it inside the container, because an engine leaves a command alone when the program that asked for it ends.
 - The image is `buildpack-deps:trixie-scm` (Debian with git, curl and Python). The recipe of a project will name its own image.
 - The tests of Docker run where the program is installed. `UDON_TEST_PODMAN=1` and `UDON_TEST_APPLE=1` add the other two, because they are often installed but off.
-- Podman 6.2.1 passes the same tests on macOS, without root rights, with its `applehv` machine. Its default machine did not start on macOS 27: the system refused the signature of `krunkit`. Linux is not tried yet.
+- Podman 6.2.1 passes the same tests on macOS, without root rights, with its `applehv` machine. Its default machine did not start on macOS 27: the system refused the signature of `krunkit`. On Linux, 6.2.1 passes them with root rights, inside a container of Docker. Linux without root rights is not tried yet.
+- Udon asks for a network of its own by name (`bridge`, or `private` in Podman). In that Linux, Podman gave the network of the computer by default. Then nothing was closed for the sandbox, and the rules went to the computer itself.
 
 Tried on one Mac with a clone of Udon: the first command ran with all files after 2.3 s (Docker) and 3.1 s (Apple). A save reached a running command in Docker in about 0.16 s.
 
@@ -566,7 +567,7 @@ Open point: `pi-lsp-adapter` starts language servers on its own machine. They ca
 The user asked for this on 2026-12-23, with boxes.dev as the example, and approved the design on the same day. It comes in three parts:
 
 1. **Run a recipe.** Built on 2026-12-23. The developer writes it by hand.
-2. **Start faster.** Udon keeps the finished steps as an image. Not built.
+2. **Start faster.** Udon keeps the finished steps as an image. Built on 2026-12-24 for Docker, Podman and Apple `container`.
 3. **Let an agent write the recipe.** Not built. After it, we decide if a sandbox becomes the default.
 
 Databases, servers and secrets come after these.
@@ -584,7 +585,32 @@ What works now:
   The screen shows the recipe and asks. `ctrl+r` runs it, not enter, because the question can open while the developer writes. The commands of the agent wait for the answer. After a no they run without the recipe, and the next session asks again.
   `udon run` with a message cannot ask, so it goes on without the recipe and says so. `udon environment` counts as a yes, because it runs the recipe.
 - A recipe with a hidden character is an error. YAML starts a new line at a lonely carriage return, so a command could look like a part of a comment.
+- `udon environment` saves an image after the steps, and before `check`. A session that had to install something starts a builder in the background, in a sandbox of its own, and that one saves the image.
+  The sandbox of a session is never saved, because the agent can change every program in it. The end of the session stops the builder.
+- A new sandbox starts from the image when the developer allowed the recipe and `system` and `tools` are the same. The sync brings the newest files.
+  When only a `when-changed` file is different, `install` runs again on top of the old result. The next image starts from nothing, so it does not grow.
+- A project has one image. Udon deletes it after 30 days, or when the folder of the project is gone. It is only a cache, so nobody has to ask.
+- The image holds the files of the project that the sync sends. It stays on this computer.
+- Udon packs the files with `tar` in the sandbox, not with the `commit` of the engine. `commit` lost all hard links in our test, so each package was there twice: in the cache of Bun and in the project.
+  Docker and Podman take the archive with `import`. Apple `container` cannot make an image of a container, but it loads an archive in the open image format (OCI), so Udon writes one.
+- The sandbox of a builder is temporary. Its container reads from a pipe of Udon. When Udon ends, also after `kill -9`, the system closes the pipe, the container ends, and the engine deletes it.
 - Udon's own recipe is in `.udon/environment.yaml`. The tests of the containers do not run in a sandbox, because it has no Docker.
+
+Measured on one busy Mac with a clone of Udon, in Docker, until a first command with a type check was over. One run each:
+
+| Start                                                | Time  |
+| ---------------------------------------------------- | ----- |
+| `udon environment`, everything from an empty sandbox | 36 s  |
+| Session, first start from the image                  | 13 s  |
+| Session, next start, `install` ran again             | 4.6 s |
+
+The two session times are from the first version, which used `commit`. The image had 1.76 GB then and has 1.40 GB now. The rest is real: 615 MB of packages (326 MB of them the Claude Agent SDK), Bun, `mise` and Debian.
+
+Open:
+
+- A killed Udon leaves the copy of the project that a builder uses in the temporary folder of the system.
+- A session that was killed before its first message leaves its sandbox, because the record does not know it yet.
+- On the Mac of the user, the recipe fails in Apple `container`: it cannot find names on the network there. Saving and starting from an image passes its test.
 
 An empty sandbox cannot run the project. It needs the tools, the dependencies, the databases, the secrets and the servers.
 
@@ -601,6 +627,16 @@ Read in its public help pages on 2026-12-23. We did not try it.
 6. The values of the secrets stay in the project settings and go to each machine from there. A snapshot can still hold an old secret file, and their help pages warn about it.
 7. A port of the cloud machine appears on the same port of `localhost`.
 8. An idle machine sleeps with its memory after about five minutes, so its servers go on when it wakes.
+
+What is different in Udon, read again on 2026-12-24:
+
+| Question                    | boxes.dev                                                        | Udon                                                                  |
+| --------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| What is the truth?          | The Template box, a machine that people and agents change        | The recipe in git                                                     |
+| What is saved?              | Disk and memory, so a database goes on in each copy              | Only the disk. Servers have to start again                            |
+| Where does it come from?    | The Template box as it is, with uncommitted edits                | An empty sandbox where only the recipe ran                            |
+| When is it new?             | By hand, on a schedule, or when a watched file changes on GitHub | At the next start after the recipe changed, and at least each 30 days |
+| Can an old secret be in it? | Yes, their pages warn about it                                   | Only when the project syncs it or the recipe writes it                |
 
 ### How Udon does it
 

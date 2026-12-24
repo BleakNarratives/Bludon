@@ -136,7 +136,7 @@ export async function finish(udon: UdonProcess): Promise<Finished> {
 }
 
 /** Waits until the agent has made a file, so a test knows that its command runs. */
-export async function waitForFile(file: Bun.BunFile, seconds = 10): Promise<void> {
+export async function waitForFile(file: Bun.BunFile, seconds = 25): Promise<void> {
   const deadline = performance.now() + seconds * 1000;
   while (!(await file.exists())) {
     if (performance.now() > deadline) {

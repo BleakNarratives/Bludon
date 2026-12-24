@@ -2,6 +2,8 @@ import { networkInterfaces } from 'node:os';
 
 import { isThere, must } from './engines.ts';
 import type { Engine } from './engines.ts';
+import { startContainer } from './start.ts';
+import type { NewContainer } from './start.ts';
 
 /**
  * Refuses each private address and each address of this computer. The internet stays open, and so
@@ -95,6 +97,9 @@ while waiting:
         answer = answer[size + 3 & ~3:]
 `;
 
+/** Podman cannot delete a container while another one still uses its network. */
+const LINGER_SECONDS = 5;
+
 /** Only this container may change the network. No command of the agent ever runs in it. */
 const LIMITS = [
   '--cap-drop',
@@ -115,20 +120,19 @@ export function joinNetwork(sandbox: string): readonly string[] {
  * The sandbox starts after that. The agent can change every program in the sandbox, so rules that
  * come later would come too late.
  */
-export async function createNetwork(engine: Engine, sandbox: string, image: string): Promise<void> {
+export async function createNetwork(
+  engine: Engine,
+  sandbox: string,
+  { image, isTemporary }: Pick<NewContainer, 'image' | 'isTemporary'>,
+): Promise<void> {
   const name = nameOf(sandbox);
-  await must(engine, [
-    'run',
-    '--detach',
-    '--init',
-    '--name',
-    name,
-    ...LIMITS,
-    '--entrypoint',
-    'sleep',
+  await startContainer(engine, {
     image,
-    'infinity',
-  ]);
+    isTemporary,
+    lingerSeconds: LINGER_SECONDS,
+    options: ['--init', '--name', name, ...engine.network, ...LIMITS],
+    script: 'true',
+  });
   await close(engine, name);
 }
 

@@ -50,6 +50,7 @@ export async function openWorkplace(
     approve: createApproval(record, project, onRecipe),
     folder: lock === undefined ? undefined : wanted,
     home,
+    isTrusted: record.isTrusted(project),
     onEvent,
     project,
     provider: await findProvider(sandboxes, name),

@@ -8,7 +8,7 @@ import type { Desk } from './desk.fixture.ts';
 import { git } from './shared-files.fixture.ts';
 
 // Each test runs several sessions with the real command, also on a busy computer.
-setDefaultTimeout(60_000);
+setDefaultTimeout(120_000);
 
 const ENTER = '\r';
 const DOWN = '\u001B[B';

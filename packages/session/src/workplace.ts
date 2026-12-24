@@ -1,13 +1,11 @@
 import { rm } from 'node:fs/promises';
-import path from 'node:path';
 
 import type { Prepared } from '@udon/environment';
 import type { FileQuestion, UdonEvent } from '@udon/events';
 import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api';
-import { copyProject, openSharedFiles } from '@udon/workspace';
+import { openSharedFiles } from '@udon/workspace';
 import type {
   Delivery,
-  JobPlace,
   JobRecord,
   Question,
   SharedFiles,
@@ -16,11 +14,11 @@ import type {
 } from '@udon/workspace';
 
 import type { AskRecipe } from './approval.ts';
-import { prepareSandbox } from './environment.ts';
-import type { SandboxEnvironment } from './environment.ts';
-import { findCopies, findState } from './job-places.ts';
+import { findState } from './job-places.ts';
 import { readMachine } from './machine.ts';
 import type { Machine } from './machine.ts';
+import { openRecipe } from './open-recipe.ts';
+import { createCopy, findSandbox } from './open-sandbox.ts';
 
 /** Which text a file gets that waits for the developer. */
 export type FileChoice = 'agent' | 'developer';
@@ -104,6 +102,8 @@ export interface SandboxPlaceOptions {
   readonly provider: SandboxProvider;
   /** Says if the recipe of the project may run. */
   readonly approve: AskRecipe;
+  /** The developer said yes to the recipe before, so the sandbox can start with its result. */
+  readonly isTrusted: boolean;
   readonly onEvent: (event: UdonEvent) => void;
 }
 
@@ -114,7 +114,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
   const state = findState(home, sessionId);
   await using undo = new AsyncDisposableStack();
   const folder = options.folder ?? (await createCopy(options, undo));
-  const sandbox = await findSandbox(options, saved, undo);
+  const sandbox = await findSandbox({ ...options, folder }, saved, undo);
   if (saved === null) {
     undo.defer(async () => rm(state, { force: true, recursive: true }));
   }
@@ -175,27 +175,6 @@ async function openFiles(
   });
 }
 
-/** Without a wall, a recipe would install things on the computer of the developer. */
-function openRecipe(
-  { approve, onEvent }: SandboxPlaceOptions,
-  sandbox: Sandbox,
-  { files, folder }: { readonly files: SharedFiles; readonly folder: string },
-): SandboxEnvironment | undefined {
-  if (sandbox.isOnSharedMachine) {
-    return undefined;
-  }
-  return prepareSandbox(
-    files,
-    { own: folder, there: sandbox.folder },
-    {
-      approve,
-      onNews: (news) => {
-        onEvent({ ...news, type: 'environment' });
-      },
-    },
-  );
-}
-
 async function describePlace(folder: string, sandbox: Sandbox, name: string): Promise<Place> {
   return {
     folder,
@@ -206,31 +185,6 @@ async function describePlace(folder: string, sandbox: Sandbox, name: string): Pr
       name,
     },
   };
-}
-
-async function createCopy(
-  { home, project, sessionId }: SandboxPlaceOptions,
-  undo: AsyncDisposableStack,
-): Promise<string> {
-  const folder = path.join(findCopies(home), sessionId, path.basename(project));
-  undo.defer(async () => rm(path.dirname(folder), { force: true, recursive: true }));
-  await copyProject(project, folder);
-  return folder;
-}
-
-/** A sandbox can be gone after a while. The record has all files, so a new one gets them. */
-async function findSandbox(
-  { provider }: SandboxPlaceOptions,
-  saved: JobPlace | null,
-  undo: AsyncDisposableStack,
-): Promise<Sandbox> {
-  const earlier = saved === null ? undefined : await provider.reopen(saved.sandbox);
-  if (earlier !== undefined) {
-    return earlier;
-  }
-  const sandbox = await provider.create();
-  undo.defer(async () => sandbox.destroy());
-  return sandbox;
 }
 
 function createAgentFiles(sandbox: Sandbox, files: SharedFiles): AgentFiles {

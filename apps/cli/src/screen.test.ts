@@ -4,7 +4,7 @@ import { createDesk } from './desk.fixture.ts';
 import type { UdonScreen } from './terminal.fixture.ts';
 
 // Each test runs the real command in a terminal, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 const ENTER = '\r';
 const ESCAPE = '\u001B';

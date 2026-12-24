@@ -4,7 +4,7 @@ import { createDesk } from './desk.fixture.ts';
 import { startModelServer } from './model-server.fixture.ts';
 
 // Each test starts the real command several times, also on a busy computer.
-setDefaultTimeout(30_000);
+setDefaultTimeout(120_000);
 
 /** Pi would run a key like this one, or fill in the variable. */
 const STRANGE_KEY = '!echo $HOME';

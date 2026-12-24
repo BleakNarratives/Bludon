@@ -15,8 +15,15 @@ export interface Engine {
    * Without this, a command can reach the servers of the computer.
    */
   readonly closesHost: boolean;
+  /** How it makes an image of a container, and tells about its images. */
+  readonly images: 'apple' | 'docker';
   /** Extra options for a new container. */
   readonly options: readonly string[];
+  /**
+   * Gives a container a network of its own. The settings of the developer can say something else,
+   * and then the rules would close the network of their computer.
+   */
+  readonly network: readonly string[];
 }
 
 /** A program with the rights of another user cannot give them to the agent. */
@@ -25,7 +32,9 @@ const LIMITS = ['--security-opt', 'no-new-privileges'] as const;
 export const DOCKER: Engine = {
   check: ['version', '--format', '{{.Server.Version}}'],
   closesHost: true,
+  images: 'docker',
   name: 'docker',
+  network: ['--network', 'bridge'],
   options: LIMITS,
   program: 'docker',
   start: 'Start Docker.',
@@ -35,8 +44,10 @@ export const DOCKER: Engine = {
 export const PODMAN: Engine = {
   check: ['info'],
   closesHost: true,
+  images: 'docker',
   name: 'podman',
-  options: LIMITS,
+  network: ['--network', 'private'],
+  options: [...LIMITS, '--pid', 'private', '--ipc', 'private'],
   program: 'podman',
   start:
     process.platform === 'linux' ? 'Check "podman info".' : 'Start it with "podman machine start".',
@@ -49,7 +60,9 @@ const CPU_SHARE = 0.5;
 export const APPLE: Engine = {
   check: ['system', 'status'],
   closesHost: false,
+  images: 'apple',
   name: 'apple',
+  network: [],
   options: ['--memory', '4G', '--cpus', String(Math.ceil(availableParallelism() * CPU_SHARE))],
   program: 'container',
   start: 'Start it with "container system start".',
