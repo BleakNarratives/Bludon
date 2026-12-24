@@ -59,7 +59,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   return createSession({
     isNew,
     keepServers,
-    notice: describeLeftovers(leftovers),
+    notice: describeLeftovers(leftovers) + (place.notice ?? ''),
     onEvent,
     pi,
     place,

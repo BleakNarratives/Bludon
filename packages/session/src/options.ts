@@ -6,7 +6,16 @@ import type { Place } from './describe-place.ts';
 import type { RecipeDialog } from './recipe-gate.ts';
 import type { FileChoice } from './workplace.ts';
 
+export type { Place } from './describe-place.ts';
 export type { RecipeDialog } from './recipe-gate.ts';
+export type { FileChoice } from './workplace.ts';
+
+export interface Move {
+  /** A sandbox provider, or `none`. */
+  readonly place: string;
+  /** The developer knows what only the old sandbox has, and it can go. */
+  readonly dropsWork?: boolean;
+}
 
 export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
@@ -23,6 +32,8 @@ export interface OpenSessionOptions {
    * Without it, the session works in `repo` itself. An earlier session stays where it was.
    */
   readonly sandbox?: string | undefined;
+  /** Moves an earlier session to another place. It stays where it is when this fails. */
+  readonly moveTo?: Move | undefined;
   /** The id of a session, or `latest` for the last one in this repository. */
   readonly resume?: string | undefined;
   readonly onEvent: (event: UdonEvent) => void;

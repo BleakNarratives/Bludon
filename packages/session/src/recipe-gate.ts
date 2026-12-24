@@ -1,7 +1,7 @@
 import { listServerPorts, readRecipe } from '@udon/environment';
 import type { LoadedRecipe, StepNews } from '@udon/environment';
 import { compareTexts } from '@udon/workspace';
-import type { JobRecord } from '@udon/workspace';
+import type { Trust } from '@udon/workspace';
 
 import { createHider } from './hide.ts';
 import { findValues, keepValue } from './secret-values.ts';
@@ -31,7 +31,7 @@ export interface RecipeDialog {
 }
 
 export interface GateOptions {
-  readonly record: Pick<JobRecord, 'isTrusted' | 'trust' | 'trustedText' | 'trustText'>;
+  readonly record: Trust;
   readonly project: string;
   /** Without it, the answer to each question is no. */
   readonly dialog: RecipeDialog | undefined;
@@ -63,6 +63,15 @@ export class RecipeGate {
 
   public constructor(options: GateOptions) {
     this.#options = options;
+  }
+
+  /**
+   * A sandbox from before can have a value in a file, also when the recipe gets no secrets now. So
+   * this comes before the agent reads anything.
+   */
+  public async hideEarlier(): Promise<void> {
+    const { project, record } = this.#options;
+    this.#hideValues(await findValues(project, record.givenSecrets(project)));
   }
 
   public readonly load = async (text: string, signal: AbortSignal): Promise<LoadedRecipe> => {
@@ -141,6 +150,11 @@ export class RecipeGate {
       record.trustText(project, text);
       await this.#askValues(missing, values, signal);
     }
+    record.noteSecrets(project, [...values.keys()]);
+    return this.#hideValues(values);
+  }
+
+  #hideValues(values: ReadonlyMap<string, SecretValue>): LoadedRecipe['secrets'] {
     const secrets = Object.fromEntries([...values].map(([name, { value }]) => [name, value]));
     this.hider.add(secrets);
     return secrets;

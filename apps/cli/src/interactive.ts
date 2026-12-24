@@ -2,7 +2,14 @@ import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { localRunner } from '@udon/sandbox-local';
-import { createCleaner, listSessions, openSession } from '@udon/session';
+import {
+  createCleaner,
+  findUsualPlace,
+  listSessions,
+  NO_SANDBOX,
+  openSession,
+  saveUsualPlace,
+} from '@udon/session';
 import type { Backend } from '@udon/tui';
 import { z } from 'zod';
 
@@ -10,6 +17,14 @@ import manifest from '../package.json' with { type: 'json' };
 import { DESKTOP } from './desktop.ts';
 import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLUGINS } from './home.ts';
 import { createModelBackend } from './model-backend.ts';
+
+/** Where a session can go on. A plain folder of its own is only for tests and trials. */
+const PLACES = [
+  { hasWall: false, id: NO_SANDBOX, name: 'Your folder' },
+  { hasWall: true, id: 'local:docker', name: 'Docker' },
+  { hasWall: true, id: 'local:podman', name: 'Podman' },
+  { hasWall: true, id: 'local:apple', name: 'Apple container' },
+] as const;
 
 const savedModel = z.object({ model: z.string() });
 
@@ -65,13 +80,14 @@ function createSessionBackend(
   home: string,
   repo: string,
   sandbox: string | undefined,
-): Pick<Backend, 'listSessions' | 'open'> {
+): Pick<Backend, 'listSessions' | 'open' | 'places' | 'readUsualPlace' | 'saveUsualPlace'> {
   return {
     listSessions: async () => listSessions(home, repo),
-    open: async ({ model, onRecipe, session }, onEvent) => {
+    open: async ({ model, moveTo, onRecipe, session }, onEvent) => {
       const opened = await openSession({
         home,
         model,
+        moveTo,
         onEvent,
         onRecipe,
         providers: PLUGINS,
@@ -79,7 +95,7 @@ function createSessionBackend(
         resume: session,
         runner: localRunner,
         // The project can get a recipe while the screen is open.
-        sandbox: await chooseSandbox(sandbox, repo),
+        sandbox: await chooseSandbox(moveTo?.place ?? sandbox, repo),
         sandboxes: listSandboxes(home),
       });
       return {
@@ -89,6 +105,12 @@ function createSessionBackend(
         },
       };
     },
+    places: PLACES,
+    readUsualPlace: async () => {
+      const { isChosen, place } = await findUsualPlace(home, repo);
+      return isChosen ? place : null;
+    },
+    saveUsualPlace: async (place) => saveUsualPlace(home, repo, place),
   };
 }
 

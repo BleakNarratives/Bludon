@@ -1,8 +1,8 @@
 import path from 'node:path';
 
-import { SETUP_MESSAGE } from '@udon/session';
+import { NO_SANDBOX, SETUP_MESSAGE } from '@udon/session';
 
-import { nameSandbox, NO_SANDBOX } from './home.ts';
+import { nameSandbox } from './home.ts';
 import { runSession } from './run.ts';
 
 export interface SetUpOptions {

@@ -434,15 +434,18 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   It brings files and no commits, so the developer sees the work as changes without a commit. When a private file is in the way, Udon leaves the file out and says so.
   When the project changes between the look and the enter, Udon writes nothing.
 
-**Another place for a session.** The user asked for this on 2026-12-24. Not built yet.
+**Another place for a session.** The user asked for this on 2026-12-24, and it is built for the places on this computer.
 
-- `/sandbox` lists the places and moves the session: from the folder to a sandbox, from one sandbox to another, and back. The conversation stays.
-- The new place opens first. When that fails, the session stays where it was.
-- Only the files of the project move. The recipe prepares the rest again, so the data of a database and programs that somebody installed by hand do not come along. Udon says this before, and the agent learns its new place.
-- When the old sandbox has work that is nowhere else, Udon asks before it deletes the sandbox.
-- The way to the folder of the developer needs a yes, because the wall goes. The first way to a remote machine needs one too, because the code leaves the computer. An agent can never move itself.
+- `/sandbox` shows the place, and ctrl+g lists the others: the folder of the developer, Docker, Podman and Apple. The conversation stays.
+- The new place opens first, and then the old sandbox goes. When the new one does not open, the session stays where it was, and Udon says why.
+- The recipe runs after the move, as in each new sandbox. When it fails, the session is in its new place already, and the agent can repair the recipe there.
+- Only the files of the project move. The recipe prepares the rest again, so the data of a database, running programs, packages and files that git ignores do not come along. Udon says this before, and the agent learns its new place with the next message.
+- When the old sandbox has work that is nowhere else, nothing moves. Udon names the files, and only ctrl+r deletes them. When a file waits for the developer, they settle it first.
+- Each move needs a yes, and the way to the folder of the developer says that the wall goes. An agent can never move a session.
 - A session that works does not move. The developer waits, or stops it.
-- Udon can remember the choice for a project.
+- A session in a copy goes on in its copy, also without a sandbox. `/apply` brings its work.
+- The same list can start the new sessions of the project in this place. The record of Udon keeps the choice, not the project. `--sandbox` and `UDON_SANDBOX` come before it, and without it the recipe decides.
+- Open: a move to another computer comes with its adapter. The news for the agent is lost when the developer leaves before the next message.
 
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
 

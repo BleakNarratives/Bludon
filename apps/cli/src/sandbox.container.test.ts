@@ -138,6 +138,8 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
   record.run("UPDATE jobs SET provider = 'local'");
   record.run('DROP TABLE trusted_ports');
   record.run('DROP TABLE trusted_projects');
+  record.run('DROP TABLE given_secrets');
+  record.run('DROP TABLE project_places');
   record.run('PRAGMA user_version = 3');
 
   const { events } = await desk.run(['resume', 'again'], [{ text: 'Hello.' }]);

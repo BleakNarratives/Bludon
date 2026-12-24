@@ -2,6 +2,7 @@ import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
 import { openDelivery } from './delivery-panel.ts';
 import { openModels } from './model-panel.ts';
+import { openPlaces } from './move-panel.ts';
 import { openOldWork } from './old-work-panel.ts';
 import { openQuestions, openSessions } from './open-lists.ts';
 import { openSandbox } from './sandbox-panel.ts';
@@ -47,6 +48,9 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       void openSandbox(host, host.talk, {
         onCopy: (text) => {
           void host.copy(text);
+        },
+        onMove: () => {
+          void openPlaces(host);
         },
         onOpen: (port) => {
           void openServer(host, port);

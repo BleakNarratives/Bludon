@@ -2,6 +2,9 @@ import type { Database } from 'bun:sqlite';
 
 /** What the developer allowed. */
 export interface Trust {
+  /** Each secret that a sandbox of the project ever got. Its value can still be in a file there. */
+  readonly givenSecrets: (project: string) => readonly string[];
+  readonly noteSecrets: (project: string, names: readonly string[]) => void;
   /** The developer allowed the recipe of the project in this folder. */
   readonly isTrusted: (project: string) => boolean;
   /** Udon opens these ports of a sandbox on this computer. They replace the ports from before. */
@@ -14,12 +17,26 @@ export interface Trust {
 
 export function createTrust(database: Database): Trust {
   return {
+    givenSecrets: (project) =>
+      database
+        .query<{ name: string }, { project: string }>(
+          'SELECT name FROM given_secrets WHERE folder = $project',
+        )
+        .all({ project })
+        .map(({ name }) => name),
     isTrusted: (project) =>
       database
         .query<object, { project: string }>(
           'SELECT folder FROM trusted_projects WHERE folder = $project',
         )
         .get({ project }) !== null,
+    noteSecrets: (project, names) => {
+      for (const name of names) {
+        database
+          .query('INSERT OR IGNORE INTO given_secrets (folder, name) VALUES ($project, $name)')
+          .run({ name, project });
+      }
+    },
     trust: (project, ports) => {
       database
         .transaction(() => {

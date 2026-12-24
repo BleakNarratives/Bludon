@@ -117,6 +117,18 @@ describe.skipIf(Bun.which('docker') === null)('a secret of the developer', () =>
     expect(listFailures(after.events)).toStrictEqual(['the secrets SHOP_KEY']);
   });
 
+  it('stays hidden in the old sandbox after the recipe names it no more', async () => {
+    const desk = await createShop();
+    await allow(desk);
+    await writeRecipe(desk, 'check: exit 0');
+
+    const { text } = await desk.run(['resume', 'again'], [bash('cat /opt/prepare'), RESULTS]);
+    await removeSandboxes(desk);
+
+    expect(text).toContain('prepare:[SHOP_KEY].');
+    expect(text).not.toContain(VALUE);
+  });
+
   it('is not in the image that the next sandbox starts from', async () => {
     const desk = await createShop();
     await allow(desk, async () => waitForState(desk));

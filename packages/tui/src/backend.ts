@@ -79,6 +79,23 @@ export interface OpenOptions {
   /** An earlier session. A new one starts when it is missing. */
   readonly session: string | undefined;
   readonly onRecipe: RecipeDialog;
+  /** Where the session works from now on. It stays where it was when this is missing. */
+  readonly moveTo?: Move | undefined;
+}
+
+export interface Move {
+  /** The id of a `KnownPlace`. */
+  readonly place: string;
+  /** The work that only the old sandbox has can go. */
+  readonly dropsWork: boolean;
+}
+
+/** A place where a session can work. */
+export interface KnownPlace {
+  readonly id: string;
+  readonly name: string;
+  /** Without a wall, the agent has all rights of the developer. */
+  readonly hasWall: boolean;
 }
 
 export interface RecipeQuestion {
@@ -159,6 +176,11 @@ export interface Backend {
   readonly folder: string;
   /** The sandbox of a new session. Missing when it works in the folder itself. */
   readonly sandbox: string | undefined;
+  readonly places: readonly KnownPlace[];
+  /** Where the developer wants new sessions of this project. Null when Udon decides. */
+  readonly readUsualPlace: () => Promise<string | null>;
+  readonly saveUsualPlace: (place: string | null) => Promise<void>;
+  /** Rejects with a `WorkLeftError` when a move would lose work. */
   readonly open: (
     options: OpenOptions,
     onEvent: (event: UdonEvent) => void,

@@ -26,6 +26,13 @@ const LOOK = `
   git for-each-ref --format='%(objectname)' || exit 1
 `;
 
+/** The files that differ from what Udon has. The names come from the sandbox, so nobody may trust them. */
+const LIST = `
+  rm -f "$GIT_DIR/index.lock"
+  git add -A --ignore-errors || [ $? = 1 ] || exit 1
+  git diff-index --cached --name-only "$KNOWN" | head -n 20
+`;
+
 export interface OldPlace {
   /** The files of the job on this computer. */
   readonly folder: string;
@@ -46,6 +53,20 @@ export async function hasSandboxWork(
   const known = await readTree(openGit(state, folder), `refs/udon/sandbox/${sandbox.id}`);
   const output = await runScript(sandbox, LOOK, { KNOWN: known });
   return hasOtherCommits(output, folder);
+}
+
+/** Names the files of such work. It is empty when the work is in commits, or when nobody can say it. */
+export async function listSandboxWork(
+  { folder, state }: OldPlace,
+  sandbox: Sandbox,
+): Promise<readonly string[]> {
+  try {
+    const known = await readTree(openGit(state, folder), `refs/udon/sandbox/${sandbox.id}`);
+    const output = await runScript(sandbox, LIST, { KNOWN: known });
+    return output.split('\n').filter((name) => name !== '');
+  } catch {
+    return [];
+  }
 }
 
 /**

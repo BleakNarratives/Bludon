@@ -2,6 +2,7 @@ import { exists } from 'node:fs/promises';
 import path from 'node:path';
 
 import { prepareDelivery } from './delivery.ts';
+import type { Delivery } from './delivery.ts';
 import { openFolder } from './folder-side.ts';
 import type { Git } from './git.ts';
 import { readLine } from './git.ts';
@@ -14,20 +15,22 @@ import { splitFields } from './trees.ts';
 
 const LINKED = '160000 ';
 
-/** Says if a copy holds work that its project does not have. An unclear answer is a yes. */
-export async function hasCopyWork({ folder, state }: OldPlace, project: string): Promise<boolean> {
+/** A file waits for the developer in this job. */
+export async function hasOpenQuestions(state: string): Promise<boolean> {
   const questions = await loadQuestions(path.join(state, 'questions.json'));
-  if (questions.length > 0 || !(await isRecord(state))) {
-    return true;
-  }
+  return questions.length > 0;
+}
+
+/** Finds what the project does not have yet of a copy that has no sandbox. */
+export async function prepareCopyDelivery(
+  { folder, state }: OldPlace,
+  project: string,
+): Promise<Delivery> {
   const files = await openFileRecord(state, folder);
   const known = await readTree(files.git, 'refs/udon/folder');
-  if (known === '' || (await hasInnerRepository(folder, files.git))) {
-    return true;
-  }
   const privacy = await new Privacy(state, files.trees).load();
   const copy = await openFolder(folder, files.git, privacy).read(known);
-  const { apart, files: missing } = await prepareDelivery({
+  return prepareDelivery({
     ...files,
     // Nobody else uses the record, because the session is locked.
     engine: { inOrder: async (work) => work() },
@@ -36,7 +39,21 @@ export async function hasCopyWork({ folder, state }: OldPlace, project: string):
     readCopy: () => copy,
     state,
   });
-  return apart.length + missing.length > 0 || hasOwnCommits(folder, project);
+}
+
+/** Says if a copy holds work that its project does not have. An unclear answer is a yes. */
+export async function hasCopyWork(place: OldPlace, project: string): Promise<boolean> {
+  const { folder, state } = place;
+  if ((await hasOpenQuestions(state)) || !(await isRecord(state))) {
+    return true;
+  }
+  const { git } = await openFileRecord(state, folder);
+  const known = await readTree(git, 'refs/udon/folder');
+  if (known === '' || (await hasInnerRepository(folder, git))) {
+    return true;
+  }
+  const { apart, files } = await prepareCopyDelivery(place, project);
+  return apart.length + files.length > 0 || hasOwnCommits(folder, project);
 }
 
 /** Udon does not look into a repository inside the project, so it cannot say what is in there. */

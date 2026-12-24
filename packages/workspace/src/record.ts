@@ -4,11 +4,15 @@ import path from 'node:path';
 
 import { createLocks } from './locks.ts';
 import type { Locks } from './locks.ts';
+import { createProjectPlaces } from './project-places.ts';
+import type { ProjectPlaces } from './project-places.ts';
 import { createTrust } from './trust.ts';
 import type { Trust } from './trust.ts';
 
+export type { Trust } from './trust.ts';
+
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 7;
+const RECORD_FORMAT = 8;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -61,7 +65,26 @@ const TRUSTED_PORTS = `
 /** The text that the developer read. NULL when they said yes without it. */
 const TRUSTED_TEXT = 'ALTER TABLE trusted_projects ADD COLUMN recipe TEXT';
 
-const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS, TRUST, TRUSTED_PORTS, TRUSTED_TEXT] as const;
+/** The names of the secrets that a sandbox got, and where the developer wants new sessions. */
+const PROJECTS = `
+  CREATE TABLE given_secrets (
+    folder TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (folder, name)
+  ) STRICT;
+  CREATE TABLE project_places (folder TEXT PRIMARY KEY, place TEXT NOT NULL) STRICT;
+`;
+
+const STEPS = [
+  TABLES,
+  JOBS,
+  SERVERS,
+  LOCAL_FOLDERS,
+  TRUST,
+  TRUSTED_PORTS,
+  TRUSTED_TEXT,
+  PROJECTS,
+] as const;
 
 export interface SessionRow {
   readonly id: string;
@@ -95,7 +118,7 @@ export interface CommandRow {
   readonly handle: string;
 }
 
-export interface JobRecord extends Disposable, Locks, Trust {
+export interface JobRecord extends Disposable, Locks, ProjectPlaces, Trust {
   readonly addSession: (session: SessionRow) => void;
   /** A session keeps its folder, but it can get another sandbox. */
   readonly saveJob: (sessionId: string, job: JobPlace) => void;
@@ -164,6 +187,7 @@ function createRecord(database: Database, folder: string): JobRecord {
   return {
     ...createJobs(database),
     ...createLocks(folder),
+    ...createProjectPlaces(database),
     ...createServers(database),
     ...createTrust(database),
     addSession: ({ id, model, repo, transcript }) => {

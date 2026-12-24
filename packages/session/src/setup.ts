@@ -1,5 +1,3 @@
-export { hasRecipe } from './saved-state.ts';
-
 /** The order for an agent in a project without a recipe. The project and the tool say the rest. */
 export const SETUP_MESSAGE = `Write the recipe of this project, so that an empty sandbox can run it. Prove it with the tool prove_recipe, which also saves it. Do not change anything else in the project.
 

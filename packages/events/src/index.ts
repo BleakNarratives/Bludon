@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export { WorkLeftError } from './work-left.ts';
+
 /** The version of the event stream. A reader refuses a version that it does not know. */
 export const STREAM_VERSION = 5;
 

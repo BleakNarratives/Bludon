@@ -33,13 +33,16 @@ export async function proveEnvironment(options: ProveOptions): Promise<boolean> 
   // It can be the first command that somebody runs.
   await mkdir(home, { mode: 0o700, recursive: true });
   await refuseHome(project, home);
-  const recipe = await loadRecipe(project);
+  // This fails before a container starts.
+  await loadRecipe(project);
   await using resources = new AsyncDisposableStack();
   const { files, folder, sandbox } = await openBuilder(
     project,
     await findProvider(options.sandboxes, options.sandbox),
     resources,
   );
+  // The gate reads the same copy, so the developer allows exactly what runs here.
+  const recipe = await loadRecipe(folder);
   using record = await openRecord(home);
   // Who tries a recipe allows its commands. The secrets need a yes of their own.
   record.trust(project, listServerPorts(recipe));

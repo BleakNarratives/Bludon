@@ -6,6 +6,7 @@ import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api
 import { openSharedFiles } from '@udon/workspace';
 import type {
   Delivery,
+  JobPlace,
   JobRecord,
   Question,
   SharedFiles,
@@ -59,31 +60,12 @@ export interface Workplace extends AsyncDisposable {
   readonly describe: () => Place | Promise<Place>;
   /** Opens a server of the sandbox on this computer. Missing when it is there already. */
   readonly openPort?: (port: number) => Promise<number | undefined>;
+  /** What the agent has to know about a new place. */
+  readonly notice?: string;
   /** From now on, the files stay after the session closes. */
   readonly keep: () => void;
   /** The same session opens again at once, so its machine goes on. */
   readonly stayAwake: () => void;
-}
-
-export function openOwnFolder(folder: string, runner: CommandRunner): Workplace {
-  return {
-    describe: () => ({ folder }),
-    env: Bun.env,
-    folder,
-    isCopy: false,
-    keep: () => {
-      // The files belong to the developer.
-    },
-    ownFolder: folder,
-    runner,
-    sandbox: null,
-    stayAwake: () => {
-      // The computer of the developer does not stop.
-    },
-    [Symbol.asyncDispose]: async () => {
-      // There is nothing to close.
-    },
-  };
 }
 
 export interface SandboxPlaceOptions {
@@ -94,6 +76,8 @@ export interface SandboxPlaceOptions {
   readonly folder: string | undefined;
   readonly sessionId: string;
   readonly record: JobRecord;
+  /** Where the session was. Without the id of a sandbox, it gets a new one. */
+  readonly saved: JobPlace | null;
   readonly provider: SandboxProvider;
   /** Says if the recipe of the project may run, and which secrets it gets. */
   readonly gate: RecipeGate;
@@ -104,8 +88,8 @@ export interface SandboxPlaceOptions {
 
 /** Opens the sandbox of a session, and keeps it equal to a folder on this computer. */
 export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Workplace> {
-  const { home, project, record, sessionId } = options;
-  const [saved, state] = [record.findJob(sessionId), findState(home, sessionId)];
+  const { home, project, record, saved, sessionId } = options;
+  const state = findState(home, sessionId);
   await using undo = new AsyncDisposableStack();
   const folder = options.folder ?? (await createCopy(options, undo));
   const sandbox = await findSandbox({ ...options, folder }, saved, undo);

@@ -1,4 +1,14 @@
-import type { Backend, Conversation, Delivery, ModelChoice, RecipeDialog } from './backend.ts';
+import { WorkLeftError } from '@udon/events';
+
+import type {
+  Backend,
+  Conversation,
+  Delivery,
+  ModelChoice,
+  Move,
+  RecipeDialog,
+} from './backend.ts';
+import { Connection } from './connection.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
@@ -11,17 +21,11 @@ export interface TalkEvents {
 /** One session on the screen. It opens the engine with the first message. */
 export class Talk {
   public readonly transcript = new Transcript();
-  readonly #backend: Backend;
+  readonly #connection: Connection;
   readonly #onChange: () => void;
-  readonly #onRecipe: RecipeDialog;
   /** Messages that the agent could not read in the turn before. */
   readonly #unread: string[] = [];
-  readonly #watch = new PlaceWatch();
-  /** A session that still closes has the folder, and a new one would not get it. */
-  #closing: Promise<void> = Promise.resolve();
-  #conversation: Promise<Conversation> | undefined;
-  #model: string | undefined;
-  #sessionId: string | undefined;
+  #watch = new PlaceWatch();
   #isWorking = false;
   #suggestion = '';
 
@@ -30,10 +34,14 @@ export class Talk {
     model: string | undefined,
     { onChange, onRecipe }: TalkEvents,
   ) {
-    this.#backend = backend;
-    this.#model = model;
     this.#onChange = onChange;
-    this.#onRecipe = onRecipe;
+    this.#connection = new Connection(backend, model, {
+      onEvent: (event) => {
+        this.transcript.apply(event);
+        onChange();
+      },
+      onRecipe,
+    });
   }
 
   public get isWorking(): boolean {
@@ -56,11 +64,11 @@ export class Talk {
 
   /** Opens an earlier session and shows what was said. */
   public async resume(sessionId: string): Promise<void> {
-    this.#sessionId = sessionId;
+    this.#connection.sessionId = sessionId;
     // The session keeps its own model.
-    this.#model = undefined;
+    this.#connection.model = undefined;
     try {
-      const { history } = await this.#open();
+      const { history } = await this.#connection.open();
       for (const event of history) {
         this.transcript.apply(event);
       }
@@ -89,7 +97,7 @@ export class Talk {
 
   /** Stops the step that runs now. A message that waits comes next, else the developer decides. */
   public async interrupt(): Promise<void> {
-    const conversation = await this.#conversation;
+    const conversation = await this.#connection.current;
     // The agent would read them while it stops, and then say nothing.
     this.#unread.unshift(...(conversation?.takeUnread() ?? []));
     await conversation?.abort();
@@ -97,7 +105,7 @@ export class Talk {
 
   /** Stops all work, and gives back the messages that nobody has read. */
   public async stop(): Promise<readonly string[]> {
-    const conversation = await this.#conversation;
+    const conversation = await this.#connection.current;
     const unread = this.#takeUnread(conversation);
     this.transcript.dropWaiting();
     await conversation?.abort();
@@ -107,7 +115,7 @@ export class Talk {
   /** Gives a file that waits the text of one side. */
   public async settle(file: string, choice: 'agent' | 'developer'): Promise<void> {
     try {
-      const conversation = await this.#open();
+      const conversation = await this.#connection.open();
       await conversation.settleFile(file, choice);
       this.transcript.note(`${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`);
     } catch (error) {
@@ -119,7 +127,7 @@ export class Talk {
   /** Finds what the project does not have yet. Gives nothing when there is nothing to bring. */
   public async prepareDelivery(): Promise<Delivery | undefined> {
     try {
-      const conversation = await this.#open();
+      const conversation = await this.#connection.open();
       const delivery = await conversation.prepareDelivery();
       if (delivery === undefined) {
         this.transcript.note('This session works in your project itself, so it has all files.');
@@ -161,7 +169,7 @@ export class Talk {
    */
   public async lookAtMachine(): Promise<boolean> {
     try {
-      await this.#watch.look(await this.#open());
+      await this.#watch.look(await this.#connection.open());
       return true;
     } catch (error) {
       this.#fail(error);
@@ -173,7 +181,7 @@ export class Talk {
   /** Opens a server of the sandbox on this computer, and gives its port there. */
   public async openPort(port: number): Promise<number | undefined> {
     try {
-      const conversation = await this.#open();
+      const conversation = await this.#connection.open();
       return await conversation.openPort(port);
     } catch (error) {
       this.#fail(error);
@@ -184,10 +192,10 @@ export class Talk {
 
   /** Goes on with another model. The conversation stays. */
   public async use(model: ModelChoice): Promise<void> {
-    this.#model = model.id;
+    this.#connection.model = model.id;
     this.transcript.setModel(model);
     try {
-      const conversation = await this.#conversation;
+      const conversation = await this.#connection.current;
       conversation?.keepServers();
     } catch {
       // It never opened, so it has no servers.
@@ -195,16 +203,34 @@ export class Talk {
     await this.close();
   }
 
+  /**
+   * Goes on in another place. The conversation stays. When the old sandbox has work that would be
+   * lost, nothing moves, and this gives the error that names it.
+   */
+  public async move(moveTo: Move): Promise<WorkLeftError | undefined> {
+    try {
+      const conversation = await this.#connection.move(moveTo);
+      this.#watch = new PlaceWatch();
+      await this.#watch.look(conversation);
+      return undefined;
+    } catch (error) {
+      if (error instanceof WorkLeftError) {
+        return error;
+      }
+      this.#fail(error);
+      return undefined;
+    } finally {
+      this.#onChange();
+    }
+  }
+
   public async close(): Promise<void> {
-    const open = this.#conversation;
-    this.#conversation = undefined;
-    this.#closing = closeQuietly(open);
-    await this.#closing;
+    await this.#connection.close();
   }
 
   /** Opens only when another session has closed. */
   public startAfter(closing: Promise<void>): void {
-    this.#closing = closing;
+    this.#connection.startAfter(closing);
   }
 
   #takeUnread(conversation: Conversation | undefined): readonly string[] {
@@ -213,7 +239,7 @@ export class Talk {
 
   async #steer(message: string): Promise<boolean> {
     try {
-      const conversation = await this.#conversation;
+      const conversation = await this.#connection.current;
       return conversation?.steer(message) ?? false;
     } catch {
       return false;
@@ -227,12 +253,12 @@ export class Talk {
     this.#suggestion = '';
     this.#onChange();
     void this.#watch.follow(
-      async () => this.#open(),
+      async () => this.#connection.open(),
       () => this.#isWorking,
     );
     while (next.length > 0) {
       outcome = await this.#runTurn(next.join('\n\n'));
-      next = outcome === 'failed' ? [] : this.#takeUnread(await this.#conversation);
+      next = outcome === 'failed' ? [] : this.#takeUnread(await this.#connection.current);
     }
     this.#isWorking = false;
     this.#onChange();
@@ -242,7 +268,7 @@ export class Talk {
   }
 
   async #suggest(): Promise<void> {
-    const conversation = await this.#conversation;
+    const conversation = await this.#connection.current;
     const suggestion = await conversation?.suggest();
     // The developer can be faster.
     if (!this.#isWorking) {
@@ -252,8 +278,8 @@ export class Talk {
 
   async #runTurn(message: string): Promise<string> {
     try {
-      const conversation = await this.#open();
-      this.#sessionId = conversation.id;
+      const conversation = await this.#connection.open();
+      this.#connection.sessionId = conversation.id;
       return await conversation.send(message);
     } catch (error) {
       this.#fail(error);
@@ -261,36 +287,7 @@ export class Talk {
     }
   }
 
-  async #open(): Promise<Conversation> {
-    this.#conversation ??= this.#start();
-    try {
-      return await this.#conversation;
-    } catch (error) {
-      // The next message tries again, for example after a sign-in.
-      this.#conversation = undefined;
-      throw error;
-    }
-  }
-
-  async #start(): Promise<Conversation> {
-    await this.#closing;
-    const options = { model: this.#model, onRecipe: this.#onRecipe, session: this.#sessionId };
-    return this.#backend.open(options, (event) => {
-      this.transcript.apply(event);
-      this.#onChange();
-    });
-  }
-
   #fail(error: unknown): void {
     this.transcript.note(error instanceof Error ? error.message : String(error), true);
-  }
-}
-
-async function closeQuietly(open: Promise<Conversation> | undefined): Promise<void> {
-  try {
-    const conversation = await open;
-    await conversation?.close();
-  } catch {
-    // It never opened, and the chat says why.
   }
 }
