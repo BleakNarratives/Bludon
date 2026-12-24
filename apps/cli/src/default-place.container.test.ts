@@ -33,6 +33,24 @@ describe('a session without a named sandbox', () => {
     },
   );
 
+  it.skipIf(Bun.which('docker') === null)(
+    'stays in a container after an agent deleted the recipe, and says so',
+    async () => {
+      const desk = await createDesk();
+      await writeRecipe(desk, 'check: exit 0');
+      const deletion = { args: { command: 'rm -r .udon' }, tool: 'bash' };
+      await desk.run(['run', 'delete it'], [deletion, ...ANSWER]);
+      const isLeft = await desk.file('.udon/environment.yaml').exists();
+
+      const { events } = await desk.run(['run', 'hi'], ANSWER);
+      await removeSandboxes(desk);
+
+      expect(isLeft).toBe(false);
+      expect(JSON.stringify(events[0])).toMatch(/"sandbox":"local:/u);
+      expect(JSON.stringify(events)).toContain('now it is gone');
+    },
+  );
+
   it('stops when no engine runs, and works in the folder only when the developer says so', async () => {
     const desk = await createDesk(undefined, await linkPrograms('git', 'sh', 'bash'));
     await writeRecipe(desk, 'check: exit 0');

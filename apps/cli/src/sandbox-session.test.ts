@@ -284,6 +284,7 @@ async function makeOld({ home }: Desk): Promise<void> {
   database.run('DROP TABLE trusted_projects');
   database.run('DROP TABLE given_secrets');
   database.run('DROP TABLE project_places');
+  database.run('DROP TABLE recipe_projects');
   database.run('PRAGMA user_version = 1');
 }
 

@@ -1,10 +1,9 @@
 import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 
-import { RECIPE_FILE } from '@udon/environment';
 import { findProject, openRecord } from '@udon/workspace';
 
 import { NO_SANDBOX } from './job-places.ts';
+import { noteRecipe } from './known-recipe.ts';
 
 export { NO_SANDBOX } from './job-places.ts';
 
@@ -17,7 +16,8 @@ export interface UsualPlace {
 
 /**
  * A project with a recipe opens in a container. Without one, a container has none of the tools that
- * the project needs, so the session works in its folder.
+ * the project needs, so the session works in its folder. A recipe that is gone changes nothing:
+ * an agent in a sandbox can delete the file, and that must not take the wall away.
  */
 export async function findUsualPlace(home: string, repo: string): Promise<UsualPlace> {
   const project = await findProject(repo);
@@ -27,8 +27,8 @@ export async function findUsualPlace(home: string, repo: string): Promise<UsualP
   if (chosen !== null) {
     return { isChosen: true, place: chosen };
   }
-  const hasRecipe = await Bun.file(path.join(project, RECIPE_FILE)).exists();
-  return { isChosen: false, place: hasRecipe ? 'local' : NO_SANDBOX };
+  await noteRecipe(record, project);
+  return { isChosen: false, place: record.hadRecipe(project) ? 'local' : NO_SANDBOX };
 }
 
 /** Null lets the recipe decide again. */

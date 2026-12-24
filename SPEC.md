@@ -445,6 +445,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - A session that works does not move. The developer waits, or stops it.
 - A session in a copy goes on in its copy, also without a sandbox. `/apply` brings its work.
 - The same list can start the new sessions of the project in this place. The record of Udon keeps the choice, not the project. `--sandbox` and `UDON_SANDBOX` come before it, and without it the recipe decides.
+- Udon remembers each project where it saw a recipe. When the file is gone, new sessions still open in a container, and Udon says that it is gone. An agent in a sandbox can delete the file, and that must not take the wall away. Only the developer chooses the folder.
 - Open: a move to another computer comes with its adapter. The news for the agent is lost when the developer leaves before the next message.
 
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:

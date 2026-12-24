@@ -1,5 +1,13 @@
 export { openRecord } from './record.ts';
-export type { JobPlace, OldJob, JobRecord, SessionRow, CommandRow, Trust } from './record.ts';
+export type {
+  JobPlace,
+  OldJob,
+  JobRecord,
+  SessionRow,
+  CommandRow,
+  ProjectPlaces,
+  Trust,
+} from './record.ts';
 export { copyProject, findProject, refuseHome } from './job-folder.ts';
 export { openSharedFiles } from './shared-files.ts';
 export type { SharedFiles, SharedFilesOptions } from './shared-files.ts';

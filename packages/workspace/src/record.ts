@@ -9,10 +9,11 @@ import type { ProjectPlaces } from './project-places.ts';
 import { createTrust } from './trust.ts';
 import type { Trust } from './trust.ts';
 
+export type { ProjectPlaces } from './project-places.ts';
 export type { Trust } from './trust.ts';
 
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 8;
+const RECORD_FORMAT = 9;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -75,6 +76,9 @@ const PROJECTS = `
   CREATE TABLE project_places (folder TEXT PRIMARY KEY, place TEXT NOT NULL) STRICT;
 `;
 
+/** The projects where Udon saw a recipe. */
+const RECIPES = 'CREATE TABLE recipe_projects (folder TEXT PRIMARY KEY) STRICT';
+
 const STEPS = [
   TABLES,
   JOBS,
@@ -84,6 +88,7 @@ const STEPS = [
   TRUSTED_PORTS,
   TRUSTED_TEXT,
   PROJECTS,
+  RECIPES,
 ] as const;
 
 export interface SessionRow {

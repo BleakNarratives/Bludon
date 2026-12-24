@@ -5,6 +5,7 @@ import { findProject, refuseHome } from '@udon/workspace';
 import type { JobPlace, JobRecord, SessionRow } from '@udon/workspace';
 
 import { findState, NO_SANDBOX } from './job-places.ts';
+import { noteRecipe, tellLostRecipe } from './known-recipe.ts';
 import { checkOldPlace, describeMove, dropOldPlace, orRest } from './move.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { openOwnFolder } from './own-folder.ts';
@@ -80,6 +81,7 @@ async function openPlace(
     throw new Error(`Another session works in ${wanted}. Close it first.`);
   }
   await refuseHome(project, home);
+  await noteRecipe(record, project);
   const gate = new RecipeGate({
     dialog: onRecipe,
     onNews: (news) => {
@@ -89,7 +91,7 @@ async function openPlace(
     record,
   });
   await gate.hideEarlier();
-  return openSandboxPlace({
+  const place = await openSandboxPlace({
     folder: isLocked ? wanted : undefined,
     gate,
     home,
@@ -101,6 +103,10 @@ async function openPlace(
     saved,
     sessionId: row.id,
   });
+  if (place.prepare !== undefined) {
+    await tellLostRecipe(record, project, onEvent);
+  }
+  return place;
 }
 
 async function findEarlierPlace(
