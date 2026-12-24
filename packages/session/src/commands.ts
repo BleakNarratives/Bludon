@@ -4,6 +4,7 @@ import type { CommandRequest } from '@udon/provider-api';
 import type { JobRecord } from '@udon/workspace';
 
 import { createFileTools } from './files.ts';
+import { hideResults } from './hide-results.ts';
 import { openOutputFile } from './output.ts';
 import { createRecipeTool } from './recipe-tool.ts';
 import type { Workplace } from './workplace.ts';
@@ -32,7 +33,8 @@ export function createTools(options: ToolOptions): readonly ReturnType<typeof de
       }),
     );
   }
-  return tools;
+  const { hide } = options.place;
+  return hide === undefined ? tools : tools.map((tool) => hideResults(tool, hide));
 }
 
 /** The bash tool of the agent. The runner runs it, and the record knows each command that runs. */

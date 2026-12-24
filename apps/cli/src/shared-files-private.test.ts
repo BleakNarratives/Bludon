@@ -27,6 +27,12 @@ test.each(['echo > .gitignore', "echo '!.env' >> .gitignore", 'rm .gitignore'])(
   },
 );
 
+test('keeps a .env private without a rule', async () => {
+  await using desk = await open({ '.env': 'SECRET', 'a.ts': 'a', 'deep/.env': 'SECRET' });
+
+  await expect(read(desk.theirs)).resolves.toStrictEqual({ 'a.ts': 'a' });
+});
+
 test('keeps a file private when the developer adds the rule during the job', async () => {
   await using desk = await open({ 'a.ts': 'a' });
   await write(desk.mine, { '.gitignore': 'keys\n' });

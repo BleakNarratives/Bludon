@@ -1,11 +1,11 @@
-import type { AskRecipe, Backend, Conversation, Delivery, ModelChoice } from './backend.ts';
+import type { Backend, Conversation, Delivery, ModelChoice, RecipeDialog } from './backend.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
 
 export interface TalkEvents {
   readonly onChange: () => void;
-  readonly onRecipe: AskRecipe;
+  readonly onRecipe: RecipeDialog;
 }
 
 /** One session on the screen. It opens the engine with the first message. */
@@ -13,7 +13,7 @@ export class Talk {
   public readonly transcript = new Transcript();
   readonly #backend: Backend;
   readonly #onChange: () => void;
-  readonly #onRecipe: AskRecipe;
+  readonly #onRecipe: RecipeDialog;
   /** Messages that the agent could not read in the turn before. */
   readonly #unread: string[] = [];
   readonly #watch = new PlaceWatch();

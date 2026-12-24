@@ -147,7 +147,10 @@ export class Screen implements CommandHost {
           this.view.chat.update();
         }
       },
-      onRecipe: async (recipe, signal) => this.#panels.question.ask(recipe, signal),
+      onRecipe: {
+        allow: async (question, signal) => this.#panels.question.allow(question, signal),
+        askValue: async (name, signal) => this.#panels.question.askValue(name, signal),
+      },
     });
     return talk;
   }

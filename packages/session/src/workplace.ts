@@ -13,13 +13,13 @@ import type {
   Waiting,
 } from '@udon/workspace';
 
-import type { AskRecipe } from './approval.ts';
 import { createPlaceReader } from './describe-place.ts';
 import type { Place } from './describe-place.ts';
 import { findState } from './job-places.ts';
 import { openRecipe } from './open-recipe.ts';
 import type { RecipeEnvironment } from './open-recipe.ts';
 import { createCopy, findSandbox } from './open-sandbox.ts';
+import type { RecipeGate } from './recipe-gate.ts';
 
 /** Which text a file gets that waits for the developer. */
 export type FileChoice = 'agent' | 'developer';
@@ -42,6 +42,8 @@ export interface Workplace extends AsyncDisposable {
   readonly isCopy: boolean;
   /** The variables that a command gets. */
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** Puts the name of a secret in place of its value. Missing where Udon gives no secrets. */
+  readonly hide?: RecipeGate['hider']['hide'];
   /** Missing where nothing keeps the commands of a recipe away from the computer of the developer. */
   readonly prepare?: (signal?: AbortSignal) => Promise<Prepared>;
   /** Tries a recipe in an empty sandbox of the same kind. Missing where a recipe cannot run. */
@@ -93,8 +95,8 @@ export interface SandboxPlaceOptions {
   readonly sessionId: string;
   readonly record: JobRecord;
   readonly provider: SandboxProvider;
-  /** Says if the recipe of the project may run. */
-  readonly approve: AskRecipe;
+  /** Says if the recipe of the project may run, and which secrets it gets. */
+  readonly gate: RecipeGate;
   /** The developer said yes to the recipe before, so the sandbox can start with its result. */
   readonly isTrusted: boolean;
   readonly onEvent: (event: UdonEvent) => void;
@@ -103,8 +105,7 @@ export interface SandboxPlaceOptions {
 /** Opens the sandbox of a session, and keeps it equal to a folder on this computer. */
 export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Workplace> {
   const { home, project, record, sessionId } = options;
-  const saved = record.findJob(sessionId);
-  const state = findState(home, sessionId);
+  const [saved, state] = [record.findJob(sessionId), findState(home, sessionId)];
   await using undo = new AsyncDisposableStack();
   const folder = options.folder ?? (await createCopy(options, undo));
   const sandbox = await findSandbox({ ...options, folder }, saved, undo);
@@ -131,6 +132,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     env: {},
     files: createAgentFiles(sandbox, files),
     folder: sandbox.folder,
+    hide: options.gate.hider.hide,
     isCopy: folder !== project,
     keep,
     ownFolder: folder,
@@ -141,7 +143,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     ...(folder !== project && {
       prepareDelivery: async () => files.prepareDelivery(project),
     }),
-    runner: files.runner,
+    runner: options.gate.hider.wrap(files.runner),
     sandbox: options.provider.name,
     settle: async (file, choice) => settle(files, file, choice),
     stayAwake: () => {

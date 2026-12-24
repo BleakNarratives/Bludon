@@ -8,7 +8,7 @@ import { createTrust } from './trust.ts';
 import type { Trust } from './trust.ts';
 
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 6;
+const RECORD_FORMAT = 7;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -58,7 +58,10 @@ const TRUSTED_PORTS = `
   ) STRICT;
 `;
 
-const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS, TRUST, TRUSTED_PORTS] as const;
+/** The text that the developer read. NULL when they said yes without it. */
+const TRUSTED_TEXT = 'ALTER TABLE trusted_projects ADD COLUMN recipe TEXT';
+
+const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS, TRUST, TRUSTED_PORTS, TRUSTED_TEXT] as const;
 
 export interface SessionRow {
   readonly id: string;

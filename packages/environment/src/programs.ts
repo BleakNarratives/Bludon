@@ -12,6 +12,8 @@ export interface Program {
   readonly run: string;
   /** Ends well when others can use the program. */
   readonly ready: string;
+  /** The names of the secrets that it gets. */
+  readonly given: readonly string[];
 }
 
 /** Tells the agent once what runs already, so that it does not start a second one. */
@@ -49,8 +51,10 @@ export const STOP_PROGRAMS = `${STOP}\nstop_marked ''`;
  * Starts a program when it does not run yet, and waits until it is ready. After a start from saved
  * memory it runs already, and then this only asks. A program from an older recipe ends first.
  */
-export function startProgram({ name, ready, run }: Program): string {
-  const id = new Bun.CryptoHasher('sha256').update(JSON.stringify([run, ready])).digest('hex');
+export function startProgram({ given, name, ready, run }: Program): string {
+  const id = new Bun.CryptoHasher('sha256')
+    .update(JSON.stringify([run, ready, ...given]))
+    .digest('hex');
   return `${STOP}
     is_ready() { timeout 10 bash -c ${quote(ready)} > /dev/null 2>&1 < /dev/null; }
     if is_ready && [ "$(marked ${name}=)" = "$(marked ${name}=${id})" ]; then exit 0; fi

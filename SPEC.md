@@ -40,6 +40,13 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Masters run fleets of subagents and report to the main agent.
 - Advisors are many background subagents. The user gives each one a mandate. They watch continuously.
 - The advisors stay: they watch during the whole job. Code review is also a stage of the process, near the end.
+- Each person cares about other things, so no fixed list of mandates fits. The user decided this on 2026-12-24:
+  - The developer writes in their own words what they care about, for example "very good code quality". Udon reads the project and splits it into narrow parts. The developer deletes, changes and adds parts.
+  - What a command can measure goes to a command, for example a lint rule. An advisor only watches what needs judgement.
+  - A part is not an agent. The developer says what to watch, and Udon decides how many advisors that needs.
+  - When the developer keeps rejecting the findings of a part, Udon proposes to change or delete it. It never does that by itself.
+  - The parts of the team are in the project config. The parts of one person stay on their computer.
+  - The main agent cannot change this list, because the advisors watch it.
 - All review results go to the main agent. It applies the ones that it is sure about.
 - Udon audits the security of the system that it builds, as a part of the code review. The audit is an abstract layer: the tool behind it can change. IronBee is one example, not a requirement.
 - Computer use, browser use and similar abilities are abstract layers too: the tool behind each one can change, and the engine never names it.
@@ -132,7 +139,7 @@ These come from the old plan. The user approved them on 2026-12-22.
   2. Models: connect a subscription or an API key, then map `simple`, `normal` and `hard`.
   3. Sandbox: pick a provider and test the connection.
   4. Workflow: pick a template (small fix, feature, full product flow) or start empty.
-  5. Advisors and approvals: pick from ready mandates or write one.
+  5. Advisors and approvals: write what you care about. Udon splits it into parts, and you correct them.
   6. Preview the config, write it, then run a short check of each connection.
      Every step has a default, so Enter alone gives a working setup.
      A second run changes only the chosen part and shows the diff. It never overwrites manual edits silently.
@@ -580,7 +587,7 @@ The user asked for this on 2026-12-23, with boxes.dev as the example, and approv
 3. **Let an agent write the recipe.** Built on 2026-12-24 as `udon setup`. After it, we decide if a sandbox becomes the default.
 
 The user asked on 2026-12-24 to take over what boxes.dev does better. So databases and servers came before part 3, and part 3 is the agent that writes the setup.
-Secrets come after these.
+The secrets are built too, see the rules of the recipe below.
 
 What works now:
 
@@ -712,7 +719,19 @@ check: bun run verify
 
 Rules:
 
-- The recipe holds the names of the secrets, never the values. Udon gives the values when the sandbox starts, and makes a snapshot before it gives them.
+- The recipe holds the names of the secrets, never the values. The user approved this design on 2026-12-24, and it is built:
+  - Udon looks for a value in the `.env` of the project first. Otherwise it asks, and keeps the value in the keychain of the system (`Bun.secrets`).
+    It does not follow a `.env` that is a link, because an agent could make one to another file.
+  - A `.env` that git does not track never goes into the sandbox, also without a rule in `.gitignore`.
+  - The yes of the developer belongs to the exact text of the recipe and to its names. After any change, by the agent or by `git pull`, Udon shows the difference and asks again. Until then the recipe runs without the secrets, and the work goes on.
+    After a yes, `prepare` runs again and the programs start again, now with the secrets.
+  - `udon run` cannot ask. It works without the secrets then, and says why.
+  - The steps `system`, `tools` and `install` never get a secret. When a recipe names secrets, only these steps go into an image.
+    So `udon environment` saves no image for such a recipe. The first session makes it.
+  - `prove_recipe` runs without the values, because nobody has read that recipe yet.
+  - The output that the agent reads shows `[NAME]` in place of a value with 10 characters or more. A shorter one is often a normal word, such as a part of a path.
+    This prevents accidents, not an attack: a command in the sandbox can read each secret there and send it to the internet.
+    So Udon tells the developer to use test keys.
 - Use test keys and test data. A copy of a local database is a separate question to the developer, and the default is seed data.
 - A recipe can run commands, so a recipe from an unknown repository needs approval on first use.
 - A server runs in the background with its own log. The agent can read the log, restart the server and see which port it uses.
@@ -890,11 +909,16 @@ agents:
   backend-dev:
     model: fireworks/kimi
     tools: [shell, edit, lsp]
-advisors:
+care-about:
+  code-quality:
+    want: 'Very good code quality'
+    watch:
+      - 'No own code where a package exists'
+      - 'Tests check behaviour, not code'
   security:
-    task: 'Watch permissions and data access'
-    model: copilot/gpt
-    every: 5m
+    want: 'Nobody sees the data of another user'
+    watch:
+      - 'Each query checks the owner of the data'
 narrator:
   model: fireworks/glm-flash
   report: [new-tool, sub-feature, behavior, out-of-scope]

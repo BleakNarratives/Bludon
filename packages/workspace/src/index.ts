@@ -9,3 +9,4 @@ export type { Delivery } from './delivery.ts';
 export type { FileVersions } from './engine.ts';
 export type { Question } from './questions.ts';
 export type { Waiting } from './news.ts';
+export { compareTexts } from './difference.ts';

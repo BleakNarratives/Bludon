@@ -15,6 +15,11 @@ export function describeDifference(trees: Trees, change: FileChange): readonly s
   if (old === undefined || now === undefined) {
     return ['Not a text, or a very long one'];
   }
+  return compareTexts(old, now);
+}
+
+/** Gives lines with a sign and a number, for example `+12 text`. */
+export function compareTexts(old: string, now: string): readonly string[] {
   return Bun.diff.hunks(old, now).flatMap(({ lines, newStart, oldStart }, index) => {
     let [oldLine, newLine] = [oldStart, newStart];
     const numbered = lines.map((line) => {

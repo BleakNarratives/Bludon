@@ -2,9 +2,11 @@ import type { Outcome, UdonEvent } from '@udon/events';
 import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
 import type { Delivery } from '@udon/workspace';
 
-import type { AskRecipe } from './approval.ts';
 import type { Place } from './describe-place.ts';
+import type { RecipeDialog } from './recipe-gate.ts';
 import type { FileChoice } from './workplace.ts';
+
+export type { RecipeDialog } from './recipe-gate.ts';
 
 export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
@@ -24,8 +26,11 @@ export interface OpenSessionOptions {
   /** The id of a session, or `latest` for the last one in this repository. */
   readonly resume?: string | undefined;
   readonly onEvent: (event: UdonEvent) => void;
-  /** Asks the developer before the first recipe of a project runs. Without it, the answer is no. */
-  readonly onRecipe?: AskRecipe;
+  /**
+   * Asks the developer before the first recipe of a project runs, and before a recipe gets their
+   * secrets. Without it, the answer is no.
+   */
+  readonly onRecipe?: RecipeDialog;
 }
 
 /** At its end, a session stops what the agent left in the background, for example a server. */

@@ -4,6 +4,7 @@ import { clean, describeEnvironment } from '@udon/events';
 import { proveEnvironment } from '@udon/session';
 
 import { chooseSandbox, findHome, listSandboxes } from './home.ts';
+import { createRecipeDialog } from './recipe-dialog.ts';
 
 /** Shows if the recipe of this project works in an empty sandbox. Gives the exit code. */
 export async function showEnvironment(sandbox: string | undefined): Promise<number> {
@@ -14,6 +15,7 @@ export async function showEnvironment(sandbox: string | undefined): Promise<numb
     process.stdout.write(`\n${clean(text)}\n`);
   };
   const isGood = await proveEnvironment({
+    dialog: createRecipeDialog(),
     home,
     onNews: (news) => {
       // The output is on the screen already.

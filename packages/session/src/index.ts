@@ -8,6 +8,6 @@ export type { Cleaner, OldWork } from './old-work.ts';
 export { proveEnvironment } from './prove.ts';
 export { SETUP_MESSAGE } from './setup.ts';
 export { openSession } from './session.ts';
-export type { OpenSessionOptions, UdonSession } from './options.ts';
+export type { OpenSessionOptions, RecipeDialog, UdonSession } from './options.ts';
 export type { Place } from './describe-place.ts';
 export type { FileChoice } from './workplace.ts';

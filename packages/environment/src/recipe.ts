@@ -27,6 +27,10 @@ const recipe = z
     install: work.optional(),
     /** Fills the services with data. It can run a second time on top of its old result. */
     prepare: work.optional(),
+    /** Names of variables. The values are never here, because this file is in git. */
+    secrets: z
+      .array(z.string().regex(/^[A-Z_][A-Z\d_]*$/iu, 'This is no name of a variable'))
+      .default([]),
     /** Programs of the project, for example its web server. They start last. */
     servers: z
       .record(

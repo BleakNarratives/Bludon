@@ -18,7 +18,7 @@ export interface RecipeEnvironment extends SandboxEnvironment {
  * for the next one. Without a wall, a recipe would install things on the computer of the developer.
  */
 export function openRecipe(
-  { approve, onEvent, project, provider }: SandboxPlaceOptions,
+  { gate, onEvent, project, provider }: SandboxPlaceOptions,
   sandbox: Sandbox,
   { files, folder }: { readonly files: SharedFiles; readonly folder: string },
 ): RecipeEnvironment | undefined {
@@ -26,10 +26,10 @@ export function openRecipe(
     return undefined;
   }
   const environment = prepareSandbox(
-    files,
+    { list: files.list, runner: gate.hider.wrap(files.runner) },
     { own: folder, there: sandbox.folder },
     {
-      approve,
+      gate,
       onNews: (news) => {
         onEvent({ ...news, type: 'environment' });
       },

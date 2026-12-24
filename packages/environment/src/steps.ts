@@ -19,6 +19,8 @@ export interface Step {
   readonly script: string;
   /** Another key means that the step has to run again. */
   readonly key: string;
+  /** What it leaves can be in a saved state, so an install never gets a secret. */
+  readonly getsSecrets: boolean;
 }
 
 type Draft = Omit<Step, 'key'> & { readonly ids: readonly string[] };
@@ -26,13 +28,21 @@ type Draft = Omit<Step, 'key'> & { readonly ids: readonly string[] };
 /** The id of the content of each file in the project. */
 export type FileIds = ReadonlyMap<string, string>;
 
-/** The steps of a recipe in their order. When one runs again, all after it do too, except after `install`. */
-export function listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
+/**
+ * The steps of a recipe in their order. When one runs again, all after it do too, except after
+ * `install`. `given` names the secrets that are there: with another one, a program starts again.
+ */
+export function listSteps(
+  recipe: Recipe,
+  files: FileIds,
+  given: readonly string[] = [],
+): readonly Step[] {
   const { install, prepare, servers, services, system, tools } = recipe;
   const wanted = Object.entries(tools);
   const drafts: Draft[] = [];
   if (system.length > 0) {
     drafts.push({
+      getsSecrets: false,
       ids: [],
       name: 'system',
       script: installPackages(system),
@@ -41,18 +51,24 @@ export function listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
   }
   if (wanted.length > 0) {
     const title = wanted.map((tool) => tool.join(' ')).join(', ');
-    drafts.push({ ids: [], name: 'tools', script: installTools(wanted), title });
+    drafts.push({
+      getsSecrets: false,
+      ids: [],
+      name: 'tools',
+      script: installTools(wanted),
+      title,
+    });
   }
   drafts.push(
-    ...listWork('install', install, files),
-    ...Object.entries(services).map(([name, service]) => startStep({ ...service, name })),
-    ...listWork('prepare', prepare, files),
+    ...listWork(['install', install], files),
+    ...Object.entries(services).map(([name, service]) => startStep({ ...service, given, name })),
+    ...listWork(['prepare', prepare], files, given),
     ...Object.entries(servers).map(([name, { port, ready = findPort(port), run }]) =>
-      startStep({ name, ready, run }),
+      startStep({ given, name, ready, run }),
     ),
   );
   let before = '';
-  return drafts.map(({ ids, name, program, script, title }) => {
+  return drafts.map(({ getsSecrets, ids, name, program, script, title }) => {
     // Udon can change how it starts a program. That is no reason to run the next steps again.
     const text = JSON.stringify([before, program ?? script, ids]);
     const key = new Bun.CryptoHasher('sha256').update(text).digest('hex');
@@ -60,7 +76,7 @@ export function listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
     if (name !== 'install') {
       before = key;
     }
-    return { key, name, program, script, title };
+    return { getsSecrets, key, name, program, script, title };
   });
 }
 
@@ -70,20 +86,33 @@ export function listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
  */
 export function findStartKey(recipe: Recipe): string {
   const { system, tools } = recipe;
-  const steps = listSteps({ servers: {}, services: {}, system, tools }, new Map());
+  const steps = listSteps({ secrets: [], servers: {}, services: {}, system, tools }, new Map());
   return steps.at(-1)?.key ?? '';
 }
 
-function listWork(name: string, work: Recipe['install'], files: FileIds): readonly Draft[] {
+function listWork(
+  [name, work]: readonly [name: string, work: Recipe['install']],
+  files: FileIds,
+  given?: readonly string[],
+): readonly Draft[] {
   return work === undefined
     ? []
-    : [{ ids: findIds(work['when-changed'], files), name, script: work.run, title: work.run }];
+    : [
+        {
+          getsSecrets: given !== undefined,
+          ids: [...findIds(work['when-changed'], files), ...(given ?? [])],
+          name,
+          script: work.run,
+          title: work.run,
+        },
+      ];
 }
 
 function startStep(program: Program): Draft {
-  const { name, ready, run } = program;
+  const { given, name, ready, run } = program;
   return {
-    ids: [run, ready],
+    getsSecrets: true,
+    ids: [run, ready, ...given],
     name: `start-${name}`,
     program: name,
     script: startProgram(program),

@@ -19,6 +19,7 @@ prepare:
   when-changed: ['migrations/**']
 servers:
   web: { run: bun run dev, port: 3000 }
+secrets: [STRIPE_TEST_KEY]
 check: bun run test
 
 What the parts mean, in the order in which they run:
@@ -28,12 +29,13 @@ What the parts mean, in the order in which they run:
 - services: programs that the project needs, such as a database. "run" stays in the foreground, and "ready" ends with 0 when others can use it.
 - prepare: makes the tables and the test data. It runs again on top of its old data, so a second run must work and must not make double rows.
 - servers: programs of the project itself. They start last. "port" is where they listen.
+- secrets: only the names of variables that hold a real secret, such as the key of a paid service. The developer gives the values later. services, prepare, servers and check get them, and system, tools and install do not.
 - check: the test, type check or build that shows best that the project works. Never a command that always passes.
 
 Rules:
 - Each command runs in bash in the folder of the project. A step with more lines needs "set -e", or a failure in the middle does not count.
 - The variables of one command are not there in the next one. Set a variable in the command that needs it.
-- Use only test data and made-up values. Never write a secret of the developer into the recipe. When the project cannot run without a real secret, leave that part out and say so.
+- Use only test data and made-up values. Never write a secret of the developer into the recipe. The password of a database that the recipe makes itself is made up, so it is no secret. prove_recipe runs without the values. When a part cannot run without one, leave that part out, prove the rest, and say so.
 - When a test fails also without the sandbox as its cause, such as one that needs Docker, use a smaller check and say so.
 - When prove_recipe fails, read its output, repair the recipe and prove it again. Stop after a few tries without progress, and say what is missing.
 

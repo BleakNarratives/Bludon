@@ -9,6 +9,8 @@ import { findProject, openRecord, refuseHome } from '@udon/workspace';
 import { openBuilder, saveState } from './builder.ts';
 import { prepareSandbox } from './environment.ts';
 import { findProvider } from './open-workplace.ts';
+import { RecipeGate } from './recipe-gate.ts';
+import type { GateOptions } from './recipe-gate.ts';
 import { checkProject } from './try-recipe.ts';
 import type { Watcher } from './try-recipe.ts';
 
@@ -17,6 +19,8 @@ export interface ProveOptions extends Watcher {
   readonly repo: string;
   readonly sandbox: string;
   readonly sandboxes: readonly SandboxProvider[];
+  /** Asks before the recipe gets secrets. Without it, the recipe runs without them. */
+  readonly dialog: GateOptions['dialog'];
 }
 
 /**
@@ -24,39 +28,51 @@ export interface ProveOptions extends Watcher {
  * nothing changes in the project. Gives false when something failed.
  */
 export async function proveEnvironment(options: ProveOptions): Promise<boolean> {
-  const { home, onNews, onOutput, repo } = options;
-  const project = await findProject(repo);
+  const { home, onNews, onOutput } = options;
+  const project = await findProject(options.repo);
   // It can be the first command that somebody runs.
   await mkdir(home, { mode: 0o700, recursive: true });
   await refuseHome(project, home);
   const recipe = await loadRecipe(project);
-  const provider = await findProvider(options.sandboxes, options.sandbox);
   await using resources = new AsyncDisposableStack();
-  const { files, folder, sandbox } = await openBuilder(project, provider, resources);
-  await trust(home, project, recipe);
+  const { files, folder, sandbox } = await openBuilder(
+    project,
+    await findProvider(options.sandboxes, options.sandbox),
+    resources,
+  );
+  using record = await openRecord(home);
+  // Who tries a recipe allows its commands. The secrets need a yes of their own.
+  record.trust(project, listServerPorts(recipe));
+  const gate = new RecipeGate({
+    dialog: options.dialog,
+    onNews,
+    project,
+    record,
+    waits: true,
+  });
+  const runner = gate.hider.wrap(files.runner);
   const environment = resources.use(
-    prepareSandbox(files, { own: folder, there: sandbox.folder }, { onNews, onOutput }),
+    prepareSandbox(
+      { list: files.list, runner },
+      { own: folder, there: sandbox.folder },
+      { gate, onNews, onOutput },
+    ),
   );
   const { hasInstalled, problem } = await environment.first;
   if (problem !== undefined) {
     return false;
   }
-  // This comes before the check, which can leave files of its own.
-  if (hasInstalled) {
+  // This comes before the check, which can leave files of its own. What a program did with a secret
+  // Must not be in an image, so the next session makes one without them.
+  if (hasInstalled && recipe.secrets.length === 0) {
     // The files of a database are only whole after its end.
     await environment.stop();
     await saveState(sandbox, { folder, project });
   }
-  return await checkProject({ environment, files, sandbox }, recipe, {
+  return await checkProject({ environment, runner, sandbox }, recipe, {
     ...options,
     signal: undefined,
   });
-}
-
-/** Who tries a recipe allows it. */
-async function trust(home: string, project: string, recipe: Recipe): Promise<void> {
-  using record = await openRecord(home);
-  record.trust(project, listServerPorts(recipe));
 }
 
 async function loadRecipe(project: string): Promise<Recipe> {

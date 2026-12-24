@@ -4,9 +4,9 @@ import type { SandboxProvider } from '@udon/provider-api';
 import { findProject, refuseHome } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
-import { createApproval } from './approval.ts';
 import { findState } from './job-places.ts';
 import type { OpenSessionOptions } from './options.ts';
+import { RecipeGate } from './recipe-gate.ts';
 import { openOwnFolder, openSandboxPlace } from './workplace.ts';
 import type { Workplace } from './workplace.ts';
 
@@ -47,8 +47,15 @@ export async function openWorkplace(
   }
   await refuseHome(project, home);
   return openSandboxPlace({
-    approve: createApproval(record, project, onRecipe),
     folder: lock === undefined ? undefined : wanted,
+    gate: new RecipeGate({
+      dialog: onRecipe,
+      onNews: (news) => {
+        onEvent({ ...news, type: 'environment' });
+      },
+      project,
+      record,
+    }),
     home,
     isTrusted: record.isTrusted(project),
     onEvent,

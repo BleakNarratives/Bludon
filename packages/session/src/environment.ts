@@ -1,17 +1,18 @@
 import path from 'node:path';
 
-import { openEnvironment, readRecipe, RECIPE_FILE } from '@udon/environment';
+import { openEnvironment, RECIPE_FILE } from '@udon/environment';
 import type { Environment, EnvironmentOptions, Prepared } from '@udon/environment';
+import type { CommandRunner } from '@udon/provider-api';
 import type { SharedFiles } from '@udon/workspace';
 
-import type { AskRecipe } from './approval.ts';
+import type { RecipeGate } from './recipe-gate.ts';
 
-const NOT_ALLOWED =
-  'The developer did not allow the recipe of this project, so nothing is installed. They can read it and then run: udon environment';
-
-export interface PrepareOptions extends Pick<EnvironmentOptions, 'onNews' | 'onOutput'> {
-  /** Without it, the recipe runs at once. */
-  readonly approve?: AskRecipe;
+export interface PrepareOptions extends Pick<
+  EnvironmentOptions,
+  'isForSaving' | 'onNews' | 'onOutput'
+> {
+  /** Without it, the recipe runs at once and gets no secrets. */
+  readonly gate?: Pick<RecipeGate, 'load'>;
 }
 
 export interface SandboxEnvironment extends AsyncDisposable {
@@ -25,32 +26,30 @@ export interface SandboxEnvironment extends AsyncDisposable {
 
 /** Starts to get the sandbox ready in the background, with the recipe of the project. */
 export function prepareSandbox(
-  files: SharedFiles,
+  { list, runner }: { readonly list: SharedFiles['list']; readonly runner: CommandRunner },
   /** The project on this computer, and in the sandbox. */
   { own, there }: { readonly own: string; readonly there: string },
-  { approve, onNews, onOutput }: PrepareOptions,
+  { gate, isForSaving = false, onNews, onOutput }: PrepareOptions,
 ): SandboxEnvironment {
   const closing = new AbortController();
   const environment = openEnvironment({
     folder: there,
-    listFiles: files.list,
+    isForSaving,
+    listFiles: list,
     loadRecipe: async () => {
       const file = Bun.file(path.join(own, RECIPE_FILE));
-      const recipe = (await file.exists()) ? await file.text() : undefined;
-      if (recipe === undefined || approve === undefined) {
-        return recipe;
+      if (!(await file.exists())) {
+        return;
       }
-      // The developer must see all of what they allow, so a recipe that is not valid ends here.
-      readRecipe(recipe);
+      const text = await file.text();
       const { signal } = closing;
-      if (!(await untilStopped(approve(recipe, signal), signal))) {
-        throw new Error(NOT_ALLOWED);
-      }
-      return recipe;
+      return gate === undefined
+        ? { secrets: {}, text }
+        : untilStopped(gate.load(text, signal), signal);
     },
     onNews,
     ...(onOutput !== undefined && { onOutput }),
-    runner: files.runner,
+    runner,
     signal: closing.signal,
   });
   const first = environment.prepare();
@@ -81,10 +80,10 @@ async function prepareAfter(
   const before = await early;
   const now = await environment.prepare();
   const problem = now.problem ?? before?.problem;
-  const note = now.note ?? before?.note;
+  const note = [before?.note, now.note].filter((one) => one !== undefined).join('\n');
   return {
     ...now,
-    ...(note !== undefined && { note }),
+    ...(note !== '' && { note }),
     ...(problem !== undefined && { problem }),
   };
 }

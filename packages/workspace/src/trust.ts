@@ -7,6 +7,9 @@ export interface Trust {
   /** Udon opens these ports of a sandbox on this computer. They replace the ports from before. */
   readonly trust: (project: string, ports: readonly number[]) => void;
   readonly trustedPorts: (project: string) => readonly number[];
+  /** The developer read this text. Only a recipe with the same text gets their secrets. */
+  readonly trustText: (project: string, recipe: string) => void;
+  readonly trustedText: (project: string) => string | null;
 }
 
 export function createTrust(database: Database): Trust {
@@ -32,6 +35,11 @@ export function createTrust(database: Database): Trust {
         })
         .immediate();
     },
+    trustText: (project, recipe) => {
+      database
+        .query('UPDATE trusted_projects SET recipe = $recipe WHERE folder = $project')
+        .run({ project, recipe });
+    },
     trustedPorts: (project) =>
       database
         .query<{ port: number }, { project: string }>(
@@ -39,5 +47,11 @@ export function createTrust(database: Database): Trust {
         )
         .all({ project })
         .map(({ port }) => port),
+    trustedText: (project) =>
+      database
+        .query<{ recipe: string | null }, { project: string }>(
+          'SELECT recipe FROM trusted_projects WHERE folder = $project',
+        )
+        .get({ project })?.recipe ?? null,
   };
 }

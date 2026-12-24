@@ -9,6 +9,8 @@ import { splitFields } from './trees.ts';
 import type { Entry, Trees } from './trees.ts';
 
 const IGNORE_FILE = '.gitignore';
+/** It has secrets, also when nobody wrote a rule for it. Git does not track the names that come here. */
+const SECRETS_FILE = '.env';
 /** A set without a file. Its name comes before those of all others. */
 const NO_RULES = '0';
 const NONE = 1;
@@ -78,7 +80,8 @@ export class Privacy {
     }
     const sets = await this.#listSets();
     const found = await Promise.all(sets.map(async (set) => this.#check(set, asked)));
-    return new Set(found.flat());
+    const secrets = asked.filter((name) => path.posix.basename(name) === SECRETS_FILE);
+    return new Set([...found.flat(), ...secrets]);
   }
 
   async #check(set: string, names: readonly string[]): Promise<readonly string[]> {

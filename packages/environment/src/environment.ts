@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { describePrograms, STOP_PROGRAMS } from './programs.ts';
 import { readRecipe, RECIPE_FILE } from './recipe.ts';
+import type { Recipe } from './recipe.ts';
 import { listSteps, TOOL_VARIABLES } from './steps.ts';
 import type { FileIds, Step } from './steps.ts';
 
@@ -23,8 +24,16 @@ export interface StepNews {
   readonly reason: string;
 }
 
+export interface LoadedRecipe {
+  readonly text: string;
+  /** The values that the developer allowed. */
+  readonly secrets: Readonly<Record<string, string>>;
+  /** What the agent has to know about the secrets. */
+  readonly note?: string | undefined;
+}
+
 export interface Prepared {
-  /** What a command needs to find the tools. */
+  /** What a command needs: the way to the tools, and the secrets. */
   readonly env: Readonly<Record<string, string>>;
   /** What went wrong, only the first time. The command can still run. */
   readonly problem?: string;
@@ -40,7 +49,9 @@ export interface EnvironmentOptions {
   readonly folder: string;
   readonly listFiles: () => Promise<FileIds>;
   /** Gives nothing when the project has no recipe. */
-  readonly loadRecipe: () => Promise<string | undefined>;
+  readonly loadRecipe: () => Promise<LoadedRecipe | undefined>;
+  /** Leaves out the steps that need a secret, because the result goes into a saved state. */
+  readonly isForSaving?: boolean;
   readonly onNews: (news: StepNews) => void;
   readonly onOutput?: (chunk: Buffer) => void;
   /** Stops the step that runs. */
@@ -65,6 +76,9 @@ class Preparing {
   #done: Map<string, string> | undefined;
   #env: Prepared['env'] = {};
   #toolsKey = '';
+  #secrets: LoadedRecipe['secrets'] = {};
+  #secretsNote = '';
+  #toldNote = '';
   /** The steps that started a program. */
   readonly #started = new Map<string, string>();
   #hasInstalled = false;
@@ -80,10 +94,15 @@ class Preparing {
     const before = this.#started.size;
     const problem = await this.#runSteps();
     const names = [...this.#started.values()];
+    const notes = [
+      ...(this.#secretsNote === this.#toldNote ? [] : [this.#secretsNote]),
+      ...(names.length > before ? [describePrograms(names)] : []),
+    ].filter((note) => note !== '');
+    this.#toldNote = this.#secretsNote;
     return {
-      env: this.#env,
+      env: { ...this.#secrets, ...this.#env },
       hasInstalled: this.#hasInstalled,
-      ...(names.length > before && { note: describePrograms(names) }),
+      ...(notes.length > 0 && { note: notes.join('\n') }),
       ...(problem !== undefined && problem !== '' && { problem }),
     };
   }
@@ -103,11 +122,13 @@ class Preparing {
   async #runSteps(): Promise<string | undefined> {
     try {
       const files = await this.#options.listFiles();
-      const text = await this.#options.loadRecipe();
-      if (text === undefined) {
+      const loaded = await this.#options.loadRecipe();
+      this.#secrets = loaded?.secrets ?? {};
+      this.#secretsNote = loaded?.note ?? '';
+      if (loaded === undefined) {
         return undefined;
       }
-      for (const step of listSteps(readRecipe(text), files)) {
+      for (const step of this.#listSteps(readRecipe(loaded.text), files)) {
         const problem = await this.#runStep(step);
         if (problem !== undefined) {
           return problem;
@@ -123,6 +144,12 @@ class Preparing {
       this.#options.onNews({ reason: problem, seconds: 0, state: 'failed', title: RECIPE_FILE });
       return problem;
     }
+  }
+
+  #listSteps(recipe: Recipe, files: FileIds): readonly Step[] {
+    const steps = listSteps(recipe, files, Object.keys(this.#secrets).toSorted());
+    const isPartial = this.#options.isForSaving === true && recipe.secrets.length > 0;
+    return isPartial ? steps.filter(({ getsSecrets }) => !getsSecrets) : steps;
   }
 
   /** Tells each failure once. */
@@ -164,7 +191,10 @@ class Preparing {
     const { title } = step;
     const start = performance.now();
     onNews({ reason: '', seconds: 0, state: 'starts', title });
-    const { exitCode, output } = await this.#ask(writeStep(step), { onOutput });
+    const { exitCode, output } = await this.#ask(writeStep(step), {
+      onOutput,
+      secrets: step.getsSecrets ? this.#secrets : {},
+    });
     const seconds = Math.round((performance.now() - start) / MS_PER_SECOND);
     if (exitCode === 0) {
       onNews({ reason: '', seconds, state: 'ready', title });
@@ -191,9 +221,11 @@ class Preparing {
     command: string,
     {
       onOutput,
+      secrets = {},
       signal = this.#options.signal,
     }: {
       readonly onOutput?: EnvironmentOptions['onOutput'];
+      readonly secrets?: LoadedRecipe['secrets'];
       readonly signal?: AbortSignal;
     } = {},
   ): Promise<{ readonly exitCode: number; readonly output: string }> {
@@ -202,7 +234,7 @@ class Preparing {
     const exitCode = await runner.run({
       command,
       cwd: folder,
-      env: this.#env,
+      env: { ...secrets, ...this.#env },
       onOutput: (chunk) => {
         chunks.push(chunk);
         onOutput?.(chunk);

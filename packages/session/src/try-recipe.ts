@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { readRecipe, RECIPE_FILE } from '@udon/environment';
 import type { Recipe, StepNews } from '@udon/environment';
-import type { SandboxProvider } from '@udon/provider-api';
+import type { CommandRunner, SandboxProvider } from '@udon/provider-api';
 
 import { openBuilder } from './builder.ts';
 import type { Copy } from './builder.ts';
@@ -47,12 +47,19 @@ export async function tryRecipe(text: string, options: TrialOptions): Promise<bo
       { onNews, onOutput },
     ),
   );
+  if (recipe.secrets.length > 0) {
+    options.onStage(`The proof runs without these secrets: ${recipe.secrets.join(', ')}`);
+  }
   const { problem } = await environment.prepare(signal);
   if (problem !== undefined) {
     return false;
   }
   await environment.stop();
-  return await checkProject({ ...copy, environment }, recipe, options);
+  return await checkProject(
+    { environment, runner: copy.files.runner, sandbox: copy.sandbox },
+    recipe,
+    options,
+  );
 }
 
 /** The project can have a link here. The copy has it too, and it leads to the real file. */
@@ -74,9 +81,12 @@ async function writeRecipe(copy: string, text: string): Promise<void> {
 export async function checkProject(
   {
     environment,
-    files,
+    runner,
     sandbox,
-  }: Pick<Copy, 'files' | 'sandbox'> & { readonly environment: SandboxEnvironment },
+  }: Pick<Copy, 'sandbox'> & {
+    readonly environment: SandboxEnvironment;
+    readonly runner: CommandRunner;
+  },
   { check, prepare }: Recipe,
   { onOutput, onStage, signal }: Pick<TrialOptions, 'onOutput' | 'onStage' | 'signal'>,
 ): Promise<boolean> {
@@ -91,7 +101,7 @@ export async function checkProject(
   for (const { command, title } of stages) {
     if (command !== undefined) {
       onStage(`${title}: ${command}`);
-      const exitCode = await files.runner.run({
+      const exitCode = await runner.run({
         command,
         cwd: sandbox.folder,
         env,

@@ -78,11 +78,25 @@ export interface OpenOptions {
   readonly model: string | undefined;
   /** An earlier session. A new one starts when it is missing. */
   readonly session: string | undefined;
-  readonly onRecipe: AskRecipe;
+  readonly onRecipe: RecipeDialog;
 }
 
-/** Asks if the recipe of the project may run. `signal` takes the question back. */
-export type AskRecipe = (recipe: string, signal: AbortSignal) => Promise<boolean>;
+export interface RecipeQuestion {
+  readonly recipe: string;
+  /** Without a yes, the recipe does not run at all. Otherwise it only gets no secrets. */
+  readonly isFirst: boolean;
+  /** What is new since the last yes, as lines like `+12 text`. */
+  readonly changes?: readonly string[];
+  /** Without a place, the developer has to give the value. */
+  readonly secrets: readonly { readonly name: string; readonly place?: string }[];
+}
+
+/** How the engine asks about the recipe of the project. `signal` takes a question back. */
+export interface RecipeDialog {
+  readonly allow: (question: RecipeQuestion, signal: AbortSignal) => Promise<boolean>;
+  /** Gives an empty text when the developer has no value. */
+  readonly askValue: (name: string, signal: AbortSignal) => Promise<string>;
+}
 
 export interface EarlierSession {
   readonly id: string;

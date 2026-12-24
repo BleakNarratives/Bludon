@@ -26,6 +26,7 @@ export async function buildState(
       files,
       { own: folder, there: sandbox.folder },
       {
+        isForSaving: true,
         onNews: () => {
           // The session said the same about its own sandbox.
         },
