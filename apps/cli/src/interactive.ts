@@ -67,11 +67,12 @@ function createSessionBackend(
 ): Pick<Backend, 'listSessions' | 'open' | 'sandbox'> {
   return {
     listSessions: async () => listSessions(home, repo),
-    open: async ({ model, session }, onEvent) => {
+    open: async ({ model, onRecipe, session }, onEvent) => {
       const opened = await openSession({
         home,
         model,
         onEvent,
+        onRecipe,
         providers: PLUGINS,
         repo,
         resume: session,

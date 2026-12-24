@@ -69,7 +69,11 @@ export interface OpenOptions {
   readonly model: string | undefined;
   /** An earlier session. A new one starts when it is missing. */
   readonly session: string | undefined;
+  readonly onRecipe: AskRecipe;
 }
+
+/** Asks if the recipe of the project may run. `signal` takes the question back. */
+export type AskRecipe = (recipe: string, signal: AbortSignal) => Promise<boolean>;
 
 export interface EarlierSession {
   readonly id: string;

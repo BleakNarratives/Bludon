@@ -2,8 +2,11 @@ import { Database } from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
+import { createLocks } from './locks.ts';
+import type { Locks } from './locks.ts';
+
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-const RECORD_FORMAT = 4;
+const RECORD_FORMAT = 5;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -41,7 +44,10 @@ const SERVERS = `
 /** `local` was a plain folder. Now it picks a container engine. */
 const LOCAL_FOLDERS = "UPDATE jobs SET provider = 'local:folder' WHERE provider = 'local'";
 
-const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS] as const;
+/** The projects whose recipe the developer allowed. */
+const TRUST = 'CREATE TABLE trusted_projects (folder TEXT PRIMARY KEY) STRICT';
+
+const STEPS = [TABLES, JOBS, SERVERS, LOCAL_FOLDERS, TRUST] as const;
 
 export interface SessionRow {
   readonly id: string;
@@ -75,7 +81,7 @@ export interface CommandRow {
   readonly handle: string;
 }
 
-export interface JobRecord extends Disposable {
+export interface JobRecord extends Disposable, Locks {
   readonly addSession: (session: SessionRow) => void;
   /** A session keeps its folder, but it can get another sandbox. */
   readonly saveJob: (sessionId: string, job: JobPlace) => void;
@@ -86,10 +92,6 @@ export interface JobRecord extends Disposable {
   readonly latestSession: (repo: string) => SessionRow | null;
   /** Makes this the latest session of its repository. */
   readonly noteUse: (id: string) => void;
-  /** Holds the session until the lock is disposed or this process dies. Throws when another Udon has it. */
-  readonly lockSession: (id: string) => Disposable;
-  /** The same for the folder that a session works in. Gives nothing when another session has it. */
-  readonly lockFolder: (folder: string) => Disposable | undefined;
   readonly startCommand: (sessionId: string, command: string, handle: string) => number;
   /** The exit code is null when the command did not finish by itself. */
   readonly endCommand: (id: number, exitCode: number | null) => void;
@@ -101,6 +103,9 @@ export interface JobRecord extends Disposable {
   readonly stoppedServers: (sessionId: string) => readonly string[];
   readonly forgetServers: (sessionId: string) => void;
   readonly unfinishedCommands: (sessionId: string) => readonly CommandRow[];
+  /** The developer allowed the recipe of the project in this folder. */
+  readonly isTrusted: (project: string) => boolean;
+  readonly trust: (project: string) => void;
 }
 
 /** Opens the record of all sessions in `home`, and creates it the first time. */
@@ -149,6 +154,7 @@ function createRecord(database: Database, folder: string): JobRecord {
     ...createJobs(database),
     ...createLocks(folder),
     ...createServers(database),
+    ...createTrust(database),
     addSession: ({ id, model, repo, transcript }) => {
       database
         .query(
@@ -252,34 +258,18 @@ function createJobs(database: Database): Pick<JobRecord, 'findJob' | 'oldJobs' |
   };
 }
 
-function createLocks(folder: string): Pick<JobRecord, 'lockFolder' | 'lockSession'> {
+function createTrust(database: Database): Pick<JobRecord, 'isTrusted' | 'trust'> {
   return {
-    lockFolder: (place) => {
-      const name = new Bun.CryptoHasher('sha256').update(place).digest('hex');
-      return lock(path.join(folder, `folder-${name}.lock`));
-    },
-    lockSession: (id) => {
-      const held = lock(path.join(folder, `${id}.lock`));
-      if (held === undefined) {
-        throw new Error('Another Udon has this session open.');
-      }
-      return held;
-    },
-  };
-}
-
-/** The system frees an SQLite lock when its process dies, so a crash never leaves a session locked. */
-function lock(file: string): Disposable | undefined {
-  const database = new Database(file, { create: true });
-  try {
-    database.run('BEGIN EXCLUSIVE');
-  } catch {
-    database.close();
-    return undefined;
-  }
-  return {
-    [Symbol.dispose]: () => {
-      database.close();
+    isTrusted: (project) =>
+      database
+        .query<object, { project: string }>(
+          'SELECT folder FROM trusted_projects WHERE folder = $project',
+        )
+        .get({ project }) !== null,
+    trust: (project) => {
+      database
+        .query('INSERT OR IGNORE INTO trusted_projects (folder) VALUES ($project)')
+        .run({ project });
     },
   };
 }

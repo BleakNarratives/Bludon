@@ -2,6 +2,7 @@ import type { Outcome, UdonEvent } from '@udon/events';
 import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
 import type { Delivery } from '@udon/workspace';
 
+import type { AskRecipe } from './approval.ts';
 import type { FileChoice, Place } from './workplace.ts';
 
 export interface OpenSessionOptions {
@@ -22,6 +23,8 @@ export interface OpenSessionOptions {
   /** The id of a session, or `latest` for the last one in this repository. */
   readonly resume?: string | undefined;
   readonly onEvent: (event: UdonEvent) => void;
+  /** Asks the developer before the first recipe of a project runs. Without it, the answer is no. */
+  readonly onRecipe?: AskRecipe;
 }
 
 /** At its end, a session stops what the agent left in the background, for example a server. */

@@ -1,7 +1,7 @@
 import type { CommandRunner } from '@udon/provider-api';
 import { z } from 'zod';
 
-import { readRecipe } from './recipe.ts';
+import { readRecipe, RECIPE_FILE } from './recipe.ts';
 import { listSteps, TOOL_VARIABLES } from './steps.ts';
 import type { FileIds, Step } from './steps.ts';
 
@@ -79,7 +79,11 @@ class Preparing {
       return { env: this.#env };
     } catch (error) {
       const problem = error instanceof Error ? error.message : String(error);
-      return { env: this.#env, ...(this.#isNew(problem) && { problem }) };
+      if (this.#options.signal.aborted || !this.#isNew(problem)) {
+        return { env: this.#env };
+      }
+      this.#options.onNews({ reason: problem, seconds: 0, state: 'failed', title: RECIPE_FILE });
+      return { env: this.#env, problem };
     }
   }
 

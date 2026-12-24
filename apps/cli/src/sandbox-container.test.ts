@@ -107,6 +107,7 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
   await desk.run(['run', '--sandbox', 'local:folder', 'hi'], [{ text: 'Hello.' }]);
   using record = new Database(path.join(desk.home, 'state/record.db'));
   record.run("UPDATE jobs SET provider = 'local'");
+  record.run('DROP TABLE trusted_projects');
   record.run('PRAGMA user_version = 3');
 
   const { events } = await desk.run(['resume', 'again'], [{ text: 'Hello.' }]);

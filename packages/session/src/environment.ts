@@ -4,6 +4,16 @@ import { openEnvironment, RECIPE_FILE } from '@udon/environment';
 import type { Environment, EnvironmentOptions, Prepared } from '@udon/environment';
 import type { SharedFiles } from '@udon/workspace';
 
+import type { AskRecipe } from './approval.ts';
+
+const NOT_ALLOWED =
+  'The developer did not allow the recipe of this project, so nothing is installed. They can read it and then run: udon environment';
+
+export interface PrepareOptions extends Pick<EnvironmentOptions, 'onNews' | 'onOutput'> {
+  /** Without it, the recipe runs at once. */
+  readonly approve?: AskRecipe;
+}
+
 export interface SandboxEnvironment extends AsyncDisposable {
   /** Waits until the sandbox is ready. Rejects with `aborted` when the developer stops the wait. */
   readonly prepare: (signal?: AbortSignal) => Promise<Prepared>;
@@ -14,7 +24,7 @@ export function prepareSandbox(
   files: SharedFiles,
   /** The project on this computer, and in the sandbox. */
   { own, there }: { readonly own: string; readonly there: string },
-  { onNews, onOutput }: Pick<EnvironmentOptions, 'onNews' | 'onOutput'>,
+  { approve, onNews, onOutput }: PrepareOptions,
 ): SandboxEnvironment {
   const closing = new AbortController();
   const environment = openEnvironment({
@@ -22,7 +32,16 @@ export function prepareSandbox(
     listFiles: files.list,
     loadRecipe: async () => {
       const file = Bun.file(path.join(own, RECIPE_FILE));
-      return (await file.exists()) ? file.text() : undefined;
+      const recipe = (await file.exists()) ? await file.text() : undefined;
+      const { signal } = closing;
+      if (
+        recipe !== undefined &&
+        approve !== undefined &&
+        !(await untilStopped(approve(recipe, signal), signal))
+      ) {
+        throw new Error(NOT_ALLOWED);
+      }
+      return recipe;
     },
     onNews,
     ...(onOutput !== undefined && { onOutput }),

@@ -578,7 +578,9 @@ What works now:
 - When a step fails, the command of the agent runs anyway, and its output says once what failed. So the agent can repair the recipe.
 - `udon environment` runs the recipe and then `check` in a new sandbox, with a copy of the project. It deletes both.
 - A recipe never runs in `local:folder`, because nothing keeps it away from the computer there.
-- Not built yet: the approval of a recipe from an unknown repository. Until then a recipe runs without a question, but only in a container, where it can do what the agent can do.
+- The developer allows a recipe once for each project folder, before it runs for the first time. A later change of the recipe needs no new yes, because the agent can repair it.
+  The screen shows the recipe and asks, and the commands of the agent wait for the answer. After a no they run without the recipe, and the next session asks again.
+  `udon run` with a message cannot ask, so it goes on without the recipe and says so. `udon environment` counts as a yes, because it runs the recipe.
 - Udon's own recipe is in `.udon/environment.yaml`. The tests of the containers do not run in a sandbox, because it has no Docker.
 
 An empty sandbox cannot run the project. It needs the tools, the dependencies, the databases, the secrets and the servers.

@@ -13,11 +13,11 @@ export interface KeyTargets {
 /** Gives a key to the part that it belongs to. Gives false when the message box should have it. */
 export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTargets): boolean {
   if (panel !== undefined && (panel.ownsKeys || !view.isMenuOpen)) {
-    if (key.name === 'escape') {
-      closePanel();
+    if (panel.press?.(key) === true) {
       return true;
     }
-    if (panel.press?.(key) === true) {
+    if (key.name === 'escape') {
+      closePanel();
       return true;
     }
     if (panel.ownsKeys) {

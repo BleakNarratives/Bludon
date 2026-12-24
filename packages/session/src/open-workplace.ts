@@ -4,6 +4,7 @@ import type { SandboxProvider } from '@udon/provider-api';
 import { findProject, refuseHome } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
+import { createApproval } from './approval.ts';
 import { findState } from './job-places.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { openOwnFolder, openSandboxPlace } from './workplace.ts';
@@ -22,7 +23,7 @@ export interface WorkplaceNeeds {
  * another one in a sandbox gets a copy. An earlier session stays where it was.
  */
 export async function openWorkplace(
-  { home, runner, sandbox, sandboxes }: OpenSessionOptions,
+  { home, onRecipe, runner, sandbox, sandboxes }: OpenSessionOptions,
   { onEvent, record, resources, row }: WorkplaceNeeds,
 ): Promise<Workplace> {
   const known = record.findJob(row.id);
@@ -46,6 +47,7 @@ export async function openWorkplace(
   }
   await refuseHome(project, home);
   return openSandboxPlace({
+    approve: createApproval(record, project, onRecipe),
     folder: lock === undefined ? undefined : wanted,
     home,
     onEvent,

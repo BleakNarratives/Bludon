@@ -47,7 +47,9 @@ program
 
 program
   .command('environment')
-  .description('try .udon/environment.yaml in an empty sandbox, and check the project there')
+  .description(
+    'allow .udon/environment.yaml, try it in an empty sandbox, and check the project there',
+  )
   .option('--sandbox <name>', 'where to try it (default: local)')
   .action(async ({ sandbox }) => {
     process.exitCode = await showEnvironment(sandbox);

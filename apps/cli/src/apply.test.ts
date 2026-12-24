@@ -113,6 +113,8 @@ describe('/apply', () => {
 
     await screen.press(`/apply${ENTER}`);
 
-    await expect(screen.waitFor('works in your project itself')).resolves.toContain('all files');
+    await expect(screen.waitFor('so it has all files.')).resolves.toContain(
+      'works in your project itself',
+    );
   });
 });

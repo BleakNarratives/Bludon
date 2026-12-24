@@ -39,13 +39,17 @@ export interface TextPanelOptions {
   readonly keys?: string;
   /** With this, the panel asks. It takes the keys, and enter says yes. */
   readonly onEnter?: () => void;
+  /** Esc says no. Another panel in its place is no answer. */
+  readonly onEsc?: () => void;
 }
 
 /** A panel that shows something. The developer can write while it is open, unless it asks. */
 export class TextPanel implements Panel {
   public readonly root: Renderable;
   public readonly ownsKeys: boolean;
+  public readonly isAsking: boolean;
   readonly #onEnter: (() => void) | undefined;
+  readonly #onEsc: (() => void) | undefined;
   readonly #context: RenderContext;
   readonly #frame: Frame;
   readonly #box: ScrollBoxRenderable;
@@ -54,12 +58,14 @@ export class TextPanel implements Panel {
   public constructor(
     context: RenderContext,
     theme: Theme,
-    { content, onEnter, ...text }: TextPanelOptions,
+    { content, onEnter, onEsc, ...text }: TextPanelOptions,
   ) {
     this.#context = context;
     this.#createContent = content;
     this.#onEnter = onEnter;
+    this.#onEsc = onEsc;
     this.ownsKeys = onEnter !== undefined;
+    this.isAsking = onEsc !== undefined;
     this.#frame = new Frame(context, theme, { keys: 'esc closes', ...text });
     this.root = this.#frame.root;
     this.#box = new ScrollBoxRenderable(context, {
@@ -79,6 +85,10 @@ export class TextPanel implements Panel {
     }
     if (name === 'return') {
       this.#onEnter();
+      return true;
+    }
+    if (name === 'escape' && this.#onEsc !== undefined) {
+      this.#onEsc();
       return true;
     }
     const steps = STEPS.get(name);

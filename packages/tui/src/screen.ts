@@ -6,7 +6,7 @@ import { pressKey } from './keys.ts';
 import { Layout } from './layout.ts';
 import { openCommand } from './open-command.ts';
 import type { CommandHost } from './open-command.ts';
-import type { Panel } from './panel.ts';
+import { Panels } from './panels.ts';
 import { SessionView } from './session-view.ts';
 import { Stage } from './stage.ts';
 import { Talk } from './talk.ts';
@@ -28,10 +28,10 @@ export class Screen implements CommandHost {
   public readonly view: SessionView;
   readonly #renderer: CliRenderer;
   readonly #layout: Layout;
+  readonly #panels: Panels;
   readonly #left = Promise.withResolvers<boolean>();
   #talk: Talk;
   #model: ModelChoice;
-  #panel: Panel | undefined;
   #branch: string | undefined;
   #wasWorking = false;
 
@@ -42,7 +42,7 @@ export class Screen implements CommandHost {
     this.#model = { id: model, name: model, source: '' };
     this.stage = new Stage(renderer, backend.settings, (theme) => {
       this.view.repaint(theme);
-      this.#panel?.repaint(theme);
+      this.#panels.current?.repaint(theme);
       this.#showTitle();
     });
     this.#talk = this.#createTalk();
@@ -53,6 +53,7 @@ export class Screen implements CommandHost {
       talk: this.#talk,
     });
     this.#layout = new Layout(this.context, this.view.children);
+    this.#panels = new Panels(this, this.#layout, this.view);
     renderer.root.add(this.#layout.root);
     this.#listen();
     this.#fit();
@@ -89,25 +90,15 @@ export class Screen implements CommandHost {
     await this.#talk.close();
   }
 
-  public readonly open = (panel: Panel): void => {
-    this.close();
-    this.#panel = panel;
-    if (panel.ownsKeys) {
-      this.view.composer.blur();
-    }
-    this.#layout.showPanel(panel.root);
-    panel.focus?.();
+  public readonly open: CommandHost['open'] = (panel) => {
+    this.#panels.open(panel);
   };
 
   public readonly close = (): void => {
-    const panel = this.#panel;
-    this.#panel = undefined;
-    panel?.close();
-    this.#layout.hidePanel();
-    this.view.composer.focus();
+    this.#panels.close();
   };
 
-  public readonly isOpen = (panel: Panel): boolean => this.#panel === panel;
+  public readonly isOpen: CommandHost['isOpen'] = (panel) => this.#panels.current === panel;
 
   public readonly leave = (): void => {
     this.#left.resolve(true);
@@ -150,10 +141,13 @@ export class Screen implements CommandHost {
   };
 
   #createTalk(): Talk {
-    const talk = new Talk(this.backend, this.#model.id, () => {
-      if (talk === this.#talk) {
-        this.view.chat.update();
-      }
+    const talk = new Talk(this.backend, this.#model.id, {
+      onChange: () => {
+        if (talk === this.#talk) {
+          this.view.chat.update();
+        }
+      },
+      onRecipe: async (recipe, signal) => this.#panels.question.ask(recipe, signal),
     });
     return talk;
   }
@@ -164,7 +158,7 @@ export class Screen implements CommandHost {
       this.#press(key);
     });
     keyInput.on('paste', (event) => {
-      if (this.#panel?.paste?.(decodePasteBytes(event.bytes)) === true) {
+      if (this.#panels.current?.paste?.(decodePasteBytes(event.bytes)) === true) {
         event.preventDefault();
       }
     });
@@ -197,7 +191,7 @@ export class Screen implements CommandHost {
       closePanel: () => {
         this.close();
       },
-      panel: this.#panel,
+      panel: this.#panels.current,
       stop: () => {
         void this.#talk.interrupt();
       },
@@ -230,7 +224,7 @@ export class Screen implements CommandHost {
       void this.#readBranch();
     }
     this.#wasWorking = isWorking;
-    this.stage.tick(this.view.tick(this.#panel?.isAsking ?? false));
+    this.stage.tick(this.view.tick(this.#panels.current?.isAsking ?? false));
     const { facts } = transcript;
     const { sandbox = this.backend.sandbox ?? null } = facts;
     this.view.showStatus({

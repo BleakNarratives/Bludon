@@ -15,6 +15,7 @@ import type {
   Waiting,
 } from '@udon/workspace';
 
+import type { AskRecipe } from './approval.ts';
 import { prepareSandbox } from './environment.ts';
 import type { SandboxEnvironment } from './environment.ts';
 import { findCopies, findState } from './job-places.ts';
@@ -101,6 +102,8 @@ export interface SandboxPlaceOptions {
   readonly sessionId: string;
   readonly record: JobRecord;
   readonly provider: SandboxProvider;
+  /** Says if the recipe of the project may run. */
+  readonly approve: AskRecipe;
   readonly onEvent: (event: UdonEvent) => void;
 }
 
@@ -174,7 +177,7 @@ async function openFiles(
 
 /** Without a wall, a recipe would install things on the computer of the developer. */
 function openRecipe(
-  { onEvent }: SandboxPlaceOptions,
+  { approve, onEvent }: SandboxPlaceOptions,
   sandbox: Sandbox,
   { files, folder }: { readonly files: SharedFiles; readonly folder: string },
 ): SandboxEnvironment | undefined {
@@ -185,6 +188,7 @@ function openRecipe(
     files,
     { own: folder, there: sandbox.folder },
     {
+      approve,
       onNews: (news) => {
         onEvent({ ...news, type: 'environment' });
       },

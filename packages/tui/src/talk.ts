@@ -1,13 +1,19 @@
-import type { Backend, Conversation, Delivery, ModelChoice } from './backend.ts';
+import type { AskRecipe, Backend, Conversation, Delivery, ModelChoice } from './backend.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
+
+export interface TalkEvents {
+  readonly onChange: () => void;
+  readonly onRecipe: AskRecipe;
+}
 
 /** One session on the screen. It opens the engine with the first message. */
 export class Talk {
   public readonly transcript = new Transcript();
   readonly #backend: Backend;
   readonly #onChange: () => void;
+  readonly #onRecipe: AskRecipe;
   /** Messages that the agent could not read in the turn before. */
   readonly #unread: string[] = [];
   readonly #watch = new PlaceWatch();
@@ -19,10 +25,15 @@ export class Talk {
   #isWorking = false;
   #suggestion = '';
 
-  public constructor(backend: Backend, model: string | undefined, onChange: () => void) {
+  public constructor(
+    backend: Backend,
+    model: string | undefined,
+    { onChange, onRecipe }: TalkEvents,
+  ) {
     this.#backend = backend;
     this.#model = model;
     this.#onChange = onChange;
+    this.#onRecipe = onRecipe;
   }
 
   public get isWorking(): boolean {
@@ -251,7 +262,8 @@ export class Talk {
 
   async #start(): Promise<Conversation> {
     await this.#closing;
-    return this.#backend.open({ model: this.#model, session: this.#sessionId }, (event) => {
+    const options = { model: this.#model, onRecipe: this.#onRecipe, session: this.#sessionId };
+    return this.#backend.open(options, (event) => {
       this.transcript.apply(event);
       this.#onChange();
     });
