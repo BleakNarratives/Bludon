@@ -43,7 +43,9 @@ export class RecipeQuestion {
     this.#host.open(
       new TextPanel(this.#host.context, this.#host.theme, {
         content: (context, theme) => lines.map((line) => createLine(context, theme, [line, ''])),
-        keys: 'enter runs it   ↑ ↓ scroll   esc goes on without it',
+        // This opens while the developer writes, and an enter for the message must not count.
+        isYes: ({ ctrl, name }) => ctrl && name === 'r',
+        keys: 'ctrl+r runs it   ↑ ↓ scroll   esc goes on without it',
         onEnter: () => {
           this.#answer(waiting, true);
         },

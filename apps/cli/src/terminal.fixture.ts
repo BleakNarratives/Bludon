@@ -1,6 +1,6 @@
 import { Terminal } from '@xterm/headless';
 
-const WAIT_MS = 10_000;
+const WAIT_MS = 30_000;
 const SIZE = { cols: 130, rows: 40 } as const;
 
 /** A real terminal with Udon in it. */

@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { openEnvironment, RECIPE_FILE } from '@udon/environment';
+import { openEnvironment, readRecipe, RECIPE_FILE } from '@udon/environment';
 import type { Environment, EnvironmentOptions, Prepared } from '@udon/environment';
 import type { SharedFiles } from '@udon/workspace';
 
@@ -33,12 +33,13 @@ export function prepareSandbox(
     loadRecipe: async () => {
       const file = Bun.file(path.join(own, RECIPE_FILE));
       const recipe = (await file.exists()) ? await file.text() : undefined;
+      if (recipe === undefined || approve === undefined) {
+        return recipe;
+      }
+      // The developer must see all of what they allow, so a recipe that is not valid ends here.
+      readRecipe(recipe);
       const { signal } = closing;
-      if (
-        recipe !== undefined &&
-        approve !== undefined &&
-        !(await untilStopped(approve(recipe, signal), signal))
-      ) {
+      if (!(await untilStopped(approve(recipe, signal), signal))) {
         throw new Error(NOT_ALLOWED);
       }
       return recipe;

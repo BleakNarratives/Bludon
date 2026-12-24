@@ -27,10 +27,19 @@ const recipe = z.strictObject({
   tools: z.record(toolName, version).default({}),
 });
 
+/**
+ * What a person does not see. YAML starts a new line at a lonely carriage return, so a command
+ * could hide behind a comment.
+ */
+const HIDDEN = /\r(?!\n)|[^\P{Cc}\r\n\t]|[\p{Cf}\u2028\u2029]/u;
+
 /** How a sandbox gets what the project needs. */
 export type Recipe = Readonly<z.infer<typeof recipe>>;
 
 export function readRecipe(text: string): Recipe {
+  if (HIDDEN.test(text)) {
+    throw new Error(`${RECIPE_FILE} has a hidden character, so nobody can see what it runs.`);
+  }
   const result = recipe.safeParse(parse(text));
   if (!result.success) {
     throw new Error(`${RECIPE_FILE} is not valid:\n${z.prettifyError(result.error)}`);

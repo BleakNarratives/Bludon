@@ -39,6 +39,8 @@ export interface TextPanelOptions {
   readonly keys?: string;
   /** With this, the panel asks. It takes the keys, and enter says yes. */
   readonly onEnter?: () => void;
+  /** Another key than enter, for a panel that opens by itself. */
+  readonly isYes?: (key: KeyEvent) => boolean;
   /** Esc says no. Another panel in its place is no answer. */
   readonly onEsc?: () => void;
 }
@@ -49,6 +51,7 @@ export class TextPanel implements Panel {
   public readonly ownsKeys: boolean;
   public readonly isAsking: boolean;
   readonly #onEnter: (() => void) | undefined;
+  readonly #isYes: (key: KeyEvent) => boolean;
   readonly #onEsc: (() => void) | undefined;
   readonly #context: RenderContext;
   readonly #frame: Frame;
@@ -58,10 +61,11 @@ export class TextPanel implements Panel {
   public constructor(
     context: RenderContext,
     theme: Theme,
-    { content, onEnter, onEsc, ...text }: TextPanelOptions,
+    { content, isYes = isEnter, onEnter, onEsc, ...text }: TextPanelOptions,
   ) {
     this.#context = context;
     this.#createContent = content;
+    this.#isYes = isYes;
     this.#onEnter = onEnter;
     this.#onEsc = onEsc;
     this.ownsKeys = onEnter !== undefined;
@@ -79,14 +83,15 @@ export class TextPanel implements Panel {
     this.repaint(theme);
   }
 
-  public press({ name }: KeyEvent): boolean {
+  public press(key: KeyEvent): boolean {
     if (this.#onEnter === undefined) {
       return false;
     }
-    if (name === 'return') {
+    if (this.#isYes(key)) {
       this.#onEnter();
       return true;
     }
+    const { name } = key;
     if (name === 'escape' && this.#onEsc !== undefined) {
       this.#onEsc();
       return true;
@@ -111,6 +116,10 @@ export class TextPanel implements Panel {
   public close(): void {
     this.root.destroyRecursively();
   }
+}
+
+function isEnter({ name }: KeyEvent): boolean {
+  return name === 'return';
 }
 
 export function createHelp(context: RenderContext, theme: Theme): readonly Renderable[] {

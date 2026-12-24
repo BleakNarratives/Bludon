@@ -579,8 +579,9 @@ What works now:
 - `udon environment` runs the recipe and then `check` in a new sandbox, with a copy of the project. It deletes both.
 - A recipe never runs in `local:folder`, because nothing keeps it away from the computer there.
 - The developer allows a recipe once for each project folder, before it runs for the first time. A later change of the recipe needs no new yes, because the agent can repair it.
-  The screen shows the recipe and asks, and the commands of the agent wait for the answer. After a no they run without the recipe, and the next session asks again.
+  The screen shows the recipe and asks. `ctrl+r` runs it, not enter, because the question can open while the developer writes. The commands of the agent wait for the answer. After a no they run without the recipe, and the next session asks again.
   `udon run` with a message cannot ask, so it goes on without the recipe and says so. `udon environment` counts as a yes, because it runs the recipe.
+- A recipe with a hidden character is an error. YAML starts a new line at a lonely carriage return, so a command could look like a part of a comment.
 - Udon's own recipe is in `.udon/environment.yaml`. The tests of the containers do not run in a sandbox, because it has no Docker.
 
 An empty sandbox cannot run the project. It needs the tools, the dependencies, the databases, the secrets and the servers.
