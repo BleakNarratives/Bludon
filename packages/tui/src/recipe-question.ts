@@ -4,40 +4,40 @@ import { AskPanel } from './ask-panel.ts';
 import type { RecipeDialog, RecipeQuestion as Question } from './backend.ts';
 import { createDetail } from './item-view.ts';
 import type { PanelHost } from './panel.ts';
-import { createLine, TextPanel } from './text-panel.ts';
+import { createLine } from './text-panel.ts';
 import type { Content } from './text-panel.ts';
+import type { WaitingQuestion } from './waiting-question.ts';
 
 const WHY = [
-  'This project says what a sandbox needs. Udon runs these commands in the container, not on',
+  'This project says what a sandbox needs. Udon runs these commands in the sandbox, not on',
   'your computer. They can use the internet. Udon asks this once for each project.',
 ] as const;
 const WHY_SECRETS = [
-  'The recipe asks for secrets. Every program in the container can read them and send them to',
+  'The recipe asks for secrets. Every program in the sandbox can read them and send them to',
   'the internet, so use test keys. Udon asks again when the recipe changes.',
 ] as const;
-
-interface Waiting {
-  readonly question: Question;
-  readonly answer: PromiseWithResolvers<boolean>;
-}
 
 /** Asks before the recipe of a project runs for the first time, and before it gets secrets. */
 export class RecipeQuestion implements RecipeDialog {
   readonly #host: PanelHost;
-  #waiting: Waiting | undefined;
+  readonly #waiting: WaitingQuestion;
 
-  public constructor(host: PanelHost) {
+  public constructor(host: PanelHost, waiting: WaitingQuestion) {
     this.#host = host;
+    this.#waiting = waiting;
   }
 
   public readonly allow: RecipeDialog['allow'] = async (question, signal) => {
-    const waiting = { answer: Promise.withResolvers<boolean>(), question };
-    signal.addEventListener('abort', () => {
-      this.#answer(waiting, false);
-    });
-    this.#waiting = waiting;
-    this.show();
-    return waiting.answer.promise;
+    const { isFirst } = question;
+    return this.#waiting.ask(
+      {
+        content: createContent(question),
+        no: `goes on without ${isFirst ? 'it' : 'them'}`,
+        title: isFirst ? 'Run the recipe of this project?' : 'Give the recipe your secrets?',
+        yes: isFirst ? 'runs it' : 'gives them',
+      },
+      signal,
+    );
   };
 
   public readonly askValue: RecipeDialog['askValue'] = async (name, signal) => {
@@ -58,38 +58,6 @@ export class RecipeQuestion implements RecipeDialog {
       }
     }
   };
-
-  /** Shows the question that still waits, for example after another panel took its place. */
-  public show(): void {
-    const waiting = this.#waiting;
-    if (waiting === undefined) {
-      return;
-    }
-    const { isFirst } = waiting.question;
-    this.#host.open(
-      new TextPanel(this.#host.context, this.#host.theme, {
-        content: createContent(waiting.question),
-        // This opens while the developer writes, and an enter for the message must not count.
-        isYes: ({ ctrl, name }) => ctrl && name === 'r',
-        keys: `ctrl+r ${isFirst ? 'runs it' : 'gives them'}   ↑ ↓ scroll   esc goes on without ${isFirst ? 'it' : 'them'}`,
-        onEnter: () => {
-          this.#answer(waiting, true);
-        },
-        onEsc: () => {
-          this.#answer(waiting, false);
-        },
-        title: isFirst ? 'Run the recipe of this project?' : 'Give the recipe your secrets?',
-      }),
-    );
-  }
-
-  #answer(waiting: Waiting, isAllowed: boolean): void {
-    if (this.#waiting === waiting) {
-      this.#waiting = undefined;
-      this.#host.close();
-    }
-    waiting.answer.resolve(isAllowed);
-  }
 }
 
 function createContent({ changes, isFirst, recipe, secrets }: Question): Content {

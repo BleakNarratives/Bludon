@@ -94,6 +94,8 @@ export interface NewSandbox {
 export interface SandboxProvider {
   /** The name in the config. */
   readonly name: string;
+  /** Its sandboxes run on another computer, so the files of the project leave this one. */
+  readonly isRemote?: boolean;
   /** A name can stand for several providers. This picks the one that a new session gets. */
   readonly choose?: () => Promise<SandboxProvider>;
   readonly create: (wanted?: NewSandbox) => Promise<Sandbox>;

@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline';
 
 import { autocomplete, log, password, select, text } from '@clack/prompts';
 import { clean } from '@udon/events';
+import { deleteSailKey, SAIL, saveSailKey } from '@udon/sandbox-sail';
 import { openModelAccess } from '@udon/session';
 import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from '@udon/session';
 
@@ -14,6 +15,15 @@ type News = Parameters<SignInDialog['notify']>[0];
 export async function signIn(id: string | undefined): Promise<void> {
   const access = await openModelAccess(findHome(), PLUGINS);
   const chosen = id ?? (await pickSource(access));
+  if (chosen === SAIL) {
+    const key = await createDialog().prompt({
+      message: 'Key of your Sail account',
+      type: 'secret',
+    });
+    await saveSailKey(findHome(), key);
+    print('Connected Sail. Work there: udon --sandbox sail');
+    return;
+  }
   const plugin = PLUGINS.find(({ name }) => name === chosen);
   if (plugin !== undefined) {
     // It explains in an error what is missing.
@@ -27,6 +37,11 @@ export async function signIn(id: string | undefined): Promise<void> {
 }
 
 export async function signOut(id: string): Promise<void> {
+  if (id === SAIL) {
+    await deleteSailKey(findHome());
+    print('Removed the key of Sail from this computer.');
+    return;
+  }
   const access = await openModelAccess(findHome(), PLUGINS);
   await access.signOut(id);
   print(`Removed ${id} from this computer.`);
@@ -66,6 +81,7 @@ async function pickSource(access: ModelAccess): Promise<string> {
           label: name,
           value: id,
         })),
+        { hint: 'machines for sandboxes, no models', label: 'Sail', value: SAIL },
       ],
     }),
   );

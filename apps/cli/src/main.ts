@@ -23,7 +23,7 @@ program
   .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
   .option(
     '--sandbox <name>',
-    'where the agent works: local, local:docker, local:podman, local:apple, local:folder, or none for this folder (default: local when the project has a recipe, else none)',
+    'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail for a machine of Sail, or none for this folder (default: local when the project has a recipe, else none)',
   )
   .option('--json', 'print one event per line, for programs', false)
   .action(async (words, { json, model, sandbox }) => {
@@ -67,7 +67,7 @@ program
 
 program
   .command('login')
-  .description('connect a model provider with a subscription or a key')
+  .description('connect a model provider with a subscription or a key, or Sail with a key')
   .argument('[provider]', 'Udon shows a list when it is missing')
   .action(signIn);
 

@@ -1,15 +1,14 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { connect, createServer } from 'node:net';
+import { createServer } from 'node:net';
 import type { Server, Socket } from 'node:net';
 
+import { isPortTaken } from '@udon/command-runner';
 import type { Forward } from '@udon/provider-api';
 
 import type { Engine } from './engines.ts';
 
-/** `localhost` can mean both. */
-const LOCAL = ['127.0.0.1', '::1'] as const;
-const LOOK_LIMIT_MS = 500;
+const LOCAL = '127.0.0.1';
 
 /** Joins its input and output with a server in the container. The image has no `nc`. */
 const JOIN = `
@@ -75,7 +74,7 @@ export async function forwardPort(
     socket.pipe(child.stdin);
     child.stdout.pipe(socket);
   });
-  await listen(server, (await isTaken(port)) ? 0 : port);
+  await listen(server, (await isPortTaken(port)) ? 0 : port);
   const address = server.address();
   if (address === null || typeof address === 'string') {
     throw new Error(`Port ${port} got no address on this computer.`);
@@ -96,7 +95,7 @@ export async function forwardPort(
 /** Only this computer can connect. */
 async function listen(server: Server, port: number): Promise<void> {
   const start = async (wanted: number): Promise<void> => {
-    server.listen(wanted, LOCAL[0]);
+    server.listen(wanted, LOCAL);
     await once(server, 'listening');
   };
   try {
@@ -104,27 +103,5 @@ async function listen(server: Server, port: number): Promise<void> {
   } catch {
     // Another program was faster, or the port needs more rights.
     await start(0);
-  }
-}
-
-/**
- * A server of the developer can listen at all addresses. Then the system still gives us the port
- * at one of them, and the developer would reach the sandbox instead of their own server.
- */
-async function isTaken(port: number): Promise<boolean> {
-  const answers = await Promise.all(LOCAL.map(async (host) => answersAt(host, port)));
-  return answers.includes(true);
-}
-
-async function answersAt(host: string, port: number): Promise<boolean> {
-  const socket = connect({ host, port });
-  try {
-    await once(socket, 'connect', { signal: AbortSignal.timeout(LOOK_LIMIT_MS) });
-    // Without a server, the system can connect a program to itself.
-    return socket.localPort !== socket.remotePort;
-  } catch {
-    return false;
-  } finally {
-    socket.destroy();
   }
 }

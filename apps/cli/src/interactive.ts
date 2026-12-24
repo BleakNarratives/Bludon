@@ -6,7 +6,6 @@ import {
   createCleaner,
   findUsualPlace,
   listSessions,
-  NO_SANDBOX,
   openSession,
   saveUsualPlace,
 } from '@udon/session';
@@ -15,16 +14,8 @@ import { z } from 'zod';
 
 import manifest from '../package.json' with { type: 'json' };
 import { DESKTOP } from './desktop.ts';
-import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLUGINS } from './home.ts';
+import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLACES, PLUGINS } from './home.ts';
 import { createModelBackend } from './model-backend.ts';
-
-/** Where a session can go on. A plain folder of its own is only for tests and trials. */
-const PLACES = [
-  { hasWall: false, id: NO_SANDBOX, name: 'Your folder' },
-  { hasWall: true, id: 'local:docker', name: 'Docker' },
-  { hasWall: true, id: 'local:podman', name: 'Podman' },
-  { hasWall: true, id: 'local:apple', name: 'Apple container' },
-] as const;
 
 const savedModel = z.object({ model: z.string() });
 
@@ -83,13 +74,14 @@ function createSessionBackend(
 ): Pick<Backend, 'listSessions' | 'open' | 'places' | 'readUsualPlace' | 'saveUsualPlace'> {
   return {
     listSessions: async () => listSessions(home, repo),
-    open: async ({ model, moveTo, onRecipe, session }, onEvent) => {
+    open: async ({ model, moveTo, onRecipe, onRemote, session }, onEvent) => {
       const opened = await openSession({
         home,
         model,
         moveTo,
         onEvent,
         onRecipe,
+        onRemote,
         providers: PLUGINS,
         repo,
         resume: session,

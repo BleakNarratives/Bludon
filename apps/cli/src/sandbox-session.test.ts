@@ -280,11 +280,10 @@ async function makeOld({ home }: Desk): Promise<void> {
   database.run('DROP TABLE jobs');
   database.run('DROP INDEX open_commands');
   database.run('ALTER TABLE commands DROP COLUMN rest');
-  database.run('DROP TABLE trusted_ports');
-  database.run('DROP TABLE trusted_projects');
-  database.run('DROP TABLE given_secrets');
-  database.run('DROP TABLE project_places');
-  database.run('DROP TABLE recipe_projects');
+  const tables = 'trusted_ports trusted_projects given_secrets project_places recipe_projects';
+  for (const table of [...tables.split(' '), 'remote_places']) {
+    database.run(`DROP TABLE ${table}`);
+  }
   database.run('PRAGMA user_version = 1');
 }
 

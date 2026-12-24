@@ -5,6 +5,8 @@ import type { Backend, Conversation, Move, RecipeDialog } from './backend.ts';
 export interface ConnectionEvents {
   readonly onEvent: (event: UdonEvent) => void;
   readonly onRecipe: RecipeDialog;
+  /** `signal` takes the question back. */
+  readonly onRemote: (place: string, signal: AbortSignal) => Promise<boolean>;
 }
 
 /** Opens the engine of one session when somebody needs it, and opens it again after a change. */
@@ -17,6 +19,8 @@ export class Connection {
   /** A session that still closes has the folder, and a new one would not get it. */
   #closing: Promise<void> = Promise.resolve();
   #conversation: Promise<Conversation> | undefined;
+  /** Ends the questions of a session that opens, because nobody waits for it any more. */
+  #opening = new AbortController();
 
   public constructor(backend: Backend, model: string | undefined, events: ConnectionEvents) {
     this.#backend = backend;
@@ -59,6 +63,7 @@ export class Connection {
   public async close(): Promise<void> {
     const open = this.#conversation;
     this.#conversation = undefined;
+    this.#opening.abort();
     this.#closing = closeQuietly(open);
     await this.#closing;
   }
@@ -70,9 +75,17 @@ export class Connection {
 
   async #start(): Promise<Conversation> {
     await this.#closing;
-    const { onEvent, onRecipe } = this.#events;
+    const { onEvent, onRecipe, onRemote } = this.#events;
+    const opening = new AbortController();
+    this.#opening = opening;
     return this.#backend.open(
-      { model: this.model, moveTo: this.#moveTo, onRecipe, session: this.sessionId },
+      {
+        model: this.model,
+        moveTo: this.#moveTo,
+        onRecipe,
+        onRemote: async (place) => onRemote(place, opening.signal),
+        session: this.sessionId,
+      },
       onEvent,
     );
   }

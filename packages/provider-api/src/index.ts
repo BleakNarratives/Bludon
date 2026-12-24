@@ -3,6 +3,7 @@ export type {
   CommandRequest,
   CommandRunner,
   Forward,
+  NewSandbox,
   Sandbox,
   SandboxProvider,
   SavedState,

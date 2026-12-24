@@ -5,6 +5,9 @@ export interface ProjectPlaces {
   /** The project has a recipe, or it had one. An agent can delete the file, but not this. */
   readonly hadRecipe: (project: string) => boolean;
   readonly noteRecipe: (project: string) => void;
+  /** The files of the project may go to this provider, which is another computer. */
+  readonly mayGoTo: (project: string, provider: string) => boolean;
+  readonly noteMayGoTo: (project: string, provider: string) => void;
   readonly findPlace: (project: string) => string | null;
   /** Null forgets it. */
   readonly savePlace: (project: string, place: string | null) => void;
@@ -25,6 +28,19 @@ export function createProjectPlaces(database: Database): ProjectPlaces {
            UNION SELECT folder FROM trusted_projects WHERE folder = $project`,
         )
         .get({ project }) !== null,
+    mayGoTo: (project, provider) =>
+      database
+        .query<{ folder: string }, { project: string; provider: string }>(
+          'SELECT folder FROM remote_places WHERE folder = $project AND provider = $provider',
+        )
+        .get({ project, provider }) !== null,
+    noteMayGoTo: (project, provider) => {
+      database
+        .query(
+          'INSERT OR IGNORE INTO remote_places (folder, provider) VALUES ($project, $provider)',
+        )
+        .run({ project, provider });
+    },
     noteRecipe: (project) => {
       database
         .query('INSERT OR IGNORE INTO recipe_projects (folder) VALUES ($project)')

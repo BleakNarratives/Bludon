@@ -187,6 +187,7 @@ udon/
     config/                   schema, project and personal files, project detection
     events/                   the event stream that every screen reads
     provider-api/             one contract per provider kind
+    command-runner/           runs and stops commands in a Linux machine, for each sandbox provider
     provider-tests/           what each provider of a kind must do, as tests that the provider runs
   providers/
     sandbox/
@@ -220,7 +221,7 @@ udon/
 - `providers/<kind>/<name>` is one package. The kind folder holds no code and no `package.json`.
   The workspace pattern is `providers/*/*`. The package name is `@udon/<kind>-<name>`, for example `@udon/sandbox-sail`.
   `provider-api` has one contract file per kind, with the same name as the kind folder.
-- Providers import only `provider-api`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
+- Providers import only `provider-api` and `command-runner`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
 - Each package has one public entry file. Other packages never import its inner files.
 - Packages export TypeScript source, so no package needs its own build step.
 - Do not add a `core`, `shared`, `common` or `utils` package. Put a helper in the package that owns its topic.
@@ -434,9 +435,9 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   It brings files and no commits, so the developer sees the work as changes without a commit. When a private file is in the way, Udon leaves the file out and says so.
   When the project changes between the look and the enter, Udon writes nothing.
 
-**Another place for a session.** The user asked for this on 2026-12-24, and it is built for the places on this computer.
+**Another place for a session.** The user asked for this on 2026-12-24, and it is built for all places.
 
-- `/sandbox` shows the place, and ctrl+g lists the others: the folder of the developer, Docker, Podman and Apple. The conversation stays.
+- `/sandbox` shows the place, and ctrl+g lists the others: the folder of the developer, Docker, Podman, Apple and Sail. The conversation stays.
 - The new place opens first, and then the old sandbox goes. When the new one does not open, the session stays where it was, and Udon says why.
 - The recipe runs after the move, as in each new sandbox. When it fails, the session is in its new place already, and the agent can repair the recipe there.
 - Only the files of the project move. The recipe prepares the rest again, so the data of a database, running programs, packages and files that git ignores do not come along. Udon says this before, and the agent learns its new place with the next message.
@@ -446,7 +447,22 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - A session in a copy goes on in its copy, also without a sandbox. `/apply` brings its work.
 - The same list can start the new sessions of the project in this place. The record of Udon keeps the choice, not the project. `--sandbox` and `UDON_SANDBOX` come before it, and without it the recipe decides.
 - Udon remembers each project where it saw a recipe. When the file is gone, new sessions still open in a container, and Udon says that it is gone. An agent in a sandbox can delete the file, and that must not take the wall away. Only the developer chooses the folder.
-- Open: a move to another computer comes with its adapter. The news for the agent is lost when the developer leaves before the next message.
+- Open: the news for the agent is lost when the developer leaves before the next message.
+
+**A sandbox on another computer.** Built on 2026-12-24 with Sail. The user approved the rules on the same day.
+
+- `udon login sail` saves the key in the home folder of Udon, where only the developer can read it. `udon logout sail` deletes it.
+- Before the files of a project go to another computer for the first time, Udon says what goes there and asks for a yes. It asks once for each project and provider, also with `--sandbox sail`, and it remembers only a yes.
+  Without a terminal nobody can answer, so nothing goes there.
+- The files of the project and its last 100 commits go there, and the secrets of the recipe when the developer allows them. Files that git ignores stay here, and so does the login for the model.
+- Each session has its own machine. It sleeps when the session closes, and the next command wakes it. Only Udon deletes it, because it can have work that is nowhere else.
+  A machine that only tries or saves a recipe ends by itself: after 10 minutes without work, or after one hour.
+- A saved state keeps the memory too, because that starts faster. It stays for 30 days, and a project has one.
+- A server opens on `localhost` only. No port is open at Sail.
+- The machines have names without a meaning, and they are private to the account of the developer.
+- The tests of the adapter are only in `providers/sandbox/sail`. They start real machines, so they run only when `UDON_TEST_SAIL` names a folder with a key. The CLI does not test one provider.
+- Tried by hand on real machines: file sync, a session that sleeps and wakes, moves between Sail, the folder and Docker, and a recipe with a saved state. All of it cost less than one cent.
+- Not tried: a large project, and a connection that breaks.
 
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
 
@@ -458,7 +474,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 | `local:apple`  | A small virtual machine of Apple `container`                 |
 | `local:folder` | A plain folder. It is no protection                          |
 | `none`         | The folder of the developer itself, without a sandbox        |
-| `sail`         | Another computer. Not built yet                              |
+| `sail`         | A virtual machine of Sail, on another computer               |
 
 - `local` looks in this order. macOS: Docker, Podman, Apple. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
   Apple has the strongest wall. It comes last until it finds names on the network, because without them no package can be installed. The user approved this on 2026-12-23.
@@ -633,7 +649,7 @@ What works now:
   Udon starts what does not run yet and waits until `ready` ends well, at most 120 s. A server without `ready` is ready when its port takes connections.
 - The data is in the image. Udon ends the services before it saves the image, and before the sandbox of a session stops, so that their files are whole.
   Each new sandbox then has the database with its data. The engines on this computer cannot save the memory, so the program itself starts again.
-- With a provider that saves the memory, the same code finds that the service runs already, and starts nothing. Not tried, because the Sail adapter does not exist yet.
+- Udon stops the services before it saves, also on Sail, which could keep them in the memory. A saved service that runs already is not tried.
 - `prepare` runs again when its command, its files, a service, `tools` or `system` changed. New packages alone do not run it again.
   The old data is still there, so the command must work a second time without double rows. The agent that writes recipes knows this rule, and its proof runs `prepare` twice.
 - When the recipe changes, only the changed service or server starts again. The agent learns once what runs and where the logs are. When it fails to start, the agent gets the end of the log.

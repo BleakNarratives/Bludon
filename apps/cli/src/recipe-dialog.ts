@@ -11,7 +11,7 @@ const allow: RecipeDialog['allow'] = async ({ changes, recipe, secrets }, signal
     'It asks for these secrets:',
     ...secrets.map(({ name, place }) => `  ${name}   ${place ?? 'you type it next'}`),
     '',
-    'Every program in the container can read them and send them to the internet, so use test keys.',
+    'Every program in the sandbox can read them and send them to the internet, so use test keys.',
   ];
   process.stdout.write(`\n${clean(lines.join('\n'))}\n\n`);
   const answer = await confirm({

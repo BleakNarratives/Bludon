@@ -3,6 +3,7 @@ import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provid
 import type { Delivery } from '@udon/workspace';
 
 import type { Place } from './describe-place.ts';
+import type { AskRemote } from './find-provider.ts';
 import type { RecipeDialog } from './recipe-gate.ts';
 import type { FileChoice } from './workplace.ts';
 
@@ -42,6 +43,8 @@ export interface OpenSessionOptions {
    * secrets. Without it, the answer is no.
    */
   readonly onRecipe?: RecipeDialog;
+  /** Asks before the files of a project go to another computer for the first time. */
+  readonly onRemote?: AskRemote | undefined;
 }
 
 /** At its end, a session stops what the agent left in the background, for example a server. */

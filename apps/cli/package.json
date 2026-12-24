@@ -15,6 +15,7 @@
     "@udon/model-fake": "workspace:*",
     "@udon/provider-api": "workspace:*",
     "@udon/sandbox-local": "workspace:*",
+    "@udon/sandbox-sail": "workspace:*",
     "@udon/session": "workspace:*",
     "@udon/tui": "workspace:*",
     "clipboardy": "5.3.2",

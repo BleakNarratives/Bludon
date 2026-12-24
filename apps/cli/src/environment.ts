@@ -5,6 +5,7 @@ import { proveEnvironment } from '@udon/session';
 
 import { findHome, listSandboxes, nameSandbox } from './home.ts';
 import { createRecipeDialog } from './recipe-dialog.ts';
+import { createRemoteDialog } from './remote-dialog.ts';
 
 /** Shows if the recipe of this project works in an empty sandbox. Gives the exit code. */
 export async function showEnvironment(sandbox: string | undefined): Promise<number> {
@@ -22,6 +23,7 @@ export async function showEnvironment(sandbox: string | undefined): Promise<numb
       tell(describeEnvironment({ ...news, reason: '', type: 'environment' }).trimEnd());
     },
     onOutput: output.write,
+    onRemote: createRemoteDialog(),
     onStage: tell,
     repo: await realpath(process.cwd()),
     sandbox: nameSandbox(sandbox) ?? 'local',

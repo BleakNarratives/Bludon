@@ -1,9 +1,9 @@
 import { exists, rm } from 'node:fs/promises';
 
-import type { SandboxProvider } from '@udon/provider-api';
 import { findProject, refuseHome } from '@udon/workspace';
 import type { JobPlace, JobRecord, SessionRow } from '@udon/workspace';
 
+import { findProvider } from './find-provider.ts';
 import { findState, NO_SANDBOX } from './job-places.ts';
 import { noteRecipe, tellLostRecipe } from './known-recipe.ts';
 import { checkOldPlace, describeMove, dropOldPlace, orRest } from './move.ts';
@@ -67,7 +67,7 @@ interface Wanted {
 }
 
 async function openPlace(
-  { home, onRecipe, runner, sandboxes }: OpenSessionOptions,
+  { home, onRecipe, onRemote, runner, sandboxes }: OpenSessionOptions,
   { onEvent, record, row }: WorkplaceNeeds,
   { isLocked, name, project, saved, wanted }: Wanted,
 ): Promise<Workplace> {
@@ -81,6 +81,7 @@ async function openPlace(
     throw new Error(`Another session works in ${wanted}. Close it first.`);
   }
   await refuseHome(project, home);
+  const provider = await findProvider({ ask: onRemote, name, project, record, sandboxes });
   await noteRecipe(record, project);
   const gate = new RecipeGate({
     dialog: onRecipe,
@@ -98,7 +99,7 @@ async function openPlace(
     isTrusted: record.isTrusted(project),
     onEvent,
     project,
-    provider: await findProvider(sandboxes, name),
+    provider,
     record,
     saved,
     sessionId: row.id,
@@ -122,16 +123,4 @@ async function findEarlierPlace(
   // Udon deleted the old copy. Its record would take all files for deleted ones.
   await rm(findState(home, row.id), { force: true, recursive: true });
   return { provider, saved: null };
-}
-
-export async function findProvider(
-  sandboxes: readonly SandboxProvider[],
-  name: string,
-): Promise<SandboxProvider> {
-  const provider = sandboxes.find((one) => one.name === name);
-  if (provider === undefined) {
-    const known = sandboxes.map((one) => one.name).join(', ');
-    throw new Error(`Udon does not know the sandbox "${name}". It knows: ${known}.`);
-  }
-  return provider.choose?.() ?? provider;
 }

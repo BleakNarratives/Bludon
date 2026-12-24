@@ -3,11 +3,11 @@ import type { FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { createStopper } from '@udon/command-runner';
 import type { CommandRequest, CommandRunner } from '@udon/provider-api';
 
 import { openGate } from './gate.ts';
 import { findRunning, groupMembers, identify, parseIdentity, signalGroup } from './processes.ts';
-import { createStopper } from './stopper.ts';
 
 /** The shell waits for one line, so the caller can save the handle before the command starts. */
 const GATE = 'IFS= read -r go || exit 125; exec "$1" -c "$2" </dev/null';

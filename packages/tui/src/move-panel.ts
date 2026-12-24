@@ -70,6 +70,11 @@ function askToMove(host: CommandHost, place: KnownPlace): void {
     'The conversation and the files of the project come along.',
     'These do not: programs that run, data in a database, packages, and files that git ignores.',
     'Udon deletes the old sandbox when the new place works.',
+    ...(place.isRemote === true
+      ? [
+          'This is another computer. Udon asks you before the project goes there for the first time.',
+        ]
+      : []),
     ...(place.hasWall
       ? ['The recipe of the project gets the new sandbox ready.']
       : [

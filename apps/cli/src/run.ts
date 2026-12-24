@@ -8,6 +8,7 @@ import type { UdonSession } from '@udon/session';
 
 import { chooseSandbox, DEFAULT_MODEL, findHome, listSandboxes, PLUGINS } from './home.ts';
 import { showScreen } from './interactive.ts';
+import { createRemoteDialog } from './remote-dialog.ts';
 import { createPlainScreen } from './screen.ts';
 
 /** 130 is what a shell gives for a program that the developer stopped. */
@@ -50,6 +51,7 @@ export async function runSession(options: RunOptions): Promise<number> {
             print(encodeEvent(event));
           }
         : createPlainScreen(print),
+      onRemote: json ? undefined : createRemoteDialog(),
       providers: PLUGINS,
       repo,
       resume,

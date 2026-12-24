@@ -148,8 +148,12 @@ export class Screen implements CommandHost {
         }
       },
       onRecipe: {
-        allow: async (question, signal) => this.#panels.question.allow(question, signal),
-        askValue: async (name, signal) => this.#panels.question.askValue(name, signal),
+        allow: async (question, signal) => this.#panels.recipe.allow(question, signal),
+        askValue: async (name, signal) => this.#panels.recipe.askValue(name, signal),
+      },
+      onRemote: async (id, signal) => {
+        const place = this.backend.places.find((one) => one.id === id)?.name ?? id;
+        return this.#panels.askRemote(place, signal);
       },
     });
     return talk;

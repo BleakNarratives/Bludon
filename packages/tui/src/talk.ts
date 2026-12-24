@@ -9,6 +9,7 @@ import type {
   RecipeDialog,
 } from './backend.ts';
 import { Connection } from './connection.ts';
+import type { ConnectionEvents } from './connection.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
@@ -16,6 +17,7 @@ import { Transcript } from './transcript.ts';
 export interface TalkEvents {
   readonly onChange: () => void;
   readonly onRecipe: RecipeDialog;
+  readonly onRemote: ConnectionEvents['onRemote'];
 }
 
 /** One session on the screen. It opens the engine with the first message. */
@@ -32,7 +34,7 @@ export class Talk {
   public constructor(
     backend: Backend,
     model: string | undefined,
-    { onChange, onRecipe }: TalkEvents,
+    { onChange, onRecipe, onRemote }: TalkEvents,
   ) {
     this.#onChange = onChange;
     this.#connection = new Connection(backend, model, {
@@ -41,6 +43,7 @@ export class Talk {
         onChange();
       },
       onRecipe,
+      onRemote,
     });
   }
 

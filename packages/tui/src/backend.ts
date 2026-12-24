@@ -79,6 +79,8 @@ export interface OpenOptions {
   /** An earlier session. A new one starts when it is missing. */
   readonly session: string | undefined;
   readonly onRecipe: RecipeDialog;
+  /** Asks before the files of the project go to another computer. It gets the id of the place. */
+  readonly onRemote: (place: string) => Promise<boolean>;
   /** Where the session works from now on. It stays where it was when this is missing. */
   readonly moveTo?: Move | undefined;
 }
@@ -96,6 +98,8 @@ export interface KnownPlace {
   readonly name: string;
   /** Without a wall, the agent has all rights of the developer. */
   readonly hasWall: boolean;
+  /** It is another computer, so the files of the project leave this one. */
+  readonly isRemote?: boolean;
 }
 
 export interface RecipeQuestion {

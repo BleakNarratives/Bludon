@@ -1,23 +1,32 @@
 import type { Layout } from './layout.ts';
 import type { Panel, PanelHost } from './panel.ts';
 import { RecipeQuestion } from './recipe-question.ts';
+import { askRemote } from './remote-question.ts';
 import type { SessionView } from './session-view.ts';
+import { WaitingQuestion } from './waiting-question.ts';
 
 /** The place on the right. It shows one panel at a time, and a question that waits comes back. */
 export class Panels {
-  public readonly question: RecipeQuestion;
+  public readonly recipe: RecipeQuestion;
+  readonly #question: WaitingQuestion;
   readonly #layout: Layout;
   readonly #view: SessionView;
   #current: Panel | undefined;
 
   public constructor(host: PanelHost, layout: Layout, view: SessionView) {
-    this.question = new RecipeQuestion(host);
+    this.#question = new WaitingQuestion(host);
+    this.recipe = new RecipeQuestion(host, this.#question);
     this.#layout = layout;
     this.#view = view;
   }
 
   public get current(): Panel | undefined {
     return this.#current;
+  }
+
+  /** Asks before the files of the project go to another computer. */
+  public async askRemote(place: string, signal: AbortSignal): Promise<boolean> {
+    return askRemote(this.#question, place, signal);
   }
 
   public open(panel: Panel): void {
@@ -32,7 +41,7 @@ export class Panels {
 
   public close(): void {
     this.#hide();
-    this.question.show();
+    this.#question.show();
   }
 
   #hide(): void {
