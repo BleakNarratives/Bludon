@@ -35,7 +35,7 @@ export async function showScreen({ model, resume, sandbox }: ShowOptions): Promi
     sandboxes: listSandboxes(home),
     signal: leaving.signal,
   });
-  const id = await openScreen({
+  const { goesOn, id } = await openScreen({
     backend: {
       ...DESKTOP,
       ...createModelBackend(home),
@@ -57,7 +57,10 @@ export async function showScreen({ model, resume, sandbox }: ShowOptions): Promi
   });
   leaving.abort();
   if (id !== undefined) {
-    process.stdout.write(`Go on with this session:\n  udon --resume ${id}\n`);
+    const title = goesOn
+      ? 'Udon works on in the background. Look at it with'
+      : 'Go on with this session';
+    process.stdout.write(`${title}:\n  udon --resume ${id}\n`);
   }
 }
 

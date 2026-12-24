@@ -1,0 +1,66 @@
+import type { UdonEvent } from '@udon/events';
+
+import type { WaitingMessage } from './protocol.ts';
+
+/** Remembers what happened in a session, so that a screen can come later and show all of it. */
+export class Story {
+  readonly #events: UdonEvent[] = [];
+  /** The answers to messages that the agent has not read yet. */
+  readonly #answers = new Map<string, UdonEvent>();
+  #waiting: string[] = [];
+
+  public get events(): readonly UdonEvent[] {
+    return this.#events;
+  }
+
+  /** The messages that the agent has not read. */
+  public get waiting(): readonly WaitingMessage[] {
+    return this.#waiting.map((text) => ({ answer: this.#answers.get(text), text }));
+  }
+
+  public say(text: string): void {
+    this.#events.push({ text, type: 'user_message' });
+  }
+
+  public wait(message: string): void {
+    this.#waiting.push(message);
+  }
+
+  public forgetWaiting(): void {
+    this.#waiting = [];
+    this.#answers.clear();
+  }
+
+  public add(...events: readonly UdonEvent[]): void {
+    for (const event of events) {
+      this.#addOne(event);
+    }
+  }
+
+  #addOne(event: UdonEvent): void {
+    const last = this.#events.at(-1);
+    if (event.type === 'text' && last?.type === 'text') {
+      this.#events[this.#events.length - 1] = { ...event, delta: last.delta + event.delta };
+    } else if (event.type === 'message_read') {
+      this.#read(event.message);
+    } else if (event.type === 'quick_answer' && this.#waiting.includes(event.message)) {
+      this.#answers.set(event.message, event);
+    } else {
+      this.#events.push(event);
+    }
+  }
+
+  /** A message stands where the agent read it. */
+  #read(message: string): void {
+    const index = this.#waiting.indexOf(message);
+    if (index !== -1) {
+      this.#waiting.splice(index, 1);
+    }
+    this.say(message);
+    const answer = this.#answers.get(message);
+    if (answer !== undefined) {
+      this.#answers.delete(message);
+      this.#events.push(answer);
+    }
+  }
+}

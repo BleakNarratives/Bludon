@@ -14,6 +14,7 @@ import { describeBrought, describeNothingToBring } from './describe-brought.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
+import { Turns } from './turns.ts';
 
 export interface TalkEvents {
   readonly onChange: () => void;
@@ -26,12 +27,9 @@ export class Talk {
   public readonly transcript = new Transcript();
   readonly #connection: Connection;
   readonly #onChange: () => void;
-  /** Messages that the agent could not read in the turn before. */
-  readonly #unread: string[] = [];
+  readonly #turns: Turns;
   #watch = new PlaceWatch();
   #resuming: Promise<void> | undefined;
-  #isWorking = false;
-  #suggestion = '';
 
   public constructor(
     backend: Backend,
@@ -47,10 +45,23 @@ export class Talk {
       onRecipe,
       onRemote,
     });
+    this.#turns = new Turns(this.#connection, {
+      onChange,
+      onFail: (error) => {
+        this.#fail(error);
+      },
+      onStart: () => {
+        onChange();
+        void this.#watch.follow(
+          async () => this.#connection.open(),
+          () => this.isWorking,
+        );
+      },
+    });
   }
 
   public get isWorking(): boolean {
-    return this.#isWorking;
+    return this.#turns.isWorking;
   }
 
   /** What the developer waits for until the session is open. */
@@ -60,7 +71,7 @@ export class Talk {
 
   /** The most logical next message. Empty when there is none. */
   public get suggestion(): string {
-    return this.#suggestion;
+    return this.#turns.suggestion;
   }
 
   /** What the machine of the session said until now. */
@@ -94,36 +105,21 @@ export class Talk {
       await this.#resuming;
       this.transcript.dropWaiting();
     }
-    this.transcript.say(message, this.#isWorking);
+    this.transcript.say(message, this.isWorking);
     this.#onChange();
-    if (!this.#isWorking) {
-      await this.#runTurns(message);
-      return;
-    }
-    const wasRead = await this.#connection.steer(message);
-    if (wasRead) {
-      return;
-    }
-    this.#unread.push(message);
-    if (!this.isWorking) {
-      await this.#runTurns(...this.#unread.splice(0));
-    }
+    await this.#turns.say(message);
   }
 
   /** Stops the step that runs now. A message that waits comes next, else the developer decides. */
   public async interrupt(): Promise<void> {
-    const conversation = await this.#connection.current;
-    // The agent would read them while it stops, and then say nothing.
-    this.#unread.unshift(...(conversation?.takeUnread() ?? []));
-    await conversation?.abort();
+    await this.#turns.interrupt();
   }
 
   /** Stops all work, and gives back the messages that nobody has read. */
   public async stop(): Promise<readonly string[]> {
-    const conversation = await this.#connection.current;
-    const unread = this.#takeUnread(conversation);
+    const unread = await this.#turns.takeBack();
     this.transcript.dropWaiting();
-    await conversation?.abort();
+    await this.#turns.abort();
     return unread;
   }
 
@@ -183,7 +179,7 @@ export class Talk {
     this.transcript.setModel(model);
     try {
       const conversation = await this.#connection.current;
-      conversation?.keepServers();
+      await conversation?.keepServers();
     } catch {
       // It never opened, so it has no servers.
     }
@@ -218,6 +214,11 @@ export class Talk {
     this.transcript.stopSteps();
   }
 
+  /** Leaves the session. Gives true when the agent goes on without a screen. */
+  public async leave(): Promise<boolean> {
+    return this.#connection.leave();
+  }
+
   /** Opens only when another session has closed. */
   public startAfter(closing: Promise<void>): void {
     this.#connection.startAfter(closing);
@@ -225,9 +226,12 @@ export class Talk {
 
   async #showHistory(): Promise<void> {
     try {
-      const { history } = await this.#connection.open();
-      for (const event of history) {
+      const conversation = await this.#connection.open();
+      for (const event of conversation.history) {
         this.transcript.apply(event);
+      }
+      if (conversation.isWorking) {
+        this.#join(conversation);
       }
     } catch (error) {
       this.#fail(error);
@@ -235,49 +239,15 @@ export class Talk {
     this.#onChange();
   }
 
-  #takeUnread(conversation: Conversation | undefined): readonly string[] {
-    return [...(conversation?.takeUnread() ?? []), ...this.#unread.splice(0)];
-  }
-
-  async #runTurns(...messages: readonly string[]): Promise<void> {
-    let next = messages;
-    let outcome = '';
-    this.#isWorking = true;
-    this.#suggestion = '';
-    this.#onChange();
-    void this.#watch.follow(
-      async () => this.#connection.open(),
-      () => this.#isWorking,
-    );
-    while (next.length > 0) {
-      outcome = await this.#runTurn(next.join('\n\n'));
-      next = outcome === 'failed' ? [] : this.#takeUnread(await this.#connection.current);
+  /** The agent worked without a screen, and this one follows it from now on. */
+  #join({ waitForTurn, waiting }: Conversation): void {
+    for (const { answer, text } of waiting) {
+      this.transcript.say(text, true);
+      if (answer !== undefined) {
+        this.transcript.apply(answer);
+      }
     }
-    this.#isWorking = false;
-    this.#onChange();
-    if (outcome === 'done') {
-      await this.#suggest();
-    }
-  }
-
-  async #suggest(): Promise<void> {
-    const conversation = await this.#connection.current;
-    const suggestion = await conversation?.suggest();
-    // The developer can be faster.
-    if (!this.#isWorking) {
-      this.#suggestion = suggestion ?? '';
-    }
-  }
-
-  async #runTurn(message: string): Promise<string> {
-    try {
-      const conversation = await this.#connection.open();
-      this.#connection.sessionId = conversation.id;
-      return await conversation.send(message);
-    } catch (error) {
-      this.#fail(error);
-      return 'failed';
-    }
+    void this.#turns.follow(waitForTurn);
   }
 
   /** The chat says what went wrong, and then this gives nothing. */

@@ -11,6 +11,7 @@ export const COMMANDS = [
   { hint: 'go on with an earlier session', name: 'sessions' },
   { hint: 'old sessions that still hold work', name: 'clean' },
   { hint: 'start a new session', name: 'new' },
+  { hint: 'leave, and let the agent finish its work', name: 'background' },
   { hint: 'keys', name: 'help' },
   { hint: 'leave', name: 'exit' },
 ] as const;

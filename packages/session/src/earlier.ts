@@ -87,7 +87,7 @@ export interface FoundSession {
 /** Finds the session that the developer wants to go on with, or starts a new one. */
 export function findOrStartSession(
   record: JobRecord,
-  options: Pick<OpenSessionOptions, 'home' | 'model' | 'repo' | 'resume'>,
+  options: Pick<OpenSessionOptions, 'home' | 'model' | 'newId' | 'repo' | 'resume'>,
 ): FoundSession {
   const folder = findTranscripts(options.home);
   if (options.resume !== undefined) {
@@ -95,11 +95,15 @@ export function findOrStartSession(
     const conversation = SessionManager.open(row.transcript, folder, row.repo);
     return { conversation, isNew: false, model: options.model ?? row.model, row };
   }
-  const { model, repo } = options;
+  const { model, newId, repo } = options;
   if (model === undefined) {
     throw new Error('Name a model with --model <provider>/<model>.');
   }
-  const conversation = SessionManager.create(repo, folder);
+  const conversation = SessionManager.create(
+    repo,
+    folder,
+    newId === undefined ? {} : { id: newId },
+  );
   const transcript = conversation.getSessionFile();
   if (transcript === undefined) {
     throw new Error('Pi gave no file for the conversation.');

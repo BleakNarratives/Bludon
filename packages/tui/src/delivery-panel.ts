@@ -17,10 +17,11 @@ export async function openDelivery(host: PanelHost, talk: Talk): Promise<void> {
   if (delivery === undefined) {
     return;
   }
+  const content = await createContent(delivery);
   const hasFiles = delivery.files.length > 0;
   host.open(
     new TextPanel(host.context, host.theme, {
-      content: createContent(delivery),
+      content,
       keys: hasFiles ? 'enter brings all   ↑ ↓ scroll   esc closes' : 'esc closes',
       onEnter: () => {
         host.close();
@@ -33,9 +34,9 @@ export async function openDelivery(host: PanelHost, talk: Talk): Promise<void> {
   );
 }
 
-function createContent({ apart, files }: Delivery): Content {
-  const shown = files.slice(0, FILES).map(({ kind, path, readDifference }) => {
-    const lines = readDifference();
+async function createContent({ apart, files }: Delivery): Promise<Content> {
+  const reading = files.slice(0, FILES).map(async ({ kind, path, readDifference }) => {
+    const lines = await readDifference();
     const { added, removed } = countChanges(lines.join('\n'));
     const rest = lines.length - LINES;
     return {
@@ -43,6 +44,7 @@ function createContent({ apart, files }: Delivery): Content {
       title: [toLine(path), `  ${kind}  +${added} -${removed}`] as const,
     };
   });
+  const shown = await Promise.all(reading);
   const others = files.slice(FILES);
   return (context, theme) => [
     ...apart.map((path) =>

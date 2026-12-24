@@ -78,13 +78,15 @@ class SessionsPanel implements Panel {
     const now = new Date();
     const own = this.#host.talk.sessionId;
     this.#finder.show(
-      sessions.map(({ id, isOpen, text, title, usedAt }) => {
+      sessions.map(({ id, state, text, title, usedAt }) => {
         const { group, time } = describeAge(usedAt, now);
-        const state = id === own ? 'this one' : 'open elsewhere';
         return {
           group,
           hidden: `${id} ${text}`,
-          hint: isOpen ? state : time,
+          hint:
+            id === own
+              ? 'this one'
+              : { closed: time, elsewhere: 'open elsewhere', works: 'works now' }[state],
           id,
           text: toLine(title) || 'no text',
         };
@@ -117,7 +119,10 @@ class SessionsPanel implements Panel {
 
   #open(id: string): void {
     const isOwn = id === this.#host.talk.sessionId;
-    if (!isOwn && this.#sessions.some((session) => session.id === id && session.isOpen)) {
+    if (
+      !isOwn &&
+      this.#sessions.some((session) => session.id === id && session.state === 'elsewhere')
+    ) {
       this.#frame.setText({ ...this.#text, title: 'Another Udon has this session open' });
       return;
     }

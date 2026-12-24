@@ -1,0 +1,137 @@
+import { WorkLeftError } from '@udon/events';
+import type { Outcome } from '@udon/events';
+import type { FileChoice, Place, UdonSession } from '@udon/session';
+import { RpcTarget } from 'capnweb';
+import type { RpcStub } from 'capnweb';
+
+import type { LiveSession } from './live.ts';
+import type {
+  OpenedSession,
+  ScreenLink,
+  SessionStatus,
+  WantedSession,
+  WorkLeft,
+} from './protocol.ts';
+
+/** What one connection can do with the session. A screen can only call what stands here. */
+export class Door extends RpcTarget {
+  readonly #live: LiveSession;
+  #screen: ScreenLink | undefined;
+
+  public constructor(live: LiveSession) {
+    super();
+    this.#live = live;
+  }
+
+  public async open(
+    wanted: WantedSession,
+    link: RpcStub<ScreenLink>,
+  ): Promise<OpenedSession | WorkLeft> {
+    const screen = keep(link);
+    // The terminal can close while the session opens.
+    this.#screen = screen;
+    try {
+      return await this.#live.open(wanted, screen);
+    } catch (error) {
+      if (error instanceof WorkLeftError) {
+        return { workLeft: error.files };
+      }
+      throw error;
+    }
+  }
+
+  public readStatus(): SessionStatus {
+    return this.#live.status;
+  }
+
+  public async send(message: string): Promise<Outcome> {
+    return this.#live.send(message);
+  }
+
+  public async steer(message: string): Promise<boolean> {
+    return this.#live.steer(message);
+  }
+
+  public async takeUnread(): Promise<readonly string[]> {
+    return this.#live.takeUnread();
+  }
+
+  public async waitForTurn(): Promise<Outcome> {
+    return this.#live.turn ?? 'done';
+  }
+
+  public async abort(): Promise<void> {
+    const session = await this.#live.use();
+    await session.abort();
+  }
+
+  public async suggest(): Promise<string | undefined> {
+    const session = await this.#live.use();
+    return session.suggest();
+  }
+
+  public async settleFile(file: string, choice: FileChoice): Promise<void> {
+    const session = await this.#live.use();
+    await session.settleFile(file, choice);
+  }
+
+  public async prepareDelivery(): ReturnType<UdonSession['prepareDelivery']> {
+    const session = await this.#live.use();
+    return session.prepareDelivery();
+  }
+
+  public async describePlace(): Promise<Place> {
+    const session = await this.#live.use();
+    return session.describePlace();
+  }
+
+  public async openPort(port: number): Promise<number | undefined> {
+    const session = await this.#live.use();
+    return session.openPort(port);
+  }
+
+  public async closePort(port: number): Promise<void> {
+    const session = await this.#live.use();
+    await session.closePort(port);
+  }
+
+  public async keepServers(): Promise<void> {
+    const session = await this.#live.use();
+    session.keepServers();
+  }
+
+  public async leave(): Promise<boolean> {
+    return this.#screen === undefined || this.#live.leave(this.#screen);
+  }
+
+  public async close(): Promise<void> {
+    await this.#live.close();
+  }
+}
+
+/** The connection forgets what a call brought when the call ends, so this keeps it. */
+function keep(link: RpcStub<ScreenLink>): ScreenLink {
+  const screen = link.dup();
+  return {
+    allowRecipe: async (question, key) => screen.allowRecipe(question, key),
+    allowRemote: async (place) => screen.allowRemote(place),
+    askValue: async (name, key) => screen.askValue(name, key),
+    onEvents: (events) => {
+      void tell(screen.onEvents(events));
+    },
+    onStep: (step) => {
+      void tell(screen.onStep(step));
+    },
+    takeBack: (key) => {
+      void tell(screen.takeBack(key));
+    },
+  };
+}
+
+async function tell(told: PromiseLike<unknown>): Promise<void> {
+  try {
+    await told;
+  } catch {
+    // The screen went, and the end of the connection says so.
+  }
+}

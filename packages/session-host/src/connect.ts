@@ -1,0 +1,181 @@
+import { once } from 'node:events';
+import { connect } from 'node:net';
+import type { Socket } from 'node:net';
+
+import { WorkLeftError } from '@udon/events';
+import type { Outcome } from '@udon/events';
+import type { UdonSession } from '@udon/session';
+import { RpcSession } from 'capnweb';
+import type { RpcStub } from 'capnweb';
+
+import { findAddress } from './address.ts';
+import type { Address } from './address.ts';
+import type { Door } from './door.ts';
+import type { HostedDelivery, OpenedSession, SessionStatus, WantedSession } from './protocol.ts';
+import { Screen } from './screen.ts';
+import type { ScreenDialogs } from './screen.ts';
+import { createWire } from './wire.ts';
+
+const RETRY_MS = 10;
+
+export interface HostedSession
+  extends
+    OpenedSession,
+    Pick<
+      UdonSession,
+      'abort' | 'closePort' | 'describePlace' | 'openPort' | 'send' | 'settleFile' | 'suggest'
+    > {
+  readonly keepServers: () => Promise<void>;
+  readonly prepareDelivery: () => Promise<HostedDelivery | undefined>;
+  readonly steer: (message: string) => Promise<boolean>;
+  readonly takeUnread: () => Promise<readonly string[]>;
+  readonly waitForTurn: () => Promise<Outcome>;
+  /** Settles when the process of the session has gone. */
+  readonly ended: Promise<void>;
+  /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */
+  readonly leave: () => Promise<boolean>;
+  /** Stops the work and closes the session. */
+  readonly close: () => Promise<void>;
+}
+
+export interface ConnectOptions extends ScreenDialogs {
+  readonly home: string;
+  readonly sessionId: string;
+  readonly wanted: WantedSession;
+  /** Starts the process of the session, when it does not run yet. */
+  readonly command: readonly string[];
+  /** The folder of the project. */
+  readonly folder: string;
+}
+
+/** Connects a screen to the process of a session, and starts that process when it is missing. */
+export async function connectSession(options: ConnectOptions): Promise<HostedSession> {
+  const address = await findAddress(options.home, options.sessionId);
+  const socket = (await tryToConnect(address)) ?? (await start(address, options));
+  const ended = waitForEnd(socket);
+  const door = new RpcSession<Door>(createWire(socket)).getRemoteMain();
+  try {
+    const opened = await door.open(options.wanted, new Screen(options));
+    if ('workLeft' in opened) {
+      throw new WorkLeftError(opened.workLeft);
+    }
+    const { history, id, isWorking, waiting } = opened;
+    const ends = createEnds(door, socket, ended);
+    return { ...createCalls(door), ...ends, ended, history, id, isWorking, waiting };
+  } catch (error) {
+    socket.end();
+    throw error;
+  }
+}
+
+/** Says what a session does now. Gives nothing when it has no process. */
+export async function readStatus(
+  home: string,
+  sessionId: string,
+): Promise<SessionStatus | undefined> {
+  const socket = await tryToConnect(await findAddress(home, sessionId));
+  if (socket === undefined) {
+    return undefined;
+  }
+  try {
+    return await new RpcSession<Door>(createWire(socket)).getRemoteMain().readStatus();
+  } catch {
+    return undefined;
+  } finally {
+    socket.end();
+  }
+}
+
+function createCalls(
+  door: RpcStub<Door>,
+): Omit<HostedSession, keyof OpenedSession | 'close' | 'ended' | 'leave'> {
+  return {
+    abort: async () => {
+      await askWhenThere(door.abort());
+    },
+    closePort: async (port) => door.closePort(port),
+    describePlace: async () => door.describePlace(),
+    keepServers: async () => door.keepServers(),
+    openPort: async (port) => door.openPort(port),
+    prepareDelivery: async () => door.prepareDelivery(),
+    send: async (message) => door.send(message),
+    settleFile: async (file, choice) => door.settleFile(file, choice),
+    steer: async (message) => door.steer(message),
+    suggest: async () => askWhenThere(door.suggest()),
+    takeUnread: async () => (await askWhenThere(door.takeUnread())) ?? [],
+    waitForTurn: async () => door.waitForTurn(),
+  };
+}
+
+function createEnds(
+  door: RpcStub<Door>,
+  socket: Socket,
+  ended: Promise<void>,
+): Pick<HostedSession, 'close' | 'leave'> {
+  return {
+    close: async () => {
+      await askWhenThere(door.close());
+      socket.end();
+      await ended;
+    },
+    leave: async () => {
+      const goesOn = await askWhenThere(door.leave());
+      socket.end();
+      await ended;
+      return goesOn ?? false;
+    },
+  };
+}
+
+/** A process that has gone does nothing any more, and that is what these calls want to know. */
+async function askWhenThere<Answer>(asked: PromiseLike<Answer>): Promise<Answer | undefined> {
+  try {
+    return await asked;
+  } catch {
+    return undefined;
+  }
+}
+
+async function start(
+  address: Address,
+  { command, folder }: Pick<ConnectOptions, 'command' | 'folder'>,
+): Promise<Socket> {
+  const host = Bun.spawn([...command], {
+    cwd: folder,
+    // A closed terminal must not stop it.
+    detached: true,
+    stderr: Bun.file(address.log),
+    stdin: 'ignore',
+    stdout: 'ignore',
+    windowsHide: true,
+  });
+  host.unref();
+  while (host.exitCode === null && host.signalCode === null) {
+    const socket = await tryToConnect(address);
+    if (socket !== undefined) {
+      return socket;
+    }
+    await Bun.sleep(RETRY_MS);
+  }
+  const reason = await Bun.file(address.log).text();
+  throw new Error(`The process of the session did not start.\n${reason.trim()}`);
+}
+
+async function tryToConnect({ socket: place }: Address): Promise<Socket | undefined> {
+  const socket = connect(place);
+  try {
+    await once(socket, 'connect');
+    return socket;
+  } catch {
+    socket.destroy();
+    return undefined;
+  }
+}
+
+async function waitForEnd(socket: Socket): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  socket.on('close', () => {
+    resolve(true);
+  });
+  await promise;
+}

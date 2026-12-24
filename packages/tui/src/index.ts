@@ -1,5 +1,6 @@
 import { createCliRenderer } from '@opentui/core';
 
+import type { LeftSession } from './end-talk.ts';
 import { Screen } from './screen.ts';
 import type { ScreenOptions } from './screen.ts';
 
@@ -16,10 +17,11 @@ export type {
   Question,
   SignInWay,
 } from './backend.ts';
+export type { LeftSession } from './end-talk.ts';
 export type { ScreenOptions } from './screen.ts';
 
-/** Opens the screen until the developer leaves. Gives the id of the session that was open last. */
-export async function openScreen(options: ScreenOptions): Promise<string | undefined> {
+/** Opens the screen until the developer leaves. Gives the session that was open last. */
+export async function openScreen(options: ScreenOptions): Promise<LeftSession> {
   const renderer = await createCliRenderer({
     // A click must not take the cursor out of the message box.
     autoFocus: false,

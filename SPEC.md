@@ -187,7 +187,8 @@ udon/
         wizard/               the setup screens
   packages/
     tui/                      the session screen, panels, themes. It reads events and knows no engine
-    session/                  opens a session and connects the parts, the only entry for a screen
+    session/                  opens a session and connects the parts
+    session-host/             runs a session in its own process, and connects the screens to it
     workflow/                 stages, approvals, resume
     advisors/                 standing watchers, with the watchdog
     narrator/                 current work and the decision list
@@ -225,7 +226,7 @@ udon/
 
 - Dependencies point down only. A package never imports one from its own layer or a layer above:
   1. `apps/cli`
-  2. `session`
+  2. `session-host`, then `session`
   3. `workflow`, `advisors`, `narrator`
   4. `agents`
   5. `memory`, `rules`, `checks`, `workspace`, `environment`
@@ -282,7 +283,9 @@ Two separate things:
 | This computer             | Stops, then continues when it wakes | First  |
 | A server of the developer | Work goes on                        | Second |
 
-- The engine is a background process. The TUI connects to it through the event stream, also over the network. A closed terminal stops nothing.
+- The engine is a background process, one for each session. The TUI connects to it through the event stream. A closed terminal stops nothing.
+- A session can be streamed anywhere. The user decided this on 2026-12-24. The screen is only one of its viewers, and it holds nothing that the session needs.
+  So the same connection can later serve a phone, a web page, another computer or a teammate. "Stream a session" below has the steps.
 - `session-host` is a provider kind, like `sandbox`. The wizard asks for a default, and each new session can change it.
 - The session environment is not the sandbox. It holds the logins and lives as long as the session. Agent commands never run in it when a remote sandbox is set.
 - A server needs its own model logins. Read each provider's subscription terms before we support a subscription there.
@@ -588,6 +591,22 @@ A CRDT merges letter by letter. Rule 1 asks a person in exactly that case, so th
 - Letter-by-letter editing of one open file by two people needs a CRDT. "Ready for multiplayer" below shows how it fits on top.
 
 Cost of this choice: the session host decides the order, so a side without a connection keeps its changes until it can reach the host.
+
+### Stream a session
+
+The user decided on 2026-12-24 that a session can be streamed anywhere, and that this is the first step to multiplayer. The steps are proposed.
+
+What exists: the engine runs in its own process, and a screen joins through a connection. A screen that comes later gets the story of the session until now, and then the news.
+The connection carries lines of text, so it does not care if a local socket or the network is below it.
+
+1. **One screen on this computer.** Built, see "Work in the background". A second screen gets a refusal.
+2. **Many viewers of one session.** Each one gets the story and the news. Only one of them writes at first, and the others watch.
+3. **Over the network.** Another transport below the same calls, for the phone, a web page and a server. It needs a sign-in for each viewer, encryption, and a way through the home network.
+   A viewer that loses the connection asks for the news after the last event that it has, so each event needs a number.
+4. **Many people who write.** Each message, answer and approval names its author. A question goes to everybody, and the first answer counts. Roles say who may watch, write and approve.
+
+- A viewer sees what the agent sees, also the output of commands. So a stream to another person starts only when the developer shares the session, and it can be a view without the right to write.
+- Two people who type in one file are another problem. The next section has it.
 
 ### Ready for multiplayer
 
@@ -1106,9 +1125,23 @@ A search on 2026-12-24, in the issues of Claude Code and Codex. What we do about
 
 Also open: sessions of all folders in one list, a name for a session, and a project folder that got another name.
 
-### Work in the background, proposed
+### Work in the background
 
-The user asked for this on 2026-12-24, as in the agent view of Claude Code. Nothing is built.
+The user asked for this on 2026-12-24, as in the agent view of Claude Code. The first step is built, the rest is proposed.
+
+Built:
+
+- `packages/session-host` runs one session in a process of its own. The screen starts it with the hidden command `udon host <id>`, and it belongs to no terminal.
+- They talk over a local socket in `~/.config/udon/run`, a folder that only the user can open. On Windows it is a named pipe, which is not tried yet.
+  `capnweb` (Cloudflare, MIT, no dependencies) carries the calls in both directions. Our own part is the transport for a socket, because the package has none.
+- Ctrl+C stops the work and ends the process, as before. `/background` leaves, and the agent finishes its turn and the messages that it has not read. A closed terminal does the same as `/background`.
+- The process ends when no screen is there and nothing is left to do. `udon --resume` shows such a session as "works now", and opens it in the middle of its work.
+- When the process breaks, the chat says so, and the next message opens the session again.
+- Without a screen, the answer to each question of Udon is no. So a new recipe or a remote place does not start on its own.
+- `udon run` and `udon resume` keep the engine in their own process, because a script waits for the result.
+
+Not built: the groups, the question at Ctrl+C, answers from the list, a copy of its own for each session in the background, the limits, the line about the result, and the messages of the computer.
+Until the limits exist, only the end of the turn stops a session in the background.
 
 What hurts people there, from the same search:
 
@@ -1119,7 +1152,7 @@ What hurts people there, from the same search:
 - With more than two or three agents, people lose track, and the review takes all their time ([7](https://news.ycombinator.com/item?id=45110075), [8](https://news.ycombinator.com/item?id=46993479)).
 - Agents in one folder overwrite the work of each other ([9](https://news.ycombinator.com/item?id=46993479)).
 
-The design:
+The whole design:
 
 - There is no second kind of thing. A session in the background is a session, with the same id, list and `--resume`.
 - The list of the sessions gets its groups from the state: Needs you, Ready to look at, Works, then the days. `udon agents` and `/agents` open the same list. A message typed there starts a new session in the background.
@@ -1402,7 +1435,7 @@ First real job: one past bug from a large private repository, in a copy without 
 The tests of the original fix passed on the result. Before the fix, one of them failed.
 Later jobs work the same way. The tasks and their code stay out of this repository, because it becomes public.
 
-Not built yet: the background process. A closed terminal still stops the work.
+A closed terminal does not stop the work any more, see "Work in the background".
 
 ## How we measure Udon
 

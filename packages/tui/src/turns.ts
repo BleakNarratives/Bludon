@@ -1,0 +1,115 @@
+import type { Conversation } from './backend.ts';
+import type { Connection } from './connection.ts';
+
+export interface TurnEvents {
+  readonly onChange: () => void;
+  readonly onFail: (error: unknown) => void;
+  readonly onStart: () => void;
+}
+
+/** The turns of one session, one after the other. What the agent has not read starts the next one. */
+export class Turns {
+  readonly #connection: Connection;
+  readonly #events: TurnEvents;
+  /** Messages that the agent could not read in the turn before. */
+  readonly #unread: string[] = [];
+  #isWorking = false;
+  #suggestion = '';
+
+  public constructor(connection: Connection, events: TurnEvents) {
+    this.#connection = connection;
+    this.#events = events;
+  }
+
+  public get isWorking(): boolean {
+    return this.#isWorking;
+  }
+
+  /** The most logical next message. Empty when there is none. */
+  public get suggestion(): string {
+    return this.#suggestion;
+  }
+
+  /** Gives the agent a message, in the turn that runs or in a new one. */
+  public async say(message: string): Promise<void> {
+    if (this.#isWorking) {
+      const wasRead = await this.#connection.steer(message);
+      if (wasRead) {
+        return;
+      }
+    }
+    this.#unread.push(message);
+    // The turn can have ended while the agent was asked.
+    if (!this.isWorking) {
+      const messages = this.#unread.splice(0);
+      await this.follow(async () => this.#send(messages));
+    }
+  }
+
+  /** Stops the step that runs now. The messages wait for the next turn. */
+  public async interrupt(): Promise<void> {
+    const conversation = await this.#connection.current;
+    // The agent would read them while it stops, and then say nothing.
+    this.#unread.unshift(...((await conversation?.takeUnread()) ?? []));
+    await conversation?.abort();
+  }
+
+  /** Gives back the messages that nobody has read. */
+  public async takeBack(): Promise<readonly string[]> {
+    return this.#takeUnread(await this.#connection.current);
+  }
+
+  public async abort(): Promise<void> {
+    const conversation = await this.#connection.current;
+    await conversation?.abort();
+  }
+
+  /** Follows one turn, and then gives the agent what it has not read. */
+  public async follow(turn: () => Promise<string>): Promise<void> {
+    this.#isWorking = true;
+    this.#suggestion = '';
+    this.#events.onStart();
+    let outcome = await this.#run(turn);
+    while (outcome !== 'failed') {
+      const next = await this.#takeUnread(await this.#connection.current);
+      if (next.length === 0) {
+        break;
+      }
+      outcome = await this.#run(async () => this.#send(next));
+    }
+    this.#isWorking = false;
+    this.#events.onChange();
+    if (outcome === 'done') {
+      await this.#suggest();
+    }
+  }
+
+  async #takeUnread(conversation: Conversation | undefined): Promise<readonly string[]> {
+    const unread = (await conversation?.takeUnread()) ?? [];
+    return [...unread, ...this.#unread.splice(0)];
+  }
+
+  async #suggest(): Promise<void> {
+    const conversation = await this.#connection.current;
+    const suggestion = await conversation?.suggest();
+    // The developer can be faster.
+    if (!this.#isWorking) {
+      this.#suggestion = suggestion ?? '';
+    }
+  }
+
+  async #run(turn: () => Promise<string>): Promise<string> {
+    try {
+      return await turn();
+    } catch (error) {
+      this.#events.onFail(error);
+      return 'failed';
+    }
+  }
+
+  async #send(messages: readonly string[]): Promise<string> {
+    const conversation = await this.#connection.open();
+    this.#connection.sessionId = conversation.id;
+    return conversation.send(messages.join('\n\n'));
+  }
+}

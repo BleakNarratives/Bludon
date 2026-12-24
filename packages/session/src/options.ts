@@ -25,6 +25,8 @@ export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
   readonly home: string;
   readonly repo: string;
+  /** The id of a new session. The engine makes one when it is missing. */
+  readonly newId?: string | undefined;
   /** `<provider>/<model>`. A resumed session keeps its own model when this is missing. */
   readonly model?: string | undefined;
   readonly providers: readonly ModelProvider[];

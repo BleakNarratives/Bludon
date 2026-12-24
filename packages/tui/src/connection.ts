@@ -48,8 +48,9 @@ export class Connection {
 
   public async open(): Promise<Conversation> {
     this.#conversation ??= this.#start();
+    const opening = this.#conversation;
     try {
-      return await this.#conversation;
+      return await opening;
     } catch (error) {
       // The next message tries again, for example after a sign-in.
       this.#conversation = undefined;
@@ -81,7 +82,7 @@ export class Connection {
   public async steer(message: string): Promise<boolean> {
     try {
       const conversation = await this.#conversation;
-      return conversation?.steer(message) ?? false;
+      return (await conversation?.steer(message)) ?? false;
     } catch {
       return false;
     }
@@ -95,12 +96,36 @@ export class Connection {
     await this.#closing;
   }
 
+  /** Leaves the session. Gives true when it goes on without a screen. */
+  public async leave(): Promise<boolean> {
+    try {
+      const conversation = await this.#conversation;
+      return (await conversation?.leave()) ?? false;
+    } catch {
+      return false;
+    }
+  }
+
   /** Opens only when another session has closed. */
   public startAfter(closing: Promise<void>): void {
     this.#closing = closing;
   }
 
   async #start(): Promise<Conversation> {
+    const conversation = await this.#ask();
+    void this.#follow(conversation);
+    return conversation;
+  }
+
+  /** The process of a session can break. The next message opens the session again. */
+  async #follow(conversation: Conversation): Promise<void> {
+    await conversation.ended;
+    if ((await this.#conversation) === conversation) {
+      this.#conversation = undefined;
+    }
+  }
+
+  async #ask(): Promise<Conversation> {
     await this.#closing;
     const { onEvent, onRecipe, onRemote } = this.#events;
     const asking = new AbortController();

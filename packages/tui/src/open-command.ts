@@ -55,10 +55,19 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       void host.startSession();
       break;
     }
+    case 'background':
     case 'exit': {
-      host.leave();
+      leave(command, host);
       break;
     }
+  }
+}
+
+function leave(command: 'background' | 'exit', host: CommandHost): void {
+  if (command === 'background') {
+    host.leaveWorking();
+  } else {
+    host.leave();
   }
 }
 

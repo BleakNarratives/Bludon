@@ -41,7 +41,7 @@ export interface Delivery {
     readonly path: string;
     readonly kind: 'changed' | 'deleted' | 'new';
     /** Gives lines with a sign and a number, for example `+12 text`. */
-    readonly readDifference: () => readonly string[];
+    readonly readDifference: () => Promise<readonly string[]>;
   }[];
   /** Both sides changed these. The project keeps its own text. */
   readonly apart: readonly string[];
@@ -54,11 +54,17 @@ export interface Conversation {
   readonly id: string;
   /** What was said before the session was opened again. */
   readonly history: readonly UdonEvent[];
+  /** The agent works already, because the session went on without a screen. */
+  readonly isWorking: boolean;
+  /** Messages from before that the agent has not read. */
+  readonly waiting: readonly { readonly answer: UdonEvent | undefined; readonly text: string }[];
+  /** Waits for the end of the turn that runs now. */
+  readonly waitForTurn: () => Promise<Outcome>;
   readonly send: (message: string) => Promise<Outcome>;
   /** A `quick_answer` event can follow. Gives false when the turn is already over. */
-  readonly steer: (message: string) => boolean;
+  readonly steer: (message: string) => Promise<boolean>;
   /** Takes back the messages that the agent has not read. */
-  readonly takeUnread: () => readonly string[];
+  readonly takeUnread: () => Promise<readonly string[]>;
   /** The most logical next message of the developer. Gives nothing when there is no clear one. */
   readonly suggest: () => Promise<string | undefined>;
   /** Says which text a file gets that waits for the developer. */
@@ -72,8 +78,13 @@ export interface Conversation {
   readonly closePort: (port: number) => Promise<void>;
   readonly abort: () => Promise<void>;
   /** Leaves the servers of the agent alone at `close`, because the session opens again at once. */
-  readonly keepServers: () => void;
+  readonly keepServers: () => Promise<void>;
+  /** Stops the work. */
   readonly close: () => Promise<void>;
+  /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */
+  readonly leave: () => Promise<boolean>;
+  /** Settles when the engine has gone, also when it broke. */
+  readonly ended: Promise<void>;
 }
 
 /** What Udon does until a session is open. */
@@ -139,8 +150,8 @@ export interface EarlierSession {
   readonly model: string | undefined;
   /** Null when the session works in the folder of the developer. */
   readonly sandbox: string | null;
-  /** A Udon has it open now, so no other one can open it. */
-  readonly isOpen: boolean;
+  /** It works without a screen, or another Udon shows it and so no other one can open it. */
+  readonly state: 'closed' | 'elsewhere' | 'works';
 }
 
 /** An old session with work that is nowhere else. */

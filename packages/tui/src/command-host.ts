@@ -16,4 +16,6 @@ export interface CommandHost extends PanelHost {
   readonly copy: (text: string) => Promise<void>;
   readonly save: () => Promise<void>;
   readonly leave: () => void;
+  /** Leaves, and the agent finishes its work without a screen. */
+  readonly leaveWorking: () => void;
 }

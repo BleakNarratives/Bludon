@@ -2,6 +2,8 @@ import { decodePasteBytes } from '@opentui/core';
 import type { CliRenderer, KeyEvent, MouseEvent, RenderContext, Selection } from '@opentui/core';
 
 import type { Backend, ModelChoice } from './backend.ts';
+import { endTalk, stopAndClose } from './end-talk.ts';
+import type { Ending, LeftSession } from './end-talk.ts';
 import { pressKey } from './keys.ts';
 import { Layout } from './layout.ts';
 import { openCommand } from './open-command.ts';
@@ -10,7 +12,6 @@ import { Panels } from './panels.ts';
 import { SessionView } from './session-view.ts';
 import { Stage } from './stage.ts';
 import { Talk } from './talk.ts';
-import type { Theme } from './theme.ts';
 
 const TICK_MS = 125;
 
@@ -32,11 +33,13 @@ export class Screen implements CommandHost {
   readonly #layout: Layout;
   readonly #panels: Panels;
   readonly #earlier: ScreenOptions['earlier'];
-  readonly #left = Promise.withResolvers<boolean>();
+  readonly #left = Promise.withResolvers<Ending>();
   #talk: Talk;
   #model: ModelChoice;
   #branch: string | undefined;
   #wasWorking = false;
+  /** The session can still send news, and nothing can draw it any more. */
+  #hasLeft = false;
 
   public constructor(renderer: CliRenderer, { backend, earlier, model }: ScreenOptions) {
     this.#earlier = earlier;
@@ -65,7 +68,7 @@ export class Screen implements CommandHost {
     this.view.composer.focus();
   }
 
-  public get theme(): Theme {
+  public get theme(): Stage['theme'] {
     return this.stage.theme;
   }
 
@@ -79,8 +82,8 @@ export class Screen implements CommandHost {
     return model === undefined || model.id === this.#model.id ? this.#model : model;
   }
 
-  /** Runs until the developer leaves, and gives the id of the last session. */
-  public async run(): Promise<string | undefined> {
+  /** Runs until the developer leaves. */
+  public async run(): Promise<LeftSession> {
     const timer = setInterval(() => {
       this.#tick();
     }, TICK_MS);
@@ -92,12 +95,11 @@ export class Screen implements CommandHost {
     } else if (this.#earlier !== undefined) {
       void this.startSession(this.#earlier.id, this.#earlier.model);
     }
-    await this.#left.promise;
+    const how = await this.#left.promise;
+    this.#hasLeft = true;
     clearInterval(timer);
     this.stage.leave();
-    await this.#talk.stop();
-    await this.#talk.close();
-    return this.#talk.sessionId;
+    return endTalk(this.#talk, how);
   }
 
   public readonly open: CommandHost['open'] = (panel) => {
@@ -111,7 +113,12 @@ export class Screen implements CommandHost {
   public readonly isOpen: CommandHost['isOpen'] = (panel) => this.#panels.current === panel;
 
   public readonly leave = (): void => {
-    this.#left.resolve(true);
+    this.#left.resolve('ends');
+  };
+
+  /** The session goes on without a screen until its work is done. */
+  public readonly leaveWorking = (): void => {
+    this.#left.resolve('goes on');
   };
 
   /** Starts a new session, or opens an earlier one. */
@@ -153,7 +160,7 @@ export class Screen implements CommandHost {
   #createTalk(): Talk {
     const talk = new Talk(this.backend, this.#model.id, {
       onChange: () => {
-        if (talk === this.#talk) {
+        if (talk === this.#talk && !this.#hasLeft) {
           this.view.chat.update();
         }
       },
@@ -188,7 +195,7 @@ export class Screen implements CommandHost {
       void this.copy(selection.getSelectedText());
     });
     // The terminal was closed, or somebody stopped the program.
-    this.#renderer.on('destroy', this.leave);
+    this.#renderer.on('destroy', this.leaveWorking);
     this.#renderer.on('resize', () => {
       this.#fit();
     });
@@ -289,9 +296,4 @@ export class Screen implements CommandHost {
       this.#showTitle();
     }
   }
-}
-
-async function stopAndClose(talk: Talk): Promise<void> {
-  await talk.stop();
-  await talk.close();
 }

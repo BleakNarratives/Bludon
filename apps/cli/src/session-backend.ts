@@ -1,14 +1,9 @@
-import { localRunner } from '@udon/sandbox-local';
-import {
-  findUsualPlace,
-  listSessions,
-  openSession,
-  readHistory,
-  saveUsualPlace,
-} from '@udon/session';
-import type { Backend } from '@udon/tui';
+import { findUsualPlace, listSessions, readHistory, saveUsualPlace } from '@udon/session';
+import { connectSession, readStatus } from '@udon/session-host';
+import type { Backend, EarlierSession } from '@udon/tui';
 
-import { chooseSandbox, listSandboxes, PLUGINS } from './home.ts';
+import { chooseSandbox } from './home.ts';
+import { nameHostCommand } from './host.ts';
 import { createPlaceBackend } from './place-backend.ts';
 
 /** The sessions of one project, for the screen. */
@@ -28,30 +23,39 @@ export function createSessionBackend(
 > {
   return {
     ...createPlaceBackend(home),
-    listSessions: async () => listSessions(home, repo),
+    listSessions: async () => {
+      const sessions = await listSessions(home, repo);
+      return Promise.all(
+        sessions.map(async ({ id, isOpen, model, sandbox: place, text, title, usedAt }) => ({
+          id,
+          model,
+          sandbox: place,
+          state: isOpen ? await readState(home, id) : 'closed',
+          text,
+          title,
+          usedAt,
+        })),
+      );
+    },
     open: async ({ model, moveTo, onRecipe, onRemote, onStep, session }, onEvent) => {
-      const opened = await openSession({
+      const id = session ?? Bun.randomUUIDv7();
+      return connectSession({
+        command: nameHostCommand(id),
+        folder: repo,
         home,
-        model,
-        moveTo,
         onEvent,
         onRecipe,
         onRemote,
         onStep,
-        providers: PLUGINS,
-        repo,
-        resume: session,
-        runner: localRunner,
-        // The project can get a recipe while the screen is open.
-        sandbox: await chooseSandbox(moveTo?.place ?? sandbox, repo),
-        sandboxes: listSandboxes(home),
-      });
-      return {
-        ...opened,
-        close: async () => {
-          await opened[Symbol.asyncDispose]();
+        sessionId: id,
+        wanted: {
+          model,
+          moveTo,
+          resume: session,
+          // The project can get a recipe while the screen is open.
+          sandbox: await chooseSandbox(moveTo?.place ?? sandbox, repo),
         },
-      };
+      });
     },
     readHistory: async (id) => readHistory(home, id),
     readUsualPlace: async () => {
@@ -60,4 +64,10 @@ export function createSessionBackend(
     },
     saveUsualPlace: async (place) => saveUsualPlace(home, repo, place),
   };
+}
+
+/** Another process has the session. It can work there without a screen. */
+async function readState(home: string, id: string): Promise<EarlierSession['state']> {
+  const status = await readStatus(home, id);
+  return status === undefined || status.hasScreen ? 'elsewhere' : 'works';
 }

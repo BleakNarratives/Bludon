@@ -4,6 +4,7 @@ import { clean } from '@udon/events';
 import manifest from '../package.json' with { type: 'json' };
 import { showEnvironment } from './environment.ts';
 import { DEFAULT_MODEL } from './home.ts';
+import { host } from './host.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
 import { setUp } from './setup.ts';
@@ -83,6 +84,12 @@ program
   .action(async ({ sandbox }) => {
     process.exitCode = await showEnvironment(sandbox);
   });
+
+program
+  .command('host', { hidden: true })
+  .description('run one session for the screens that connect to it; Udon starts this itself')
+  .argument('<id>')
+  .action(host);
 
 program
   .command('login')
