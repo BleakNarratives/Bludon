@@ -1,5 +1,5 @@
-import { readProjectJobs } from '@udon/config';
-import type { ProjectJobs } from '@udon/config';
+import { parseProjectJobs, readProjectJobs } from '@udon/config';
+import type { ProjectJobs, WorkJob } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
@@ -8,10 +8,18 @@ import type { CrewOptions } from './crew.ts';
 import { readRule } from './open-ways.ts';
 import type { RecipeDialog } from './recipe-gate.ts';
 
-const NOT_ALLOWED =
+const NOT_WATCHED =
   'Nobody watches this session, because you did not allow the jobs in .udon/config.yaml.';
-
 const GONE = 'Nobody watches this session, because .udon/config.yaml has no watching job any more.';
+const NOT_ALLOWED =
+  'The flow did not start, because you did not allow the jobs in .udon/config.yaml.';
+const NO_JOBS = `This project has no jobs. Write them in .udon/config.yaml, for example:
+jobs:
+  plan:
+    do: Write a plan. Change no file.
+    approval: true
+  build:
+    needs: plan`;
 
 export type { Crew } from './crew.ts';
 
@@ -25,67 +33,123 @@ export interface JobsOptions extends Omit<CrewOptions, 'mayUse'> {
 }
 
 /**
- * Opens the agents that the project describes. They cost model calls and read all of the work, so
- * the developer allows each text of them once. The session waits for that, because else the agent
- * would start its first job without them.
+ * The agents that the project describes. They cost model calls and read all of the work, so the
+ * developer allows each text of them once.
  */
-export async function openCrew(options: JobsOptions): Promise<Crew> {
-  const { home, providers, repo } = options;
-  const mayUse = await readRule({ home, project: repo, providers });
-  const crew = new Crew({ ...options, mayUse });
-  await startJobs(crew, options);
-  return crew;
-}
+export class ProjectWork {
+  public readonly crew: Crew;
+  readonly #options: JobsOptions;
+  readonly #project: string;
+  /** The text whose agents watch now. */
+  #started = '';
 
-async function startJobs(crew: Crew, options: JobsOptions): Promise<void> {
-  const { onEvent, record, repo } = options;
-  const project = await findProject(repo);
-  let jobs: ProjectJobs | undefined;
-  try {
-    jobs = await readProjectJobs(project);
-  } catch (error) {
-    const problem = error instanceof Error ? error.message : String(error);
-    onEvent({ names: [], problem, type: 'watchers' });
-    return;
+  private constructor(crew: Crew, options: JobsOptions, project: string) {
+    this.crew = crew;
+    this.#options = options;
+    this.#project = project;
   }
-  if (jobs === undefined || jobs.watchers.length === 0) {
-    if (hasText(record.trustedJobs(project))) {
-      onEvent({ names: [], problem: GONE, type: 'watchers' });
-      record.trustJobs(project, '');
+
+  /**
+   * Starts the agents that watch. The session waits for the answer of the developer, because else
+   * the agent would start its first job without them.
+   */
+  public static async open(options: JobsOptions): Promise<ProjectWork> {
+    const { home, providers, repo } = options;
+    const mayUse = await readRule({ home, project: repo, providers });
+    const work = new ProjectWork(
+      new Crew({ ...options, mayUse }),
+      options,
+      await findProject(repo),
+    );
+    try {
+      await work.#startWatchers();
+    } catch (error) {
+      work.#warn(error instanceof Error ? error.message : String(error));
     }
-    return;
+    return work;
   }
-  if (record.trustedJobs(project) === jobs.text) {
-    await crew.start(jobs.watchers);
-    return;
+
+  /** The jobs that do a request. Rejects when there are none, or when the developer says no. */
+  public readonly allowJobs = async (): Promise<readonly WorkJob[]> => {
+    const jobs = await readProjectJobs(this.#project);
+    if (jobs === undefined || jobs.workers.length === 0) {
+      throw new Error(NO_JOBS);
+    }
+    if (!(await this.#allow(jobs, 'flow'))) {
+      throw new Error(NOT_ALLOWED);
+    }
+    if (this.#started !== jobs.text) {
+      await this.#start(jobs);
+    }
+    return jobs.workers;
+  };
+
+  async #startWatchers(): Promise<void> {
+    const { record } = this.#options;
+    const jobs = await readProjectJobs(this.#project);
+    if (jobs === undefined || jobs.watchers.length === 0) {
+      if (hadWatchers(record.trustedJobs(this.#project))) {
+        this.#warn(GONE);
+        record.trustJobs(this.#project, '');
+      }
+      return;
+    }
+    if (await this.#allow(jobs, 'jobs')) {
+      await this.#start(jobs);
+    } else if (!this.crew.signal.aborted) {
+      this.#warn(NOT_WATCHED);
+    }
   }
-  await askFirst(crew, options, { jobs, project });
+
+  async #start({ text, watchers }: ProjectJobs): Promise<void> {
+    this.#started = text;
+    await this.crew.start(watchers);
+  }
+
+  async #allow({ text }: ProjectJobs, kind: 'flow' | 'jobs'): Promise<boolean> {
+    const { dialog, record } = this.#options;
+    const before = record.trustedJobs(this.#project);
+    if (before === text) {
+      return true;
+    }
+    const question = {
+      ...(hasText(before) && { changes: compareTexts(before, text) }),
+      isFirst: !hasText(before),
+      kind,
+      recipe: text,
+      secrets: [],
+    } as const;
+    const { signal } = this.crew;
+    const isAllowed = (await dialog?.allow(question, signal).catch(() => false)) ?? false;
+    if (!isAllowed || signal.aborted) {
+      return false;
+    }
+    record.trustJobs(this.#project, text);
+    return true;
+  }
+
+  #warn(problem: string): void {
+    this.#options.onEvent({ names: [], problem, type: 'watchers' });
+  }
 }
 
-async function askFirst(
-  crew: Crew,
-  { dialog, onEvent, record }: JobsOptions,
-  { jobs, project }: { readonly jobs: ProjectJobs; readonly project: string },
-): Promise<void> {
-  const { signal } = crew;
-  const { text, watchers } = jobs;
-  const before = record.trustedJobs(project);
-  const question = {
-    ...(hasText(before) && { changes: compareTexts(before, text) }),
-    isFirst: !hasText(before),
-    kind: 'jobs',
-    recipe: text,
-    secrets: [],
-  } as const;
-  const isAllowed = (await dialog?.allow(question, signal).catch(() => false)) ?? false;
-  if (signal.aborted) {
-    return;
+/** The models that the jobs of a project name. A file with a mistake gets its message elsewhere. */
+export async function listJobModels(repo: string): Promise<readonly string[]> {
+  try {
+    const jobs = await readProjectJobs(await findProject(repo));
+    return [
+      ...new Set((jobs?.workers ?? []).flatMap(({ model = '' }) => (model === '' ? [] : [model]))),
+    ];
+  } catch {
+    return [];
   }
-  if (isAllowed) {
-    record.trustJobs(project, text);
-    await crew.start(watchers);
-  } else {
-    onEvent({ names: [], problem: NOT_ALLOWED, type: 'watchers' });
+}
+
+function hadWatchers(trusted: string | null): boolean {
+  try {
+    return hasText(trusted) && parseProjectJobs(trusted).watchers.length > 0;
+  } catch {
+    return true;
   }
 }
 

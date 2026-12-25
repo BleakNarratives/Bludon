@@ -49,6 +49,9 @@ export interface Delivery {
   readonly bring: () => Promise<readonly string[]>;
 }
 
+/** What happens with a flow that waits. */
+export type FlowOrder = { readonly kind: 'end' } | { readonly kind: 'go-on' };
+
 /** A session of the engine. */
 export interface Conversation {
   readonly id: string;
@@ -63,6 +66,8 @@ export interface Conversation {
   /** Waits for the end of the turn that runs now. */
   readonly waitForTurn: () => Promise<Outcome>;
   readonly send: (message: string) => Promise<Outcome>;
+  /** Settles when a job needs the developer, or at the end. The `flow` events say how it goes. */
+  readonly runFlow: (order: FlowOrder) => Promise<Outcome>;
   /** A `quick_answer` event can follow. Gives false when the turn is already over. */
   readonly steer: (message: string) => Promise<boolean>;
   /** Takes back the messages that the agent has not read. */
@@ -136,8 +141,8 @@ export interface KnownPlace {
 }
 
 export interface RecipeQuestion {
-  /** `jobs` asks about the agents that the project describes, and not about its recipe. */
-  readonly kind: 'jobs' | 'recipe';
+  /** `jobs` asks about the agents that watch, and `flow` about all agents of the project. */
+  readonly kind: 'flow' | 'jobs' | 'recipe';
   readonly recipe: string;
   /** Without a yes, the recipe does not run at all. Otherwise it only gets no secrets. */
   readonly isFirst: boolean;

@@ -1,6 +1,6 @@
 import { WorkLeftError } from '@udon/events';
 import type { Outcome } from '@udon/events';
-import type { CheckOrder, FileChoice, Place, UdonSession } from '@udon/session';
+import type { CheckOrder, FileChoice, FlowOrder, Place, UdonSession } from '@udon/session';
 import { RpcTarget } from 'capnweb';
 import type { RpcStub } from 'capnweb';
 
@@ -47,6 +47,10 @@ export class Door extends RpcTarget {
 
   public async send(message: string): Promise<Outcome> {
     return this.#live.send(message);
+  }
+
+  public async runFlow(order: FlowOrder): Promise<Outcome> {
+    return this.#live.runFlow(order);
   }
 
   public async sendAway(message: string): Promise<void> {

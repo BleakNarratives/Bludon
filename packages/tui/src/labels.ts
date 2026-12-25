@@ -2,6 +2,7 @@ import type { OpenPort, Place } from './backend.ts';
 import { describeCheck } from './check-words.ts';
 import { countDecisions, findOpen } from './decision-words.ts';
 import type { Facts } from './facts.ts';
+import { nameFlow } from './flow-words.ts';
 import type { Label } from './status.ts';
 
 const FULL_PERCENT = 100;
@@ -36,11 +37,18 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
     { icon: ICONS.model, role: 'info', text: model },
     ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
     createLimit('context', contextPercent, 'works'),
+    ...createFlow(facts),
     ...createDecisions(facts),
     ...createCheck(facts),
     ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
     ...(weekPercent === undefined ? [] : [createLimit('week', weekPercent)]),
   ];
+}
+
+/** How far the jobs of a flow are. */
+function createFlow({ flow }: Facts): readonly Label[] {
+  const label = flow === undefined ? undefined : nameFlow(flow);
+  return label === undefined ? [] : [{ command: 'flow', ...label }];
 }
 
 /** The last check in a clean sandbox. */

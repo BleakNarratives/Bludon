@@ -1,6 +1,6 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 
-import { createDesk, waitForFile } from './desk.fixture.ts';
+import { createDesk, readProcess, waitForEnd, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 
 // Each test runs the real command in a terminal, also on a busy computer.
@@ -123,23 +123,4 @@ async function finishAway(desk: Desk, answers: Parameters<Desk['open']>[0]): Pro
   await screen.exited;
   await desk.file('go').write('');
   await waitForEnd(desk);
-}
-
-async function readProcess(desk: Desk): Promise<number> {
-  return Number(await desk.file('pid').text());
-}
-
-/** Waits until the process of the session has gone. */
-async function waitForEnd(desk: Desk): Promise<string> {
-  const id = await readProcess(desk);
-  const deadline = performance.now() + 20_000;
-  while (performance.now() < deadline) {
-    try {
-      process.kill(id, 0);
-    } catch {
-      return 'gone';
-    }
-    await Bun.sleep(20);
-  }
-  return `process ${id} still runs`;
 }

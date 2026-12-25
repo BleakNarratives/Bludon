@@ -2,15 +2,18 @@ import { z } from 'zod';
 
 import { check } from './check.ts';
 import { decision } from './decision.ts';
+import { flow } from './flow.ts';
 
 export { readCheck } from './check.ts';
 export type { Check } from './check.ts';
 export { readDecisions } from './decision.ts';
 export type { Decision } from './decision.ts';
+export { describePause, findPaused } from './flow.ts';
+export type { Flow, FlowJob } from './flow.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 10;
+export const STREAM_VERSION = 11;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -123,6 +126,15 @@ const udonEvent = z.discriminatedUnion('type', [
     job: z.string(),
     text: z.string(),
     type: z.literal('watch_note'),
+  }),
+  /** How far the flow is. It takes the place of the one before. */
+  z.strictObject({ flow, type: z.literal('flow') }),
+  /** An agent of its own starts a job of the flow. `at` counts from 1. */
+  z.strictObject({
+    at: z.number(),
+    count: z.number(),
+    job: z.string(),
+    type: z.literal('job_started'),
   }),
   /** All choices that the agent made without the developer. They take the place of those before. */
   z.strictObject({ decisions: z.array(decision), type: z.literal('decisions') }),

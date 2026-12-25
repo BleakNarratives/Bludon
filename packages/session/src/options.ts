@@ -23,6 +23,18 @@ export interface Move {
 /** What Udon does until a session is open. On another computer, each step takes seconds. */
 export type OpenStep = 'checks' | 'copies' | 'starts';
 
+/** What the developer wants with a flow that waits. */
+export type FlowOrder = GoOnOrder | { readonly kind: 'end' };
+
+/** The job that waits is good, or the job that stopped has to end its work. */
+export interface GoOnOrder {
+  readonly kind: 'go-on';
+  /** What Udon has to tell the agent first. */
+  readonly notice?: string;
+  /** What the developer has to tell it. */
+  readonly said?: string;
+}
+
 export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
   readonly home: string;
@@ -69,6 +81,13 @@ export interface UdonSession extends AsyncDisposable {
   readonly id: string;
   /** Gives the agent a message and waits for the end of its turn. */
   readonly send: (message: string) => Promise<Outcome>;
+  /**
+   * Lets the jobs of the project go on. The message `/flow <request>` starts them. Settles when a
+   * job needs the developer, or at the end. The `flow` events say how it goes.
+   */
+  readonly runFlow: (order: FlowOrder) => Promise<Outcome>;
+  /** The jobs of a flow work now. */
+  readonly isInFlow: () => boolean;
   /**
    * Gives the agent a message while it works. It reads the message after the step that runs now.
    * A small model answers at once, with a `quick_answer` event.

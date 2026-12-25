@@ -6,9 +6,8 @@ import type {
 import type { UdonEvent, Usage } from '@udon/events';
 import { z } from 'zod';
 
-import { dropCheckNotice } from './check-notice.ts';
-import { dropDecisionNotice } from './decision-notice.ts';
-import { dropLeaveNotice } from './leave-project.ts';
+import { dropNotices } from './drop-notices.ts';
+import { dropGoOn, readJobMessage } from './flow-text.ts';
 import { GOES_ON } from './limit-problem.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
@@ -84,6 +83,11 @@ export function readText(message: AgentSession['messages'][number]): string {
         .join('\n');
 }
 
+/** What the developer wrote in the first message of a conversation. */
+export function readTitle(message: string): string {
+  return toMessage(message).find((event) => event.type === 'user_message')?.text ?? message;
+}
+
 /** Tells an earlier conversation again, as the events that a screen knows. */
 export function toHistory(messages: AgentSession['messages']): readonly UdonEvent[] {
   return messages.flatMap((message): readonly UdonEvent[] => {
@@ -112,16 +116,19 @@ export function joinAnswer(message: string, answer: string): string {
   return message + NOTE + answer.replaceAll(/[<>]/gu, '') + NOTE_END;
 }
 
-/** The check goes first, because its output can hold the text that ends another notice. */
-function dropNotices(content: string): string {
-  return dropDecisionNotice(dropLeaveNotice(dropCheckNotice(content)));
-}
-
 function toMessage(content: string): readonly UdonEvent[] {
   if (isWatchNotes(content)) {
     return readWatchNotes(content);
   }
-  const [text = '', note] = dropNotices(content).split(NOTE);
+  const job = readJobMessage(content);
+  if (job !== undefined) {
+    const { request, ...start } = job;
+    // The developer wrote it once, and each agent got it.
+    const said =
+      start.at === 1 ? [{ text: `/flow ${request}`, type: 'user_message' } as const] : [];
+    return [...said, { ...start, type: 'job_started' }];
+  }
+  const [text = '', note] = dropGoOn(dropNotices(content)).split(NOTE);
   if (text === '') {
     return [];
   }

@@ -31,6 +31,7 @@ export interface HostedSession
       | 'closePort'
       | 'describePlace'
       | 'openPort'
+      | 'runFlow'
       | 'send'
       | 'settleFile'
       | 'suggest'
@@ -198,6 +199,7 @@ function createCalls(
     readSideNote: async () => {
       await askWhenThere(door.readSideNote());
     },
+    runFlow: async (order) => door.runFlow(order),
     send: async (message) => door.send(message),
     settleFile: async (file, choice) => door.settleFile(file, choice),
     steer: async (message) => door.steer(message),

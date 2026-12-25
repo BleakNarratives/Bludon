@@ -3,13 +3,17 @@ import type { CommandName } from './commands.ts';
 import { openModels } from './model-panel.ts';
 import { openMachine } from './open-machine.ts';
 import { openText } from './open-text.ts';
-import { openWork } from './open-work.ts';
+import { isWork, openWork } from './open-work.ts';
 import { openSessionList } from './session-lists.ts';
 import { ThemePanel } from './theme-panel.ts';
 
 export type { CommandHost } from './command-host.ts';
 
 export function openCommand(command: CommandName, host: CommandHost): void {
+  if (isWork(command)) {
+    openWork(command, host);
+    return;
+  }
   switch (command) {
     case 'theme': {
       openThemes(host);
@@ -30,14 +34,6 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       openText(command, host);
       break;
     }
-    case 'apply':
-    case 'check':
-    case 'clean':
-    case 'decisions':
-    case 'questions': {
-      openWork(command, host);
-      break;
-    }
     case 'ports':
     case 'sandbox': {
       openMachine(command, host);
@@ -52,20 +48,21 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       openSessionList(command, host);
       break;
     }
-    case 'new': {
-      host.close();
-      void host.startSession();
-      break;
-    }
     case 'background':
-    case 'exit': {
-      leave(command, host);
+    case 'exit':
+    case 'new': {
+      endSession(command, host);
       break;
     }
   }
 }
 
-function leave(command: 'background' | 'exit', host: CommandHost): void {
+function endSession(command: 'background' | 'exit' | 'new', host: CommandHost): void {
+  if (command === 'new') {
+    host.close();
+    void host.startSession();
+    return;
+  }
   host.leave(command === 'background' ? 'goes on' : 'ends');
 }
 

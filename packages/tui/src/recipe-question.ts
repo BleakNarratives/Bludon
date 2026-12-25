@@ -24,9 +24,19 @@ const WATCH = {
     'They read all that the agent thinks, says and does.',
     'They send it to their model, so they use your quota.',
     'They can tell the agent something, or stop its step.',
+    'Jobs without "watch" only work after you write /flow.',
     'Udon asks again when the file changes.',
   ],
   title: 'What .udon/config.yaml asks for',
+} as const;
+const FLOW = {
+  lines: [
+    'They do your request one after the other, in the same files.',
+    'Each one can run commands, like the agent of this session.',
+    'They use your quota.',
+    'Udon asks again when the file changes.',
+  ],
+  title: 'What the jobs in .udon/config.yaml do',
 } as const;
 const RISK = {
   isWarning: true,
@@ -51,6 +61,17 @@ export class RecipeQuestion implements RecipeDialog {
 
   public readonly allow: RecipeDialog['allow'] = async (question, signal) => {
     const { isFirst, kind } = question;
+    if (kind === 'flow') {
+      return this.#waiting.ask(
+        {
+          content: createContent(question),
+          no: 'starts nothing',
+          title: isFirst ? 'Let these agents do the work?' : 'The jobs changed. Start them?',
+          yes: 'starts them',
+        },
+        signal,
+      );
+    }
     if (kind === 'jobs') {
       return this.#waiting.ask(
         {
@@ -100,6 +121,7 @@ export class RecipeQuestion implements RecipeDialog {
 function createContent({ changes, isFirst, kind, recipe, secrets }: Question): Content {
   const wanted = secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`);
   const sections: readonly Section[] = [
+    ...(kind === 'flow' ? [FLOW] : []),
     ...(kind === 'jobs' ? [WATCH] : []),
     ...(kind === 'recipe' && isFirst ? [WHY] : []),
     ...(secrets.length > 0 ? [{ lines: wanted, title: 'Secrets it asks for' }, RISK] : []),

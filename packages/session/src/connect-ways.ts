@@ -4,6 +4,7 @@ import type { UdonEvent } from '@udon/events';
 import type { ModelExtensions } from '@udon/provider-api';
 
 import { goOnElsewhere } from './go-on-elsewhere.ts';
+import type { Route } from './route.ts';
 import { readModelId } from './ways.ts';
 import type { Way, Ways } from './ways.ts';
 
@@ -14,15 +15,16 @@ export interface LoadedPlugins extends ModelExtensions {
 
 /** Loads the plugins of all ways, because the work can go on with any of them. */
 export async function loadPlugins(
-  ways: Ways,
+  route: Route,
   { home, onEvent }: { readonly home: string; readonly onEvent: (event: UdonEvent) => void },
 ): Promise<LoadedPlugins> {
-  const factories = [goOnElsewhere(ways, onEvent)];
+  const factories = [goOnElsewhere(route, onEvent)];
   const paths: string[] = [];
   const problems = new Map<string, unknown>();
-  for (const name of new Set(ways.all.map(({ provider }) => provider))) {
+  const names = route.all.flatMap((ways) => ways.all.map(({ provider }) => provider));
+  for (const name of new Set(names)) {
     try {
-      const plugin = await ways.findPlugin(name)?.load(home);
+      const plugin = await route.ways.findPlugin(name)?.load(home);
       factories.push(...(plugin?.factories ?? []));
       paths.push(...(plugin?.paths ?? []));
     } catch (error) {
@@ -32,23 +34,35 @@ export async function loadPlugins(
   return { factories, paths, problems };
 }
 
-/**
- * Starts with the first way that is free. A model that is not connected is left out, because not
- * everyone in a project has all of its models. Gives what the developer must know about them.
- */
+/** Starts with the first way that is free. Gives what the developer must know about the others. */
 export async function connectWays(
   session: AgentSession,
   ways: Ways,
   problems: LoadedPlugins['problems'],
 ): Promise<string> {
-  const found = new Map<string, Model<Api>>();
+  const notice = leaveOutMissing(session, ways, problems);
+  await session.setModel(findModel(session, ways, ways.use()));
+  return notice;
+}
+
+/**
+ * A model that is not connected is left out, because not everyone in a project has all of its
+ * models. Throws when none is left.
+ */
+export function leaveOutMissing(
+  session: AgentSession,
+  ways: Ways,
+  problems: LoadedPlugins['problems'],
+): string {
+  const found = new Set<string>();
   const missing = new Map<string, unknown>();
   for (const way of ways.all) {
     try {
       if (problems.has(way.provider)) {
         throw problems.get(way.provider);
       }
-      found.set(way.model, findModel(session, ways, way));
+      findModel(session, ways, way);
+      found.add(way.model);
     } catch (error) {
       missing.set(way.model, error);
     }
@@ -57,11 +71,7 @@ export async function connectWays(
   if (found.size === 0) {
     throw reason;
   }
-  ways.keep(new Set(found.keys()));
-  const model = found.get(ways.use().model);
-  if (model !== undefined) {
-    await session.setModel(model);
-  }
+  ways.keep(found);
   const left =
     missing.size === 0
       ? ''

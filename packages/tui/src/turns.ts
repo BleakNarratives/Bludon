@@ -46,6 +46,16 @@ export class Turns {
     }
   }
 
+  /** The jobs of the project go on. The message `/flow <request>` starts them. */
+  public async goOnWithFlow(): Promise<void> {
+    if (!this.#isWorking) {
+      await this.follow(async () => {
+        const conversation = await this.#connection.open();
+        return conversation.runFlow({ kind: 'go-on' });
+      });
+    }
+  }
+
   /** Stops the step that runs now. The messages wait for the next turn. */
   public async interrupt(): Promise<void> {
     const conversation = await this.#connection.findCurrent();

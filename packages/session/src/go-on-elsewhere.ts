@@ -9,6 +9,7 @@ import type { UdonEvent } from '@udon/events';
 
 import { GOES_ON, readProblem, readRejection, showTime } from './limit-problem.ts';
 import type { Rejection } from './limit-problem.ts';
+import type { Route } from './route.ts';
 import { blockWay, describeWay, readModelId } from './ways.ts';
 import type { Way, Ways } from './ways.ts';
 
@@ -18,21 +19,32 @@ class Guide {
   /** What the provider said with the last answer. */
   public rejection: Rejection | undefined;
   readonly #pi: ExtensionAPI;
-  readonly #ways: Ways;
+  readonly #route: Route;
   readonly #onEvent: (event: UdonEvent) => void;
   #way: Way | undefined;
+  /** The ways of the last answer. Each job of a flow can have its own. */
+  #before: Ways;
 
-  public constructor(pi: ExtensionAPI, ways: Ways, onEvent: (event: UdonEvent) => void) {
+  public constructor(pi: ExtensionAPI, route: Route, onEvent: (event: UdonEvent) => void) {
     this.#pi = pi;
-    this.#ways = ways;
+    this.#route = route;
+    this.#before = route.ways;
     this.#onEvent = onEvent;
   }
 
-  /** A limit can have ended, and then an earlier way is free again. */
+  get #ways(): Ways {
+    return this.#route.ways;
+  }
+
+  /** Another job can have another model. Or a limit has ended, and an earlier way is free again. */
   public async goBack(context: ExtensionContext): Promise<void> {
-    const { current } = this.#ways;
+    const { notice, ways } = this.#route;
+    const { current } = ways;
     this.#way ??= current;
-    if (current !== this.#way) {
+    if (ways !== this.#before) {
+      this.#before = ways;
+      await this.#move(context, notice);
+    } else if (current !== this.#way) {
       await this.#move(context, `Udon goes on with ${describeWay(current)}.`);
     }
   }
@@ -99,9 +111,9 @@ class Guide {
  * short problem, and keeps the failed answer from the model. A limit is no short problem, so Udon
  * changes the way first, and then lets Pi repeat the request.
  */
-export function goOnElsewhere(ways: Ways, onEvent: (event: UdonEvent) => void): ExtensionFactory {
+export function goOnElsewhere(route: Route, onEvent: (event: UdonEvent) => void): ExtensionFactory {
   return (pi) => {
-    const guide = new Guide(pi, ways, onEvent);
+    const guide = new Guide(pi, route, onEvent);
     pi.on('before_agent_start', async (...[, context]) => guide.goBack(context));
     pi.on('after_provider_response', ({ headers }) => {
       guide.rejection = readRejection(headers);

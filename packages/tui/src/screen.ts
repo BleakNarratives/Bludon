@@ -206,6 +206,7 @@ export class Screen implements CommandHost {
       stop: () => {
         void this.#talk.interrupt();
       },
+      talk: this.#talk,
       view: this.view,
     });
     if (isUsed) {

@@ -6,9 +6,10 @@ import type { UdonEvent } from '@udon/events';
 import { openRecord } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
+import { readMessages } from './conversation.ts';
 import { NO_SANDBOX } from './job-places.ts';
 import type { OpenSessionOptions } from './options.ts';
-import { toHistory } from './translate.ts';
+import { readTitle as readFirst, toHistory } from './translate.ts';
 
 export interface EarlierSession {
   readonly id: string;
@@ -43,7 +44,7 @@ export async function listSessions(home: string, repo: string): Promise<readonly
       model: record.findSession(id)?.model,
       repo,
       text: allMessagesText,
-      title: firstMessage,
+      title: readFirst(firstMessage),
       usedAt: modified,
     }),
   );
@@ -102,7 +103,7 @@ export async function readHistory(home: string, id: string): Promise<readonly Ud
     return [];
   }
   const conversation = SessionManager.open(row.transcript, findTranscripts(home), row.repo);
-  return toHistory(conversation.buildSessionContext().messages);
+  return toHistory(readMessages(conversation));
 }
 
 /** Finds a session of any folder by its id, or the last one of this folder with `latest`. */

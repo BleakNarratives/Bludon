@@ -43,6 +43,9 @@ export class StreamWatcher {
   /** The part that was still open at the last look, and how long it was then. */
   #seen: { readonly part: StreamPart; readonly chars: number } | undefined;
   #hasNews = false;
+  #isOn = true;
+  /** It never reads what stands before this place. */
+  #start = 0;
   #failures = 0;
   #looking: Promise<void> | undefined;
 
@@ -50,11 +53,22 @@ export class StreamWatcher {
     this.#options = options;
     this.#place = options.stream.end;
     options.stream.listen((part) => {
-      if (this.#isWorthALook(part)) {
+      if (this.#isOn && this.#isWorthALook(part)) {
         this.#hasNews = true;
         this.#looking ??= this.#look();
       }
     });
+  }
+
+  /** Watches only while a job works that it follows. Without a job, it always does. */
+  public follow(job: string | undefined): void {
+    const isOn = job === undefined || this.#options.job.watches.includes(job);
+    if (isOn && !this.#isOn) {
+      // What happened before is not for it.
+      this.#start = this.#options.stream.end;
+      this.#place = this.#start;
+    }
+    this.#isOn = isOn;
   }
 
   /** Waits until it has read all that there is. */
@@ -128,7 +142,7 @@ export class StreamWatcher {
   /** A long text goes into more than one question, so the watcher reads all of it. */
   #writeQuestions(): readonly string[] {
     const { job, stream } = this.#options;
-    const all = stream.readFrom(0);
+    const all = stream.readFrom(this.#start);
     const fresh = stream.readFrom(this.#place);
     const last = fresh.at(-1);
     this.#place = last?.isOpen === true ? stream.end - 1 : stream.end;

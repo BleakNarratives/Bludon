@@ -1,4 +1,3 @@
-import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { JobRecord } from '@udon/workspace';
 
 import { createAgentTools } from './agent-tools.ts';
@@ -7,8 +6,8 @@ import { Decisions } from './decisions.ts';
 import type { FoundSession } from './earlier.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { openPi } from './pi.ts';
-import { openCrew } from './project-jobs.ts';
-import type { Crew } from './project-jobs.ts';
+import type { OpenedPi } from './pi.ts';
+import { listJobModels, ProjectWork } from './project-jobs.ts';
 import type { Workplace } from './workplace.ts';
 
 export interface AgentParts {
@@ -18,10 +17,10 @@ export interface AgentParts {
   readonly record: JobRecord;
 }
 
-export interface OpenedAgent {
-  readonly crew: Crew;
+export interface OpenedAgent extends OpenedPi {
   readonly desk: DecisionDesk;
-  readonly pi: AgentSession;
+  /** The agents that the project describes. */
+  readonly jobs: ProjectWork;
 }
 
 /**
@@ -40,10 +39,11 @@ export async function openAgent(
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const work = { place, record, sessionId: row.id };
-  const pi = await openPi({
+  const { pi, route } = await openPi({
     conversation,
     folder: place.folder,
     home,
+    later: await listJobModels(row.repo),
     mayGoOn,
     model,
     onEvent,
@@ -60,7 +60,7 @@ export async function openAgent(
     providers,
     repo: place.ownFolder,
   };
-  const crew = await openCrew({
+  const jobs = await ProjectWork.open({
     dialog: onRecipe,
     home,
     onEvent,
@@ -69,5 +69,5 @@ export async function openAgent(
     record,
     repo: row.repo,
   });
-  return { crew, desk: new DecisionDesk(pi, decisions, options), pi };
+  return { desk: new DecisionDesk(pi, decisions, options), jobs, pi, route };
 }

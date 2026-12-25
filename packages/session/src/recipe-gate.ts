@@ -11,8 +11,11 @@ const NOT_ALLOWED =
   'The developer did not allow the recipe of this project, so nothing is installed. They can read it and then run: udon environment';
 
 export interface RecipeQuestion {
-  /** `jobs` asks about the agents that the project describes, and not about its recipe. */
-  readonly kind: 'jobs' | 'recipe';
+  /**
+   * `jobs` asks about the agents that the project describes, and not about its recipe. `flow` asks
+   * the same when the developer wants them to do the work.
+   */
+  readonly kind: 'flow' | 'jobs' | 'recipe';
   readonly recipe: string;
   /** Without a yes, the recipe does not run at all. Otherwise it runs, but without the secrets. */
   readonly isFirst: boolean;

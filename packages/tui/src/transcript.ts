@@ -1,9 +1,11 @@
 import { clean } from '@udon/events';
 import type { FileQuestion, Outcome, UdonEvent } from '@udon/events';
 
+import { updateAside } from './aside-items.ts';
 import { showCards } from './cards.ts';
 import { readFacts } from './facts.ts';
 import type { Facts } from './facts.ts';
+import { FlowItems } from './flow-items.ts';
 import { readFailure, waits } from './items.ts';
 import type { Item } from './items.ts';
 import { describeNews, isBad, isNews } from './news.ts';
@@ -22,6 +24,7 @@ type EventOf<T extends UdonEvent['type']> = Extract<UdonEvent, { type: T }>;
 /** The session as a list of things to show. It changes with each event. */
 export class Transcript {
   readonly #items: Item[] = [];
+  readonly #flow = new FlowItems(this.#items);
   /** The place in the list of each call that runs. */
   readonly #running = new Map<string, { readonly index: number; readonly target: string }>();
   #facts: Facts = {};
@@ -90,6 +93,12 @@ export class Transcript {
     stopSteps(this.#items);
   }
 
+  /** A card in the chat says when a flow needs the developer. Gives true when it does. */
+  public showFlow(): boolean {
+    this.#flow.show(this.#lastIndex);
+    return this.#flow.isPaused;
+  }
+
   /** The developer chose another model. */
   public setModel(model: NonNullable<Facts['model']>): void {
     this.#facts = { ...this.#facts, answers: undefined, model };
@@ -111,7 +120,7 @@ export class Transcript {
       }
       case 'message_read':
       case 'quick_answer': {
-        this.#updateAside(event);
+        updateAside(this.#items, event);
         break;
       }
       case 'text': {
@@ -133,6 +142,8 @@ export class Transcript {
       case 'check':
       case 'context':
       case 'decisions':
+      case 'flow':
+      case 'job_started':
       case 'limits':
       case 'side_note':
       case 'side_note_closed':
@@ -157,6 +168,7 @@ export class Transcript {
   #noteFacts(event: Parameters<typeof readFacts>[0]): void {
     this.#facts = { ...this.#facts, ...readFacts(event) };
     showCards(this.#items, event, this.#lastIndex);
+    this.#flow.follow(event, this.#lastIndex);
   }
 
   #noteStep({ reason, seconds, state, title }: EventOf<'environment'>): void {
@@ -198,21 +210,6 @@ export class Transcript {
     const text = describeNews(event);
     if (text !== '') {
       this.note(text, isBad(event));
-    }
-  }
-
-  #updateAside(event: EventOf<'message_read' | 'quick_answer'>): void {
-    const said = clean(event.message);
-    const isSame = (item: Item): boolean => item.kind === 'message' && item.text === said;
-    // The agent reads the oldest message first.
-    const waiting = this.#items.findIndex((item) => isSame(item) && waits(item));
-    const index = waiting === -1 ? this.#items.findLastIndex((item) => isSame(item)) : waiting;
-    const item = this.#items[index];
-    if (item?.kind === 'message') {
-      this.#items[index] =
-        event.type === 'message_read'
-          ? { ...item, isWaiting: false }
-          : { ...item, isAside: true, quickAnswer: clean(event.text) };
     }
   }
 
@@ -273,9 +270,10 @@ export class Transcript {
     if (outcome === 'failed') {
       this.note(reason ?? 'Udon stopped, and nobody said why.', true);
     }
-    if (outcome === 'aborted' && !goesOn) {
+    if (outcome === 'aborted' && !goesOn && !this.#flow.isPaused) {
       this.note('Stopped. Write to go on.');
     }
+    this.showFlow();
   }
 
   /** A message that nobody has read starts the next turn, so it is no aside without an answer. */

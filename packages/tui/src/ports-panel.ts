@@ -144,7 +144,9 @@ class PortsPanel implements Panel {
     if (chosen.localPort === undefined) {
       view.tell(`opens :${chosen.port} …`);
     }
-    const port = chosen.localPort ?? (await talk.openPort(chosen.port));
+    const port =
+      chosen.localPort ??
+      (await talk.ask(async (conversation) => conversation.openPort(chosen.port)));
     if (port === undefined) {
       view.tell(`could not open :${chosen.port}`);
       return;
@@ -180,7 +182,7 @@ class PortsPanel implements Panel {
       view.tell('it runs on your computer, so there is nothing to close');
       return;
     }
-    await talk.closePort(port);
+    await talk.ask(async (conversation) => conversation.closePort(port));
     this.#pages.delete(localPort);
     view.tell(`closed :${port}, the server goes on`);
     // The next look at a machine far away can take seconds.

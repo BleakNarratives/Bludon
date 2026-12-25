@@ -1,3 +1,4 @@
+import { describePause } from '@udon/events';
 import type { Outcome, UdonEvent } from '@udon/events';
 import type { UdonSession } from '@udon/session';
 
@@ -81,6 +82,10 @@ export function noteEnd(
     return;
   }
   session.noteAway('ready');
+  const pause = describePause(events);
+  if (outcome === 'done' && pause !== undefined) {
+    session.noteStop(pause);
+  }
   if (outcome === 'failed') {
     const end = events.findLast((event) => event.type === 'turn_ended');
     session.noteStop(`This session could not finish its work. ${end?.reason ?? ''}`.trim());

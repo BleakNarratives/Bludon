@@ -1,22 +1,15 @@
-import type { AgentSession } from '@earendil-works/pi-coding-agent';
-import type { Outcome } from '@udon/events';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
-import type { Crew } from './crew.ts';
-import type { DecisionDesk } from './decision-desk.ts';
+import { readMessages } from './conversation.ts';
 import { openHelpers } from './helpers.ts';
 import type { Helpers } from './helpers.ts';
+import { LiveWork } from './live-work.ts';
+import type { OpenedAgent } from './open-agent.ts';
 import type { OpenSessionOptions, UdonSession } from './options.ts';
-import { toHistory, toUsage, translate } from './translate.ts';
+import { toHistory, translate } from './translate.ts';
 import type { Workplace } from './workplace.ts';
 
-const GO_ON = 'Udon was stopped and started again. Go on with the work from where you were.';
-
-export interface SessionParts {
-  /** The agents that watch the main agent. */
-  readonly crew: Crew;
-  readonly desk: DecisionDesk;
-  readonly pi: AgentSession;
+export interface SessionParts extends OpenedAgent {
   readonly place: Workplace;
   readonly record: JobRecord;
   readonly row: SessionRow;
@@ -33,76 +26,49 @@ export interface SessionParts {
 }
 
 /** Makes the session that a screen uses from the parts that `openSession` opened. */
-export function createSession({
-  crew,
-  desk,
-  hasChecks,
-  hasSideNotes,
-  onEvent,
-  pi,
-  place,
-  record,
-  resources,
-  row,
-  ...parts
-}: SessionParts): UdonSession {
-  let { isNew, notice } = parts;
-  let isWorking = false;
-  const beside = { cleanCheck: place.cleanCheck, hasChecks, hasSideNotes, onEvent, record, row };
-  const helpers = openHelpers(pi, beside);
+export function createSession(parts: SessionParts): UdonSession {
+  const { desk, onEvent, pi, place, record, resources, row } = parts;
+  let { isNew } = parts;
+  const helpers = openHelpers(pi, { ...parts, cleanCheck: place.cleanCheck });
   resources.defer(helpers.close);
   resources.defer(async () => desk.close());
   resources.defer(tellEvents(pi, onEvent));
-  const send = async (message: string): Promise<Outcome> => {
-    if (isNew) {
-      record.addSession(row);
-      place.keep();
-      isNew = false;
-    }
-    noteTurn(record, row.id);
-    const notes = notice + desk.startTurn() + helpers.startTurn();
-    notice = '';
-    isWorking = true;
-    const { outcome, reason } = await crew.run(message, notes);
-    isWorking = false;
-    desk.endTurn();
-    onEvent({ outcome, reason, type: 'turn_ended', usage: toUsage(pi.getSessionStats()) });
-    helpers.endTurn(outcome);
-    return outcome;
-  };
+  const work = new LiveWork({
+    ...parts,
+    helpers,
+    id: row.id,
+    onStart: () => {
+      if (isNew) {
+        record.addSession(row);
+        place.keep();
+        isNew = false;
+      }
+      record.noteUse(row.id);
+      record.forgetServers(row.id);
+    },
+  });
   return {
     ...createLimits(record, row.id),
     ...createPlaceCalls(place),
     ...createDeskCalls(desk, helpers),
     ...helpers.calls,
-    abort: crew.abort,
-    history: [...toHistory(pi.messages), ...helpers.history, ...desk.history],
+    ...work.calls,
+    history: [
+      ...toHistory(readMessages(pi.sessionManager)),
+      ...helpers.history,
+      ...desk.history,
+      ...work.history,
+    ],
     id: row.id,
     keepServers: parts.keepServers,
-    resume: async () => send(GO_ON),
-    send,
-    steer: (message) => {
-      if (!isWorking || !pi.isStreaming) {
-        crew.hurry();
-        return false;
-      }
-      crew.expect(message);
-      helpers.deliver(message);
-      return true;
-    },
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
   };
 }
 
-function noteTurn(record: JobRecord, id: string): void {
-  record.noteUse(id);
-  record.forgetServers(id);
-}
-
 function createDeskCalls(
-  { calls }: DecisionDesk,
+  { calls }: OpenedAgent['desk'],
   { noteChange }: Pick<Helpers, 'noteChange'>,
-): DecisionDesk['calls'] {
+): OpenedAgent['desk']['calls'] {
   return {
     ...calls,
     changeDecision: async (id, way) => {
@@ -153,7 +119,7 @@ function createLimits(
 }
 
 /** Gives the function that stops it. */
-function tellEvents(pi: AgentSession, onEvent: OpenSessionOptions['onEvent']): () => void {
+function tellEvents(pi: OpenedAgent['pi'], onEvent: OpenSessionOptions['onEvent']): () => void {
   return pi.subscribe((event) => {
     const translated = translate(event);
     if (translated !== undefined) {

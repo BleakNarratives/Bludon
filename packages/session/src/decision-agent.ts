@@ -64,7 +64,7 @@ export async function changeInCopy(
 
 async function runAgent(options: AgentOptions, request: ChangeRequest): Promise<void> {
   const { folder } = options.place;
-  const pi = await openPi({
+  const { pi } = await openPi({
     conversation: SessionManager.inMemory(folder),
     folder,
     home: options.home,

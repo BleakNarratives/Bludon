@@ -11,6 +11,7 @@ export { openSession } from './session.ts';
 export type {
   CheckOrder,
   FileChoice,
+  FlowOrder,
   OpenSessionOptions,
   Place,
   RecipeDialog,

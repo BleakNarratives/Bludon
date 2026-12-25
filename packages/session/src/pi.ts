@@ -10,10 +10,11 @@ import type { AgentSession, defineTool } from '@earendil-works/pi-coding-agent';
 import type { UdonEvent } from '@udon/events';
 import type { ModelExtensions, ModelProvider } from '@udon/provider-api';
 
-import { connectWays, loadPlugins } from './connect-ways.ts';
+import { loadPlugins } from './connect-ways.ts';
 import { watchLimits } from './limits.ts';
-import { openWays } from './open-ways.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
+import { openRoute } from './route.ts';
+import type { Route } from './route.ts';
 import { openPiHome, openRuntime } from './runtime.ts';
 import { waitBeforeCalls } from './wait-before-calls.ts';
 
@@ -33,21 +34,28 @@ export interface PiOptions {
   readonly tools: readonly ReturnType<typeof defineTool>[];
   readonly onEvent: (event: UdonEvent) => void;
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
+  /** Other models that the session needs later, for the jobs of a flow. */
+  readonly later?: readonly string[];
+}
+
+export interface OpenedPi {
+  readonly pi: AgentSession;
+  readonly route: Route;
 }
 
 /** Starts Pi with the providers of one model. Nothing else of the developer's own Pi is used. */
-export async function openPi(options: PiOptions): Promise<AgentSession> {
-  const ways = await openWays(options);
-  const plugins = await loadPlugins(ways, options);
-  const session = await startPi(plugins, options, ways.all.length);
+export async function openPi(options: PiOptions): Promise<OpenedPi> {
+  const route = await openRoute(options, options.later ?? []);
+  const plugins = await loadPlugins(route, options);
+  const session = await startPi(plugins, options, route.longest);
   try {
     await session.bindExtensions({});
-    const reason = await connectWays(session, ways, plugins.problems);
-    const { account = null, model } = ways.current;
+    const reason = await route.connect(session, plugins.problems);
+    const { account = null, model } = route.ways.current;
     if (account !== null || reason !== '') {
       options.onEvent({ account, name: session.model?.name ?? model, reason, type: 'model_used' });
     }
-    return session;
+    return { pi: session, route };
   } catch (error) {
     session.dispose();
     throw error;
@@ -60,7 +68,7 @@ export async function closePi(session: AgentSession): Promise<void> {
   session.dispose();
 }
 
-type StartOptions = Omit<PiOptions, 'model' | 'project' | 'providers'>;
+type StartOptions = Omit<PiOptions, 'later' | 'model' | 'project' | 'providers'>;
 
 async function startPi(
   plugins: ModelExtensions,

@@ -4,6 +4,7 @@ import type { Renderable, RenderContext } from '@opentui/core';
 import { describeAction, kindOf, readDiff } from './actions.ts';
 import { createCheckCard } from './check-card.ts';
 import { createDecisionCard } from './decision-card.ts';
+import { createFlowCard, createJobLine } from './flow-card.ts';
 import { createNote } from './note-view.ts';
 import { toStyledText } from './text.ts';
 import type { Span } from './text.ts';
@@ -48,6 +49,12 @@ export function createItemView(item: Item, options: ItemOptions): Renderable {
     }
     case 'decisions': {
       return createDecisionCard(item.decisions, options);
+    }
+    case 'flow': {
+      return createFlowCard(item, options);
+    }
+    case 'job': {
+      return createJobLine(item, options);
     }
     case 'note': {
       return createNote(item, options);

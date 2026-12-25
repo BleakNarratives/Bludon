@@ -1,15 +1,21 @@
 import type { CommandHost } from './command-host.ts';
+import type { CommandName } from './commands.ts';
 import { openDelivery } from './delivery-panel.ts';
+import { openFlow } from './flow-panel.ts';
 import { openOldWork } from './old-work-panel.ts';
 import { openCheck } from './open-check.ts';
 import { openDecisions } from './open-decisions.ts';
 import { openQuestions } from './open-lists.ts';
 
+const COMMANDS = ['apply', 'check', 'clean', 'decisions', 'flow', 'questions'] as const;
+type WorkCommand = (typeof COMMANDS)[number];
+
+export function isWork(command: CommandName): command is WorkCommand {
+  return COMMANDS.some((one) => one === command);
+}
+
 /** Opens what the agent did, and what it left for the developer. */
-export function openWork(
-  command: 'apply' | 'check' | 'clean' | 'decisions' | 'questions',
-  host: CommandHost,
-): void {
+export function openWork(command: WorkCommand, host: CommandHost): void {
   switch (command) {
     case 'apply': {
       void openDelivery(host, host.talk);
@@ -25,6 +31,10 @@ export function openWork(
     }
     case 'decisions': {
       openDecisions(host);
+      break;
+    }
+    case 'flow': {
+      openFlow(host);
       break;
     }
     case 'questions': {

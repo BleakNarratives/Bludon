@@ -1,9 +1,12 @@
 import type { KeyEvent } from '@opentui/core';
 
+import { pressGoOn } from './flow-panel.ts';
 import type { Panel } from './panel.ts';
 import type { SessionView } from './session-view.ts';
+import type { Talk } from './talk.ts';
 
 export interface KeyTargets {
+  readonly talk: Talk;
   readonly view: SessionView;
   readonly panel: Panel | undefined;
   readonly closePanel: () => void;
@@ -11,7 +14,10 @@ export interface KeyTargets {
 }
 
 /** Gives a key to the part that it belongs to. Gives false when the message box should have it. */
-export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTargets): boolean {
+export function pressKey(
+  key: KeyEvent,
+  { closePanel, panel, stop, talk, view }: KeyTargets,
+): boolean {
   if (panel !== undefined && (panel.ownsKeys || !view.isMenuOpen)) {
     if (panel.press?.(key) === true) {
       return true;
@@ -27,7 +33,7 @@ export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTa
   if (view.pressMenu(key.name)) {
     return true;
   }
-  if (pressShortcut(key, view, panel === undefined)) {
+  if (pressShortcut(key, { panel, talk, view })) {
     return true;
   }
   if (key.name === 'escape') {
@@ -37,15 +43,21 @@ export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTa
   return scroll(key, view);
 }
 
-function pressShortcut({ ctrl, name }: KeyEvent, view: SessionView, isChatFree: boolean): boolean {
+function pressShortcut(
+  { ctrl, name }: KeyEvent,
+  { panel, talk, view }: Pick<KeyTargets, 'panel' | 'talk' | 'view'>,
+): boolean {
   if (ctrl && name === 'n') {
     view.openSideNote();
     return true;
   }
+  if (ctrl && name === 'g') {
+    return pressGoOn(talk);
+  }
   if (name === 'tab' || name === 'right') {
     return view.takeSuggestion();
   }
-  return name === 'left' && isChatFree && view.goToAgents();
+  return name === 'left' && panel === undefined && view.goToAgents();
 }
 
 function scroll({ name }: KeyEvent, { chat, composer }: SessionView): boolean {

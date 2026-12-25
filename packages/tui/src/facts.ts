@@ -1,4 +1,4 @@
-import type { Check, Decision, SideNote, UdonEvent } from '@udon/events';
+import type { Check, Decision, Flow, SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
@@ -16,27 +16,31 @@ export interface Facts {
   readonly check?: Check;
   /** What the agent decided without the developer. */
   readonly decisions?: readonly Decision[];
+  /** The jobs that do one request, and how far they are. */
+  readonly flow?: Flow;
   /** What the developer may have missed, and has not opened yet. */
   readonly sideNote?: SideNote | undefined;
 }
 
-export function readFacts(
-  event: Extract<
-    UdonEvent,
-    {
-      type:
-        | 'check'
-        | 'context'
-        | 'decisions'
-        | 'limits'
-        | 'model_used'
-        | 'session_opened'
-        | 'side_note_closed'
-        | 'side_note'
-        | 'watch_note';
-    }
-  >,
-): Facts {
+type FactEvent = Extract<
+  UdonEvent,
+  {
+    type:
+      | 'check'
+      | 'context'
+      | 'decisions'
+      | 'flow'
+      | 'job_started'
+      | 'limits'
+      | 'model_used'
+      | 'session_opened'
+      | 'side_note_closed'
+      | 'side_note'
+      | 'watch_note';
+  }
+>;
+
+export function readFacts(event: FactEvent): Facts {
   switch (event.type) {
     case 'session_opened': {
       return {
@@ -62,14 +66,16 @@ export function readFacts(
     case 'decisions': {
       return { decisions: event.decisions };
     }
-    case 'side_note': {
-      return { sideNote: event.note };
+    case 'flow': {
+      return { flow: event.flow };
     }
+    case 'side_note':
+    case 'side_note_closed': {
+      return { sideNote: event.type === 'side_note' ? event.note : undefined };
+    }
+    case 'job_started':
     case 'watch_note': {
       return {};
-    }
-    case 'side_note_closed': {
-      return { sideNote: undefined };
     }
     case 'limits': {
       const { sessionPercent, weekPercent } = event;

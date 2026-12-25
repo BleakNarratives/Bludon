@@ -122,6 +122,11 @@ export class Talk {
     await this.#turns.say(message);
   }
 
+  /** Says yes to the job of a flow that waits, or lets the one that stopped end its work. */
+  public async goOnWithFlow(): Promise<void> {
+    await this.#turns.goOnWithFlow();
+  }
+
   /** Stops the step that runs now. A message that waits comes next, else the developer decides. */
   public async interrupt(): Promise<void> {
     await this.#turns.interrupt();
@@ -199,16 +204,6 @@ export class Talk {
     }
   }
 
-  /** Opens a server of the sandbox on this computer, and gives its port there. */
-  public async openPort(port: number): Promise<number | undefined> {
-    return this.ask(async (conversation) => conversation.openPort(port));
-  }
-
-  /** Closes it on this computer. The server goes on in the sandbox. */
-  public async closePort(port: number): Promise<void> {
-    await this.ask(async (conversation) => conversation.closePort(port));
-  }
-
   /** Goes on with another model. The conversation stays. */
   public async use(model: ModelChoice): Promise<void> {
     this.#connection.model = model.id;
@@ -267,7 +262,9 @@ export class Talk {
       for (const event of conversation.history) {
         this.transcript.apply(event);
       }
-      if (conversation.stopReason !== undefined) {
+      // The card of a flow says the same, and how it goes on.
+      const isPaused = !conversation.isWorking && this.transcript.showFlow();
+      if (conversation.stopReason !== undefined && !isPaused) {
         this.transcript.note(`${conversation.stopReason} Write to go on.`);
       }
       if (conversation.isWorking) {

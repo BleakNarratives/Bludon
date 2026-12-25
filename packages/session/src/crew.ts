@@ -30,6 +30,7 @@ export class Crew {
   readonly #closing = new AbortController();
   readonly #dispute: Dispute;
   #watchers: readonly StreamWatcher[] = [];
+  #focus: string | undefined;
   /** The agent gets these when its work has stopped. */
   #pending: WatchNote[] = [];
   #stops = 0;
@@ -56,6 +57,9 @@ export class Crew {
     const found = await Promise.all(
       jobs.map(async (job) => ({ job, model: await findWatchModel(job, this.#options) })),
     );
+    for (const watcher of this.#watchers) {
+      watcher.close();
+    }
     this.#watchers = found.flatMap(({ job, model }) =>
       model === undefined
         ? []
@@ -76,6 +80,7 @@ export class Crew {
             }),
           ],
     );
+    this.focus(this.#focus);
     const names = found.filter(({ model }) => model !== undefined).map(({ job }) => job.name);
     const missing = found.filter(({ model }) => model === undefined).map(({ job }) => job);
     if (jobs.length > 0) {
@@ -90,19 +95,21 @@ export class Crew {
   }
 
   /**
-   * Gives the main agent a message of the developer, after the notes of Udon. The turn goes on while
-   * a watching agent has a note for it.
+   * Gives the main agent the notes of Udon, and then a message of the developer. The turn goes on
+   * while a watching agent has a note for it.
    */
-  public async run(message: string, notes: string): Promise<TurnResult> {
+  public async run(message: string | undefined, notes: string): Promise<TurnResult> {
     const { pi } = this.#options;
-    this.expect(message);
+    if (message !== undefined) {
+      this.expect(message);
+    }
     this.#pending = [];
     this.#stops = 0;
     this.#rounds = 0;
     this.#dispute.reset();
     this.#isTurnOpen = true;
     this.#hurry = new AbortController();
-    let result = await runTurn(pi, notes + message);
+    let result = await runTurn(pi, notes + (message ?? ''));
     while (result.outcome !== 'failed') {
       const found = await this.#takeNotes();
       if (found === undefined) {
@@ -112,6 +119,14 @@ export class Crew {
     }
     this.#isTurnOpen = false;
     return result;
+  }
+
+  /** Only those that follow this job watch from now on. Without a job, all of them do. */
+  public focus(job?: string): void {
+    this.#focus = job;
+    for (const watcher of this.#watchers) {
+      watcher.follow(job);
+    }
   }
 
   /** The developer wrote this, and the agent gets it soon. The watchers may trust only that. */

@@ -2,17 +2,13 @@ import { Database } from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-import { createChecks } from './checks.ts';
-import type { KeptChecks } from './checks.ts';
-import { createDecisions } from './decisions.ts';
-import type { KeptDecisions } from './decisions.ts';
 import { createLocks } from './locks.ts';
 import type { Locks } from './locks.ts';
 import { createProjectPlaces } from './project-places.ts';
 import type { ProjectPlaces } from './project-places.ts';
 import { RECORD_FORMAT, STEPS } from './record-tables.ts';
-import { createSideNotes } from './side-notes.ts';
-import type { SideNotes } from './side-notes.ts';
+import { createSessionNotes } from './session-notes.ts';
+import type { SessionNotes } from './session-notes.ts';
 import { createTrust } from './trust.ts';
 import type { Trust } from './trust.ts';
 
@@ -56,8 +52,7 @@ export interface CommandRow {
   readonly handle: string;
 }
 
-export interface JobRecord
-  extends Disposable, KeptChecks, KeptDecisions, Locks, ProjectPlaces, SideNotes, Trust {
+export interface JobRecord extends Disposable, Locks, ProjectPlaces, SessionNotes, Trust {
   readonly addSession: (session: SessionRow) => void;
   /** Forgets the session and all that belongs to it. */
   readonly dropSession: (id: string) => void;
@@ -135,14 +130,12 @@ function prepareTables(database: Database): void {
 function createRecord(database: Database, folder: string): JobRecord {
   const columns = 'id, repo, model, transcript';
   return {
-    ...createChecks(database),
-    ...createDecisions(database),
     ...createJobs(database),
     ...createLimits(database),
     ...createLocks(folder),
     ...createProjectPlaces(database),
     ...createServers(database),
-    ...createSideNotes(database),
+    ...createSessionNotes(database),
     ...createTrust(database),
     addSession: ({ id, model, repo, transcript }) => {
       database

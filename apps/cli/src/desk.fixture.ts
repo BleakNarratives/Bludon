@@ -162,3 +162,23 @@ export async function waitForFile(file: Bun.BunFile, seconds = 25): Promise<void
     await Bun.sleep(20);
   }
 }
+
+/** The process that wrote its id into the file `pid`. */
+export async function readProcess(desk: Desk): Promise<number> {
+  return Number(await desk.file('pid').text());
+}
+
+/** Waits until the process of the session has gone. */
+export async function waitForEnd(desk: Desk): Promise<string> {
+  const id = await readProcess(desk);
+  const deadline = performance.now() + 20_000;
+  while (performance.now() < deadline) {
+    try {
+      process.kill(id, 0);
+    } catch {
+      return 'gone';
+    }
+    await Bun.sleep(20);
+  }
+  return `process ${id} still runs`;
+}

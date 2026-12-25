@@ -1287,7 +1287,7 @@ Still to find out:
 
 ### The road of the work
 
-The user asked for this on 2026-12-25, for later. It is not built. The developer sees the steps that the agent planned, as a timeline:
+The user asked for this on 2026-12-25. The jobs of a flow have it, see "Flows". The steps inside one job or in a plain chat are not built. The developer sees the steps that the agent planned, as a timeline:
 
 - What is done, what the agent does now, and what comes next.
 - The steps can change while the agent works. The timeline then shows the new plan.
@@ -1448,7 +1448,7 @@ The old plan differs in these points. This file wins for the first version:
 
 ## The session definition
 
-The user asked for this on 2026-12-25. The first part is built: one agent that works, and agents that watch it. See "As built" below.
+The user asked for this on 2026-12-25. Agents that watch, models with accounts, and flows are built. See each part below.
 
 Decided by the user:
 
@@ -1538,7 +1538,7 @@ jobs:
     can: [note, stop]
 ```
 
-- Exactly one job works, and all others watch it. Only `watch` and `look-for` are necessary. Without `model`, it is a small model of the session's own provider.
+- In the chat, the agent of the session works, and all watchers follow it. In a flow, a watcher follows only the jobs that its `watch` names. Only `watch` and `look-for` are necessary. Without `model`, it is a small model of the session's own provider.
 - Without the file or without a watching job, nothing changes and nothing costs more.
 - The watchers read the whole work and use the quota. So Udon shows the file and asks once, before the first job starts. It asks again when the text changes. `udon run` cannot ask, so there nobody watches before a yes on the screen.
 - A note goes to the agent after the step that runs now. A stop breaks that step off, at most three times in a turn. When the agent is at a later step by then, the stop becomes a note, because the new step is not to blame.
@@ -1566,7 +1566,46 @@ Known limits:
 - When the developer wants something that the rules forbid, the watcher sometimes says it a second time. This was the case in 9 of 16 runs of two made-up cases.
 - A note that comes after the end of a turn only shows in the chat. The agent does not hear it with the next message.
 
-Not there yet: `needs`, approvals, watchers for the agent that changes a decision, and a measurement of how many notes are useful.
+Not there yet: watchers for the agent that changes a decision, and a measurement of how many notes are useful.
+
+### Flows
+
+Built on 2026-12-25. The user approved the design: a flow starts only with `/flow <request>`, and every other message stays a chat.
+
+```yaml
+# .udon/config.yaml
+jobs:
+  plan:
+    do: Read the project and write a short plan. Change no file.
+    approval: true
+  build:
+    needs: plan
+    do: Write the code of the plan, with a test, and run the test.
+  look:
+    needs: build
+    do: Read the change as somebody who did not write it. Report real bugs only.
+    model: quick-eye
+```
+
+- The jobs run one after the other, in the same files. `needs` gives the order, and otherwise the order of the file counts.
+- Each job has a new agent. It gets its task, the request of the developer and the reports of the jobs that it needs. It does not know the chat before the flow, nor the work of the other agents.
+- After a job with `approval: true`, nothing goes on without a yes. `ctrl+g` says yes. A message goes to the agent of that job, for example to change its plan, and the flow still waits.
+- Esc stops the job that runs. `ctrl+g` then lets the same agent end its work.
+- `/flow` alone shows the road, the reports and how to end the flow. The chat shows where each job starts, and a card when the flow needs the developer. The label under the message box says how far it is.
+- After the flow, the chat goes on where it was before. Its agent gets the request and the reports.
+- `model` is for one job. Udon checks the models of all jobs before the first one starts.
+- The state is on the disk, with a copy of the jobs. So a flow goes on after a restart, and a change of the file does not change a flow that runs.
+- Udon shows the file and asks before the first flow, and again when the text changes. A yes for the watchers is a yes for the whole file, but the other jobs still start only with `/flow`. `udon run "/flow …"` cannot ask, so it needs that yes from the screen.
+- Without a screen, a flow goes on until a job needs a yes. The list of agents then says "Needs you".
+- All agents of a flow are one conversation of Pi with a branch for each job, so the history shows all of them.
+
+Tried with the real Claude on 2026-12-25: one flow with these three jobs in a small made-up project, about 50 s in all. The plan changed after a message, the last job used Haiku, and the chat still knew what the developer had said before the flow.
+
+Known limits:
+
+- "Change no file" is only a sentence for the agent. Nothing stops a job that writes anyway.
+- A job is done when its agent ends its turn. Udon does not check the result.
+- The jobs do not run at the same time, and a job that finds a bug does not send the work back.
 
 ### Models, accounts and failover
 
@@ -1625,7 +1664,7 @@ Known limits:
 
 1. One developing agent, one watching agent, and a small definition that connects them. Measure the reaction time, the cost, and how many notes were useful.
 2. Names for models, fallback, and several accounts.
-3. The rest of the definition: `needs`, approvals, the state on the disk, and the road of the work.
+3. The rest of the definition: `needs`, approvals and the state on the disk. Built. The road of the steps that an agent plans itself is open.
 4. Code review and the security audit, as jobs.
 5. More developing and watching agents at the same time.
 6. The auto router.

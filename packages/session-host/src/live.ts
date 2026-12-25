@@ -1,9 +1,10 @@
 import type { Outcome, UdonEvent } from '@udon/events';
-import type { UdonSession } from '@udon/session';
+import type { FlowOrder, UdonSession } from '@udon/session';
 
 import { Asking } from './asking.ts';
 import { Background, describeLimit, noteEnd } from './background.ts';
 import type { BackgroundLimits } from './background.ts';
+import { breakOff, describeNoCopy, goOnInCopy } from './go-on-in-copy.ts';
 import type { Hooks, OpenHosted } from './open-hosted.ts';
 import type {
   Closing,
@@ -108,14 +109,19 @@ export class LiveSession {
   public async send(message: string): Promise<Outcome> {
     const session = await this.use();
     this.#story.say(message);
-    return this.#run(session, message);
+    return this.#run(session, async () => session.send(message));
+  }
+
+  public async runFlow(order: FlowOrder): Promise<Outcome> {
+    const session = await this.use();
+    return this.#run(session, async () => session.runFlow(order));
   }
 
   /** Sends a message and leaves, so the agent works without a screen from the start. */
   public async sendAway(message: string, screen: ScreenLink): Promise<void> {
     const session = await this.use();
     this.#story.say(message);
-    void this.#run(session, message);
+    void this.#run(session, async () => session.send(message));
     await this.leave(screen);
   }
 
@@ -152,8 +158,8 @@ export class LiveSession {
     await this.#closing;
   }
 
-  async #run(session: UdonSession, message: string): Promise<Outcome> {
-    const turn = session.send(message);
+  async #run(session: UdonSession, work: () => Promise<Outcome>): Promise<Outcome> {
+    const turn = work();
     this.#turn = turn;
     let outcome: Outcome = 'failed';
     try {
@@ -193,8 +199,7 @@ export class LiveSession {
     let problem = '';
     try {
       this.#story.forgetWaiting();
-      const unread = session.takeUnread();
-      await session.abort();
+      const broken = await breakOff(session);
       await this.#turn;
       // The next message takes this back, so it stays only after a crash.
       session.noteStop('Udon stopped while it made a copy of the project for this session.');
@@ -204,10 +209,10 @@ export class LiveSession {
       this.#opening = this.#open(wanted, this.#createHooks());
       const next = await this.#opening;
       next.noteAway('works');
-      for (const message of unread) {
+      for (const message of broken.unread) {
         this.#story.say(message);
       }
-      void this.#run(next, [notice, ...unread].join('\n\n'));
+      void this.#run(next, async () => goOnInCopy(next, notice, broken));
     } catch (error) {
       problem = error instanceof Error ? error.message : String(error);
     }
@@ -220,9 +225,7 @@ export class LiveSession {
   async #giveUp(problem: string): Promise<void> {
     try {
       const session = await this.#opening;
-      session?.noteStop(
-        `This session could not get a copy of the project, so Udon stopped it. ${problem}`,
-      );
+      session?.noteStop(describeNoCopy(problem));
     } catch {
       // The session did not open in its copy, and its record says so already.
     }
@@ -256,7 +259,8 @@ export class LiveSession {
 
   /** Without a screen, nobody else gives the agent the messages that it has not read. */
   async #goOn(outcome: Outcome, isAway = false): Promise<boolean> {
-    const next = outcome === 'done' ? await this.#takeLast() : [];
+    // It has no messages when it never opened.
+    const next = outcome === 'done' ? await this.takeUnread().catch(() => []) : [];
     if (next.length > 0 && this.#closing === undefined) {
       this.#workAway(await this.use());
       void this.send(next.join('\n\n'));
@@ -273,11 +277,6 @@ export class LiveSession {
       await this.close();
     }
     return this.#closing === undefined;
-  }
-
-  async #takeLast(): Promise<readonly string[]> {
-    // It has no messages when it never opened.
-    return this.takeUnread().catch(() => []);
   }
 
   #createHooks(): Hooks {

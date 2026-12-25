@@ -1,4 +1,4 @@
-import type { Check, Decision } from '@udon/events';
+import type { Check, Decision, Flow } from '@udon/events';
 
 export interface Call {
   readonly target: string;
@@ -68,7 +68,24 @@ export interface WatchCard {
   readonly isStop: boolean;
 }
 
-export type Item = Action | Answer | CheckCard | DecisionCard | Message | Note | WatchCard;
+/** Where a flow stands. */
+export interface FlowCard {
+  readonly kind: 'flow';
+  readonly flow: Flow;
+  /** The developer can still answer it. */
+  readonly isCurrent: boolean;
+}
+
+/** Another agent starts with the next job of a flow. */
+export interface JobLine {
+  readonly kind: 'job';
+  readonly at: number;
+  readonly count: number;
+  readonly name: string;
+}
+
+export type Item =
+  Action | Answer | CheckCard | DecisionCard | FlowCard | JobLine | Message | Note | WatchCard;
 
 /** A message that the agent has not read yet. */
 export function waits(item: Item): boolean {

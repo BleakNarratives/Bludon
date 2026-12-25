@@ -18,6 +18,7 @@ const KEYS = [
   ['esc', 'stop Udon, or close a panel'],
   ['tab', 'complete a command'],
   ['ctrl+n', 'read what you may have missed'],
+  ['ctrl+g', 'say yes to a flow that waits'],
   ['↑ ↓', 'scroll, the mouse wheel too'],
   ['click', 'open the details of a line'],
   ['mouse', 'select text to copy it'],
