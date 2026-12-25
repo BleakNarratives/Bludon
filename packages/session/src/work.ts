@@ -45,12 +45,6 @@ export function writeWork(work: readonly Part[]): string {
     .slice(-MAX_WORK_CHARS);
 }
 
-/** Puts texts apart. Nobody can guess the names, so the output of a command cannot end its own part. */
-export function createWrapper(): (name: string, text: string) => string {
-  const id = Bun.randomUUIDv7();
-  return (name, text) => `<${name}-${id}>\n${text}\n</${name}-${id}>`;
-}
-
 /** A model can invent things, so the line that it names must be in what the agent did. */
 export function isInSteps(proof: string, work: readonly Part[]): boolean {
   return (

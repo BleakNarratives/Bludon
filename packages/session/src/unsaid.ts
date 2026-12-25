@@ -3,7 +3,8 @@ import { z } from 'zod';
 
 import type { NewDecision } from './decisions.ts';
 import { askSmallModel } from './small-model.ts';
-import { createWrapper, describeWork, isInSteps, toPlainLine, writeWork } from './work.ts';
+import { describeWork, isInSteps, toPlainLine, writeWork } from './work.ts';
+import { createWrapper } from './wrapper.ts';
 
 const TIMEOUT_MS = 60_000;
 /** A list of everything is a list that nobody reads. */

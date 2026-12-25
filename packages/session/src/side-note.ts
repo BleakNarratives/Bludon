@@ -4,8 +4,9 @@ import type { SideNote } from '@udon/events';
 import { z } from 'zod';
 
 import { askModel } from './ask-model.ts';
-import { createWrapper, describeWork, isInSteps, toPlainLine, writeWork } from './work.ts';
+import { describeWork, isInSteps, toPlainLine, writeWork } from './work.ts';
 import type { Part } from './work.ts';
+import { createWrapper } from './wrapper.ts';
 
 const TIMEOUT_MS = 90_000;
 const MAX_POINTS = 4;

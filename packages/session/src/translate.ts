@@ -108,9 +108,9 @@ export function joinAnswer(message: string, answer: string): string {
   return message + NOTE + answer.replaceAll(/[<>]/gu, '') + NOTE_END;
 }
 
-/** The agent gets them in this order, before the message of the developer. */
+/** The check goes first, because its output can hold the text that ends another notice. */
 function dropNotices(content: string): string {
-  return dropCheckNotice(dropDecisionNotice(dropLeaveNotice(content)));
+  return dropDecisionNotice(dropLeaveNotice(dropCheckNotice(content)));
 }
 
 function toMessage(content: string): readonly UdonEvent[] {
