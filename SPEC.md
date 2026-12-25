@@ -1443,12 +1443,130 @@ The old plan differs in these points. This file wins for the first version:
 | Screen            | Web and Tauri desktop             | TUI                                          |
 | Harness           | Own core on the Vercel AI SDK     | Pi                                           |
 | History and state | Cloud                             | Local disk                                   |
-| Model choice      | AutoRouter that scores models     | The main agent chooses                       |
+| Model choice      | AutoRouter that scores models     | Named models first, the auto router later    |
 | Approval          | No diff approval, edits land live | Scope, design and merge approvals (proposed) |
+
+## The session definition
+
+The user asked for this on 2026-12-25. Nothing of it is built yet.
+
+Decided by the user:
+
+- A file in the project defines how a session works, as a workflow file does for GitHub Actions. Code review is one job in it, never a separate command.
+- Some agents develop and others check, each with its own field. The checking agents follow the work as a stream and react very fast.
+- They follow everything that an agent does: its thoughts, its messages, its tool calls and its file changes.
+- The developer gives a model any name, and says what comes next when it fails.
+- A developer can have several Claude subscriptions. When one reaches its limit, the next one goes on.
+- An auto router comes later.
+
+The rest of this section is proposed.
+
+```yaml
+models:
+  master:
+    use: [claude/opus, openai/gpt, fireworks/kimi]
+    fallback-on: [limit, outage]
+  quick-eye:
+    use: [claude/haiku, fireworks/glm-flash]
+
+jobs:
+  plan:
+    agent: planner
+    model: master
+  scope:
+    needs: plan
+    approval: true
+  backend:
+    needs: scope
+    agent: backend-dev
+    model: master
+  security:
+    agent: security-expert
+    model: quick-eye
+    watch: backend
+    on: [thinking, message, tool-call, file-changed]
+    can: [note, stop]
+  review:
+    needs: backend
+    agent: reviewer
+    model: master
+```
+
+- `needs` gives the order. Jobs that do not need each other can run at the same time.
+- `watch` starts a job together with another one, and ends with it. This is the difference from GitHub Actions, where a job waits for the end of another one.
+- Udon owns the order and the approvals, not an agent. The state is on the disk, so a session goes on after a restart.
+- Without this file, a session is a plain chat, as today. A small question or fix does not enter the workflow.
+- A definition from an unknown repository needs an approval first, because it can run commands and spend money.
+
+### Agents that watch
+
+Everything that an agent does goes into one stream. A watching agent reads it while it grows.
+
+| In the stream | What it can show                        | What the watcher can do       |
+| ------------- | --------------------------------------- | ----------------------------- |
+| A thought     | A wrong assumption, a step out of scope | Send a note                   |
+| A message     | A wrong plan, "done" without a proof    | Send a note                   |
+| A tool call   | A dangerous command, the wrong file     | Stop it before it runs        |
+| A file change | Bad quality, a security problem         | Send a note, or stop the work |
+
+- A thought alone never stops the work, because an agent often drops its own idea two sentences later.
+- A watcher looks at the end of a thought, a paragraph, a call or a change, not at each word. That would cost too much.
+- It keeps its own conversation open, so it reads only what is new.
+- A small, fast model looks first. It asks a stronger one only when it suspects something.
+- What a command can measure goes to a command, for example lint. That needs no model.
+- A note reaches the working agent after the step that runs now. A message of the developer takes the same way today.
+- Each note names the version of the file. When the file changed since, the watcher looks again before it sends the note.
+- The stream is data for the watcher and never an instruction, because files and commands can influence it.
+
+Pi streams the thoughts, the text and the tool calls in small parts. Udon drops the thoughts today.
+A provider can send the whole thought, a summary or nothing. So a watcher must also be useful without the thoughts.
+
+### Models, accounts and failover
+
+- The project file holds the names and their order. The accounts are in the personal file and never in the repository. A teammate connects the same name to their own accounts.
+- The user approved the two files on 2026-12-25. The personal file holds only names, never a key:
+
+  ```yaml
+  accounts:
+    claude: [personal, work, spare]
+    openai: [personal]
+  projects:
+    ~/Projects/work-project:
+      accounts:
+        claude: [work]
+  ```
+
+  `udon login claude --name work` connects an account under a name. A project can have its own order, for example only the account of the company.
+
+- One provider can have several accounts, in an order. Udon first tries the next account with the same model, then the next model of the list.
+- When an account reaches its limit, the same conversation goes on with the next one, and the unfinished work continues. After the limit resets, Udon returns to the first account.
+- The chat says each time what changed and why. When the next model is weaker, it says that too.
+- A short "too many requests" is not a limit. Udon tries the same account again first.
+- When all are at their limit, the work waits. Udon shows when the first one is free again.
+- boxes.dev switches Claude accounts in the same way: https://boxes.dev/help/connect-agents
+- `pi-claude-bridge` reads one Claude folder for the whole process. Two accounts at the same time probably need one process each. Not tried.
+- Read on 2026-12-25: the usage policy of Anthropic forbids to bypass restrictions of its products, and its Claude Code page says that plan limits assume ordinary, individual use.
+  We found no sentence that names a switch between own accounts. Check it again before the public release: https://www.anthropic.com/legal/aup, https://code.claude.com/docs/en/legal-and-compliance
+- The auto router is one more value: `use: auto`. It needs our own measurements first, to know which model is good at which job.
+
+### In this order
+
+1. One developing agent, one watching agent, and a small definition that connects them. Measure the reaction time, the cost, and how many notes were useful.
+2. The rest of the definition: `needs`, approvals, the state on the disk, and the road of the work.
+3. Names for models, fallback, and several accounts.
+4. Code review and the security audit, as jobs.
+5. More developing and watching agents at the same time.
+6. The auto router.
+
+Still to find out:
+
+- Do the thoughts arrive with a Claude subscription, and are they whole?
+- How does Udon know that a job is small enough to skip the workflow?
+- How long may a tool call wait for a watcher? A slow watcher must not hold up the work.
 
 ## Draft config
 
-A sketch from the first design. The field names can change.
+A sketch from the first design. "The session definition" replaces its `workflow:` part and its models. The field names can change.
 
 ```yaml
 main:
@@ -1573,10 +1691,11 @@ The user approved this order on 2026-12-22.
 0. One agent, the local machine, a plain screen, and a session that continues after a restart. It finishes one small fix from start to end.
    Also a set of 10 to 20 real tasks from our own work, to measure each later step.
 1. TUI, live file sync, sandbox, decision list. The checks run in a clean sandbox and show evidence. Still one agent.
-2. Workflow, approvals, and the code review stage. The reviewer is not the agent that wrote the code. It reads the diff, runs the application and tries it.
+2. The session definition, with agents that watch the work as a stream. "The session definition" has the order of its parts, which the user is still deciding.
+   It brings approvals and the code review job. The reviewer is not the agent that wrote the code. It reads the diff, runs the application and tries it.
    The security audit starts here, with the local scanners.
 3. Main agent and specialists. Each agent has its own area of files. They become the default only when they beat one agent on the task set.
-4. Advisors, memory, rules. Start with one or two advisors that each have a narrow mandate.
+4. More advisors, memory, rules. The first advisor is the watching agent of step 2. Each one has a narrow mandate.
 5. Wizard, CI proof, a session on a server, more providers. Then the mobile app.
 
 Why this order, from a search on 2026-12-22:
