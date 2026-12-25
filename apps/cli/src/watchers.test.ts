@@ -259,3 +259,36 @@ test('says what is wrong in the description of the jobs, and the session opens',
     problem: '.udon/config.yaml: "security" watches "nobody", but it can only watch "build".',
   });
 });
+
+test('does not take a note of Udon for the words of the developer', async () => {
+  const desk = await createDesk();
+  await using screen = await startWatched(desk, [
+    { args: { command: 'echo first' }, tool: 'bash' },
+    { sees: 'echo first', watch: 'note: Use the other list.' },
+    { args: { command: 'sleep 3' }, tool: 'bash' },
+    { text: 'All is done.' },
+    { sees: '[udon ', watch: 'note: That was Udon.' },
+    { text: 'Good.' },
+    { text: 'Good.' },
+  ]);
+
+  await expect(screen.waitFor('That was Udon.')).resolves.toContain('Use the other list.');
+});
+
+test('gives the work to no watcher that uses a provider outside of the project', async () => {
+  const desk = await createDesk();
+  await Bun.write(
+    `${desk.home}/config.yaml`,
+    `projects:\n  ${desk.repo}:\n    accounts:\n      fake: [work]\n`,
+  );
+  await desk.tell(['login', 'deepseek'], 'a-key');
+  await desk.file('.udon/config.yaml').write(`${JOBS}    model: deepseek/deepseek-chat\n`);
+  await using screen = await desk.open([{ text: 'Done.' }]);
+
+  await screen.waitFor('What should we make?');
+  await screen.press(`do it${ENTER}`);
+  await screen.waitFor('Let these agents watch the work?');
+  await screen.press(CONTROL_R);
+
+  await expect(screen.waitFor('"security" does not watch')).resolves.toContain('not allowed');
+});

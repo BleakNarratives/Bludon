@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { modelNames } from './model-names.ts';
 import { parseYaml } from './yaml.ts';
 
 const FILE = path.join('.udon', 'config.yaml');
@@ -22,7 +23,11 @@ const job = z.strictObject({
   watch: z.string().optional(),
 });
 
-const definition = z.strictObject({ jobs: z.record(z.string(), job.nullable()).default({}) });
+const definition = z.strictObject({
+  jobs: z.record(z.string(), job.nullable()).default({}),
+  /** Names for models. A job and `--model` can use them. */
+  models: modelNames.default({}),
+});
 
 export type Topic = z.infer<typeof topic>;
 
@@ -31,7 +36,8 @@ export interface WatchJob {
   readonly name: string;
   readonly canStop: boolean;
   readonly lookFor: string;
-  readonly model: string | undefined;
+  /** The first one that is connected does the job. Empty for a small model of the session. */
+  readonly models: readonly string[];
   readonly on: readonly Topic[];
 }
 
@@ -41,8 +47,12 @@ export interface ProjectJobs {
   readonly watchers: readonly WatchJob[];
 }
 
-/** Reads how the sessions of a project work. Gives nothing when the project does not say it. */
-export async function readProjectJobs(project: string): Promise<ProjectJobs | undefined> {
+interface Read {
+  readonly text: string;
+  readonly data: z.infer<typeof definition>;
+}
+
+async function readFile(project: string): Promise<Read | undefined> {
   const file = Bun.file(path.join(project, FILE));
   if (!(await file.exists())) {
     return undefined;
@@ -52,7 +62,25 @@ export async function readProjectJobs(project: string): Promise<ProjectJobs | un
   if (!result.success) {
     throw new Error(`${FILE} is not valid:\n${z.prettifyError(result.error)}`);
   }
-  const jobs = Object.entries(result.data.jobs).map(([name, one]) => ({
+  return { data: result.data, text };
+}
+
+/** The names that a project gives to models. */
+export async function readProjectModels(
+  project: string,
+): Promise<Readonly<Record<string, readonly string[]>>> {
+  const read = await readFile(project);
+  return read?.data.models ?? {};
+}
+
+/** Reads how the sessions of a project work. Gives nothing when the project does not say it. */
+export async function readProjectJobs(project: string): Promise<ProjectJobs | undefined> {
+  const read = await readFile(project);
+  if (read === undefined) {
+    return undefined;
+  }
+  const { data, text } = read;
+  const jobs = Object.entries(data.jobs).map(([name, one]) => ({
     name,
     rules: one ?? job.parse({}),
   }));
@@ -62,6 +90,11 @@ export async function readProjectJobs(project: string): Promise<ProjectJobs | un
   const [worker] = workers;
   if (jobs.length > 0 && (worker === undefined || workers.length > 1)) {
     throw new Error(`${FILE} needs exactly one job without "watch" for now. It does the work.`);
+  }
+  if (worker?.rules.model !== undefined) {
+    throw new Error(
+      `${FILE}: "${worker.name}" does the work, and you choose its model with: udon --model <name>`,
+    );
   }
   return {
     text,
@@ -77,7 +110,27 @@ export async function readProjectJobs(project: string): Promise<ProjectJobs | un
           `${FILE}: "${name}" needs "look-for", so that it knows what matters to you.`,
         );
       }
-      return { canStop: can.includes('stop'), lookFor, model, name, on };
+      return {
+        canStop: can.includes('stop'),
+        lookFor,
+        models: findModels(data.models, model),
+        name,
+        on,
+      };
     }),
   };
+}
+
+function findModels(
+  names: z.infer<typeof modelNames>,
+  model: string | undefined,
+): readonly string[] {
+  if (model === undefined) {
+    return [];
+  }
+  const found = model.includes('/') ? [model] : names[model];
+  if (found === undefined) {
+    throw new Error(`${FILE}: there is no model with the name "${model}" under "models".`);
+  }
+  return found;
 }

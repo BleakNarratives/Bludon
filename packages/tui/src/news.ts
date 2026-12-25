@@ -5,6 +5,7 @@ const TYPES = [
   'environment',
   'files_waiting',
   'leftover_command',
+  'model_used',
   'retrying',
   'session_opened',
   'sync_failed',
@@ -27,6 +28,9 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
     }
     case 'leftover_command': {
       return `${describeLeftover(event.state)}: ${event.command}`;
+    }
+    case 'model_used': {
+      return event.reason;
     }
     case 'retrying': {
       return `Trying again (${event.attempt}): ${event.reason}`;

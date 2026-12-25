@@ -1,7 +1,5 @@
-import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { WatchJob } from '@udon/config';
 import type { UdonEvent } from '@udon/events';
-import type { ModelProvider } from '@udon/provider-api';
 
 import { AgentStream } from './agent-stream.ts';
 import { Dispute } from './dispute.ts';
@@ -10,6 +8,7 @@ import type { TurnResult } from './run-turn.ts';
 import { StreamWatcher } from './stream-watcher.ts';
 import type { Finding } from './stream-watcher.ts';
 import { findWatchModel } from './watch-model.ts';
+import type { WatchModels } from './watch-model.ts';
 import { writeWatchNotes } from './watch-note.ts';
 
 /** The agent can disagree with a watcher. After so many stops in one turn, the developer decides. */
@@ -20,10 +19,8 @@ const SETTLE_MS = 15_000;
 
 type WatchNote = Omit<Extract<UdonEvent, { type: 'watch_note' }>, 'type'>;
 
-export interface CrewOptions {
+export interface CrewOptions extends WatchModels {
   readonly onEvent: (event: UdonEvent) => void;
-  readonly pi: AgentSession;
-  readonly providers: readonly ModelProvider[];
 }
 
 /** The agents that watch the main agent. Their notes reach it while it works. */
@@ -83,31 +80,43 @@ export class Crew {
     const missing = found.filter(({ model }) => model === undefined).map(({ job }) => job);
     if (jobs.length > 0) {
       const problem = missing
-        .map(({ model, name }) => `"${name}" does not watch, because "${model}" is not connected.`)
+        .map(
+          ({ models, name }) =>
+            `"${name}" does not watch, because "${models.join('", "')}" is not connected or not allowed for this project.`,
+        )
         .join('\n');
       onEvent({ names, problem, type: 'watchers' });
     }
   }
 
-  /** Gives the main agent a message. The turn goes on while a watching agent has a note for it. */
-  public async run(message: string): Promise<TurnResult> {
+  /**
+   * Gives the main agent a message of the developer, after the notes of Udon. The turn goes on while
+   * a watching agent has a note for it.
+   */
+  public async run(message: string, notes: string): Promise<TurnResult> {
     const { pi } = this.#options;
+    this.expect(message);
     this.#pending = [];
     this.#stops = 0;
     this.#rounds = 0;
     this.#dispute.reset();
     this.#isTurnOpen = true;
     this.#hurry = new AbortController();
-    let result = await runTurn(pi, message);
+    let result = await runTurn(pi, notes + message);
     while (result.outcome !== 'failed') {
-      const notes = await this.#takeNotes();
-      if (notes === undefined) {
+      const found = await this.#takeNotes();
+      if (found === undefined) {
         break;
       }
-      result = await runTurn(pi, notes);
+      result = await runTurn(pi, found);
     }
     this.#isTurnOpen = false;
     return result;
+  }
+
+  /** The developer wrote this, and the agent gets it soon. The watchers may trust only that. */
+  public expect(message: string): void {
+    this.#stream.expect(message);
   }
 
   /** The developer has something to say, so the end of the turn does not wait for the watchers. */

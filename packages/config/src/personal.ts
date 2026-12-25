@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { modelNames } from './model-names.ts';
 import { parseYaml } from './yaml.ts';
 
 const FILE = 'config.yaml';
@@ -12,7 +13,19 @@ const MINUTES = 60;
 /** A timer cannot wait much longer than three weeks. */
 const MAX_MINUTES = 30_000;
 
+/** `claude: [default, work]`. The first account that is free does the work. */
+const accounts = z.record(
+  z.string(),
+  z
+    .array(
+      z.string().regex(/^[\w-]+$/u, 'The name of an account has only letters, numbers and "-".'),
+    )
+    .nonempty(),
+);
+
 const config = z.strictObject({
+  /** The accounts of each provider, in their order. It holds only names, never a key. */
+  accounts: accounts.default({}),
   /** The sessions that work without a screen. */
   background: z
     .strictObject({
@@ -24,6 +37,10 @@ const config = z.strictObject({
     .prefault({}),
   /** Checks the project in a clean sandbox on this computer after each turn that changed a file. */
   'check-after-turn': z.boolean().default(true),
+  /** Names for models, for example `best`. */
+  models: modelNames.default({}),
+  /** What is different in one project. Its accounts replace the usual ones, so no other one gets its work. */
+  projects: z.record(z.string(), z.strictObject({ accounts: accounts.default({}) })).default({}),
   /** A second look at the work finds what the developer may have missed. It costs model calls. */
   'side-notes': z.boolean().default(true),
 });

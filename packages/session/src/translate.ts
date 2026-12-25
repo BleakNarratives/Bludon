@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { dropCheckNotice } from './check-notice.ts';
 import { dropDecisionNotice } from './decision-notice.ts';
 import { dropLeaveNotice } from './leave-project.ts';
+import { GOES_ON } from './limit-problem.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
 /** The argument that says best what a tool call is about. */
@@ -59,7 +60,9 @@ export function translate(event: AgentSessionEvent): UdonEvent | undefined {
       };
     }
     case 'auto_retry_start': {
-      return { attempt: event.attempt, reason: event.errorMessage, type: 'retrying' };
+      return event.errorMessage === GOES_ON
+        ? undefined
+        : { attempt: event.attempt, reason: event.errorMessage, type: 'retrying' };
     }
     default: {
       return undefined;

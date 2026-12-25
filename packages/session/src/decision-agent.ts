@@ -15,7 +15,8 @@ import { toPlainLine } from './work.ts';
 const MAX_REQUEST_CHARS = 20_000;
 const HALF = 0.5;
 
-export type AgentOptions = Pick<PiOptions, 'home' | 'model' | 'providers' | 'repo'> & ToolOptions;
+export type AgentOptions = Pick<PiOptions, 'home' | 'model' | 'project' | 'providers' | 'repo'> &
+  ToolOptions;
 
 export interface ChangeRequest {
   readonly decision: Decision;
@@ -71,6 +72,7 @@ async function runAgent(options: AgentOptions, request: ChangeRequest): Promise<
     onEvent: () => {
       // The main agent tells the limits.
     },
+    project: options.project,
     providers: options.providers,
     repo: options.repo,
     tools: createTools(options),

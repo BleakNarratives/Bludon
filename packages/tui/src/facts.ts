@@ -5,11 +5,13 @@ export interface Facts {
   /** The session does not work in the folder of the developer. */
   readonly isCopy?: boolean;
   readonly model?: { readonly id: string; readonly name: string };
+  /** The model that answers now, with its account. Missing when it is the chosen one. */
+  readonly answers?: string | undefined;
   /** Null when the session works in the folder of the developer. */
   readonly sandbox?: string | null;
   readonly contextPercent?: number;
-  readonly sessionPercent?: number;
-  readonly weekPercent?: number;
+  readonly sessionPercent?: number | undefined;
+  readonly weekPercent?: number | undefined;
   /** The last check in a clean sandbox. */
   readonly check?: Check;
   /** What the agent decided without the developer. */
@@ -27,6 +29,7 @@ export function readFacts(
         | 'context'
         | 'decisions'
         | 'limits'
+        | 'model_used'
         | 'session_opened'
         | 'side_note_closed'
         | 'side_note'
@@ -40,6 +43,14 @@ export function readFacts(
         isCopy: event.isCopy,
         model: { id: event.model, name: event.modelName },
         sandbox: event.sandbox,
+      };
+    }
+    case 'model_used': {
+      return {
+        answers: event.account === null ? event.name : `${event.name} · ${event.account}`,
+        // They belong to the account before.
+        sessionPercent: undefined,
+        weekPercent: undefined,
       };
     }
     case 'check': {

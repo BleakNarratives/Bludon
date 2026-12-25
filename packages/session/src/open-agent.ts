@@ -47,13 +47,22 @@ export async function openAgent(
     mayGoOn,
     model,
     onEvent,
+    project: row.repo,
     providers,
     repo: place.ownFolder,
     tools: createAgentTools(work, decisions),
   });
-  const options = { ...work, home, model, providers, repo: place.ownFolder };
+  const options = {
+    ...work,
+    home,
+    model,
+    project: row.repo,
+    providers,
+    repo: place.ownFolder,
+  };
   const crew = await openCrew({
     dialog: onRecipe,
+    home,
     onEvent,
     pi,
     providers,

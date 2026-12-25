@@ -1,7 +1,9 @@
+import { readModelNames } from '@udon/config';
 import { clean } from '@udon/events';
 import { openModelAccess } from '@udon/session';
 import type { ModelAccess, SignInDialog } from '@udon/session';
 import type { Backend, Dialog, ModelSource } from '@udon/tui';
+import { findProject } from '@udon/workspace';
 
 import { openBrowser } from './browser.ts';
 import { PLUGINS } from './home.ts';
@@ -12,6 +14,7 @@ type News = Parameters<SignInDialog['notify']>[0];
 /** The models and the sign-ins for the screen. */
 export function createModelBackend(
   home: string,
+  repo: string,
 ): Pick<Backend, 'connect' | 'listModels' | 'listSources' | 'signIn'> {
   // A new address exists only for an access that opens after it.
   const open = async (): Promise<ModelAccess> => openModelAccess(home, PLUGINS);
@@ -22,7 +25,16 @@ export function createModelBackend(
     },
     listModels: async () => {
       const access = await open();
-      return access.models();
+      const [names, models] = await Promise.all([
+        readModelNames(home, await findProject(repo)),
+        access.models(),
+      ]);
+      const own = Object.entries(names).map(([name, list]) => ({
+        id: name,
+        name: `${name} (${list.join(', then ')})`,
+        source: 'your names',
+      }));
+      return [...own, ...models];
     },
     listSources: async () => {
       const access = await open();

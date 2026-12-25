@@ -92,7 +92,7 @@ export class Transcript {
 
   /** The developer chose another model. */
   public setModel(model: NonNullable<Facts['model']>): void {
-    this.#facts = { ...this.#facts, model };
+    this.#facts = { ...this.#facts, answers: undefined, model };
   }
 
   public note(text: string, isProblem = false): void {
@@ -179,6 +179,9 @@ export class Transcript {
     if (event.type === 'environment') {
       this.#noteStep(event);
       return;
+    }
+    if (event.type === 'model_used') {
+      this.#noteFacts(event);
     }
     if (event.type === 'files_waiting') {
       this.#questions = event.questions;

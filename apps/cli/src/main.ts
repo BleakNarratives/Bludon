@@ -102,7 +102,10 @@ program
   .command('login')
   .description('connect a model provider with a subscription or a key, or Sail with a key')
   .argument('[provider]', 'Udon shows a list when it is missing')
-  .action(signIn);
+  .option('--name <account>', 'connect one more account, with your name for it')
+  .action(async (provider: string | undefined, { name }: { readonly name?: string }) =>
+    signIn(provider, name),
+  );
 
 program
   .command('logout')

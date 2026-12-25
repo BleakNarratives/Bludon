@@ -244,7 +244,7 @@ export class Screen implements CommandHost {
       branch: this.#branch,
       facts,
       hasIcons: this.backend.hasIcons,
-      model: this.model.name,
+      model: facts.answers ?? this.model.name,
       movesTo: this.#talk.opening?.movesTo,
       place: this.#talk.machine.place,
       sandbox,

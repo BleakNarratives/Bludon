@@ -1,10 +1,13 @@
+import path from 'node:path';
 import { createInterface } from 'node:readline';
 
 import { autocomplete, log, password, select, text } from '@clack/prompts';
+import { readModelNames } from '@udon/config';
 import { clean } from '@udon/events';
 import type { SandboxProvider } from '@udon/provider-api';
 import { openModelAccess } from '@udon/session';
 import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from '@udon/session';
+import { findProject } from '@udon/workspace';
 
 import { openBrowser } from './browser.ts';
 import { findHome, listSandboxes, PLUGINS } from './home.ts';
@@ -23,7 +26,11 @@ function findAccount(id: string): WithAccount | undefined {
   return listAccounts().find(({ name }) => name === id);
 }
 
-export async function signIn(id: string | undefined): Promise<void> {
+export async function signIn(id: string | undefined, account?: string): Promise<void> {
+  if (account !== undefined) {
+    await signInAs(id, account);
+    return;
+  }
   const access = await openModelAccess(findHome(), PLUGINS);
   const chosen = id ?? (await pickSource(access));
   const sandbox = findAccount(chosen);
@@ -44,6 +51,25 @@ export async function signIn(id: string | undefined): Promise<void> {
   const source = access.sources().find((candidate) => candidate.id === chosen);
   await access.signIn(chosen, await pickWay(source), createDialog());
   print(`Connected ${chosen}. See its models: udon models ${chosen}`);
+}
+
+/** Adds one more account of a provider. */
+async function signInAs(id: string | undefined, name: string): Promise<void> {
+  const found = PLUGINS.find((plugin) => id === plugin.name || id === plugin.accounts?.key);
+  if (found?.accounts === undefined) {
+    const known = PLUGINS.flatMap((plugin) =>
+      plugin.accounts === undefined || plugin.name === 'fake' ? [] : [plugin.name],
+    );
+    throw new Error(`Only these have accounts with names: ${known.join(', ')}.`);
+  }
+  if (!/^[\w-]+$/u.test(name)) {
+    throw new Error('The name of an account has only letters, numbers and "-".');
+  }
+  const { key, signIn: open } = found.accounts;
+  await open(findHome(), name);
+  print(
+    `Connected the account "${name}". Udon uses it when ${path.join(findHome(), 'config.yaml')} names it, in your order:\n\naccounts:\n  ${key}: [default, ${name}]\n\n"default" is the login that the program of the provider has without Udon.`,
+  );
 }
 
 export async function signOut(id: string): Promise<void> {
@@ -73,6 +99,11 @@ export async function showModels(id: string | undefined): Promise<void> {
   const models = await access.models();
   const ids = models.map((model) => model.id);
   const wanted = ids.filter((model) => id === undefined || model.startsWith(`${id}/`));
+  const named = await readModelNames(findHome(), await findProject(process.cwd()));
+  const own = id === undefined ? Object.entries(named) : [];
+  for (const [name, list] of own) {
+    print(`${name} = ${list.join(', then ')}`);
+  }
   print(wanted.length === 0 ? 'No models yet. Connect a provider: udon login' : wanted.join('\n'));
 }
 

@@ -5,6 +5,7 @@ import type { Trust } from '@udon/workspace';
 
 import { Crew } from './crew.ts';
 import type { CrewOptions } from './crew.ts';
+import { readRule } from './open-ways.ts';
 import type { RecipeDialog } from './recipe-gate.ts';
 
 const NOT_ALLOWED =
@@ -14,9 +15,10 @@ const GONE = 'Nobody watches this session, because .udon/config.yaml has no watc
 
 export type { Crew } from './crew.ts';
 
-export interface JobsOptions extends CrewOptions {
+export interface JobsOptions extends Omit<CrewOptions, 'mayUse'> {
   /** Without it, the answer is no. */
   readonly dialog: RecipeDialog | undefined;
+  readonly home: string;
   readonly record: Trust;
   /** The folder where the developer started the session. The agent can work in a copy. */
   readonly repo: string;
@@ -28,7 +30,9 @@ export interface JobsOptions extends CrewOptions {
  * would start its first job without them.
  */
 export async function openCrew(options: JobsOptions): Promise<Crew> {
-  const crew = new Crew(options);
+  const { home, providers, repo } = options;
+  const mayUse = await readRule({ home, project: repo, providers });
+  const crew = new Crew({ ...options, mayUse });
   await startJobs(crew, options);
   return crew;
 }

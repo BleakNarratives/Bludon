@@ -63,7 +63,7 @@ async function showProject(
   const left = await openScreen({
     backend: {
       ...DESKTOP,
-      ...createModelBackend(home),
+      ...createModelBackend(home, repo),
       ...createSessionBackend(home, repo, { sandbox, signal: leaving.signal }),
       ...start,
       cleanUp: async () => cleaner.clean(repo),

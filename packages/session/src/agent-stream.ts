@@ -9,7 +9,7 @@ const MAX_PARTS = 400;
 
 /** One thing that an agent does. Its text grows while the agent writes it. */
 export interface StreamPart {
-  readonly kind: 'developer' | 'message' | 'result' | 'thinking' | 'tool-call';
+  readonly kind: 'developer' | 'message' | 'result' | 'thinking' | 'tool-call' | 'udon';
   text: string;
   isOpen: boolean;
 }
@@ -23,6 +23,8 @@ export class AgentStream {
   readonly #stopListening: () => void;
   /** The parts that left the start of the list. */
   #dropped = 0;
+  /** What the developer wrote, until the agent gets it. */
+  #expected: readonly string[] = [];
   #open: StreamPart | undefined;
   #step = 0;
 
@@ -51,6 +53,11 @@ export class AgentStream {
     this.#listeners.add(listener);
   }
 
+  /** The developer wrote this. Only then does a message count as theirs. */
+  public expect(message: string): void {
+    this.#expected = [...this.#expected, message];
+  }
+
   public close(): void {
     this.#stopListening();
     this.#listeners.clear();
@@ -62,7 +69,7 @@ export class AgentStream {
     } else if (event.type === 'message_start' && event.message.role === 'assistant') {
       this.#step += 1;
     } else if (event.type === 'message_start' && event.message.role === 'user') {
-      this.#add('developer', readText(event.message));
+      this.#addMessage(readText(event.message));
     } else if (event.type === 'message_end' && event.message.role === 'toolResult') {
       this.#add('result', readText(event.message).slice(-MAX_RESULT_CHARS));
     } else if (event.type === 'message_end') {
@@ -137,6 +144,22 @@ export class AgentStream {
 
   #add(kind: StreamPart['kind'], text: string): void {
     this.#tell(this.#push({ isOpen: false, kind, text }));
+  }
+
+  /** Udon puts its own notes before or after the words of the developer, or sends only a note. */
+  #addMessage(text: string): void {
+    const said = this.#expected.find((one) => text.endsWith(one) || text.startsWith(one));
+    if (said === undefined) {
+      this.#add('udon', text);
+      return;
+    }
+    this.#expected = this.#expected.filter((one) => one !== said);
+    const isLast = text.endsWith(said);
+    const note = isLast ? text.slice(0, text.length - said.length) : text.slice(said.length);
+    if (note.trim() !== '') {
+      this.#add('udon', note);
+    }
+    this.#add('developer', said);
   }
 
   #push(part: StreamPart): StreamPart {

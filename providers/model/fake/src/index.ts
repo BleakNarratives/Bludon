@@ -8,13 +8,14 @@ import {
 import type { ModelProvider } from '@udon/provider-api';
 import { z } from 'zod';
 
+import { accounts, refuse, refuseStep } from './limit.ts';
 import { createWatcher, watchStep } from './watcher.ts';
 
 const answerStep = z.union([
   /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
   z.strictObject({ text: z.string(), tokensPerSecond: z.number().optional() }),
   /** Answers with every message or every tool result so far, so a test sees what reached the model. */
-  z.strictObject({ repeat: z.enum(['messages', 'results']) }),
+  z.strictObject({ repeat: z.enum(['account', 'messages', 'results']) }),
   z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
 ]);
 
@@ -29,13 +30,15 @@ const script = z.array(
     /** What the model says beside the conversation, where it has no tools. It has its own order too. */
     z.strictObject({ aside: z.string() }),
     watchStep,
+    refuseStep,
   ]),
 );
 
-export type FakeStep = z.infer<typeof script>[number];
+export type FakeStep = z.input<typeof script>[number];
 
 /** Gives answers that are written in advance, so a test needs no login, no network and no money. */
 export const fakeModel: ModelProvider = {
+  accounts,
   load: async () => {
     const file = Bun.env['UDON_FAKE_SCRIPT'];
     if (file === undefined) {
@@ -46,7 +49,7 @@ export const fakeModel: ModelProvider = {
     const steps = script.parse(await Bun.file(file).json());
     const slow = steps.find((step) => 'text' in step && step.tokensPerSecond !== undefined);
     const faux = fauxProvider({
-      models: [{ id: 'scripted' }],
+      models: [{ id: 'scripted' }, { id: 'other' }],
       provider: 'fake',
       ...(slow !== undefined && 'text' in slow && { tokensPerSecond: slow.tokensPerSecond ?? 0 }),
     });
@@ -57,7 +60,7 @@ export const fakeModel: ModelProvider = {
       steps.flatMap((step) =>
         'small' in step || 'aside' in step || 'second' in step || 'watch' in step
           ? []
-          : [(context) => answer(step, context.messages)],
+          : ['refuses' in step ? refuse(step) : (context) => answer(step, context.messages)],
       ),
     );
     second.setResponses(
@@ -84,7 +87,7 @@ export const fakeModel: ModelProvider = {
               );
               const agent = tools.some(({ name }) => name === 'decision') ? faux : second;
               const main = tools.length === 0 ? aside : agent;
-              const { provider } = model.id === 'scripted' ? main : small;
+              const { provider } = model.id === 'scripted-mini' ? small : main;
               return provider.streamSimple(model, context, options);
             },
           });
@@ -109,7 +112,10 @@ function answer(step: z.infer<typeof answerStep>, messages: readonly Message[]):
   return fauxAssistantMessage(fauxText('text' in step ? step.text : repeat(messages, step.repeat)));
 }
 
-function repeat(messages: readonly Message[], what: 'messages' | 'results'): string {
+function repeat(messages: readonly Message[], what: 'account' | 'messages' | 'results'): string {
+  if (what === 'account') {
+    return `account ${accounts.current()}`;
+  }
   const role = what === 'messages' ? 'user' : 'toolResult';
   return messages
     .filter((message) => message.role === 'user' || message.role === 'toolResult')

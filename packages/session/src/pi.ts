@@ -8,9 +8,11 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type { AgentSession, defineTool } from '@earendil-works/pi-coding-agent';
 import type { UdonEvent } from '@udon/events';
-import type { ModelProvider } from '@udon/provider-api';
+import type { ModelExtensions, ModelProvider } from '@udon/provider-api';
 
+import { connectWays, loadPlugins } from './connect-ways.ts';
 import { watchLimits } from './limits.ts';
+import { openWays } from './open-ways.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
 import { openPiHome, openRuntime } from './runtime.ts';
 import { waitBeforeCalls } from './wait-before-calls.ts';
@@ -22,7 +24,10 @@ export interface PiOptions {
   /** The same folder on this computer, for `AGENTS.md` and the skills. */
   readonly repo: string;
   readonly conversation: SessionManager;
+  /** `<provider>/<model>`, or a name from the config. */
   readonly model: string;
+  /** The folder where the developer started. Its config says which models and accounts to use. */
+  readonly project: string;
   readonly providers: readonly ModelProvider[];
   /** They take the place of Pi's tools with the same name. */
   readonly tools: readonly ReturnType<typeof defineTool>[];
@@ -30,13 +35,18 @@ export interface PiOptions {
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
 }
 
-/** Starts Pi with one model provider. Nothing else of the developer's own Pi is used. */
+/** Starts Pi with the providers of one model. Nothing else of the developer's own Pi is used. */
 export async function openPi(options: PiOptions): Promise<AgentSession> {
-  const chosen = chooseModel(options.model, options.providers);
-  const session = await startPi(chosen.plugin, options);
+  const ways = await openWays(options);
+  const plugins = await loadPlugins(ways, options);
+  const session = await startPi(plugins, options, ways.all.length);
   try {
     await session.bindExtensions({});
-    await selectModel(session, chosen);
+    const reason = await connectWays(session, ways, plugins.problems);
+    const { account = null, model } = ways.current;
+    if (account !== null || reason !== '') {
+      options.onEvent({ account, name: session.model?.name ?? model, reason, type: 'model_used' });
+    }
     return session;
   } catch (error) {
     session.dispose();
@@ -50,11 +60,12 @@ export async function closePi(session: AgentSession): Promise<void> {
   session.dispose();
 }
 
-type StartOptions = Omit<PiOptions, 'model' | 'providers'>;
+type StartOptions = Omit<PiOptions, 'model' | 'project' | 'providers'>;
 
 async function startPi(
-  plugin: ModelProvider | undefined,
+  plugins: ModelExtensions,
   options: StartOptions,
+  ways = 1,
 ): Promise<AgentSession> {
   const piHome = await openPiHome(options.home);
   // Extensions of Pi find their own files through this variable.
@@ -63,12 +74,15 @@ async function startPi(
   const settingsManager = SettingsManager.create(options.repo, piHome, {
     projectTrusted: false,
   });
+  // Each change of the way counts as one more try.
+  const { maxRetries } = settingsManager.getRetrySettings();
+  settingsManager.applyOverrides({ retry: { maxRetries: maxRetries + ways - 1 } });
   const { session } = await createAgentSession({
     agentDir: piHome,
     customTools: [...options.tools],
     cwd: options.folder,
     modelRuntime: await openRuntime(piHome),
-    resourceLoader: await loadProvider(plugin, settingsManager, { ...options, piHome }),
+    resourceLoader: await loadResources(plugins, settingsManager, { ...options, piHome }),
     sessionManager: options.conversation,
     settingsManager,
   });
@@ -89,7 +103,7 @@ export async function listPluginModels(
   home: string,
 ): Promise<readonly PluginModel[]> {
   try {
-    const session = await startPi(plugin, {
+    const session = await startPi(await plugin.load(home), {
       conversation: SessionManager.inMemory(home),
       folder: home,
       home,
@@ -113,29 +127,11 @@ export async function listPluginModels(
   }
 }
 
-interface ChosenModel {
-  /** Missing when Pi has the provider itself, or the developer added its address. */
-  readonly plugin: ModelProvider | undefined;
-  readonly providerName: string;
-  readonly modelId: string;
-}
-
-function chooseModel(model: string, plugins: readonly ModelProvider[]): ChosenModel {
-  const slash = model.indexOf('/');
-  if (slash <= 0) {
-    throw new Error(`"${model}" is not a model. Write it as <provider>/<model>. See: udon models`);
-  }
-  const providerName = model.slice(0, slash);
-  const plugin = plugins.find(({ name }) => name === providerName);
-  return { modelId: model.slice(slash + 1), plugin, providerName };
-}
-
-async function loadProvider(
-  plugin: ModelProvider | undefined,
+async function loadResources(
+  { factories, paths }: ModelExtensions,
   settingsManager: SettingsManager,
-  { folder, home, mayGoOn, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
+  { folder, mayGoOn, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
 ): Promise<DefaultResourceLoader> {
-  const { factories, paths } = (await plugin?.load(home)) ?? { factories: [], paths: [] };
   const loader = new DefaultResourceLoader({
     additionalExtensionPaths: [...paths],
     // Skills are text, like AGENTS.md, so the agent may read those of the repository.
@@ -161,28 +157,7 @@ async function loadProvider(
   await loader.reload();
   const [problem] = loader.getExtensions().errors;
   if (problem !== undefined) {
-    throw new Error(`Could not load the model provider "${plugin?.name}": ${problem.error}`);
+    throw new Error(`Could not load a model provider: ${problem.error}`);
   }
   return loader;
-}
-
-async function selectModel(
-  session: AgentSession,
-  { modelId, plugin, providerName }: ChosenModel,
-): Promise<void> {
-  const runtime = session.modelRuntime;
-  const piName = plugin?.piName ?? providerName;
-  if (runtime.getProvider(piName) === undefined) {
-    throw new Error(`Udon does not know the provider "${providerName}". See: udon login`);
-  }
-  const model = runtime.getModel(piName, modelId);
-  if (model === undefined) {
-    const known = runtime.getModels(piName).map((entry) => entry.id);
-    throw new Error(`"${providerName}" has no model "${modelId}". It has: ${known.join(', ')}.`);
-  }
-  // A plugin knows best if its login works.
-  if (plugin === undefined && !runtime.hasConfiguredAuth(piName)) {
-    throw new Error(`"${providerName}" is not connected. Run: udon login ${providerName}`);
-  }
-  await session.setModel(model);
 }

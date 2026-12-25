@@ -5,11 +5,13 @@ import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 import type { ModelProvider } from '@udon/provider-api';
 
 import manifest from '../package.json' with { type: 'json' };
+import { accounts } from './accounts.ts';
 
 const BRIDGE = 'pi-claude-bridge';
 
 /** Claude models through the developer's own Claude Code login. Udon never sees the login. */
 export const claudeSubscription: ModelProvider = {
+  accounts,
   load: async (home) => {
     const folder = await findBridge(home);
     await writeSettings(home);

@@ -1548,6 +1548,7 @@ jobs:
 - Esc of the developer is stronger than each note. A message of the developer also ends the wait.
 - Each note is a card in the chat with the name of the job. An earlier session shows it again.
 - What the developer asked for is stronger than a note. When the two do not fit, the agent does what the developer asked and tells them about the conflict.
+- A watcher takes only what the developer wrote as the words of the developer. What Udon adds to a message has its own label, `udon`, and gives no permission.
 - The agent hears that a note is not from the developer and gives it no new right, because a file can have influenced the watcher.
 
 Tried with a Claude subscription on 2026-12-25, a few short jobs:
@@ -1562,9 +1563,10 @@ Known limits:
 
 - A watcher sees only the stream. It does not open files, so it cannot judge code that the agent did not show, or what a script does that the agent starts.
 - The quota that the watchers use is not in the usage that Udon shows for a turn.
+- When the developer wants something that the rules forbid, the watcher sometimes says it a second time. This was the case in 9 of 16 runs of two made-up cases.
 - A note that comes after the end of a turn only shows in the chat. The agent does not hear it with the next message.
 
-Not there yet: the names of models and their fallback, several accounts, `needs`, approvals, watchers for the agent that changes a decision, and a measurement of how many notes are useful.
+Not there yet: `needs`, approvals, watchers for the agent that changes a decision, and a measurement of how many notes are useful.
 
 ### Models, accounts and failover
 
@@ -1573,8 +1575,7 @@ Not there yet: the names of models and their fallback, several accounts, `needs`
 
   ```yaml
   accounts:
-    claude: [personal, work, spare]
-    openai: [personal]
+    claude: [default, work, spare]
   projects:
     ~/Projects/work-project:
       accounts:
@@ -1589,16 +1590,42 @@ Not there yet: the names of models and their fallback, several accounts, `needs`
 - A short "too many requests" is not a limit. Udon tries the same account again first.
 - When all are at their limit, the work waits. Udon shows when the first one is free again.
 - boxes.dev switches Claude accounts in the same way: https://boxes.dev/help/connect-agents
-- `pi-claude-bridge` reads one Claude folder for the whole process. Two accounts at the same time probably need one process each. Not tried.
 - Read on 2026-12-25: the usage policy of Anthropic forbids to bypass restrictions of its products, and its Claude Code page says that plan limits assume ordinary, individual use.
   We found no sentence that names a switch between own accounts. Check it again before the public release: https://www.anthropic.com/legal/aup, https://code.claude.com/docs/en/legal-and-compliance
 - The auto router is one more value: `use: auto`. It needs our own measurements first, to know which model is good at which job.
 
+#### As built
+
+Built on 2026-12-25:
+
+- `models:` gives names to models, in the project file or the personal one. The project wins. `--model`, `UDON_MODEL`, `/model` and the jobs that watch can use a name.
+- A model that is not connected is left out, and the chat says it. When none is left, the session does not start.
+- `accounts:` works for Claude. Each account has its own folder, `~/.config/udon/accounts/claude/<name>`, where Claude Code keeps the login. `default` is the login that Claude Code has without Udon. Another provider has only `default` for now, and any other name of an account there is an error.
+- The bridge reads `CLAUDE_CONFIG_DIR` again for each request, so one process can change the account in the middle of a turn. All agents of a session use the same account at one time.
+- Pi repeats a request only after a short problem. At a limit, Udon changes the account or the model first, and then lets Pi repeat the request. The failed answer does not reach the next model.
+- An account whose login does not work is passed over in the same way.
+- When Claude still answers above the limit, that can cost extra money. Udon goes to the next account after that answer.
+- The status line shows the model and the account that answer now.
+
+Which account sees the work:
+
+- The next account gets the whole conversation: messages, code and output of commands. It also pays to read all of it once. The chat says so at each change.
+- A project under `projects:` uses only its own accounts, never the general ones. No other provider gets its work, also not as a fallback, with `--model` or for a watching agent. To allow one, write for example `openai-codex: [default]` there. A folder there also stands for all projects in it. The rule is also for the agents that watch.
+
+Known limits:
+
+- When nothing is free, the turn ends, and the chat says when to send the next message. The work does not go on alone.
+- Without its own entry under `projects:`, a project can go to each account of the general list.
+- A second copy of a project (`git worktree`) in another folder needs its own entry, or one for a folder above both.
+- A job that watches takes the first connected model of its list. It does not go to the next one at a limit.
+- Udon does not know which model is weaker. It only names the next one.
+- Tried with the real Claude: from an account without a login to one with a login. A real limit and two real logins are not tried yet, only with the fake model.
+
 ### In this order
 
 1. One developing agent, one watching agent, and a small definition that connects them. Measure the reaction time, the cost, and how many notes were useful.
-2. The rest of the definition: `needs`, approvals, the state on the disk, and the road of the work.
-3. Names for models, fallback, and several accounts.
+2. Names for models, fallback, and several accounts.
+3. The rest of the definition: `needs`, approvals, the state on the disk, and the road of the work.
 4. Code review and the security audit, as jobs.
 5. More developing and watching agents at the same time.
 6. The auto router.

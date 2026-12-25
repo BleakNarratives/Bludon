@@ -4,23 +4,35 @@ import type { WatchJob } from '@udon/config';
 import type { ModelProvider } from '@udon/provider-api';
 
 import { findSmallModel } from './small-model.ts';
+import type { Rule } from './ways.ts';
 
-interface Models {
+export interface WatchModels {
+  readonly mayUse: Rule;
   readonly pi: AgentSession;
   readonly providers: readonly ModelProvider[];
 }
 
-/** Gives nothing when the model of the job is not connected. */
+/** The first model of the job that is connected and allowed, or nothing. */
 export async function findWatchModel(
-  { model }: WatchJob,
-  { pi, providers }: Models,
+  { models }: WatchJob,
+  { mayUse, pi, providers }: WatchModels,
 ): Promise<Model<Api> | undefined> {
-  if (model === undefined) {
+  if (models.length === 0) {
     return findSmallModel(pi);
   }
-  const slash = model.indexOf('/');
-  const provider = model.slice(0, slash);
-  const piName = providers.find(({ name }) => name === provider)?.piName ?? provider;
-  const models = await pi.modelRuntime.getAvailable(piName).catch(() => []);
-  return models.find(({ id }) => id === model.slice(slash + 1));
+  const found = await Promise.all(
+    models
+      .filter((model) => mayUse(readProvider(model)))
+      .map(async (model) => {
+        const provider = readProvider(model);
+        const piName = providers.find(({ name }) => name === provider)?.piName ?? provider;
+        const available = await pi.modelRuntime.getAvailable(piName).catch(() => []);
+        return available.find(({ id }) => id === model.slice(provider.length + 1));
+      }),
+  );
+  return found.find((model) => model !== undefined);
+}
+
+function readProvider(model: string): string {
+  return model.slice(0, model.indexOf('/'));
 }

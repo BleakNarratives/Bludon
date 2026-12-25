@@ -10,7 +10,7 @@ export type { Decision } from './decision.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 9;
+export const STREAM_VERSION = 10;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -137,6 +137,13 @@ const udonEvent = z.discriminatedUnion('type', [
     weekPercent: z.number().optional(),
   }),
   z.strictObject({ attempt: z.number(), reason: z.string(), type: z.literal('retrying') }),
+  /** The model that answers from now on. `reason` is empty when nothing went wrong. */
+  z.strictObject({
+    account: z.string().nullable(),
+    name: z.string(),
+    reason: z.string(),
+    type: z.literal('model_used'),
+  }),
   z.strictObject({
     outcome,
     reason: z.string().optional(),

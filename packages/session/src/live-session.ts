@@ -59,12 +59,11 @@ export function createSession({
       place.keep();
       isNew = false;
     }
-    record.noteUse(row.id);
-    const text = notice + desk.startTurn() + helpers.startTurn() + message;
+    noteTurn(record, row.id);
+    const notes = notice + desk.startTurn() + helpers.startTurn();
     notice = '';
-    record.forgetServers(row.id);
     isWorking = true;
-    const { outcome, reason } = await crew.run(text);
+    const { outcome, reason } = await crew.run(message, notes);
     isWorking = false;
     desk.endTurn();
     onEvent({ outcome, reason, type: 'turn_ended', usage: toUsage(pi.getSessionStats()) });
@@ -87,11 +86,17 @@ export function createSession({
         crew.hurry();
         return false;
       }
+      crew.expect(message);
       helpers.deliver(message);
       return true;
     },
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
   };
+}
+
+function noteTurn(record: JobRecord, id: string): void {
+  record.noteUse(id);
+  record.forgetServers(id);
 }
 
 function createDeskCalls(

@@ -7,6 +7,16 @@ export interface ModelExtensions {
   readonly paths: readonly string[];
 }
 
+/** Several accounts of the developer at one provider. */
+export interface ModelAccounts {
+  /** The name of the provider under `accounts` in the config. */
+  readonly key: string;
+  /** From now on, this process works with the account. */
+  readonly use: (home: string, name: string) => void;
+  /** Lets the developer sign in. The login stays with the program of the provider. */
+  readonly signIn: (home: string, name: string) => Promise<void>;
+}
+
 export interface ModelProvider {
   /** The name in the config and in `--model <name>/<model>`. */
   readonly name: string;
@@ -14,5 +24,7 @@ export interface ModelProvider {
   readonly title: string;
   /** The name that Pi gives to the same provider. */
   readonly piName: string;
+  /** Missing when the provider works with one account only. */
+  readonly accounts?: ModelAccounts;
   readonly load: (home: string) => Promise<ModelExtensions>;
 }

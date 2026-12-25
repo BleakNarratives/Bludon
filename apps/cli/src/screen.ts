@@ -39,6 +39,7 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
     case 'environment':
     case 'files_waiting':
     case 'leftover_command':
+    case 'model_used':
     case 'retrying':
     case 'sync_failed': {
       return describeNews(event);
@@ -78,11 +79,20 @@ function describePlace({ folder, isCopy }: UdonEvent & { type: 'session_opened' 
 
 function describeNews(
   event: UdonEvent & {
-    type: 'environment' | 'files_waiting' | 'leftover_command' | 'retrying' | 'sync_failed';
+    type:
+      | 'environment'
+      | 'files_waiting'
+      | 'leftover_command'
+      | 'model_used'
+      | 'retrying'
+      | 'sync_failed';
   },
 ): string | undefined {
   if (event.type === 'leftover_command') {
     return dim(`${describeLeftover(event.state)}: ${shorten(event.command)}`);
+  }
+  if (event.type === 'model_used') {
+    return event.reason === '' ? undefined : dim(event.reason);
   }
   if (event.type === 'retrying') {
     return dim(`Trying again (${event.attempt}): ${event.reason}`);
