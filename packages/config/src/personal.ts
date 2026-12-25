@@ -39,8 +39,11 @@ const config = z.strictObject({
   'check-after-turn': z.boolean().default(true),
   /** Names for models, for example `best`. */
   models: modelNames.default({}),
-  /** What is different in one project. Its accounts replace the usual ones, so no other one gets its work. */
-  projects: z.record(z.string(), z.strictObject({ accounts: accounts.default({}) })).default({}),
+  /**
+   * What is different in one project. Its accounts replace the usual ones, so no other one gets its
+   * work. The list is necessary, because a rule without one would look like a limit and be none.
+   */
+  projects: z.record(z.string(), z.strictObject({ accounts })).default({}),
   /** A second look at the work finds what the developer may have missed. It costs model calls. */
   'side-notes': z.boolean().default(true),
 });

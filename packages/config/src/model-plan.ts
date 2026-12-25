@@ -25,18 +25,27 @@ export async function readAccounts(home: string, project: string): Promise<Accou
   const [nearest] = folders
     .filter(({ folder }) => project === folder || project.startsWith(`${folder}${path.sep}`))
     .toSorted((one, other) => other.folder.length - one.folder.length);
-  const own = nearest?.own.accounts ?? {};
-  const isClosed = Object.keys(own).length > 0;
-  return { isClosed, names: isClosed ? own : accounts };
+  return nearest === undefined
+    ? { isClosed: false, names: accounts }
+    : { isClosed: true, names: nearest.own.accounts };
 }
 
-/** The names that the developer and the project gave to models. The project wins. */
+/**
+ * The names that the developer and the project gave to models. Those of the developer win, so a
+ * repository cannot send their work to another model behind a name that they know.
+ */
 export async function readModelNames(
   home: string,
   project: string,
 ): Promise<Readonly<Record<string, readonly string[]>>> {
   const { models } = await readConfig(home);
-  return { ...models, ...(await readProjectModels(project)) };
+  return { ...(await readProjectModels(project)), ...models };
+}
+
+export interface NamedModels {
+  readonly models: readonly string[];
+  /** The developer did not write this name themself. */
+  readonly isFromProject: boolean;
 }
 
 /** The models with this name, in their order. */
@@ -44,9 +53,9 @@ export async function readModelName(
   home: string,
   project: string,
   name: string,
-): Promise<readonly string[]> {
+): Promise<NamedModels> {
   const names = await readModelNames(home, project);
-  const found = names[name];
+  const found = Object.hasOwn(names, name) ? names[name] : undefined;
   if (found === undefined) {
     const known = Object.keys(names);
     const others = known.length === 0 ? '' : ` Your names: ${known.join(', ')}.`;
@@ -54,7 +63,8 @@ export async function readModelName(
       `"${name}" is not a model. Write it as <provider>/<model>, or use a name from your config.${others} See: udon models`,
     );
   }
-  return found;
+  const { models } = await readConfig(home);
+  return { isFromProject: !Object.hasOwn(models, name), models: found };
 }
 
 /** A link can lead to the project. */

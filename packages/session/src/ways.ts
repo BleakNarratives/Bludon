@@ -15,6 +15,8 @@ export type Rule = (provider: string) => boolean;
 interface WaysParts {
   readonly home: string;
   readonly mayUse: Rule;
+  /** What the developer should know about these ways. */
+  readonly notice: string;
   readonly providers: readonly ModelProvider[];
 }
 
@@ -29,12 +31,14 @@ const blocked = new Map<string, number>();
 /** The ways to a model, in the order of the developer. The first one that is free does the work. */
 export class Ways {
   public readonly mayUse: Rule;
+  public readonly notice: string;
   readonly #home: string;
   readonly #providers: readonly ModelProvider[];
   #all: SomeWays;
 
-  public constructor(all: SomeWays, { home, mayUse, providers }: WaysParts) {
+  public constructor(all: SomeWays, { home, mayUse, notice, providers }: WaysParts) {
     this.mayUse = mayUse;
+    this.notice = notice;
     this.#all = all;
     this.#home = home;
     this.#providers = providers;

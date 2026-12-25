@@ -28,7 +28,9 @@ export async function openWays(options: WaysOptions): Promise<Ways> {
       own?.use(home, first);
     }
   }
-  const models = model.includes('/') ? [model] : await readModelName(home, project, model);
+  const { isFromProject, models } = model.includes('/')
+    ? { isFromProject: false, models: [model] }
+    : await readModelName(home, project, model);
   const [first, ...others] = models.flatMap((one): readonly Way[] => {
     const provider = one.slice(0, one.indexOf('/'));
     const key = providers.find(({ name }) => name === provider)?.accounts?.key ?? '';
@@ -42,7 +44,10 @@ export async function openWays(options: WaysOptions): Promise<Ways> {
     throw new Error(`"${model}" has no model in your config.`);
   }
   const mayUse = createRule(accounts, providers);
-  return new Ways([first, ...others], { home, mayUse, providers });
+  const notice = isFromProject
+    ? `The project gives the name "${model}" to ${models.join(', then ')}.`
+    : '';
+  return new Ways([first, ...others], { home, mayUse, notice, providers });
 }
 
 /** Says which providers may get the work of a project. */

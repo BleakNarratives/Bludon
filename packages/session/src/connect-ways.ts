@@ -62,9 +62,11 @@ export async function connectWays(
   if (model !== undefined) {
     await session.setModel(model);
   }
-  return missing.size === 0
-    ? ''
-    : `Udon cannot use ${[...missing.keys()].join(', ')}, and leaves it out. ${readReason(reason)}`;
+  const left =
+    missing.size === 0
+      ? ''
+      : `Udon cannot use ${[...missing.keys()].join(', ')}, and leaves it out. ${readReason(reason)}`;
+  return `${ways.notice} ${left}`.trim();
 }
 
 function findModel({ modelRuntime }: AgentSession, ways: Ways, way: Way): Model<Api> {

@@ -1598,7 +1598,7 @@ Not there yet: `needs`, approvals, watchers for the agent that changes a decisio
 
 Built on 2026-12-25:
 
-- `models:` gives names to models, in the project file or the personal one. The project wins. `--model`, `UDON_MODEL`, `/model` and the jobs that watch can use a name.
+- `models:` gives names to models, in the project file or the personal one. The personal one wins, so a repository cannot change what a name of the developer means. When only the project has the name, the chat says which models it stands for. `--model`, `UDON_MODEL`, `/model` and the jobs that watch can use a name.
 - A model that is not connected is left out, and the chat says it. When none is left, the session does not start.
 - `accounts:` works for Claude. Each account has its own folder, `~/.config/udon/accounts/claude/<name>`, where Claude Code keeps the login. `default` is the login that Claude Code has without Udon. Another provider has only `default` for now, and any other name of an account there is an error.
 - The bridge reads `CLAUDE_CONFIG_DIR` again for each request, so one process can change the account in the middle of a turn. All agents of a session use the same account at one time.
@@ -1610,7 +1610,7 @@ Built on 2026-12-25:
 Which account sees the work:
 
 - The next account gets the whole conversation: messages, code and output of commands. It also pays to read all of it once. The chat says so at each change.
-- A project under `projects:` uses only its own accounts, never the general ones. No other provider gets its work, also not as a fallback, with `--model` or for a watching agent. To allow one, write for example `openai-codex: [default]` there. A folder there also stands for all projects in it. The rule is also for the agents that watch.
+- A project under `projects:` uses only its own accounts, never the general ones. No other provider gets its work, also not as a fallback, with `--model` or for a watching agent. To allow one, write for example `openai-codex: [default]` there. An empty list allows none, and an entry without a list is an error. A folder there also stands for all projects in it. The rule is also for the agents that watch.
 
 Known limits:
 

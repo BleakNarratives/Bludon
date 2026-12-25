@@ -146,3 +146,32 @@ test('sends the work of a project with its own accounts to no other provider', a
   expect(JSON.stringify(closed.events)).toContain('leaves it out');
   expect(named.problem).toContain('its own accounts');
 });
+
+test('takes an empty or a missing list of a project for no permission', async () => {
+  const desk = await createDesk();
+  const project = `projects:\n  ${desk.repo}:`;
+
+  await configure(desk, `${project}\n    accounts: {}\n`);
+  const empty = await desk.run(['run', 'hi'], [{ text: 'Hello' }]);
+  await configure(desk, `${project} {}\n`);
+  const missing = await desk.run(['run', 'hi'], [{ text: 'Hello' }]);
+
+  expect([empty.exitCode, missing.exitCode]).toStrictEqual([1, 1]);
+  expect(empty.problem).toContain('its own accounts');
+  expect(missing.problem).toContain('accounts');
+});
+
+test('does not let a project change what a name of the developer means', async () => {
+  const desk = await createDesk();
+  await desk
+    .file('.udon/config.yaml')
+    .write('models:\n  best: [fake/other]\n  ours: [fake/other]\n');
+  await configure(desk, `${ACCOUNTS}models:\n  best: [fake/scripted]\n`);
+
+  const best = await desk.run(['run', 'hi', '--model', 'best'], [{ text: 'Hello' }]);
+  const ours = await desk.run(['run', 'hi', '--model', 'ours'], [{ text: 'Hello' }]);
+
+  expect(readWays(best)).toStrictEqual([['personal', 'scripted', false]]);
+  expect(readWays(ours)).toStrictEqual([['personal', 'other', true]]);
+  expect(JSON.stringify(ours.events)).toContain('The project gives the name');
+});
