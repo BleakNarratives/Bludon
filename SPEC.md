@@ -635,7 +635,7 @@ The first version does nothing extra for this. It needs these three things for i
 
 - Two physical machines over the internet.
 - The log stores full contents: 11,000 changed files took 225 MB. Compress it and drop old content that no undo needs.
-- Agent branches of the record, and undo of one decision. The trial has only one line of changes.
+- Agent branches of the record. The trial has only one line of changes. For undo of one decision, see "The decision list".
 - More than two sides at once.
 - Symbolic links between a Mac and Linux. A changed file mode and line endings work, see "As built".
 - How the question looks in the TUI.
@@ -1199,6 +1199,57 @@ The whole design:
 - A finished session says in one line what changed and if the checks passed. That is what makes the review short.
 
 Order: first the process and the connection of the screen, then `/background` and the groups, then the messages of the computer.
+
+### The decision list
+
+The user approved this design on 2026-12-25. It is not built. A decision is a choice that the agent made without the developer, when another way was possible and the choice changes the result.
+
+What hurts people:
+
+- 203 developers: 51% step in because the agent changed more than they asked for, and 41% saw work that was called done while parts were missing ([1](https://arxiv.org/abs/2611.10058)).
+- 20,574 real sessions: 27% of the problems are a request that the agent read wrongly. In 44% of these it filled a gap in the request with a guess. 23% are a wrong report of the agent about its own work ([2](https://aclanthology.org/2026.emnlp-main.1011.pdf)).
+- People approve 97% of the permission questions ([3](https://claude.com/resources/articles/auto-mode-default-in-claude-code)), so one more question to approve helps nobody.
+- When people refuse a step and write why, 88% of the texts that redirect the agent say something that they had not said before ([4](https://arxiv.org/html/2612.36092)).
+- People want to take back one change and keep the later work ([5](https://github.com/openai/codex/issues/9203), [6](https://github.com/github/copilot-cli/issues/3640)).
+
+What it shows:
+
+- At the end of a turn, one card in the chat names the decisions. Nothing stops and nothing waits, so the light stays calm. The status line has the count. "Ask first" stays as it is.
+- `/decisions` covers the chat. One long noodle holds the decisions. The chosen one opens as a fork: the way that the agent went is thick and bright, the other ways are thin.
+  Under the fork: what the decision stands on, the changed files, the later work that builds on it, and lines of the real change. People trust those lines more than an explanation.
+- The order says what to read first. A word always says the same as the color:
+  1. Red, "the agent did not say it": Udon found it in the changes, for example a skipped test.
+  2. Amber, "a guess".
+  3. Green, "the agent tried it": there is a result, for example of a test.
+- Names, format and steps that follow from the request are not in the list. A list of everything is a list that nobody reads.
+- It stays with the session, also after `--resume`.
+
+What the developer can answer:
+
+- `enter` on the way that the agent went keeps it. `enter` on another way changes to it: Udon takes the old change back, the agent builds the new way, and the tests run.
+- `w` writes another way in own words. Such an answer can become a memory.
+- `a` keeps only the green ones. Red and amber need a look, one at a time.
+
+**Take one decision back.** Tried on 2026-12-25, only with git, not with a real agent:
+
+- Udon keeps the files as a git tree before and after the change. `git merge-tree` then merges the way back into the files of now. It needs no merge code of our own, takes about 15 ms, and also handles new and deleted files.
+- 250 real changes of Hono, a public project. A change is one commit, which is larger than most steps of an agent:
+
+| Changes made after it | Taken back without a conflict |
+| --------------------- | ----------------------------- |
+| 1                     | 94%                           |
+| 5                     | 90%                           |
+| 20                    | 82%                           |
+| 50                    | 73%                           |
+
+- Without a conflict is not the same as right: 2 of 44 such results broke the types. Git does not see that a later file uses what went away. So the checks run after each one.
+- A change to the same line or to the line next to it is a conflict, and so is later work in a file that the decision made. The files of the developer stay as they are until the agent has solved it in a copy.
+- The agent hears what went away, else it builds on something that is not there. Udon names what it cannot take back, for example a command that changed a database.
+
+Still to find out:
+
+- Which changes belong to which decision. One step can hold two decisions. Try it with a real agent: does it name its decisions at the right moment, and are the steps small enough?
+- How well Udon finds what the agent did not say, how many wrong alarms that gives, and what the extra model call costs.
 
 ## Security audit
 
