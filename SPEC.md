@@ -22,6 +22,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Each model level has a fallback model for when a limit is reached or a provider is down.
 - Udon does not own agent permissions or project secrets. The project and its sandbox own them.
 - Udon notifies the developer when it waits for an approval or finishes.
+- **One live room.** The developer, the agents that develop and the agents that check are in one project at the same moment, as people are in one Figma file. Nobody hands work over, and there is no step that merges. The user decided this on 2026-12-25. See "The room".
 - Several jobs can run at the same time.
 - Quick mode: a small question or fix does not enter a workflow.
 - Udon reads the `AGENTS.md` and the skills that a project already has.
@@ -39,7 +40,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Users define agent types. The main agent gives each job to the right type.
 - Masters run fleets of subagents and report to the main agent.
 - Advisors are many background subagents. The user gives each one a mandate. They watch continuously.
-- The advisors stay: they watch during the whole job. Code review is also a stage of the process, near the end.
+- The advisors stay: they watch during the whole job. The check happens while the code grows, not at the end. Only `/flow` has a review as a step of its own.
 - Each person cares about other things, so no fixed list of mandates fits. The user decided this on 2026-12-24:
   - The developer writes in their own words what they care about, for example "very good code quality". Udon reads the project and splits it into narrow parts. The developer deletes, changes and adds parts.
   - What a command can measure goes to a command, for example a lint rule. An advisor only watches what needs judgement.
@@ -1461,6 +1462,151 @@ The old plan differs in these points. This file wins for the first version:
 | Model choice      | AutoRouter that scores models     | Named models first, the auto router later    |
 | Approval          | No diff approval, edits land live | Scope, design and merge approvals (proposed) |
 
+## The room
+
+The user confirmed this vision on 2026-12-25. It is the center of Udon. How it works inside is still open, and small trials come first.
+
+| Before                                          | In the room                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------- |
+| Jobs run in an order                            | All work at the same moment                                         |
+| An agent ends, writes a report, hands over      | Each one sees the thoughts, messages and code of the others         |
+| A branch or a copy for each agent, then a merge | One project, and no step that merges                                |
+| The review comes at the end                     | The check happens while the code grows                              |
+| A mistake goes back at the end                  | Somebody says it in seconds, and it is repaired at once             |
+| The developer waits and approves                | The developer is in the room: watches, writes, talks to one of them |
+
+- Everything goes through one live stream. The agents that watch are its first part, and they are built.
+- An agent hears what another one plans before the code is there, and fits its own part to it.
+- A change of the developer reaches all agents, and nobody writes over it.
+- The definition says who is in the room and what each one cares about. It says no order. An order or an approval is there only when the developer wants one, for example "ask me before a deploy".
+
+```yaml
+# Proposed. Not built.
+team:
+  backend:
+    does: The API and the database.
+  frontend:
+    does: The screens.
+  security:
+    cares-about: Nobody sees the data of another user.
+```
+
+- `/flow` stays for work that needs an order, for example a plan with an approval. It gets no new abilities. When the room works, we look again if somebody still needs it. Its parts that can serve the room are the state on the disk, the approval and the verdict tool.
+
+The purpose of the room, from the user on 2026-12-25. Each design for it must fit all four:
+
+1. The context of a model stays small, because its responsibility is small.
+2. The work is checked.
+3. Expensive models decide.
+4. Many cheap models do the labor at the same moment.
+
+What follows from it, proposed:
+
+- Not everybody reads everything. The whole stream is there for all, but each agent gets only what touches its part. If all read all, each context grows with the number of agents.
+- An agent with a small part ends when the part is done, and its context goes away. The next part gets a new agent.
+- The expensive model does not read the stream either. It gets short questions that need a decision, and it answers with a decision that the others can keep to.
+
+Questions that the trials must answer:
+
+- How does the project stay usable while many change it at the same moment?
+- What does each one need to hear, so that nobody drowns in news?
+- What does it cost, compared with one agent?
+
+### First trials of the room
+
+On 2026-12-25, with a Claude subscription and made-up projects. Small numbers, so they show a direction and no more.
+
+Three Haiku agents in one folder, two runs each, with and without all news of all agents:
+
+- The result was the same: each run stood still at the limit of 90 s with one test that failed. A change of the developer had broken an old test, and nobody could decide if the test or the code was right. The agents waited with `sleep`.
+- All news for all did not help. The agents read 35% more in the first pair of runs and 5% less in the second.
+- No change of the developer was lost.
+
+A library of nine files, with 16 tests that no agent saw. Two runs each, and all passed all 16 tests:
+
+| Who worked                                  | Time       | List price   | Largest context |
+| ------------------------------------------- | ---------- | ------------ | --------------- |
+| One Sonnet                                  | 65, 72 s   | $0.19, $0.19 | 27,000–29,000   |
+| One Haiku                                   | 232, 270 s | $0.05, $0.04 | 72,000–75,000   |
+| Room: Sonnet decides, six Haiku do the work | 116, 109 s | $0.13, $0.13 | 25,000–26,000   |
+
+- The room cost a third less than one Sonnet, and took longer. It was more than two times as fast as one Haiku, with a third of its context.
+- Sonnet was 65% to 73% of the price of the room, for one answer: the plan. It took 35 s in the first run, and nobody could work in that time.
+- Five of the twelve workers waited for files of others with `sleep`, although the instruction forbids it. So Udon must own the waiting: an agent ends, and Udon starts it again when the file is there.
+- No worker asked a question, because the request was very exact. This says nothing yet about vague work, a large repository, agents that check, or the news filter.
+
+Then a larger job with open questions: a web server for shops on top of that library, with 27 tests that no agent saw. The first worker started before the plan was complete, Udon owned the waiting, two Haiku watched each worker, and two Haiku tried the finished application.
+
+| Who worked                      | Time       | List price     | Largest context |
+| ------------------------------- | ---------- | -------------- | --------------- |
+| One Sonnet                      | 178, 139 s | $0.44, $0.37   | 48,000–55,000   |
+| Room, first run                 | 593 s      | at least $0.62 | 112,000         |
+| Room, second run, stopped by us | over 640 s | not measured   | not measured    |
+
+- **The room lost.** It was more than three times as slow and more expensive, and not better: all four results pass the same 26 tests. The last test was wrong, because it expected that a coupon can start expired.
+- The cheap models wrote 347,000 tokens for what Sonnet did with 28,000. That eats most of the lower price.
+- The parts were done after 212 s in the first run, which is already later than one Sonnet with everything. The plan took 66 s of it, and most parts waited for the part "core".
+- To try the application took 245 s in the first run. The repair after it had the largest context, so a small part alone does not keep a context small.
+- The watchers were a third of the price, because each look sends its text without a cache. They gave 11 and 14 notes. Some were real, for example a test that was changed to hide a bug, and many were about small matters of style.
+- `wait_for` worked: only one command in the first run tried to wait by itself.
+
+So a job that fits into the context of one good model needs no team that builds it. The purpose of the room stays.
+
+What was wrong in the method of these trials, not only in the result:
+
+- The jobs were too small. One Sonnet never needed more than 55,000 tokens of context, so the first purpose of the room was never tested.
+- The work was split by files, before anybody knew the project, and with a long plan at the start. So most parts waited for one part.
+- Each worker read the same library and the same request again. In the first run of the web server there were 79 calls that read and 51 that wrote.
+- Cheap models got work that still had decisions in it.
+- The watchers looked at everything with a model, also when nothing was wrong.
+- The deciding model was Sonnet, which is not the expensive one.
+
+### What others measured
+
+Read on 2026-12-25. Other models and other jobs, so these are reasons for a trial and no proof for Udon.
+
+| Finding                                                                                                                                                                                          | Source                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Cheap workers help a strong lead when they look and report. When they write the code, the result is worse than the strong model alone, and it costs more                                         | [Teams of coding agents](https://arxiv.org/abs/2610.17471)                                                            |
+| Reading, searching and running tests go to a small model, the main code stays with the strong one: the price falls to 38–57%, and as many jobs are solved. A long job took 38 minutes and not 25 | [Delegent](https://arxiv.org/html/2611.33098)                                                                         |
+| On a very large job, cheap workers do write well, when the planner has made all design decisions before. A planner never writes, and a worker never plans                                        | [Cursor](https://cursor.com/blog/agent-swarm-model-economics)                                                         |
+| Several agents that give knowledge and one that writes work today. Many that write at the same moment mostly do not                                                                              | [Cognition](https://cognition.com/blog/multi-agents-working)                                                          |
+| Two agents in one folder solve more than one agent, but only when each sees what the other did. Overwritten work falls by about 47%. With five agents it rises again to four times that of two   | [PASC](https://drops.dagstuhl.de/storage/00lipics/lipics-vol394-esem2026/LIPIcs.ESEM.2026.18/LIPIcs.ESEM.2026.18.pdf) |
+| Agents that hear news between two steps, without waiting for it, solve about 11 points more questions about a large repository                                                                   | [AgentRadio](https://arxiv.org/abs/2607.28430)                                                                        |
+| A small trained model looks at each turn, and a stronger one only when it sees a problem. As good as a strong look at each turn, with 1.4 calls and not 4.8                                      | [Drift Monitor](https://arxiv.org/html/2612.06122)                                                                    |
+| Without a check of the notes themselves, a critic loses half to two thirds of its use                                                                                                            | [Opera](https://arxiv.org/html/2609.33987v2)                                                                          |
+
+### The next design of the room, proposed
+
+The split is by decision, not by file:
+
+- **The expensive model has the pen where something is open.** It decides, and it writes the code that holds the decision.
+- **Cheap models are its eyes and hands, all at the same moment.** They read the repository, search, run the application and the tests, and give back short findings with the place in the code. The expensive model does not read what they read, so its context stays small.
+- **A cheap model writes only where nothing is open**, for example the same change in 30 places, or a test for a behaviour that is already written down. If it finds an open question, it stops and asks.
+- **Work starts when it is known.** There is no complete plan first. The room starts with one agent and grows only when there is work that can happen at the same moment.
+- **News reaches an agent between two of its steps**, and only when it touches the files or the decision that the agent works with.
+- **The check has two levels.** Free signals come first: types, lint, tests, the same command again, a file outside of the job. A model looks when there is a signal, or when a part is done. A second look throws away notes that do not matter.
+
+Open: a cheap model that reads can miss something, and then the expensive one decides on a wrong picture.
+
+The next trial needs a large, foreign repository, with the expensive model alone against the expensive model with cheap ones. It measures the four purposes: the largest context, the hidden tests, the share of the expensive model in the price, and the time.
+
+### A small context
+
+The user wants this as its own piece of work, with a look at the plugins of Pi first (2026-12-25). The room is the first half: a small part needs little context. The second half is what stays in the context of one agent.
+
+First look, only at their descriptions. None is read, tested or chosen:
+
+| Plugin (license)             | Idea                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `pi-tuck` (MIT)              | Shortens a full context without a model, and the agent can look up what was cut              |
+| `pi-condense` (MIT)          | Puts a short text in place of finished tool calls, in groups, so that the prompt cache stays |
+| `pi-posthorse` (MIT)         | Starts a fresh context with the last messages and a pointer to the notes                     |
+| `context-mode` (Elastic-2.0) | Keeps large outputs outside of the context. The license needs a check                        |
+
+- A cut in the middle of the context breaks the prompt cache, and then the next request costs more. So measure the price and not only the size.
+- Pi through `pi-claude-bridge` must take the same cut. Test that first.
+
 ## The session definition
 
 The user asked for this on 2026-12-25. Agents that watch, models with accounts, and flows are built. See each part below.
@@ -1689,7 +1835,7 @@ Known limits:
 2. Names for models, fallback, and several accounts.
 3. The rest of the definition: `needs`, approvals and the state on the disk. Built. The road of the steps that an agent plans itself is open.
 4. Code review and the security audit, as jobs. The loop is built: a check sends the work back. Ready instructions for a review and an audit are open.
-5. More developing agents at the same time, each in its own copy, and agents that start helpers of their own.
+5. The room: more developing agents in the same project at the same moment. This comes next. See "The room".
 6. The auto router.
 
 Still to find out:
