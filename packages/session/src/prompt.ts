@@ -10,5 +10,6 @@ Tools:
 - read: a text file, or an image.
 - edit: replaces exact text in one file. Put all changes to one file in one call.
 - write: makes a file or replaces it.
+- decision: tells the developer about a choice that you make without them. Call it before you carry the choice out.
 
 Trust the facts in the task and in the files more than your own assumptions: dates, versions, paths and data.`;

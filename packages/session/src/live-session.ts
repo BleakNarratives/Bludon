@@ -2,6 +2,7 @@ import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { Outcome } from '@udon/events';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
+import type { DecisionDesk } from './decision-desk.ts';
 import { openHelpers } from './helpers.ts';
 import type { OpenSessionOptions, UdonSession } from './options.ts';
 import { toHistory, toUsage, translate } from './translate.ts';
@@ -10,6 +11,7 @@ import type { Workplace } from './workplace.ts';
 const GO_ON = 'Udon was stopped and started again. Go on with the work from where you were.';
 
 export interface SessionParts {
+  readonly desk: DecisionDesk;
   readonly pi: AgentSession;
   readonly place: Workplace;
   readonly record: JobRecord;
@@ -27,6 +29,7 @@ export interface SessionParts {
 
 /** Makes the session that a screen uses from the parts that `openSession` opened. */
 export function createSession({
+  desk,
   hasSideNotes,
   onEvent,
   pi,
@@ -40,7 +43,8 @@ export function createSession({
   let isWorking = false;
   const helpers = openHelpers(pi, { isOn: hasSideNotes, onEvent, record, row });
   resources.defer(helpers.close);
-  const history = [...toHistory(pi.messages), ...helpers.history];
+  resources.defer(async () => desk.close());
+  const history = [...toHistory(pi.messages), ...helpers.history, ...desk.history];
   resources.defer(tellEvents(pi, onEvent));
   const send = async (message: string): Promise<Outcome> => {
     if (isNew) {
@@ -49,13 +53,14 @@ export function createSession({
       isNew = false;
     }
     record.noteUse(row.id);
-    const text = notice + message;
+    const text = notice + desk.startTurn() + message;
     notice = '';
     record.forgetServers(row.id);
     helpers.startTurn();
     isWorking = true;
     const { outcome, reason } = await runTurn(pi, text);
     isWorking = false;
+    desk.endTurn();
     onEvent({ outcome, reason, type: 'turn_ended', usage: toUsage(pi.getSessionStats()) });
     helpers.endTurn(outcome);
     return outcome;
@@ -63,6 +68,7 @@ export function createSession({
   return {
     ...createLimits(record, row.id),
     ...createPlaceCalls(place),
+    ...desk.calls,
     abort: async () => pi.abort(),
     history,
     id: row.id,

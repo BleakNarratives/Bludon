@@ -1,21 +1,21 @@
 import { STREAM_VERSION } from '@udon/events';
 import { Holds, openRecord } from '@udon/workspace';
 
-import { createTools } from './commands.ts';
 import { findOrStartSession } from './earlier.ts';
 import { holdBack } from './hold-back.ts';
 import { describeLeftovers, openBackground } from './leftovers.ts';
 import { createSession } from './live-session.ts';
+import { openAgent } from './open-agent.ts';
 import { openWorkplace } from './open-workplace.ts';
 import type { OpenSessionOptions, UdonSession } from './options.ts';
-import { closePi, openPi } from './pi.ts';
+import { closePi } from './pi.ts';
 
 /** Opens a new session, or an earlier one. This is the only way into the engine for a screen. */
 export async function openSession(options: OpenSessionOptions): Promise<UdonSession> {
-  const { home, providers } = options;
   await using resources = new AsyncDisposableStack();
-  const record = resources.use(await openRecord(home));
-  const { conversation, isNew, model, row } = findOrStartSession(record, options);
+  const record = resources.use(await openRecord(options.home));
+  const found = findOrStartSession(record, options);
+  const { isNew, model, row } = found;
   const holds = resources.use(new Holds(record));
   await holds.takeSession(row.id);
   const { onEvent, start } = holdBack(options.onEvent);
@@ -27,17 +27,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     place.stayAwake();
   };
 
-  const pi = await openPi({
-    conversation,
-    folder: place.folder,
-    home,
-    mayGoOn: options.mayGoOn,
-    model,
-    onEvent,
-    providers,
-    repo: place.ownFolder,
-    tools: createTools({ place, record, sessionId: row.id }),
-  });
+  const { desk, pi } = await openAgent(options, { found, onEvent, place, record });
   resources.defer(async () => {
     holds.noteClosing();
     await pi.abort();
@@ -60,6 +50,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     onEvent({ ...leftover, type: 'leftover_command' });
   }
   return createSession({
+    desk,
     hasSideNotes: options.hasSideNotes ?? false,
     isNew,
     keepServers,

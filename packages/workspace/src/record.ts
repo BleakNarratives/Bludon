@@ -2,6 +2,8 @@ import { Database } from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
+import { createDecisions } from './decisions.ts';
+import type { KeptDecisions } from './decisions.ts';
 import { createLocks } from './locks.ts';
 import type { Locks } from './locks.ts';
 import { createProjectPlaces } from './project-places.ts';
@@ -52,7 +54,8 @@ export interface CommandRow {
   readonly handle: string;
 }
 
-export interface JobRecord extends Disposable, Locks, ProjectPlaces, SideNotes, Trust {
+export interface JobRecord
+  extends Disposable, KeptDecisions, Locks, ProjectPlaces, SideNotes, Trust {
   readonly addSession: (session: SessionRow) => void;
   /** Forgets the session and all that belongs to it. */
   readonly dropSession: (id: string) => void;
@@ -130,6 +133,7 @@ function prepareTables(database: Database): void {
 function createRecord(database: Database, folder: string): JobRecord {
   const columns = 'id, repo, model, transcript';
   return {
+    ...createDecisions(database),
     ...createJobs(database),
     ...createLimits(database),
     ...createLocks(folder),

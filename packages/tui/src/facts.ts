@@ -1,4 +1,4 @@
-import type { SideNote, UdonEvent } from '@udon/events';
+import type { Decision, SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
@@ -10,6 +10,8 @@ export interface Facts {
   readonly contextPercent?: number;
   readonly sessionPercent?: number;
   readonly weekPercent?: number;
+  /** What the agent decided without the developer. */
+  readonly decisions?: readonly Decision[];
   /** What the developer may have missed, and has not opened yet. */
   readonly sideNote?: SideNote | undefined;
 }
@@ -17,7 +19,10 @@ export interface Facts {
 export function readFacts(
   event: Extract<
     UdonEvent,
-    { type: 'context' | 'limits' | 'session_opened' | 'side_note_closed' | 'side_note' }
+    {
+      type:
+        'context' | 'decisions' | 'limits' | 'session_opened' | 'side_note_closed' | 'side_note';
+    }
   >,
 ): Facts {
   switch (event.type) {
@@ -30,6 +35,9 @@ export function readFacts(
     }
     case 'context': {
       return event.percent === null ? {} : { contextPercent: event.percent };
+    }
+    case 'decisions': {
+      return { decisions: event.decisions };
     }
     case 'side_note': {
       return { sideNote: event.note };

@@ -14,14 +14,14 @@ const VARIANT = /batch|spot|flex|:/u;
 /** Asks a small model something about the session, as `askModel` does. */
 export async function askSmallModel(
   pi: AgentSession,
-  question: Omit<ModelQuestion, 'timeoutMs'>,
+  question: Omit<ModelQuestion, 'timeoutMs'> & Partial<Pick<ModelQuestion, 'timeoutMs'>>,
 ): Promise<string | undefined> {
   const model: Model<Api> | undefined = pi.model;
   if (model === undefined) {
     return undefined;
   }
   const models = await pi.modelRuntime.getAvailable(model.provider).catch(() => []);
-  return askModel(pi, chooseSmallModel(model, models), { ...question, timeoutMs: TIMEOUT_MS });
+  return askModel(pi, chooseSmallModel(model, models), { timeoutMs: TIMEOUT_MS, ...question });
 }
 
 /**

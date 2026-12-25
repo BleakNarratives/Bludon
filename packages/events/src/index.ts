@@ -1,9 +1,13 @@
 import { z } from 'zod';
 
+import { decision } from './decision.ts';
+
+export { readDecisions } from './decision.ts';
+export type { Decision } from './decision.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 6;
+export const STREAM_VERSION = 7;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -104,6 +108,8 @@ const udonEvent = z.discriminatedUnion('type', [
   /** The agent does not see the note. It stays until `side_note_closed`. */
   z.strictObject({ note: sideNote, type: z.literal('side_note') }),
   z.strictObject({ type: z.literal('side_note_closed') }),
+  /** All choices that the agent made without the developer. They take the place of those before. */
+  z.strictObject({ decisions: z.array(decision), type: z.literal('decisions') }),
   /** How full the memory of the model is. Null when the engine does not know it yet. */
   z.strictObject({ percent: z.number().nullable(), type: z.literal('context') }),
   /** How much of the subscription is used. A limit is missing when the provider does not name it. */

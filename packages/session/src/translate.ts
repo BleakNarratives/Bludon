@@ -6,6 +6,7 @@ import type {
 import type { UdonEvent, Usage } from '@udon/events';
 import { z } from 'zod';
 
+import { dropDecisionNotice } from './decision-notice.ts';
 import { dropLeaveNotice } from './leave-project.ts';
 
 /** The argument that says best what a tool call is about. */
@@ -13,13 +14,24 @@ const TARGET_KEYS = ['command', 'path', 'pattern'] as const;
 
 /** Enough to understand a failure. The rest is in the file that the output names. */
 const MAX_OUTPUT_CHARS = 8000;
+/** A new file is worth reading as a whole. */
+const MAX_WRITTEN_CHARS = 60_000;
+
+/** The card at the end of the turn shows the decisions, so the calls would only say it twice. */
+export const QUIET_TOOL = 'decision';
 
 const toolResult = z.object({
   content: z.array(z.object({ text: z.string().optional(), type: z.string() })),
 });
 
+/** The lines that a write changed. The agent knows them, so only the screen gets them. */
+const writeResult = z.object({ details: z.object({ written: z.array(z.string()) }) });
+
 /** Turns an event of Pi into an event of Udon. Gives nothing for the events that no screen needs. */
 export function translate(event: AgentSessionEvent): UdonEvent | undefined {
+  if ('toolName' in event && event.toolName === QUIET_TOOL) {
+    return undefined;
+  }
   switch (event.type) {
     case 'message_update': {
       const update = event.assistantMessageEvent;
@@ -73,7 +85,7 @@ export function toHistory(messages: AgentSession['messages']): readonly UdonEven
     if (message.role === 'user') {
       return toMessage(readText(message));
     }
-    if (message.role === 'toolResult') {
+    if (message.role === 'toolResult' && message.toolName !== QUIET_TOOL) {
       const { isError, toolCallId } = message;
       const output = readOutput(message);
       return [{ callId: toolCallId, ok: !isError, output, type: 'tool_ended' }];
@@ -96,7 +108,7 @@ export function joinAnswer(message: string, answer: string): string {
 }
 
 function toMessage(content: string): readonly UdonEvent[] {
-  const [text = '', note] = dropLeaveNotice(content).split(NOTE);
+  const [text = '', note] = dropDecisionNotice(dropLeaveNotice(content)).split(NOTE);
   if (text === '') {
     return [];
   }
@@ -118,7 +130,7 @@ function toAnswer(part: AnswerPart): readonly UdonEvent[] {
   if (part.type === 'text') {
     return [{ delta: part.text, type: 'text' }, { type: 'text_ended' }];
   }
-  if (part.type === 'toolCall') {
+  if (part.type === 'toolCall' && part.name !== QUIET_TOOL) {
     const target = describeTarget(part.arguments);
     return [{ callId: part.id, target, tool: part.name, type: 'tool_started' }];
   }
@@ -128,7 +140,14 @@ function toAnswer(part: AnswerPart): readonly UdonEvent[] {
 function readOutput(result: unknown): string {
   const { data } = toolResult.safeParse(result);
   const text = (data?.content ?? []).map((part) => part.text ?? `[${part.type}]`).join('\n');
-  return text.length > MAX_OUTPUT_CHARS ? `${text.slice(0, MAX_OUTPUT_CHARS)}\n[…]` : text;
+  const written = writeResult.safeParse(result).data?.details.written;
+  return written === undefined
+    ? cut(text, MAX_OUTPUT_CHARS)
+    : cut([text, ...written].join('\n'), MAX_WRITTEN_CHARS);
+}
+
+function cut(text: string, length: number): string {
+  return text.length > length ? `${text.slice(0, length)}\n[…]` : text;
 }
 
 export function toUsage({ cost, tokens }: SessionStats): Usage {

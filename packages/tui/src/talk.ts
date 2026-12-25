@@ -142,7 +142,7 @@ export class Talk {
 
   /** Gives a file that waits the text of one side. */
   public async settle(file: string, choice: 'agent' | 'developer'): Promise<void> {
-    await this.#ask(async (conversation) => {
+    await this.ask(async (conversation) => {
       await conversation.settleFile(file, choice);
       this.transcript.note(`${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`);
     });
@@ -151,7 +151,7 @@ export class Talk {
 
   /** Finds what the project does not have yet. Gives nothing when there is nothing to bring. */
   public async prepareDelivery(): Promise<Delivery | undefined> {
-    return this.#ask(async (conversation) => {
+    return this.ask(async (conversation) => {
       const delivery = await conversation.prepareDelivery();
       const reason = describeNothingToBring(delivery);
       if (reason !== undefined) {
@@ -177,7 +177,7 @@ export class Talk {
    * its place exist. Gives false when that did not work.
    */
   public async lookAtMachine(): Promise<boolean> {
-    return (await this.#ask(async (opened) => this.#watch.look(opened))) !== undefined;
+    return (await this.ask(async (opened) => this.#watch.look(opened))) !== undefined;
   }
 
   /** The developer opened the note, so it does not come again. */
@@ -186,14 +186,27 @@ export class Talk {
     await conversation?.readSideNote();
   }
 
+  /** The chat says what went wrong, and then this gives nothing. */
+  public async ask<Answer>(
+    question: (conversation: Conversation) => Promise<Answer>,
+  ): Promise<Answer | undefined> {
+    try {
+      return await question(await this.#connection.open());
+    } catch (error) {
+      this.#fail(error);
+      this.#onChange();
+      return undefined;
+    }
+  }
+
   /** Opens a server of the sandbox on this computer, and gives its port there. */
   public async openPort(port: number): Promise<number | undefined> {
-    return this.#ask(async (conversation) => conversation.openPort(port));
+    return this.ask(async (conversation) => conversation.openPort(port));
   }
 
   /** Closes it on this computer. The server goes on in the sandbox. */
   public async closePort(port: number): Promise<void> {
-    await this.#ask(async (conversation) => conversation.closePort(port));
+    await this.ask(async (conversation) => conversation.closePort(port));
   }
 
   /** Goes on with another model. The conversation stays. */
@@ -275,19 +288,6 @@ export class Talk {
       }
     }
     void this.#turns.follow(waitForTurn);
-  }
-
-  /** The chat says what went wrong, and then this gives nothing. */
-  async #ask<Answer>(
-    question: (conversation: Conversation) => Promise<Answer>,
-  ): Promise<Answer | undefined> {
-    try {
-      return await question(await this.#connection.open());
-    } catch (error) {
-      this.#fail(error);
-      this.#onChange();
-      return undefined;
-    }
   }
 
   #fail(error: unknown): void {

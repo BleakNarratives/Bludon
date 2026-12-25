@@ -1,3 +1,5 @@
+import type { Decision } from '@udon/events';
+
 export interface Call {
   readonly target: string;
   readonly output: string;
@@ -45,4 +47,22 @@ export interface Step {
   readonly state: 'failed' | 'ready' | 'starts' | 'stopped';
 }
 
-export type Item = Action | Answer | Message | Note;
+/** What the agent decided in one turn. */
+export interface DecisionCard {
+  readonly kind: 'decisions';
+  readonly decisions: readonly Decision[];
+}
+
+export type Item = Action | Answer | DecisionCard | Message | Note;
+
+/** A message that the agent has not read yet. */
+export function waits(item: Item): boolean {
+  return item.kind === 'message' && item.isWaiting;
+}
+
+/** The command tool ends its output with the first one when the turn was stopped. Pi writes the second one for a call that did not start. */
+const STOPPED = /(?:\[aborted\]|^Operation aborted)\s*$/u;
+
+export function readFailure(output: string): Action['state'] {
+  return STOPPED.test(output) ? 'stopped' : 'failed';
+}

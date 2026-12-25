@@ -1202,7 +1202,7 @@ Order: first the process and the connection of the screen, then `/background` an
 
 ### The decision list
 
-The user approved this design on 2026-12-25. It is not built. A decision is a choice that the agent made without the developer, when another way was possible and the choice changes the result.
+The user approved this design on 2026-12-25. A decision is a choice that the agent made without the developer, when another way was possible and the choice changes the result.
 
 What hurts people:
 
@@ -1216,18 +1216,19 @@ What it shows:
 
 - At the end of a turn, one card in the chat names the decisions. Nothing stops and nothing waits, so the light stays calm. The status line has the count. "Ask first" stays as it is.
 - `/decisions` covers the chat. One long noodle holds the decisions. The chosen one opens as a fork: the way that the agent went is thick and bright, the other ways are thin.
-  Under the fork: what the decision stands on, the changed files, the later work that builds on it, and lines of the real change. People trust those lines more than an explanation.
+  Under the fork: what the decision stands on, the changed files, and lines of the real change. People trust those lines more than an explanation.
 - The order says what to read first. A word always says the same as the color:
   1. Red, "the agent did not say it": Udon found it in the changes, for example a skipped test.
   2. Amber, "a guess".
-  3. Green, "the agent tried it": there is a result, for example of a test.
+  3. Blue, "a file says it": Udon found the line in the file.
+  4. Green, "the agent tried it": there is a result, for example of a test.
 - Names, format and steps that follow from the request are not in the list. A list of everything is a list that nobody reads.
 - It stays with the session, also after `--resume`.
 
 What the developer can answer:
 
-- `enter` on the way that the agent went keeps it. `enter` on another way changes to it: Udon takes the old change back, the agent builds the new way, and the tests run.
-- `w` writes another way in own words. Such an answer can become a memory.
+- `enter` on the way that the agent went keeps it. `enter` on another way changes to it.
+- `w` writes another way in own words.
 - `a` keeps only the green ones. Red and amber need a look, one at a time.
 
 **Take one decision back.** Tried on 2026-12-25, first only with git:
@@ -1255,17 +1256,47 @@ What the developer can answer:
 - What the agent says about its reasons is too kind. It said "a file says it" for 18 of 36, also for "import the same file twice and save everything twice", which no file says. It never said "tried".
 - A second model finds real unsaid choices, for example a removed line in the README that told people to run the tests. GPT-6.2 Sol gave 8 and 9 for one session, mostly small things. Claude Sonnet 5.6 gave 2 and 4, and Claude Haiku 5.5 gave 1 and 1, both worth reading. One call for a session took 14 to 24 seconds.
 
-What follows from it (proposed, not confirmed by the user):
+What follows from it. The user approved these four rules on 2026-12-25:
 
-- The agent changes a decision in a copy. Git does it alone only when the change stands for itself.
+- The agent changes a decision in a copy.
 - The task for that change always has the requests of the developer and the other decisions. Udon shows each test that the change removes.
 - A decision is green only when Udon has the result of a command that shows it. "A file says it" needs the file and the line, else it is a guess.
 - A small model looks for unsaid choices at the end of a turn and gives at most three.
+
+**How Udon does it.** In `packages/session/src`, the files with `decision` in their name and `unsaid.ts`:
+
+- The agent names a decision with the tool `decision`. An edit can carry the ids of its decisions, and a command the ids of those that it shows to be right. Udon notes the command only when it ended well. A later change of the same decision takes the result back.
+- Udon only knows that the command ran and ended well. The agent says that it has to do with the decision. So green is no proof, and the list shows the command under each green decision.
+- Udon sees a skipped or a removed test in the changes of the edit tools, by patterns for the usual test tools. It does not see what a command changes in a file.
+- After a turn that changed files with the edit tools, a small model gets the messages of that turn. Each unsaid choice needs a line that is in the steps. The model gives each one a weight, and Udon leaves out the light ones: a trial by hand showed a header and the place of a log file as decisions. This costs one call.
+- For a change, Udon copies the folder on the machine where the session works, so it is the same with and without a sandbox. A second agent with the same model works there. Then `git apply` brings all of its change or nothing. When the developer or an earlier change touched the same lines, nothing changes, and the list says so.
+- The copy keeps the agent away from the files by its task, not by force. Without a sandbox, a command with the path of the project could still change it.
+- One change runs at a time, and none starts while the main agent works. `s` stops it.
+- The main agent hears with its next message which decision went another way, and in which files.
+
+Not there yet:
+
+- The later work that builds on a decision.
+- An answer in own words that becomes a memory.
+- Unsaid choices of a session without a screen, because it closes at the end of its work.
 
 Still to find out:
 
 - How this works in a large project and in a long session.
 - How many unsaid choices the second model misses.
+
+### The road of the work
+
+The user asked for this on 2026-12-25, for later. It is not built. The developer sees the steps that the agent planned, as a timeline:
+
+- What is done, what the agent does now, and what comes next.
+- The steps can change while the agent works. The timeline then shows the new plan.
+
+Proposed, not confirmed by the user:
+
+- It looks like the decision list: one noodle, with the steps on it. Each decision hangs on the step where the agent made it.
+- A short form stays in the chat while the agent works, for example "3 of 7" and the name of the step.
+- As with decisions, a step is only green when a command shows it. Else it says that the agent calls it done.
 
 ### Side notes
 

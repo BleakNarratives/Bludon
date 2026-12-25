@@ -73,7 +73,9 @@ function summarize(tool: string, state: Action['state'], { output }: Call): stri
     return 'failed';
   }
   const { added, removed } = countChanges(output);
-  return tool === 'edit' ? `+${added} -${removed}` : '';
+  return tool === 'edit' || (tool === 'write' && added + removed > 0)
+    ? `+${added} -${removed}`
+    : '';
 }
 
 export interface Changes {
@@ -99,7 +101,7 @@ export function kindOf(line: string): 'added' | 'other' | 'removed' {
 
 /** The lines of the diff, without the sentence that the agent reads. */
 export function readDiff(output: string): string {
-  return output.replace(/^Edited .*\n/u, '');
+  return output.replace(/^(?:Edited|Wrote) .*\n/u, '');
 }
 
 export function getName(path: string): string {

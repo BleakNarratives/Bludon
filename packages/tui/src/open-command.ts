@@ -1,11 +1,9 @@
 import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
-import { openDelivery } from './delivery-panel.ts';
 import { openModels } from './model-panel.ts';
-import { openOldWork } from './old-work-panel.ts';
-import { openQuestions } from './open-lists.ts';
 import { openMachine } from './open-machine.ts';
 import { openText } from './open-text.ts';
+import { openWork } from './open-work.ts';
 import { openSessionList } from './session-lists.ts';
 import { ThemePanel } from './theme-panel.ts';
 
@@ -34,8 +32,9 @@ export function openCommand(command: CommandName, host: CommandHost): void {
     }
     case 'apply':
     case 'clean':
+    case 'decisions':
     case 'questions': {
-      openFiles(command, host);
+      openWork(command, host);
       break;
     }
     case 'ports':
@@ -67,16 +66,6 @@ export function openCommand(command: CommandName, host: CommandHost): void {
 
 function leave(command: 'background' | 'exit', host: CommandHost): void {
   host.leave(command === 'background' ? 'goes on' : 'ends');
-}
-
-function openFiles(command: 'apply' | 'clean' | 'questions', host: CommandHost): void {
-  if (command === 'apply') {
-    void openDelivery(host, host.talk);
-  } else if (command === 'clean') {
-    void openOldWork(host);
-  } else {
-    openQuestions(host, host.talk);
-  }
 }
 
 /** Each look shows at once. Esc brings the old one back. */

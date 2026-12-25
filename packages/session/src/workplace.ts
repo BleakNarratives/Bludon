@@ -48,7 +48,7 @@ export interface Workplace extends AsyncDisposable {
   /** Missing where nothing keeps the commands of a recipe away from the computer of the developer. */
   readonly prepare?: (signal?: AbortSignal) => Promise<Prepared>;
   /** Tries a recipe in an empty sandbox of the same kind. Missing where a recipe cannot run. */
-  readonly tryRecipe?: RecipeEnvironment['tryRecipe'];
+  readonly tryRecipe?: RecipeEnvironment['tryRecipe'] | undefined;
   /** Missing when the agent works in the folder of the developer. */
   readonly files?: AgentFiles;
   /** Missing too, because then no file ever waits. */

@@ -46,6 +46,9 @@ export class Story {
     const last = this.#events.at(-1);
     if (event.type === 'text' && last?.type === 'text') {
       this.#events[this.#events.length - 1] = { ...event, delta: last.delta + event.delta };
+    } else if (event.type === 'decisions' && last?.type === 'decisions') {
+      // The new one has all of them.
+      this.#events[this.#events.length - 1] = event;
     } else if (event.type === 'message_read') {
       this.#read(event.message);
     } else if (event.type === 'quick_answer' && this.#waiting.includes(event.message)) {

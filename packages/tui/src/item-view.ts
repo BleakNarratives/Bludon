@@ -2,6 +2,7 @@ import { BoxRenderable, MarkdownRenderable, SyntaxStyle, TextRenderable } from '
 import type { Renderable, RenderContext } from '@opentui/core';
 
 import { describeAction, kindOf, readDiff } from './actions.ts';
+import { createDecisionCard } from './decision-card.ts';
 import { createNote } from './note-view.ts';
 import { toStyledText } from './text.ts';
 import type { Span } from './text.ts';
@@ -39,6 +40,9 @@ export function createItemView(item: Item, options: ItemOptions): Renderable {
     }
     case 'action': {
       return createAction(item, options);
+    }
+    case 'decisions': {
+      return createDecisionCard(item.decisions, options);
     }
     case 'note': {
       return createNote(item, options);

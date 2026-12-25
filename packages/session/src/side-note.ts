@@ -1,23 +1,17 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
-import { clean } from '@udon/events';
 import type { SideNote } from '@udon/events';
 import { z } from 'zod';
 
 import { askModel } from './ask-model.ts';
-import { readText } from './translate.ts';
+import { createWrapper, describeWork, isInSteps, toPlainLine, writeWork } from './work.ts';
+import type { Part } from './work.ts';
 
 const TIMEOUT_MS = 90_000;
-const MAX_ARGUMENT_CHARS = 6000;
-const MAX_RESULT_CHARS = 1500;
-/** The end of a long session is enough, because the notes about its start came earlier. */
-const MAX_WORK_CHARS = 60_000;
 const MAX_POINTS = 4;
 /** A longer text is no note. A file could have made the model write it. */
 const MAX_TITLE_CHARS = 300;
 const MAX_POINT_CHARS = 600;
-/** A shorter line is in every file, so it shows nothing. */
-const MIN_PROOF_CHARS = 8;
 
 const SYSTEM_PROMPT = `You are a second pair of eyes on a coding agent at work. You read what the developer asked, what the agent did, and what the agent told them. The developer is a busy person who reads only the answers of the agent. You find the one thing that they do not know and would want to know now.
 
@@ -78,19 +72,16 @@ export async function findSideNote(pi: AgentSession, look: Look): Promise<SideNo
     timeoutMs: TIMEOUT_MS,
   });
   const note = answer === undefined ? undefined : readFinding(answer);
-  if (note === undefined || !isProven(note, work) || isKnown(note, look.earlier)) {
+  if (note === undefined || !isInSteps(note.proof, work) || isKnown(note, look.earlier)) {
     return undefined;
   }
   return note;
 }
 
 function writeQuestion(work: readonly Part[], { earlier, isWorking }: Look): string {
-  // Nobody can guess the name, so the output of a command cannot end its own part.
-  const id = Bun.randomUUIDv7();
-  const wrap = (name: string, text: string): string => `<${name}-${id}>\n${text}\n</${name}-${id}>`;
-  const told = work.map(({ text, who }) => `${who}: ${text}`).join('\n\n');
+  const wrap = createWrapper();
   return [
-    wrap('work', told.slice(-MAX_WORK_CHARS)),
+    wrap('work', writeWork(work)),
     wrap('earlier_notes', earlier.join('\n')),
     isWorking ? 'The agent still works.' : 'The agent has finished.',
     'Is there one thing that the developer should know now?',
@@ -107,9 +98,9 @@ function readFinding(answer: string): SideNote | undefined {
     const { kind, points, proof, title } = found;
     return {
       kind,
-      points: points.slice(0, MAX_POINTS).map((point) => toLine(point)),
-      proof: toLine(proof),
-      title: toLine(title),
+      points: points.slice(0, MAX_POINTS).map((point) => toPlainLine(point)),
+      proof: toPlainLine(proof),
+      title: toPlainLine(title),
     };
   } catch {
     // It said null, or something that is no note.
@@ -117,55 +108,6 @@ function readFinding(answer: string): SideNote | undefined {
   }
 }
 
-/** A model can invent things, so the line that it names must be in what the agent did. */
-function isProven({ proof }: SideNote, work: readonly Part[]): boolean {
-  return (
-    proof.length >= MIN_PROOF_CHARS &&
-    work.some(({ text, who }) => who === 'Step' && toLine(text).includes(proof))
-  );
-}
-
 function isKnown({ title }: SideNote, earlier: readonly string[]): boolean {
   return earlier.some((one) => one.toLowerCase() === title.toLowerCase());
-}
-
-function toLine(text: string): string {
-  return clean(text).replaceAll(/\s+/gu, ' ').trim();
-}
-
-interface Part {
-  readonly who: 'Agent' | 'Developer' | 'Step';
-  readonly text: string;
-}
-
-function describeWork(messages: AgentSession['messages']): readonly Part[] {
-  return messages.flatMap((message): readonly Part[] => {
-    const text = readText(message);
-    if (message.role === 'user') {
-      return [{ text, who: 'Developer' }];
-    }
-    if (message.role === 'toolResult') {
-      return [{ text: `Result: ${text.slice(-MAX_RESULT_CHARS)}`, who: 'Step' }];
-    }
-    if (message.role !== 'assistant') {
-      return [];
-    }
-    const calls = message.content
-      .filter((part) => part.type === 'toolCall')
-      .map((call): Part => {
-        const what = describeArguments(call.arguments).slice(0, MAX_ARGUMENT_CHARS);
-        return { text: `${call.name}\n${what}`, who: 'Step' };
-      });
-    return text === '' ? calls : [{ text, who: 'Agent' }, ...calls];
-  });
-}
-
-/** Keeps the lines of a text as they are, so that the model can copy one. */
-function describeArguments(value: unknown): string {
-  if (typeof value !== 'object' || value === null) {
-    return String(value);
-  }
-  return Object.entries(value)
-    .map(([name, part]) => `${name}: ${describeArguments(part)}`)
-    .join('\n');
 }

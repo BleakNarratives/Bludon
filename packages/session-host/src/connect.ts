@@ -25,9 +25,18 @@ export interface HostedSession
     OpenedSession,
     Pick<
       UdonSession,
-      'abort' | 'closePort' | 'describePlace' | 'openPort' | 'send' | 'settleFile' | 'suggest'
+      | 'abort'
+      | 'changeDecision'
+      | 'closePort'
+      | 'describePlace'
+      | 'openPort'
+      | 'send'
+      | 'settleFile'
+      | 'suggest'
     > {
+  readonly keepDecisions: (ids: readonly string[]) => Promise<void>;
   readonly keepServers: () => Promise<void>;
+  readonly stopDecision: () => Promise<void>;
   readonly prepareDelivery: () => Promise<HostedDelivery | undefined>;
   readonly readSideNote: () => Promise<void>;
   readonly steer: (message: string) => Promise<boolean>;
@@ -175,8 +184,12 @@ function createCalls(
     abort: async () => {
       await askWhenThere(door.abort());
     },
+    changeDecision: async (id, way) => door.changeDecision(id, way),
     closePort: async (port) => door.closePort(port),
     describePlace: async () => door.describePlace(),
+    keepDecisions: async (ids) => {
+      await askWhenThere(door.keepDecisions(ids));
+    },
     keepServers: async () => door.keepServers(),
     openPort: async (port) => door.openPort(port),
     prepareDelivery: async () => door.prepareDelivery(),
@@ -186,6 +199,9 @@ function createCalls(
     send: async (message) => door.send(message),
     settleFile: async (file, choice) => door.settleFile(file, choice),
     steer: async (message) => door.steer(message),
+    stopDecision: async () => {
+      await askWhenThere(door.stopDecision());
+    },
     suggest: async () => askWhenThere(door.suggest()),
     takeUnread: async () => (await askWhenThere(door.takeUnread())) ?? [],
     waitForTurn: async () => door.waitForTurn(),

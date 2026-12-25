@@ -84,6 +84,15 @@ export interface UdonSession extends AsyncDisposable {
   readonly suggest: () => Promise<string | undefined>;
   /** The developer opened the note that a `side_note` event brought. It does not come again. */
   readonly readSideNote: () => void;
+  /** The developer wants these decisions of a `decisions` event as they are. */
+  readonly keepDecisions: (ids: readonly string[]) => void;
+  /**
+   * An agent of its own goes another way in a copy, and Udon brings the change. The `decisions`
+   * events say how it goes. Rejects while the main agent works.
+   */
+  readonly changeDecision: (id: string, way: string) => Promise<void>;
+  /** Stops the changes that run or wait. The files stay as they were. */
+  readonly stopDecision: () => void;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: FileChoice) => Promise<void>;
   /**

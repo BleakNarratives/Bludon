@@ -71,6 +71,11 @@ export interface Conversation {
   readonly suggest: () => Promise<string | undefined>;
   /** The developer opened the note of a `side_note` event. */
   readonly readSideNote: () => Promise<void>;
+  /** The developer wants these decisions as they are. */
+  readonly keepDecisions: (ids: readonly string[]) => Promise<void>;
+  /** An agent goes another way. The `decisions` events say how it goes. */
+  readonly changeDecision: (id: string, way: string) => Promise<void>;
+  readonly stopDecision: () => Promise<void>;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
   /** Gives nothing when the session works in the project itself. */

@@ -1,4 +1,5 @@
 import type { OpenPort, Place } from './backend.ts';
+import { countDecisions, findOpen } from './decision-words.ts';
 import type { Facts } from './facts.ts';
 import type { Label } from './status.ts';
 
@@ -34,9 +35,20 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
     { icon: ICONS.model, role: 'info', text: model },
     ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
     createLimit('context', contextPercent, 'works'),
+    ...createDecisions(facts),
     ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
     ...(weekPercent === undefined ? [] : [createLimit('week', weekPercent)]),
   ];
+}
+
+/** Those that wait for the developer. */
+function createDecisions({ decisions = [] }: Facts): readonly Label[] {
+  const open = findOpen(decisions);
+  if (open.length === 0) {
+    return [];
+  }
+  const role = open.every(({ basis }) => basis === 'tried') ? 'ok' : 'works';
+  return [{ command: 'decisions', role, text: `◆ ${countDecisions(open.length)}` }];
 }
 
 /** Where a session works, in a few words. */

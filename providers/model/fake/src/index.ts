@@ -8,18 +8,24 @@ import {
 import type { ModelProvider } from '@udon/provider-api';
 import { z } from 'zod';
 
+const answerStep = z.union([
+  /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
+  z.strictObject({ text: z.string(), tokensPerSecond: z.number().optional() }),
+  /** Answers with every message or every tool result so far, so a test sees what reached the model. */
+  z.strictObject({ repeat: z.enum(['messages', 'results']) }),
+  z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
+]);
+
 /** The answers of the model, in order. Text ends the turn, a tool call does not. */
 const script = z.array(
   z.union([
-    /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
-    z.strictObject({ text: z.string(), tokensPerSecond: z.number().optional() }),
-    /** Answers with every message or every tool result so far, so a test sees what reached the model. */
-    z.strictObject({ repeat: z.enum(['messages', 'results']) }),
+    answerStep,
+    /** What a second agent does, which makes no decisions. Each one starts with the first of these. */
+    z.strictObject({ second: answerStep }),
     /** What the small model says. It has its own order, and is not a part of the conversation. */
     z.strictObject({ small: z.string() }),
     /** What the model says beside the conversation, where it has no tools. It has its own order too. */
     z.strictObject({ aside: z.string() }),
-    z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
   ]),
 );
 
@@ -43,10 +49,18 @@ export const fakeModel: ModelProvider = {
     });
     const small = fauxProvider({ models: [{ id: 'scripted-mini' }], provider: 'fake' });
     const aside = fauxProvider({ models: [{ id: 'scripted' }], provider: 'fake' });
+    const second = fauxProvider({ models: [{ id: 'scripted' }], provider: 'fake' });
     faux.setResponses(
       steps.flatMap((step) =>
-        'small' in step || 'aside' in step ? [] : [(context) => answer(step, context.messages)],
+        'small' in step || 'aside' in step || 'second' in step
+          ? []
+          : [(context) => answer(step, context.messages)],
       ),
+    );
+    second.setResponses(
+      steps
+        .filter((step) => 'second' in step)
+        .map((step) => (context) => answer(step.second, context.messages)),
     );
     small.setResponses(
       steps
@@ -65,10 +79,11 @@ export const fakeModel: ModelProvider = {
             ...faux.provider,
             getModels: () => [...faux.models, ...small.models],
             streamSimple: (model, context, options) => {
-              const hasTools = context.messages.some(
-                (message) => message.role === 'system' && message.toolsAdded !== undefined,
+              const tools = context.messages.flatMap((message) =>
+                message.role === 'system' ? (message.toolsAdded ?? []) : [],
               );
-              const main = hasTools ? faux : aside;
+              const agent = tools.some(({ name }) => name === 'decision') ? faux : second;
+              const main = tools.length === 0 ? aside : agent;
               const { provider } = model.id === 'scripted' ? main : small;
               return provider.streamSimple(model, context, options);
             },
@@ -83,9 +98,7 @@ export const fakeModel: ModelProvider = {
   title: 'Fake',
 };
 
-type Answer = Exclude<FakeStep, { readonly aside: string } | { readonly small: string }>;
-
-function answer(step: Answer, messages: readonly Message[]): AssistantMessage {
+function answer(step: z.infer<typeof answerStep>, messages: readonly Message[]): AssistantMessage {
   if ('tool' in step) {
     return fauxAssistantMessage(fauxToolCall(step.tool, step.args), { stopReason: 'toolUse' });
   }

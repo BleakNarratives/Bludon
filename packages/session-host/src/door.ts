@@ -82,6 +82,21 @@ export class Door extends RpcTarget {
     session.readSideNote();
   }
 
+  public async keepDecisions(ids: readonly string[]): Promise<void> {
+    const session = await this.#live.use();
+    session.keepDecisions(ids);
+  }
+
+  public async changeDecision(id: string, way: string): Promise<void> {
+    const session = await this.#live.use();
+    await session.changeDecision(id, way);
+  }
+
+  public async stopDecision(): Promise<void> {
+    const session = await this.#live.use();
+    session.stopDecision();
+  }
+
   public async settleFile(file: string, choice: FileChoice): Promise<void> {
     const session = await this.#live.use();
     await session.settleFile(file, choice);

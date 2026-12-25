@@ -1,9 +1,11 @@
 import { clean } from '@udon/events';
 import type { FileQuestion, Outcome, UdonEvent } from '@udon/events';
 
+import { showDecisions } from './decision-items.ts';
 import { readFacts } from './facts.ts';
 import type { Facts } from './facts.ts';
-import type { Action, Item } from './items.ts';
+import { readFailure, waits } from './items.ts';
+import type { Item } from './items.ts';
 import { describeNews } from './news.ts';
 import type { News } from './news.ts';
 import { findRunningStep, stopSteps } from './steps.ts';
@@ -134,10 +136,11 @@ export class Transcript {
         break;
       }
       case 'context':
+      case 'decisions':
       case 'limits':
       case 'side_note':
       case 'side_note_closed': {
-        this.#facts = { ...this.#facts, ...readFacts(event) };
+        this.#noteFacts(event);
         break;
       }
       case 'turn_ended': {
@@ -152,6 +155,13 @@ export class Transcript {
     const index = this.#lastIndex + 1;
     this.#items.splice(index, 0, item);
     return index;
+  }
+
+  #noteFacts(event: Parameters<typeof readFacts>[0]): void {
+    this.#facts = { ...this.#facts, ...readFacts(event) };
+    if (event.type === 'decisions') {
+      showDecisions(this.#items, event.decisions, this.#lastIndex);
+    }
   }
 
   #noteStep({ reason, seconds, state, title }: EventOf<'environment'>): void {
@@ -180,7 +190,7 @@ export class Transcript {
     }
     if (event.type === 'session_opened') {
       this.stopSteps();
-      this.#facts = { ...this.#facts, ...readFacts(event) };
+      this.#noteFacts(event);
       if (event.folder === this.#folder) {
         // Another model opens the same session again, and that is no news.
         return;
@@ -286,13 +296,4 @@ export class Transcript {
 
 function isBad(event: News): boolean {
   return event.type === 'files_waiting' || event.type === 'sync_failed';
-}
-
-function waits(item: Item): boolean {
-  return item.kind === 'message' && item.isWaiting;
-}
-
-/** The command tool ends its output with this when the turn was stopped. */
-function readFailure(output: string): Action['state'] {
-  return output.trimEnd().endsWith('[aborted]') ? 'stopped' : 'failed';
 }
