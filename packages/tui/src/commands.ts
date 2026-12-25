@@ -6,6 +6,7 @@ export const COMMANDS = [
   { hint: 'choose where Udon works, and see its machine', name: 'sandbox' },
   { hint: 'the servers of the sandbox, on your computer', name: 'ports' },
   { hint: 'files that wait for you', name: 'questions' },
+  { hint: 'what you may have missed in the work', name: 'note' },
   { hint: 'each command and file', name: 'log' },
   { hint: 'open or close all details in the chat', name: 'details' },
   { hint: 'go on with an earlier session', name: 'sessions' },

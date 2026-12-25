@@ -44,6 +44,8 @@ export interface OpenSessionOptions {
   readonly moveTo?: Move | undefined;
   /** The id of a session, or `latest` for the last one in this repository. */
   readonly resume?: string | undefined;
+  /** A second look at the work finds what the developer may have missed. It needs a screen that stays. */
+  readonly hasSideNotes?: boolean | undefined;
   readonly onEvent: (event: UdonEvent) => void;
   /** Says what the developer waits for. The events come only when the session is open. */
   readonly onStep?: ((step: OpenStep) => void) | undefined;
@@ -80,6 +82,8 @@ export interface UdonSession extends AsyncDisposable {
    * Gives nothing when there is no clear one, or when the developer was faster.
    */
   readonly suggest: () => Promise<string | undefined>;
+  /** The developer opened the note that a `side_note` event brought. It does not come again. */
+  readonly readSideNote: () => void;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: FileChoice) => Promise<void>;
   /**

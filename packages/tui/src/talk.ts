@@ -180,6 +180,12 @@ export class Talk {
     return (await this.#ask(async (opened) => this.#watch.look(opened))) !== undefined;
   }
 
+  /** The developer opened the note, so it does not come again. */
+  public async readSideNote(): Promise<void> {
+    const conversation = await this.#connection.findCurrent();
+    await conversation?.readSideNote();
+  }
+
   /** Opens a server of the sandbox on this computer, and gives its port there. */
   public async openPort(port: number): Promise<number | undefined> {
     return this.#ask(async (conversation) => conversation.openPort(port));

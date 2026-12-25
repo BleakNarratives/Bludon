@@ -134,7 +134,9 @@ export class Transcript {
         break;
       }
       case 'context':
-      case 'limits': {
+      case 'limits':
+      case 'side_note':
+      case 'side_note_closed': {
         this.#facts = { ...this.#facts, ...readFacts(event) };
         break;
       }

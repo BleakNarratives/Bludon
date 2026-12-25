@@ -27,10 +27,7 @@ export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTa
   if (view.pressMenu(key.name)) {
     return true;
   }
-  if ((key.name === 'tab' || key.name === 'right') && view.takeSuggestion()) {
-    return true;
-  }
-  if (key.name === 'left' && panel === undefined && view.goToAgents()) {
+  if (pressShortcut(key, view, panel === undefined)) {
     return true;
   }
   if (key.name === 'escape') {
@@ -38,6 +35,17 @@ export function pressKey(key: KeyEvent, { closePanel, panel, stop, view }: KeyTa
     return true;
   }
   return scroll(key, view);
+}
+
+function pressShortcut({ ctrl, name }: KeyEvent, view: SessionView, isChatFree: boolean): boolean {
+  if (ctrl && name === 'n') {
+    view.openSideNote();
+    return true;
+  }
+  if (name === 'tab' || name === 'right') {
+    return view.takeSuggestion();
+  }
+  return name === 'left' && isChatFree && view.goToAgents();
 }
 
 function scroll({ name }: KeyEvent, { chat, composer }: SessionView): boolean {

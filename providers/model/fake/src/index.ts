@@ -17,6 +17,8 @@ const script = z.array(
     z.strictObject({ repeat: z.enum(['messages', 'results']) }),
     /** What the small model says. It has its own order, and is not a part of the conversation. */
     z.strictObject({ small: z.string() }),
+    /** What the model says beside the conversation, where it has no tools. It has its own order too. */
+    z.strictObject({ aside: z.string() }),
     z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
   ]),
 );
@@ -40,9 +42,10 @@ export const fakeModel: ModelProvider = {
       ...(slow !== undefined && 'text' in slow && { tokensPerSecond: slow.tokensPerSecond ?? 0 }),
     });
     const small = fauxProvider({ models: [{ id: 'scripted-mini' }], provider: 'fake' });
+    const aside = fauxProvider({ models: [{ id: 'scripted' }], provider: 'fake' });
     faux.setResponses(
       steps.flatMap((step) =>
-        'small' in step ? [] : [(context) => answer(step, context.messages)],
+        'small' in step || 'aside' in step ? [] : [(context) => answer(step, context.messages)],
       ),
     );
     small.setResponses(
@@ -50,14 +53,25 @@ export const fakeModel: ModelProvider = {
         .filter((step) => 'small' in step)
         .map((step) => fauxAssistantMessage(fauxText(step.small))),
     );
+    aside.setResponses(
+      steps
+        .filter((step) => 'aside' in step)
+        .map((step) => fauxAssistantMessage(fauxText(step.aside))),
+    );
     return {
       factories: [
         (pi) => {
           pi.registerProvider({
             ...faux.provider,
             getModels: () => [...faux.models, ...small.models],
-            streamSimple: (model, ...rest) =>
-              (model.id === 'scripted' ? faux : small).provider.streamSimple(model, ...rest),
+            streamSimple: (model, context, options) => {
+              const hasTools = context.messages.some(
+                (message) => message.role === 'system' && message.toolsAdded !== undefined,
+              );
+              const main = hasTools ? faux : aside;
+              const { provider } = model.id === 'scripted' ? main : small;
+              return provider.streamSimple(model, context, options);
+            },
           });
         },
       ],
@@ -69,7 +83,7 @@ export const fakeModel: ModelProvider = {
   title: 'Fake',
 };
 
-type Answer = Exclude<FakeStep, { readonly small: string }>;
+type Answer = Exclude<FakeStep, { readonly aside: string } | { readonly small: string }>;
 
 function answer(step: Answer, messages: readonly Message[]): AssistantMessage {
   if ('tool' in step) {

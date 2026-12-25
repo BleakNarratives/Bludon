@@ -60,6 +60,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     onEvent({ ...leftover, type: 'leftover_command' });
   }
   return createSession({
+    hasSideNotes: options.hasSideNotes ?? false,
     isNew,
     keepServers,
     notice: describeLeftovers(leftovers) + (place.notice ?? ''),

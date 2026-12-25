@@ -1,13 +1,12 @@
-import { BoxRenderable } from '@opentui/core';
-import type { RenderContext } from '@opentui/core';
+import type { BoxRenderable, RenderContext } from '@opentui/core';
 
 import { ChatView } from './chat-view.ts';
 import type { Title } from './chat-view.ts';
-import { findCommands, readCommand } from './commands.ts';
-import type { CommandName } from './commands.ts';
+import { CommandMenu } from './command-menu.ts';
+import type { CommandMenuEvents } from './command-menu.ts';
 import { Composer } from './composer.ts';
 import { chooseFeeling } from './feeling.ts';
-import { List } from './list.ts';
+import { SideNoteLine } from './side-note-line.ts';
 import { StatusLines } from './status-lines.ts';
 import type { Standing } from './status-lines.ts';
 import type { Talk } from './talk.ts';
@@ -17,16 +16,14 @@ import type { Mood, Theme } from './theme.ts';
 const NEWS_TICKS = 16;
 const LONG_AGO = -1000;
 
-export interface SessionEvents {
-  readonly onCommand: (command: CommandName) => void;
-}
+export type SessionEvents = Pick<CommandMenuEvents, 'onCommand'>;
 
 /** The chat, the message box and the labels of one session. */
 export class SessionView {
   public readonly chat: ChatView;
   public readonly composer: Composer;
-  readonly #menu: List;
-  readonly #menuBox: BoxRenderable;
+  readonly #menu: CommandMenu;
+  readonly #sideNote: SideNoteLine;
   readonly #status: StatusLines;
   readonly #onCommand: SessionEvents['onCommand'];
   #talk: Talk;
@@ -48,13 +45,11 @@ export class SessionView {
     this.chat = new ChatView(context, theme, talk.transcript);
     this.composer = new Composer(context, theme, {
       onChange: (text) => {
-        this.#showMenu(text);
+        this.#menu.show(text);
       },
       onSend: (text) => {
         this.composer.text = '';
-        const command = readCommand(text);
-        if (command !== undefined) {
-          onCommand(command.name);
+        if (this.#menu.run(text)) {
           return;
         }
         this.composer.flash();
@@ -62,26 +57,30 @@ export class SessionView {
         void this.#talk.say(text);
       },
     });
-    this.#menu = new List(context, theme, {
-      onChoose: ({ id }) => {
-        this.composer.text = '';
-        const command = readCommand(`/${id}`);
-        if (command !== undefined) {
-          onCommand(command.name);
-        }
+    this.#menu = new CommandMenu(context, theme, {
+      onCommand,
+      onWrite: (text) => {
+        this.composer.text = text;
       },
     });
-    this.#menuBox = new BoxRenderable(context, { flexShrink: 0, visible: false, width: '100%' });
-    this.#menuBox.add(this.#menu);
+    this.#sideNote = new SideNoteLine(context, theme, () => {
+      this.openSideNote();
+    });
     this.#status = new StatusLines(context, theme, onCommand);
   }
 
   public get children(): readonly BoxRenderable[] {
-    return [this.chat.root, this.#menuBox, this.composer.root, this.#status.root];
+    return [
+      this.chat.root,
+      this.#sideNote.root,
+      this.#menu.root,
+      this.composer.root,
+      this.#status.root,
+    ];
   }
 
   public get isMenuOpen(): boolean {
-    return this.#menuBox.visible;
+    return this.#menu.isOpen;
   }
 
   public open(talk: Talk): void {
@@ -94,6 +93,7 @@ export class SessionView {
     this.chat.repaint(theme);
     this.composer.repaint(theme);
     this.#menu.repaint(theme);
+    this.#sideNote.repaint(theme);
     this.#status.repaint(theme);
   }
 
@@ -129,6 +129,10 @@ export class SessionView {
     }
   }
 
+  public openSideNote(): void {
+    this.#onCommand('note');
+  }
+
   /** The box keeps its keys while it has text. Gives false then. */
   public goToAgents(): boolean {
     if (this.composer.text !== '') {
@@ -150,31 +154,7 @@ export class SessionView {
 
   /** Gives true when the menu used the key. */
   public pressMenu(name: string): boolean {
-    if (!this.isMenuOpen) {
-      return false;
-    }
-    switch (name) {
-      case 'up':
-      case 'down': {
-        this.#menu.move(name === 'up' ? -1 : 1);
-        return true;
-      }
-      case 'tab': {
-        this.composer.text = `/${this.#menu.chosen?.id ?? ''}`;
-        return true;
-      }
-      case 'escape': {
-        this.composer.text = '';
-        return true;
-      }
-      case 'return': {
-        this.#menu.accept();
-        return true;
-      }
-      default: {
-        return false;
-      }
-    }
+    return this.#menu.press(name);
   }
 
   public tick(isAsking: boolean): Mood {
@@ -192,6 +172,7 @@ export class SessionView {
     const feeling = chooseFeeling({ isAsking, isWorking, since, transcript });
     const mood = chooseMood(isAsking, isWorking || opening !== undefined);
     this.chat.tick(feeling, this.#now, this.#mouse ?? this.composer.caret);
+    this.#sideNote.show(transcript.facts.sideNote);
     this.chat.tickLive(isWorking, opening, this.#now);
     this.composer.tick({
       face: this.chat.drawSmallFace(feeling, this.#now),
@@ -203,15 +184,6 @@ export class SessionView {
       suggestion,
     });
     return mood;
-  }
-
-  #showMenu(text: string): void {
-    const commands = findCommands(text);
-    this.#menuBox.visible = commands !== undefined;
-    this.#menuBox.height = Math.max(1, commands?.length ?? 0);
-    this.#menu.show(
-      (commands ?? []).map(({ hint, name }) => ({ detail: hint, id: name, text: `/${name}` })),
-    );
   }
 }
 

@@ -16,6 +16,7 @@ export interface SessionParts {
   readonly row: SessionRow;
   /** The record gets a new session with its first message, so it never holds an empty one. */
   readonly isNew: boolean;
+  readonly hasSideNotes: boolean;
   readonly onEvent: OpenSessionOptions['onEvent'];
   readonly keepServers: () => void;
   /** What the agent must know before its next message. Empty when there is nothing. */
@@ -26,6 +27,7 @@ export interface SessionParts {
 
 /** Makes the session that a screen uses from the parts that `openSession` opened. */
 export function createSession({
+  hasSideNotes,
   onEvent,
   pi,
   place,
@@ -36,12 +38,11 @@ export function createSession({
 }: SessionParts): UdonSession {
   let { isNew, notice } = parts;
   let isWorking = false;
-  const helpers = openHelpers(pi, onEvent);
+  const helpers = openHelpers(pi, { isOn: hasSideNotes, onEvent, record, row });
   resources.defer(helpers.close);
-  const history = toHistory(pi.messages);
+  const history = [...toHistory(pi.messages), ...helpers.history];
   resources.defer(tellEvents(pi, onEvent));
   const send = async (message: string): Promise<Outcome> => {
-    helpers.stopSuggesting();
     if (isNew) {
       record.addSession(row);
       place.keep();
@@ -51,28 +52,24 @@ export function createSession({
     const text = notice + message;
     notice = '';
     record.forgetServers(row.id);
+    helpers.startTurn();
     isWorking = true;
     const { outcome, reason } = await runTurn(pi, text);
     isWorking = false;
     onEvent({ outcome, reason, type: 'turn_ended', usage: toUsage(pi.getSessionStats()) });
+    helpers.endTurn(outcome);
     return outcome;
   };
   return {
     ...createLimits(record, row.id),
+    ...createPlaceCalls(place),
     abort: async () => pi.abort(),
-    closePort: async (port) => place.closePort?.(port),
-    describePlace: async () => place.describe(),
     history,
     id: row.id,
     keepServers: parts.keepServers,
-    leaveProject: place.leaveProject,
-    openPort: async (port) => place.openPort?.(port),
-    prepareDelivery: async () => place.prepareDelivery?.(),
+    readSideNote: helpers.readSideNote,
     resume: async () => send(GO_ON),
     send,
-    settleFile: async (file, choice) => {
-      await place.settle?.(file, choice);
-    },
     steer: (message) => {
       if (!isWorking || !pi.isStreaming) {
         return false;
@@ -83,6 +80,25 @@ export function createSession({
     suggest: helpers.suggest,
     takeUnread: helpers.takeUnread,
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
+  };
+}
+
+type PlaceCalls = Pick<
+  UdonSession,
+  'closePort' | 'describePlace' | 'leaveProject' | 'openPort' | 'prepareDelivery' | 'settleFile'
+>;
+
+/** What a screen can do with the place where the session works. */
+function createPlaceCalls(place: Workplace): PlaceCalls {
+  return {
+    closePort: async (port) => place.closePort?.(port),
+    describePlace: async () => place.describe(),
+    leaveProject: place.leaveProject,
+    openPort: async (port) => place.openPort?.(port),
+    prepareDelivery: async () => place.prepareDelivery?.(),
+    settleFile: async (file, choice) => {
+      await place.settle?.(file, choice);
+    },
   };
 }
 

@@ -69,6 +69,8 @@ export interface Conversation {
   readonly takeUnread: () => Promise<readonly string[]>;
   /** The most logical next message of the developer. Gives nothing when there is no clear one. */
   readonly suggest: () => Promise<string | undefined>;
+  /** The developer opened the note of a `side_note` event. */
+  readonly readSideNote: () => Promise<void>;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
   /** Gives nothing when the session works in the project itself. */

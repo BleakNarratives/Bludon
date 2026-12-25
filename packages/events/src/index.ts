@@ -3,7 +3,7 @@ import { z } from 'zod';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 5;
+export const STREAM_VERSION = 6;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -23,6 +23,16 @@ const leftoverState = z.enum(['gone', 'server', 'stopped']);
 const fileQuestion = z.strictObject({
   kind: z.enum(['deleted', 'in-the-way', 'link-outside', 'old-text', 'same-lines']),
   path: z.string(),
+});
+
+/** One thing about the work that the developer does not know, from a second look at it. */
+const sideNote = z.strictObject({
+  /** `choice` is something that the agent decided and did not say. `fact` is how something works. */
+  kind: z.enum(['choice', 'fact']),
+  points: z.array(z.string()),
+  /** The line of the work that shows it. */
+  proof: z.string(),
+  title: z.string(),
 });
 
 const outcome = z.enum(['aborted', 'done', 'failed']);
@@ -91,6 +101,9 @@ const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({ message: z.string(), text: z.string(), type: z.literal('quick_answer') }),
   /** The agent has read a message that arrived while it worked. */
   z.strictObject({ message: z.string(), type: z.literal('message_read') }),
+  /** The agent does not see the note. It stays until `side_note_closed`. */
+  z.strictObject({ note: sideNote, type: z.literal('side_note') }),
+  z.strictObject({ type: z.literal('side_note_closed') }),
   /** How full the memory of the model is. Null when the engine does not know it yet. */
   z.strictObject({ percent: z.number().nullable(), type: z.literal('context') }),
   /** How much of the subscription is used. A limit is missing when the provider does not name it. */
@@ -114,6 +127,7 @@ export function clean(text: string): string {
 }
 
 export type FileQuestion = Readonly<z.infer<typeof fileQuestion>>;
+export type SideNote = Readonly<z.infer<typeof sideNote>>;
 export type Usage = Readonly<z.infer<typeof usage>>;
 export type LeftoverState = z.infer<typeof leftoverState>;
 export type Outcome = z.infer<typeof outcome>;
@@ -180,6 +194,15 @@ export function describeWaiting({
         ]
       : []),
   ];
+}
+
+/** Reads a note that somebody kept as text. Gives nothing when it is not one. */
+export function readSideNote(text: string): SideNote | undefined {
+  try {
+    return sideNote.safeParse(JSON.parse(text)).data;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Turns an event into one line of the `--json` stream. */

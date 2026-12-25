@@ -5,8 +5,8 @@ import { openModels } from './model-panel.ts';
 import { openOldWork } from './old-work-panel.ts';
 import { openQuestions } from './open-lists.ts';
 import { openMachine } from './open-machine.ts';
+import { openText } from './open-text.ts';
 import { openSessionList } from './session-lists.ts';
-import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
 import { ThemePanel } from './theme-panel.ts';
 
 export type { CommandHost } from './command-host.ts';
@@ -27,7 +27,8 @@ export function openCommand(command: CommandName, host: CommandHost): void {
     }
     case 'changes':
     case 'help':
-    case 'log': {
+    case 'log':
+    case 'note': {
       openText(command, host);
       break;
     }
@@ -76,16 +77,6 @@ function openFiles(command: 'apply' | 'clean' | 'questions', host: CommandHost):
   } else {
     openQuestions(host, host.talk);
   }
-}
-
-function openText(command: 'changes' | 'help' | 'log', host: CommandHost): void {
-  const { items } = host.talk.transcript;
-  const { content, title } = {
-    changes: { content: createChanges(items), title: 'Changes' },
-    help: { content: createHelp, title: 'Keys' },
-    log: { content: createLog(items), title: 'Log' },
-  }[command];
-  host.open(new TextPanel(host.context, host.theme, { content, title }));
 }
 
 /** Each look shows at once. Esc brings the old one back. */

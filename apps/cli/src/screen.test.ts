@@ -26,6 +26,8 @@ test('works on a task in the chat, and opens the details of a failure', async ()
   await screen.press('fix the sum');
   await screen.press(ENTER);
   const shown = await screen.waitFor('The sum is right now.');
+  // Before the end of the turn, Ctrl+C only stops the work.
+  await screen.waitFor('What is next?');
   await screen.press(CONTROL_C);
 
   expect(shown).toMatch(/changed add\.ts\s+\+1 -1/u);

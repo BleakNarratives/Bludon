@@ -29,6 +29,7 @@ export interface HostedSession
     > {
   readonly keepServers: () => Promise<void>;
   readonly prepareDelivery: () => Promise<HostedDelivery | undefined>;
+  readonly readSideNote: () => Promise<void>;
   readonly steer: (message: string) => Promise<boolean>;
   readonly takeUnread: () => Promise<readonly string[]>;
   readonly waitForTurn: () => Promise<Outcome>;
@@ -179,6 +180,9 @@ function createCalls(
     keepServers: async () => door.keepServers(),
     openPort: async (port) => door.openPort(port),
     prepareDelivery: async () => door.prepareDelivery(),
+    readSideNote: async () => {
+      await askWhenThere(door.readSideNote());
+    },
     send: async (message) => door.send(message),
     settleFile: async (file, choice) => door.settleFile(file, choice),
     steer: async (message) => door.steer(message),

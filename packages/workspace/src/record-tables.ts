@@ -1,5 +1,5 @@
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-export const RECORD_FORMAT = 12;
+export const RECORD_FORMAT = 13;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -80,6 +80,16 @@ const LIMITS = 'ALTER TABLE sessions ADD COLUMN stop_reason TEXT';
 /** What the session does without a screen, or did. NULL after the developer has looked. */
 const AWAY = "ALTER TABLE sessions ADD COLUMN away TEXT CHECK (away IN ('works', 'ready'))";
 
+/** The note that waits for the developer, and the titles of those that they have read. */
+const SIDE_NOTES = `
+  ALTER TABLE sessions ADD COLUMN side_note TEXT;
+  CREATE TABLE read_notes (
+    id INTEGER PRIMARY KEY,
+    folder TEXT NOT NULL,
+    title TEXT NOT NULL
+  ) STRICT;
+`;
+
 export const STEPS = [
   TABLES,
   JOBS,
@@ -93,4 +103,5 @@ export const STEPS = [
   REMOTE_PLACES,
   LIMITS,
   AWAY,
+  SIDE_NOTES,
 ] as const;

@@ -7,6 +7,8 @@ import type { Locks } from './locks.ts';
 import { createProjectPlaces } from './project-places.ts';
 import type { ProjectPlaces } from './project-places.ts';
 import { RECORD_FORMAT, STEPS } from './record-tables.ts';
+import { createSideNotes } from './side-notes.ts';
+import type { SideNotes } from './side-notes.ts';
 import { createTrust } from './trust.ts';
 import type { Trust } from './trust.ts';
 
@@ -50,7 +52,7 @@ export interface CommandRow {
   readonly handle: string;
 }
 
-export interface JobRecord extends Disposable, Locks, ProjectPlaces, Trust {
+export interface JobRecord extends Disposable, Locks, ProjectPlaces, SideNotes, Trust {
   readonly addSession: (session: SessionRow) => void;
   /** Forgets the session and all that belongs to it. */
   readonly dropSession: (id: string) => void;
@@ -133,6 +135,7 @@ function createRecord(database: Database, folder: string): JobRecord {
     ...createLocks(folder),
     ...createProjectPlaces(database),
     ...createServers(database),
+    ...createSideNotes(database),
     ...createTrust(database),
     addSession: ({ id, model, repo, transcript }) => {
       database

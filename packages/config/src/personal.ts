@@ -20,6 +20,8 @@ const config = z.strictObject({
       minutes: z.number().positive().max(MAX_MINUTES).default(MINUTES),
     })
     .prefault({}),
+  /** A second look at the work finds what the developer may have missed. It costs model calls. */
+  'side-notes': z.boolean().default(true),
 });
 
 export type Config = Readonly<z.infer<typeof config>>;

@@ -1,4 +1,4 @@
-import type { UdonEvent } from '@udon/events';
+import type { SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
@@ -10,10 +10,15 @@ export interface Facts {
   readonly contextPercent?: number;
   readonly sessionPercent?: number;
   readonly weekPercent?: number;
+  /** What the developer may have missed, and has not opened yet. */
+  readonly sideNote?: SideNote | undefined;
 }
 
 export function readFacts(
-  event: Extract<UdonEvent, { type: 'context' | 'limits' | 'session_opened' }>,
+  event: Extract<
+    UdonEvent,
+    { type: 'context' | 'limits' | 'session_opened' | 'side_note_closed' | 'side_note' }
+  >,
 ): Facts {
   switch (event.type) {
     case 'session_opened': {
@@ -25,6 +30,12 @@ export function readFacts(
     }
     case 'context': {
       return event.percent === null ? {} : { contextPercent: event.percent };
+    }
+    case 'side_note': {
+      return { sideNote: event.note };
+    }
+    case 'side_note_closed': {
+      return { sideNote: undefined };
     }
     case 'limits': {
       const { sessionPercent, weekPercent } = event;

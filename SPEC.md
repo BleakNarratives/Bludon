@@ -1230,7 +1230,7 @@ What the developer can answer:
 - `w` writes another way in own words. Such an answer can become a memory.
 - `a` keeps only the green ones. Red and amber need a look, one at a time.
 
-**Take one decision back.** Tried on 2026-12-25, only with git, not with a real agent:
+**Take one decision back.** Tried on 2026-12-25, first only with git:
 
 - Udon keeps the files as a git tree before and after the change. `git merge-tree` then merges the way back into the files of now. It needs no merge code of our own, takes about 15 ms, and also handles new and deleted files.
 - 250 real changes of Hono, a public project. A change is one commit, which is larger than most steps of an agent:
@@ -1246,10 +1246,59 @@ What the developer can answer:
 - A change to the same line or to the line next to it is a conflict, and so is later work in a file that the decision made. The files of the developer stay as they are until the agent has solved it in a copy.
 - The agent hears what went away, else it builds on something that is not there. Udon names what it cannot take back, for example a command that changed a database.
 
+**With a real agent.** Tried on 2026-12-25 with GPT-6.2 Sol and Claude Sonnet 5.6. Each did two small made-up projects, with three requests one after the other. The agent had a `decision` tool, and could give the ids of its decisions with each change. This is a small trial, and one person judged the results.
+
+- Both models name their decisions well: 36 in 4 sessions, 1 to 5 for each request. They name all of them before the first change of a request, and none later. So a choice that comes up while they write stays unsaid.
+- The steps are not small enough. Of 52 steps that changed files, 26 carried several decisions, 17 carried one and 9 named none. Only 6 of the 36 decisions had all of their steps for themselves. So git alone can seldom take a decision back.
+- The agent can change one decision to another way, in a copy. It took 24 to 58 seconds, and 4 of 5 were right at the first try.
+- The fifth also removed the way to get a deleted note back, which the developer had asked for. It removed the test too, so all tests passed. The agent had not seen the requests. With the requests in its task, 2 of 2 were right.
+- What the agent says about its reasons is too kind. It said "a file says it" for 18 of 36, also for "import the same file twice and save everything twice", which no file says. It never said "tried".
+- A second model finds real unsaid choices, for example a removed line in the README that told people to run the tests. GPT-6.2 Sol gave 8 and 9 for one session, mostly small things. Claude Sonnet 5.6 gave 2 and 4, and Claude Haiku 5.5 gave 1 and 1, both worth reading. One call for a session took 14 to 24 seconds.
+
+What follows from it (proposed, not confirmed by the user):
+
+- The agent changes a decision in a copy. Git does it alone only when the change stands for itself.
+- The task for that change always has the requests of the developer and the other decisions. Udon shows each test that the change removes.
+- A decision is green only when Udon has the result of a command that shows it. "A file says it" needs the file and the line, else it is a guess.
+- A small model looks for unsaid choices at the end of a turn and gives at most three.
+
 Still to find out:
 
-- Which changes belong to which decision. One step can hold two decisions. Try it with a real agent: does it name its decisions at the right moment, and are the steps small enough?
-- How well Udon finds what the agent did not say, how many wrong alarms that gives, and what the extra model call costs.
+- How this works in a large project and in a long session.
+- How many unsaid choices the second model misses.
+
+### Side notes
+
+The user asked for this on 2026-12-25: something like "You should know" of Claude Code. A side agent looks at the work and tells the developer one thing that they may have missed.
+
+Side notes are not a part of the fleet, and they are no advisors. The user confirmed this on 2026-12-25:
+
+- A side note is for the developer. It has no mandate and no tools, and the main agent does not hear of it.
+- An advisor watches one part of what the developer cares about. Its findings go to the main agent, which acts on them.
+- Each works without the other.
+
+**How Claude Code does it.** From its [documentation](https://code.claude.com/docs/en/interactive-mode) and from people who [tried it](https://wmedia.es/en/tips/claude-code-you-should-know-side-agent). Its source is closed, and we did not take it apart:
+
+- After each 6 steps of a turn, it sends the whole conversation and a question to the model of the session, without tools. The conversation comes from the prompt cache. Most of the time the answer is nothing.
+- It shows one sentence above the message box. A second request writes the explanation when the developer asks for it.
+- The main agent never sees a note, unless the developer sends it.
+- After two notes that nobody answered, it skips the next 1, 2, 4 … 16 looks.
+
+**How Udon does it.** Own code and an own prompt, in `packages/session/src/watcher.ts` and `side-note.ts`:
+
+- It looks at the end of a turn with at least 3 steps, and after each 10 steps of a longer one. The end is the best moment, because only then is it clear what the agent did not say.
+- The model of the session does it. In a trial on 4 sessions, Claude Haiku 5.5 took a test that the agent had corrected for a trick, and most notes of GPT-6 Luna were about rare cases. Claude Opus 5.6 and GPT-6.2 Sol found things worth knowing.
+- Each note names the line of the work that shows it. Udon looks for that line in the steps, and drops the note when it is not there. The line only shows that the model read it. The note can still be wrong.
+- The model also gives a weight, and Udon drops the low ones. Claude Opus 5.6 then gave a note after 1 of 6 turns. GPT-6.2 Sol gave one after each of 6.
+- It gets the end of the work, at most 60,000 characters, and not the conversation itself. Then the call works in the same way with each provider, and cannot get into the conversation of the Claude bridge. It does not use the prompt cache, so one look costs up to about 20,000 tokens and takes 6 to 16 seconds.
+- `ctrl+n`, a click or `/note` opens the note, at once, because the explanation is there already. Digits would take away the answer "1" to a question of the agent. `enter` puts the note into the message box, where the developer can add words.
+- A note that the developer opened does not come again in this project, unless the model words it in another way. A note that nobody opened stays after a restart, and goes after two messages. Then Udon skips the next 1, 2, 4 … 16 looks.
+- `side-notes: false` in `~/.config/udon/config.yaml` turns it off. `udon run` has no notes.
+
+Not there yet:
+
+- A session without a screen gets notes only while it works, because it closes at the end of its work.
+- Notes and decisions in one list. A note of the kind `choice` is a decision that the agent did not say.
 
 ## Security audit
 

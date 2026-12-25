@@ -1,7 +1,8 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 
-import { readText } from './translate.ts';
+import { askModel } from './ask-model.ts';
+import type { ModelQuestion } from './ask-model.ts';
 
 const TIMEOUT_MS = 20_000;
 
@@ -10,39 +11,17 @@ const SMALL = /(?:^|-)(?:flash|haiku|luna|mini|nano)(?:-|$)/u;
 /** Other ways to run the same model. They wait longer, or not every account has them. */
 const VARIANT = /batch|spot|flex|:/u;
 
-export interface SmallQuestion {
-  readonly systemPrompt: string;
-  readonly content: string;
-  readonly signal: AbortSignal;
-}
-
-/**
- * Asks a small model something about the session. The conversation does not get it.
- * Gives nothing after a failure, because the developer can work without this answer.
- */
+/** Asks a small model something about the session, as `askModel` does. */
 export async function askSmallModel(
   pi: AgentSession,
-  { content, signal, systemPrompt }: SmallQuestion,
+  question: Omit<ModelQuestion, 'timeoutMs'>,
 ): Promise<string | undefined> {
-  const { modelRuntime: runtime } = pi;
   const model: Model<Api> | undefined = pi.model;
   if (model === undefined) {
     return undefined;
   }
-  try {
-    const answer = await runtime.completeSimple(
-      chooseSmallModel(model, await runtime.getAvailable(model.provider)),
-      { messages: [{ content, role: 'user', timestamp: Date.now() }], systemPrompt },
-      // Without a cache, the Claude bridge keeps this call out of the conversation.
-      {
-        cacheRetention: 'none',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
-      },
-    );
-    return answer.stopReason === 'stop' ? readText(answer) : undefined;
-  } catch {
-    return undefined;
-  }
+  const models = await pi.modelRuntime.getAvailable(model.provider).catch(() => []);
+  return askModel(pi, chooseSmallModel(model, models), { ...question, timeoutMs: TIMEOUT_MS });
 }
 
 /**
