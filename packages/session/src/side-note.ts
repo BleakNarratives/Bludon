@@ -13,6 +13,9 @@ const MAX_RESULT_CHARS = 1500;
 /** The end of a long session is enough, because the notes about its start came earlier. */
 const MAX_WORK_CHARS = 60_000;
 const MAX_POINTS = 4;
+/** A longer text is no note. A file could have made the model write it. */
+const MAX_TITLE_CHARS = 300;
+const MAX_POINT_CHARS = 600;
 /** A shorter line is in every file, so it shows nothing. */
 const MIN_PROOF_CHARS = 8;
 
@@ -44,9 +47,9 @@ Answer only with JSON, null or:
 const finding = z
   .object({
     kind: z.enum(['choice', 'fact']),
-    points: z.array(z.string()).min(1),
+    points: z.array(z.string().max(MAX_POINT_CHARS)).min(1),
     proof: z.string(),
-    title: z.string().min(1),
+    title: z.string().min(1).max(MAX_TITLE_CHARS),
     weight: z.enum(['high', 'low', 'middle']),
   })
   .nullable();
