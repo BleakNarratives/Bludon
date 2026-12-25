@@ -22,8 +22,8 @@ export class FlowItems {
   /** `last` is the place of the last thing before the messages that wait. */
   public follow(event: UdonEvent, last: number): void {
     if (event.type === 'job_started') {
-      const { at, count, job } = event;
-      this.#items.splice(last + 1, 0, { at, count, kind: 'job', name: clean(job) });
+      const { at, count, job, round } = event;
+      this.#items.splice(last + 1, 0, { at, count, kind: 'job', name: clean(job), round });
     }
     if (event.type === 'flow') {
       this.#read(cleanFlow(event.flow), last);
@@ -68,8 +68,9 @@ export class FlowItems {
 function cleanFlow({ isEnded, jobs, request }: Flow): Flow {
   return {
     isEnded,
-    jobs: jobs.map(({ name, report, state }) => ({
+    jobs: jobs.map(({ name, problems, report, state }) => ({
       name: clean(name),
+      problems: problems.map((one) => clean(one)),
       report: clean(report),
       state,
     })),

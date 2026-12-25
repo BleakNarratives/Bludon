@@ -1,7 +1,7 @@
 import { BoxRenderable, TextRenderable } from '@opentui/core';
 import type { Renderable, RenderContext } from '@opentui/core';
 
-import { describeStand, drawRoad } from './flow-words.ts';
+import { describeStand, drawRoad, hasProblems } from './flow-words.ts';
 import type { FlowCard, JobLine } from './items.ts';
 import { toLine, toStyledText } from './text.ts';
 import type { Span } from './text.ts';
@@ -48,7 +48,7 @@ export function createFlowCard(
   }
   card.add(
     new BoxRenderable(context, {
-      backgroundColor: tintOf(theme, BAR, flow.isEnded ? 'ok' : 'asks'),
+      backgroundColor: tintOf(theme, BAR, flow.isEnded && !hasProblems(flow) ? 'ok' : 'asks'),
       flexShrink: 0,
       width: 1,
     }),
@@ -58,13 +58,19 @@ export function createFlowCard(
 }
 
 /** The place in the chat where another agent starts. */
-export function createJobLine({ at, count, name }: JobLine, { context, theme }: Look): Renderable {
+export function createJobLine(
+  { at, count, name, round }: JobLine,
+  { context, theme }: Look,
+): Renderable {
   const line = new BoxRenderable(context, { flexDirection: 'row', flexShrink: 0, width: '100%' });
   line.add(
     new TextRenderable(context, {
       content: toStyledText([
         { color: inkOf(theme, STRENGTH.full, 'works'), isBold: true, text: `▶ ${name}  ` },
-        { color: inkOf(theme, STRENGTH.faint), text: `job ${at} of ${count}  ` },
+        {
+          color: inkOf(theme, STRENGTH.faint),
+          text: `job ${at} of ${count}${round === 1 ? '' : ` · round ${round}`}  `,
+        },
       ]),
       flexShrink: 0,
     }),

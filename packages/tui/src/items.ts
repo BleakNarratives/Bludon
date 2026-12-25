@@ -82,6 +82,8 @@ export interface JobLine {
   readonly at: number;
   readonly count: number;
   readonly name: string;
+  /** More than 1 when a check sent the work back. */
+  readonly round: number;
 }
 
 export type Item =

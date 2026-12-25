@@ -3,8 +3,9 @@ import type { UdonEvent } from '@udon/events';
 
 import { goTo, isInJob, markPlace } from './conversation.ts';
 import type { Crew } from './crew.ts';
+import { allowVerdict } from './findings.ts';
 import type { KeptFlow, KeptJob } from './flow-book.ts';
-import { writeFlowSummary, writeGoOn, writeJobHead } from './flow-text.ts';
+import { writeAskVerdict, writeFlowSummary, writeGoOn, writeJobHead } from './flow-text.ts';
 import type { JobReport } from './flow-text.ts';
 import type { Route } from './route.ts';
 import type { TurnResult } from './run-turn.ts';
@@ -25,6 +26,7 @@ export class FlowAgent {
 
   public constructor(options: FlowAgentOptions) {
     this.#options = options;
+    allowVerdict(options.pi, false);
   }
 
   /** The last words of the agent. */
@@ -45,19 +47,22 @@ export class FlowAgent {
   public async start(job: KeptJob, flow: KeptFlow, notice = ''): Promise<TurnResult> {
     const { onEvent, pi, turn } = this.#options;
     const { jobs, request } = flow;
-    const { name, needs, task } = job;
+    const { name, needs, round, sendsBack, task } = job;
     await goTo(pi, null);
     this.focus(job);
     const at = jobs.findIndex((one) => one.name === name) + 1;
     const count = jobs.length;
-    onEvent({ at, count, job: name, type: 'job_started' });
+    onEvent({ at, count, job: name, round, type: 'job_started' });
     const head = writeJobHead({
       at,
       count,
+      findings: jobs.filter((one) => one.sendsBack === name && one.problems.length > 0),
       job: name,
       names: jobs.map((one) => one.name),
-      reports: readReports(jobs.filter((one) => needs.includes(one.name))),
+      reports: readReports(jobs.filter((one) => needs.includes(one.name) || one === job)),
       request,
+      round,
+      sendsBack,
       task,
     });
     return turn(request, writeNotice(notice) + head);
@@ -69,8 +74,14 @@ export class FlowAgent {
     return this.#options.turn(said, `${writeNotice(notice)}${writeGoOn()}\n\n`);
   }
 
-  /** The model and the watchers of this job. */
-  public focus({ model, name }: KeptJob): void {
+  /** An agent that checks forgot to say what it found. */
+  public async askVerdict(): Promise<TurnResult> {
+    return this.#options.turn(undefined, writeAskVerdict());
+  }
+
+  /** The model, the tools and the watchers of this job. */
+  public focus({ model, name, sendsBack }: KeptJob): void {
+    allowVerdict(this.#options.pi, sendsBack !== null);
     this.#options.route.take(model);
     this.#options.crew.focus(name);
   }
@@ -88,6 +99,7 @@ export class FlowAgent {
       },
       { triggerTurn: false },
     );
+    allowVerdict(pi, false);
     route.take(null);
     crew.focus();
   }

@@ -932,31 +932,43 @@ https://docs.sailresearch.com/sailboxes-credentials
 ### Every provider we could add
 
 The user asked on 2026-12-24 to list all sandboxes, here and on another computer. We add them one by one, each as an adapter in `providers/sandbox`.
-All facts are from docs and lists, read on 2026-12-24. Only Docker, Podman, Apple `container` and Sail were tried. A version is the newest one on npm on that day.
+All facts are from docs and lists, read on 2026-12-24 and 2026-12-25. Only Docker, Podman, Apple `container` and Sail were tried. A version is the newest one on npm on that day.
 
 **On another computer, with an npm package**
 
-| Provider       | Systems               | Package                        | Good to know                                                          |
-| -------------- | --------------------- | ------------------------------ | --------------------------------------------------------------------- |
-| Namespace      | Linux, macOS, Windows | `@namespacelabs/sdk` 1.7.0     | A Mac by the minute. Windows is early access                          |
-| NoMac          | macOS                 | `@nomac/sdk` 1.5.0             | Made for agents. A fresh Mac with Xcode, by the minute                |
-| Daytona        | Linux, macOS, Windows | `@daytona/sdk` 2.19.0          | A Mac is a whole reserved machine, paid per 24 hours. Closed source   |
-| Modal          | Linux, Windows        | `modal` 0.12.1                 | Windows Server 2025 since 2026-12-14, beta, billed by the second. GPU |
-| E2B            | Linux                 | `e2b` 2.68.0                   | Open source. Keeps the memory in a pause                              |
-| Vercel         | Linux                 | `@vercel/sandbox` 5.4.1        | Bills only CPU that works. Keeps the disk by itself                   |
-| Cloudflare     | Linux                 | `@cloudflare/sandbox` 1.0.3    | Needs a Worker in the account of the developer                        |
-| Blaxel         | Linux                 | `@blaxel/core` 0.3.49          | Sleeps with its memory                                                |
-| Fly Sprites    | Linux                 | `@fly/sprites` 0.3.0           | One lasting machine with 100 GB                                       |
-| Freestyle      | Linux                 | `freestyle-sandboxes` 0.1.46   | Copies a running machine. The package names no license, so ask first  |
-| Tensorlake     | Linux                 | `tensorlake` 0.6.4             | Keeps the memory                                                      |
-| Upstash Box    | Linux                 | `@upstash/box` 0.8.3           | A container, no own kernel. No own images yet                         |
-| Northflank     | Linux                 | `@northflank/js-client` 0.13.1 | Also in the cloud account of the developer. GPU                       |
-| Koyeb          | Linux                 | `@koyeb/sandbox-sdk` 1.2.0     | GPU. Nothing survives a stop                                          |
-| Beam           | Linux                 | `@beamcloud/beam-js` 1.1.6     | Open source. GPU. No pause                                            |
-| Deno           | Linux                 | `@deno/sandbox` 0.13.2         | Last release in March 2026                                            |
-| Morph          | Linux                 | `morphcloud` 0.0.20            | Last release in October 2025                                          |
-| Together (CSB) | Linux                 | `@codesandbox/sdk` 2.4.2       | The old CodeSandbox. Last release in December 2025                    |
+| Provider       | Systems               | Package                         | Good to know                                                                                                                        |
+| -------------- | --------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Namespace      | Linux, macOS, Windows | `@namespacelabs/sdk` 1.7.0      | A Mac by the minute. Windows is early access                                                                                        |
+| NoMac          | macOS                 | `@nomac/sdk` 1.5.0              | Made for agents. A fresh Mac with Xcode, by the minute                                                                              |
+| Daytona        | Linux, macOS, Windows | `@daytona/sdk` 2.19.0           | A Mac is a whole reserved machine, paid per 24 hours. Closed source                                                                 |
+| Modal          | Linux, Windows        | `modal` 0.12.1                  | Windows Server 2025 since 2026-12-14, beta, billed by the second. GPU                                                               |
+| E2B            | Linux                 | `e2b` 2.68.0                    | Open source. Keeps the memory in a pause                                                                                            |
+| Vercel         | Linux                 | `@vercel/sandbox` 5.4.1         | Bills only CPU that works. Keeps the disk by itself                                                                                 |
+| Cloudflare     | Linux                 | `@cloudflare/sandbox` 1.0.3     | Needs a Worker in the account of the developer                                                                                      |
+| Blaxel         | Linux                 | `@blaxel/core` 0.3.49           | Sleeps with its memory                                                                                                              |
+| Fly Sprites    | Linux                 | `@fly/sprites` 0.3.0            | One lasting machine with 100 GB                                                                                                     |
+| Freestyle      | Linux                 | `freestyle-sandboxes` 0.1.46    | Copies a running machine. The package names no license, so ask first                                                                |
+| Tensorlake     | Linux                 | `tensorlake` 0.6.4              | Keeps the memory                                                                                                                    |
+| Upstash Box    | Linux                 | `@upstash/box` 0.8.3            | A container, no own kernel. No own images yet                                                                                       |
+| Northflank     | Linux                 | `@northflank/js-client` 0.13.1  | Also in the cloud account of the developer. GPU                                                                                     |
+| Koyeb          | Linux                 | `@koyeb/sandbox-sdk` 1.2.0      | GPU. Nothing survives a stop                                                                                                        |
+| Beam           | Linux                 | `@beamcloud/beam-js` 1.1.6      | Open source. GPU. No pause                                                                                                          |
+| Deno           | Linux                 | `@deno/sandbox` 0.13.2          | Last release in March 2026                                                                                                          |
+| Morph          | Linux                 | `morphcloud` 0.0.20             | Last release in October 2025                                                                                                        |
+| Together (CSB) | Linux                 | `@codesandbox/sdk` 2.4.2        | The old CodeSandbox. Last release in December 2025                                                                                  |
+| Orgo           | Linux, Windows, macOS | `orgo` 1.x                      | The SDK is only in version 1, version 2 is a command. Keeps the disk in a stop and the memory in a sleep. A Mac only while in stock |
+| boat           | Linux                 | `@boatdev/sdk` 1.17.0           | A lasting Ubuntu machine. Streams output. Saved copies and forks                                                                    |
+| InstaBox       | Linux                 | `@insforge/instabox-sdk` 0.11.0 | Firecracker, with Docker inside. A pause keeps the memory. Fixed size: 4 CPU, 8 GB                                                  |
+| Superserve     | Linux                 | `@superserve/sdk` 0.15.0        | Firecracker. Saves memory and disk. Its secrets stay outside of the sandbox                                                         |
+| Archil         | Linux                 | `disk` 1.22.0                   | Firecracker, on a lasting disk in S3. Pause and forks                                                                               |
+| machine0       | Linux                 | `@machine0/sdk` 0.3.0           | A full machine at DigitalOcean, Ubuntu or NixOS. GPU. The SDK has no call for a command, so it needs SSH                            |
+| Dedalus        | Linux                 | `dedalus` 0.8.0                 | Sleeps after 5 idle minutes and keeps only the disk. A command can be cancelled                                                     |
+| Arker          | Linux                 | `@arker-ai/sdk` 1.4.1           | Copies disk and memory of a running machine. The developer chooses the cloud and the region                                         |
+| Isorun         | Linux                 | `isorun` 1.0.3                  | Forks and sleeps with its memory. `exec` gives the output only at the end, and no new release since August 2026                     |
+| Agent 37       | Linux                 | none, only HTTP                 | A container, or a full machine with `type: vm`. No package, so we would write the calls                                             |
 
+- The last ten rows are from a list that the user sent on 2026-12-25: https://x.com/ZachKazanski/status/2136294426095898930. Its author plans a benchmark of all of them, so look at the result before we choose.
+  The other ten names in it were here already: E2B, Daytona, Modal, Vercel, Cloudflare, Blaxel, Freestyle, Beam, Runloop and microsandbox.
 - **NoMac** (the user added it on 2026-12-24) is the closest fit to the helper Mac in the next section. A Mac is ready in 30 to 60 seconds and is deleted when it stops. The SDK is MIT.
   - It stops by itself after 10 idle minutes, after 2 hours, or at a limit of $5. We can change all three.
   - Its docs say $1.20 an hour, and its home page says $0.90. The credit is paid before.
@@ -966,8 +978,9 @@ All facts are from docs and lists, read on 2026-12-24. Only Docker, Podman, Appl
 - **Tuist** has Linux and macOS sandboxes with a command and an HTTP API. It was made for iOS work: it chooses the Xcode version and copies the project before a command.
 - **Runloop** is winding down, so we do not build it.
 - **Macs without a sandbox API of their own:** MacStadium Orka, Scaleway (at least 24 hours) and Mac computers of the developer over SSH. One SSH adapter could serve them, and every Linux server too.
-- **Windows desktops:** Orgo and AgentBay (Alibaba).
-- **Other Linux services, only names so far:** Docker Cloud Sandboxes, Depot, Railway, Fly Machines, exe.dev, OpenComputer, Tenki, Islo, Isorun, HopX, InstaVM, Leap0, Superserve, Runtime, Archil, boat, Novita, Lightning AI, Prime, Unikraft Cloud, Control Plane, Baseten.
+- **Windows desktops:** AgentBay (Alibaba), and Orgo in the table.
+- **Other Linux services, only names so far:** Docker Cloud Sandboxes, Depot, Railway, Fly Machines, exe.dev, OpenComputer, Tenki, Islo, HopX, InstaVM, Leap0, Runtime, Novita, Lightning AI, Prime, Unikraft Cloud, Control Plane, Baseten.
+  From the answers under the list of 2026-12-25: Cathedral, CreateOS, Corevelos, CoreWeave Sandboxes, Hoody, Promigence, boxd, TestMu Embody (Linux, Macs and real phones).
 - **Clouds:** AWS Lambda MicroVMs, AWS AgentCore, Azure Container Apps sessions, Google Agent Platform.
 - Services that run only a browser or only a short piece of code do not fit. The agent needs a shell and files.
 
@@ -1002,7 +1015,9 @@ Before each adapter: read its license, try it under Bun and in the compiled Udon
 Sources: https://agentsandboxes.org (126 sandboxes), https://github.com/restyler/awesome-sandbox, https://upstash.com/blog/ai-agent-sandbox-providers-compared-2026 (written by one of the providers),
 https://namespace.so/docs/reference/typescript-sdk/devbox/manage, https://namespace.so/pricing, https://www.daytona.com/docs/sandboxes, https://www.daytona.com/docs/macos-sandboxes/reservations,
 https://modal.com/docs/guide/sandbox-windows, https://nomac.app/docs, https://nomac.app/docs/session, https://nomac.app/platform/macos, https://tuist.dev/en/docs/guides/features/sandboxes, https://www.scaleway.com/en/developers/api/apple-silicon,
-https://docs.docker.com/ai/sandboxes/install, https://github.com/openai/tart, https://github.com/trycua/cua, https://github.com/lima-vm/lima, https://github.com/cioufong/vitrine
+https://docs.docker.com/ai/sandboxes/install, https://github.com/openai/tart, https://github.com/trycua/cua, https://github.com/lima-vm/lima, https://github.com/cioufong/vitrine,
+https://docs.orgo.ai/guides/instance-types, https://docs.boat.dev/sdks/typescript, https://instabox.sh/docs/reference/sdk, https://docs.superserve.ai/sdk-reference/sandbox, https://agentsandboxes.org/compare,
+https://machine0.io/sdks, https://docs.dedaluslabs.ai/dcs/dm/dedalus-machines, https://arker.ai/docs, https://docs.isorun.ai/sdks/typescript, https://www.agent37.com/docs/agents-api/concepts
 
 ### A job that needs another system, proposed
 
@@ -1593,6 +1608,11 @@ jobs:
 - Esc stops the job that runs. `ctrl+g` then lets the same agent end its work.
 - `/flow` alone shows the road, the reports and how to end the flow. The chat shows where each job starts, and a card when the flow needs the developer. The label under the message box says how far it is.
 - After the flow, the chat goes on where it was before. Its agent gets the request and the reports.
+- A job with `sends-back: build` checks the work of `build`, and must also need it. Its agent gives its verdict with a tool, never in free text: a list of problems, or an empty one.
+  - With a problem, `build` starts again with that list, and so does each job after it up to the check. Each round has a new agent, which gets its own earlier reports.
+  - One check sends the work back at most twice. When it still finds problems in round 3, the flow waits for the developer. A yes goes on without a fix, and the end of the flow says that the problems are still there.
+  - An agent that ends without a verdict is asked once more. Without an answer the job stops, because silence is never a yes.
+  - The agent that gets the list may say that something is no real problem. The next round of the check reads that.
 - `model` is for one job. Udon checks the models of all jobs before the first one starts.
 - The state is on the disk, with a copy of the jobs. So a flow goes on after a restart, and a change of the file does not change a flow that runs.
 - Udon shows the file and asks before the first flow, and again when the text changes. A yes for the watchers is a yes for the whole file, but the other jobs still start only with `/flow`. `udon run "/flow …"` cannot ask, so it needs that yes from the screen.
@@ -1600,12 +1620,15 @@ jobs:
 - All agents of a flow are one conversation of Pi with a branch for each job, so the history shows all of them.
 
 Tried with the real Claude on 2026-12-25: one flow with these three jobs in a small made-up project, about 50 s in all. The plan changed after a message, the last job used Haiku, and the chat still knew what the developer had said before the flow.
+A second flow had a planted mistake in round 1. The check, with Sonnet, showed it with a command and sent it back. Round 2 fixed it and passed, 46 s in all. This is one easy case, so it does not say how many mistakes a check finds in real work.
 
 Known limits:
 
 - "Change no file" is only a sentence for the agent. Nothing stops a job that writes anyway.
 - A job is done when its agent ends its turn. Udon does not check the result.
-- The jobs do not run at the same time, and a job that finds a bug does not send the work back.
+- The jobs do not run at the same time.
+- A check is only as good as its model and its `do`. An empty verdict is no proof.
+- A job that checks can still change files. Only its instruction forbids it.
 
 ### Models, accounts and failover
 
@@ -1665,8 +1688,8 @@ Known limits:
 1. One developing agent, one watching agent, and a small definition that connects them. Measure the reaction time, the cost, and how many notes were useful.
 2. Names for models, fallback, and several accounts.
 3. The rest of the definition: `needs`, approvals and the state on the disk. Built. The road of the steps that an agent plans itself is open.
-4. Code review and the security audit, as jobs.
-5. More developing and watching agents at the same time.
+4. Code review and the security audit, as jobs. The loop is built: a check sends the work back. Ready instructions for a review and an audit are open.
+5. More developing agents at the same time, each in its own copy, and agents that start helpers of their own.
 6. The auto router.
 
 Still to find out:

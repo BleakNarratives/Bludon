@@ -4,6 +4,7 @@ import { createAgentTools } from './agent-tools.ts';
 import { DecisionDesk } from './decision-desk.ts';
 import { Decisions } from './decisions.ts';
 import type { FoundSession } from './earlier.ts';
+import { Findings } from './findings.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { openPi } from './pi.ts';
 import type { OpenedPi } from './pi.ts';
@@ -19,6 +20,7 @@ export interface AgentParts {
 
 export interface OpenedAgent extends OpenedPi {
   readonly desk: DecisionDesk;
+  readonly findings: Findings;
   /** The agents that the project describes. */
   readonly jobs: ProjectWork;
 }
@@ -38,6 +40,7 @@ export async function openAgent(
 ): Promise<OpenedAgent> {
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
+  const findings = new Findings();
   const work = { place, record, sessionId: row.id };
   const { pi, route } = await openPi({
     conversation,
@@ -50,7 +53,7 @@ export async function openAgent(
     project: row.repo,
     providers,
     repo: place.ownFolder,
-    tools: createAgentTools(work, decisions),
+    tools: createAgentTools(work, decisions, findings),
   });
   const options = {
     ...work,
@@ -69,5 +72,5 @@ export async function openAgent(
     record,
     repo: row.repo,
   });
-  return { desk: new DecisionDesk(pi, decisions, options), jobs, pi, route };
+  return { desk: new DecisionDesk(pi, decisions, options), findings, jobs, pi, route };
 }

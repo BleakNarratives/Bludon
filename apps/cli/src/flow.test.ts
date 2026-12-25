@@ -1,10 +1,9 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 
 import type { UdonEvent } from '@udon/events';
-import type { FakeStep } from '@udon/model-fake';
 
 import { createDesk, waitForEnd, waitForFile } from './desk.fixture.ts';
-import type { Desk } from './desk.fixture.ts';
+import { JOBS, startFlow } from './flow.fixture.ts';
 
 // Each test runs the real command in a terminal, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -12,14 +11,6 @@ setDefaultTimeout(120_000);
 const ENTER = '\r';
 const CONTROL_G = '\u0007';
 const CONTROL_R = '\u0012';
-const JOBS = `jobs:
-  build:
-    needs: plan
-    do: Write the code.
-  plan:
-    do: Write a plan.
-    approval: true
-`;
 /** Somebody watches only the second job. */
 const WATCHED = `jobs:
   plan:
@@ -30,21 +21,6 @@ const WATCHED = `jobs:
     look-for: Each change has a test that ran.
 `;
 const WAITS = '"plan" is ready. Nothing goes on without your yes.';
-
-/** Starts a flow in a project where the developer allows the jobs. */
-async function startFlow(
-  desk: Desk,
-  answers: readonly FakeStep[],
-  jobs = JOBS,
-): ReturnType<Desk['open']> {
-  await desk.file('.udon/config.yaml').write(jobs);
-  const screen = await desk.open(answers);
-  await screen.waitFor('What should we make?');
-  await screen.press(`/flow add a lamp${ENTER}`);
-  await screen.waitFor('Let these agents do the work?');
-  await screen.press(CONTROL_R);
-  return screen;
-}
 
 test('does the jobs in the order of their needs, and waits for a yes', async () => {
   const desk = await createDesk();
@@ -212,6 +188,10 @@ test('says which job has no model before anything starts', async () => {
 test.each([
   ['jobs:\n  a:\n    needs: b\n  b:\n    needs: a\n', 'these jobs wait for each other'],
   ['jobs:\n  a:\n    needs: c\n', '"a" needs "c", but no job with that name does work.'],
+  [
+    'jobs:\n  a:\n  b:\n    sends-back: a\n',
+    '"b" sends work back to "a", so it must also have "needs: a".',
+  ],
   ['jobs:\n  a:\n    look-for: Bugs.\n', 'only a job with "watch" can have it'],
 ])('says what is wrong in the jobs: %j', async (jobs, problem) => {
   const desk = await createDesk();

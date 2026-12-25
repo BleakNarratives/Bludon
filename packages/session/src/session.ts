@@ -27,7 +27,8 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     place.stayAwake();
   };
 
-  const { desk, jobs, pi, route } = await openAgent(options, { found, onEvent, place, record });
+  const agent = await openAgent(options, { found, onEvent, place, record });
+  const { jobs, pi } = agent;
   resources.defer(async () => {
     holds.noteClosing();
     jobs.crew.close();
@@ -51,19 +52,16 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     onEvent({ ...leftover, type: 'leftover_command' });
   }
   return createSession({
-    desk,
+    ...agent,
     hasChecks: options.hasChecks ?? false,
     hasSideNotes: options.hasSideNotes ?? false,
     isNew,
-    jobs,
     keepServers,
     notice: describeLeftovers(leftovers) + (place.notice ?? ''),
     onEvent,
-    pi,
     place,
     record,
     resources: resources.move(),
-    route,
     row,
   });
 }

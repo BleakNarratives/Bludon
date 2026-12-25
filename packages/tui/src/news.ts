@@ -1,4 +1,4 @@
-import { describeLeftover, describeWaiting, describeWatchers } from '@udon/events';
+import { describeLeftover, describeVerdict, describeWaiting, describeWatchers } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 const TYPES = [
@@ -9,6 +9,7 @@ const TYPES = [
   'retrying',
   'session_opened',
   'sync_failed',
+  'verdict',
   'watchers',
 ] as const;
 
@@ -40,6 +41,9 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
         ? `This session works in a copy of the project: ${event.folder}\nType /apply to bring its work to your project.`
         : '';
     }
+    case 'verdict': {
+      return describeVerdict(event.problems);
+    }
     case 'watchers': {
       return describeWatchers(event);
     }
@@ -53,6 +57,7 @@ export function isBad(event: News): boolean {
   return (
     event.type === 'files_waiting' ||
     event.type === 'sync_failed' ||
+    (event.type === 'verdict' && event.problems.length > 0) ||
     (event.type === 'watchers' && event.problem !== '')
   );
 }

@@ -11,8 +11,13 @@ const keptJob = z.strictObject({
   name: z.string(),
   needs: z.array(z.string()),
   needsApproval: z.boolean(),
+  /** What it found wrong the last time. */
+  problems: z.array(z.string()).default([]),
+  /** How often it has started. */
+  round: z.number().default(1),
   /** What the agent said at the end of each turn, and what the developer told it. */
   said: z.array(said),
+  sendsBack: z.string().nullable().default(null),
   state: z.enum(['done', 'next', 'now', 'stopped', 'waits']),
   task: z.string(),
 });
@@ -70,12 +75,15 @@ export class FlowBook {
       chatPlace,
       isBack: false,
       isEnded: false,
-      jobs: jobs.map(({ model = null, name, needs, needsApproval, task }) => ({
+      jobs: jobs.map(({ model = null, name, needs, needsApproval, sendsBack = null, task }) => ({
         model,
         name,
         needs: [...needs],
         needsApproval,
+        problems: [],
+        round: 1,
         said: [],
+        sendsBack,
         state: 'next',
         task,
       })),
@@ -85,6 +93,25 @@ export class FlowBook {
 
   public setState(name: string, state: FlowJob['state']): void {
     this.#changeJob(name, (one) => ({ ...one, state }));
+  }
+
+  public setProblems(name: string, problems: readonly string[]): void {
+    this.#changeJob(name, (one) => ({ ...one, problems: [...problems] }));
+  }
+
+  /** The jobs from `target` to the one that found problems do their work again. */
+  public sendBack({ name, sendsBack }: KeptJob): void {
+    const flow = this.#flow;
+    const isAgain = (one: KeptJob): boolean =>
+      one.name === sendsBack || one.name === name || one.needs.includes(sendsBack ?? '');
+    if (flow !== undefined) {
+      const jobs = flow.jobs.map((one) =>
+        one.state !== 'next' && isAgain(one)
+          ? { ...one, round: one.round + 1, state: 'next' as const }
+          : one,
+      );
+      this.#change({ ...flow, jobs });
+    }
   }
 
   public say(name: string, by: 'agent' | 'developer', text: string): void {
@@ -137,7 +164,12 @@ function writeReport({ said: parts }: KeptJob): string {
 function describe({ isEnded, jobs, request }: KeptFlow): Flow {
   return {
     isEnded,
-    jobs: jobs.map((one) => ({ name: one.name, report: writeReport(one), state: one.state })),
+    jobs: jobs.map((one) => ({
+      name: one.name,
+      problems: one.problems,
+      report: writeReport(one),
+      state: one.state,
+    })),
     request,
   };
 }

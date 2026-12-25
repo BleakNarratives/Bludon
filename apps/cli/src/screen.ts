@@ -4,6 +4,7 @@ import {
   clean,
   describeEnvironment,
   describeLeftover,
+  describeVerdict,
   describeWaiting,
   describeWatchers,
 } from '@udon/events';
@@ -41,15 +42,11 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
     case 'leftover_command':
     case 'model_used':
     case 'retrying':
-    case 'sync_failed': {
-      return describeNews(event);
-    }
+    case 'sync_failed':
+    case 'verdict':
+    case 'watch_note':
     case 'watchers': {
-      return dim(describeWatchers(event));
-    }
-    case 'watch_note': {
-      const verb = event.isStop ? 'stopped the step' : 'has a note';
-      return red(`${event.job} ${verb}: ${event.text}`);
+      return describeNews(event);
     }
     case 'text': {
       return clean(event.delta);
@@ -85,7 +82,10 @@ function describeNews(
       | 'leftover_command'
       | 'model_used'
       | 'retrying'
-      | 'sync_failed';
+      | 'sync_failed'
+      | 'verdict'
+      | 'watch_note'
+      | 'watchers';
   },
 ): string | undefined {
   if (event.type === 'leftover_command') {
@@ -101,11 +101,25 @@ function describeNews(
     const text = describeEnvironment(event);
     return event.state === 'failed' ? red(text) : dim(text);
   }
+  if (event.type === 'watch_note') {
+    return describeWatchNote(event);
+  }
+  if (event.type === 'watchers') {
+    return dim(describeWatchers(event));
+  }
+  if (event.type === 'verdict') {
+    const line = describeVerdict(event.problems);
+    return event.problems.length === 0 ? dim(line) : red(line);
+  }
   if (event.type === 'sync_failed') {
     return red(`The files did not sync: ${event.reason}`);
   }
   const lines = describeWaiting(event);
   return lines.length === 0 ? undefined : red(lines.join('\n'));
+}
+
+function describeWatchNote({ isStop, job, text }: UdonEvent & { type: 'watch_note' }): string {
+  return red(`${job} ${isStop ? 'stopped the step' : 'has a note'}: ${text}`);
 }
 
 function describeEnd({ outcome, reason }: UdonEvent & { type: 'turn_ended' }): string | undefined {

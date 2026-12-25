@@ -28,6 +28,8 @@ export const job = z.strictObject({
   needs: names.optional(),
   /** What makes it look. It always reads all of the stream. */
   on: z.array(topic).nonempty().optional(),
+  /** It checks the work of this job. When it finds problems, that job does its work again. */
+  'sends-back': name.optional(),
   /** The jobs that it follows. A job without it does work itself. */
   watch: names.optional(),
 });
@@ -55,6 +57,8 @@ export interface WorkJob {
   /** Missing when it uses the model of the session. */
   readonly model: string | undefined;
   readonly needsApproval: boolean;
+  /** The job that does its work again when this one finds problems. */
+  readonly sendsBack: string | undefined;
   /** All jobs that must end before, also those that its own needs have. */
   readonly needs: readonly string[];
   readonly task: string;
@@ -67,7 +71,7 @@ export interface Jobs {
 }
 
 const OF_WATCHERS = ['can', 'look-for', 'on'] as const;
-const OF_WORKERS = ['approval', 'do', 'needs'] as const;
+const OF_WORKERS = ['approval', 'do', 'needs', 'sends-back'] as const;
 
 export function readJobs(all: Readonly<Record<string, Rules | null>>, models: Names): Jobs {
   const jobs = Object.entries(all).map(([key, rules]) => ({ name: key, rules: rules ?? {} }));
@@ -158,11 +162,18 @@ function readWorker({ name: own, rules }: Worker, before: readonly WorkJob[]): W
       direct.includes(one.name) ||
       before.some((other) => direct.includes(other.name) && other.needs.includes(one.name)),
   );
+  const target = rules['sends-back'];
+  if (target !== undefined && !all.some((one) => one.name === target)) {
+    throw new Error(
+      `${JOBS_FILE}: "${own}" sends work back to "${target}", so it must also have "needs: ${target}".`,
+    );
+  }
   return {
     model: rules.model,
     name: own,
     needs: all.map((one) => one.name),
     needsApproval: rules.approval ?? false,
+    sendsBack: target,
     task: rules.do ?? DEFAULT_TASK,
   };
 }

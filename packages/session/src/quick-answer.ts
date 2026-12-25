@@ -3,7 +3,7 @@ import { clean } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 import { askSmallModel } from './small-model.ts';
-import { describeTarget, joinAnswer, QUIET_TOOL, readText } from './translate.ts';
+import { describeTarget, isQuiet, joinAnswer, readText } from './translate.ts';
 import { isWatchNotes } from './watch-note.ts';
 
 const MS_PER_SECOND = 1000;
@@ -136,7 +136,7 @@ function describeWork(pi: AgentSession, running: readonly Step[], question: stri
 
 function describeStep(message: AgentSession['messages'][number]): string {
   if (message.role === 'toolResult') {
-    if (message.toolName === QUIET_TOOL) {
+    if (isQuiet(message.toolName)) {
       return '';
     }
     return `Result: ${readText(message).slice(-MAX_RESULT_CHARS)}`;
@@ -145,7 +145,7 @@ function describeStep(message: AgentSession['messages'][number]): string {
     message.role === 'assistant'
       ? message.content
           .filter((part) => part.type === 'toolCall')
-          .filter(({ name }) => name !== QUIET_TOOL)
+          .filter(({ name }) => !isQuiet(name))
           .map((call) => `I call ${call.name}: ${describeTarget(call.arguments)}`)
       : [];
   return [readText(message), ...calls].filter((line) => line !== '').join('\n');

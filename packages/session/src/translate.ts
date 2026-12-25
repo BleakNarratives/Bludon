@@ -7,6 +7,7 @@ import type { UdonEvent, Usage } from '@udon/events';
 import { z } from 'zod';
 
 import { dropNotices } from './drop-notices.ts';
+import { FINDINGS_TOOL, readFindings } from './findings.ts';
 import { dropGoOn, readJobMessage } from './flow-text.ts';
 import { GOES_ON } from './limit-problem.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
@@ -19,8 +20,12 @@ const MAX_OUTPUT_CHARS = 8000;
 /** A new file is worth reading as a whole. */
 const MAX_WRITTEN_CHARS = 60_000;
 
-/** The card at the end of the turn shows the decisions, so the calls would only say it twice. */
-export const QUIET_TOOL = 'decision';
+/** Something else shows what these calls say, so the calls would only say it twice. */
+const QUIET_TOOLS: ReadonlySet<string> = new Set(['decision', FINDINGS_TOOL]);
+
+export function isQuiet(tool: string): boolean {
+  return QUIET_TOOLS.has(tool);
+}
 
 const toolResult = z.object({
   content: z.array(z.object({ text: z.string().optional(), type: z.string() })),
@@ -31,8 +36,8 @@ const writeResult = z.object({ details: z.object({ written: z.array(z.string()) 
 
 /** Turns an event of Pi into an event of Udon. Gives nothing for the events that no screen needs. */
 export function translate(event: AgentSessionEvent): UdonEvent | undefined {
-  if ('toolName' in event && event.toolName === QUIET_TOOL) {
-    return undefined;
+  if ('toolName' in event && isQuiet(event.toolName)) {
+    return event.type === 'tool_execution_end' ? toVerdict(event.result) : undefined;
   }
   switch (event.type) {
     case 'message_update': {
@@ -94,7 +99,11 @@ export function toHistory(messages: AgentSession['messages']): readonly UdonEven
     if (message.role === 'user') {
       return toMessage(readText(message));
     }
-    if (message.role === 'toolResult' && message.toolName !== QUIET_TOOL) {
+    if (message.role === 'toolResult' && isQuiet(message.toolName)) {
+      const verdict = toVerdict(message);
+      return verdict === undefined ? [] : [verdict];
+    }
+    if (message.role === 'toolResult') {
       const { isError, toolCallId } = message;
       const output = readOutput(message);
       return [{ callId: toolCallId, ok: !isError, output, type: 'tool_ended' }];
@@ -125,7 +134,9 @@ function toMessage(content: string): readonly UdonEvent[] {
     const { request, ...start } = job;
     // The developer wrote it once, and each agent got it.
     const said =
-      start.at === 1 ? [{ text: `/flow ${request}`, type: 'user_message' } as const] : [];
+      start.at === 1 && start.round === 1
+        ? [{ text: `/flow ${request}`, type: 'user_message' } as const]
+        : [];
     return [...said, { ...start, type: 'job_started' }];
   }
   const [text = '', note] = dropGoOn(dropNotices(content)).split(NOTE);
@@ -150,11 +161,16 @@ function toAnswer(part: AnswerPart): readonly UdonEvent[] {
   if (part.type === 'text') {
     return [{ delta: part.text, type: 'text' }, { type: 'text_ended' }];
   }
-  if (part.type === 'toolCall' && part.name !== QUIET_TOOL) {
+  if (part.type === 'toolCall' && !isQuiet(part.name)) {
     const target = describeTarget(part.arguments);
     return [{ callId: part.id, target, tool: part.name, type: 'tool_started' }];
   }
   return [];
+}
+
+function toVerdict(result: unknown): UdonEvent | undefined {
+  const problems = readFindings(result);
+  return problems === undefined ? undefined : { problems: [...problems], type: 'verdict' };
 }
 
 function readOutput(result: unknown): string {

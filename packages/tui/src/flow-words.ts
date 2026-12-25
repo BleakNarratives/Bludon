@@ -30,11 +30,21 @@ export function drawRoad({ jobs }: Flow, theme: Theme): readonly Span[] {
   });
 }
 
+/** A check found something, and nobody fixed it. */
+export function hasProblems({ jobs }: Flow): boolean {
+  return jobs.some(({ problems }) => problems.length > 0);
+}
+
 /** What the flow needs from the developer, or how it ended. */
 export function describeStand(flow: Flow): string {
   const paused = findPaused(flow);
   if (paused === undefined) {
-    return flow.jobs.every(({ state }) => state === 'done') ? 'All jobs are done.' : 'It ended.';
+    const isDone = flow.jobs.every(({ state }) => state === 'done');
+    const rest = hasProblems(flow) ? ' The problems of the last check are still there.' : '';
+    return isDone ? `All jobs are done.${rest}` : 'It ended.';
+  }
+  if (paused.state === 'waits' && paused.problems.length > 0) {
+    return `"${paused.name}" still finds problems. A yes goes on without a fix.`;
   }
   return paused.state === 'waits'
     ? `"${paused.name}" is ready. Nothing goes on without your yes.`

@@ -1,6 +1,7 @@
 import type { WorkJob } from '@udon/config';
 import type { UdonEvent } from '@udon/events';
 
+import type { Findings } from './findings.ts';
 import { FlowAgent } from './flow-agent.ts';
 import type { FlowAgentOptions } from './flow-agent.ts';
 import { FlowBook } from './flow-book.ts';
@@ -9,11 +10,15 @@ import type { GoOnOrder } from './options.ts';
 import type { TurnResult } from './run-turn.ts';
 
 export interface FlowOptions extends FlowAgentOptions, FlowBookOptions {
+  readonly findings: Findings;
   /** Reads the jobs of the project, and asks the developer when they did not allow them yet. */
   readonly allowJobs: () => Promise<readonly WorkJob[]>;
   /** Takes back the messages that the agent has not read. */
   readonly takeUnread: () => readonly string[];
 }
+
+/** A check sends the work back at most twice. Then the developer decides. */
+const MAX_ROUNDS = 3;
 
 /**
  * Does one request with the jobs of the project, one after the other. Udon owns the order and the
@@ -87,8 +92,13 @@ export class Flow {
     }
     this.#book.say(next.name, 'developer', message);
     this.#agent.focus(next);
+    this.#options.findings.take();
     const result = await this.#options.turn(message, '');
     this.#book.say(next.name, 'agent', this.#agent.answer);
+    const problems = this.#options.findings.take();
+    if (problems !== undefined) {
+      this.#book.setProblems(next.name, problems);
+    }
     return result;
   }
 
@@ -140,8 +150,31 @@ export class Flow {
     return result;
   }
 
-  async #do({ name, needsApproval }: KeptJob, goOn: GoOnOrder | undefined): Promise<TurnResult> {
+  async #do(job: KeptJob, goOn: GoOnOrder | undefined): Promise<TurnResult> {
+    const { name, sendsBack } = job;
+    const { findings } = this.#options;
+    findings.take();
     this.#book.setState(name, 'now');
+    let result = await this.#runAgent(name, goOn);
+    let problems = findings.take();
+    if (sendsBack !== null && problems === undefined && result.outcome === 'done') {
+      result = this.#noteStop(await this.#agent.askVerdict());
+      problems = findings.take();
+    }
+    if (result.outcome === 'done' && sendsBack !== null && problems === undefined) {
+      const reason = `"${name}" did not say if the work is good.`;
+      result = { outcome: 'failed', reason };
+    }
+    if (result.outcome === 'done') {
+      this.#settle(job, problems ?? []);
+    } else {
+      this.#book.setState(name, 'stopped');
+    }
+    return result;
+  }
+
+  /** Lets the agent work until it has read all messages, and keeps its report. */
+  async #runAgent(name: string, goOn: GoOnOrder | undefined): Promise<TurnResult> {
     let result = await this.#startAgent(name, goOn);
     for (let late = this.#takeLate(name); late !== ''; late = this.#takeLate(name)) {
       if (result.outcome !== 'done') {
@@ -150,12 +183,23 @@ export class Flow {
       result = await this.#options.turn(late, '');
     }
     this.#book.say(name, 'agent', this.#agent.answer);
-    if (this.#isStopped && result.outcome === 'done') {
-      result = { outcome: 'aborted' };
+    return this.#noteStop(result);
+  }
+
+  /** A stop of the developer counts also when the agent had just ended. */
+  #noteStop(result: TurnResult): TurnResult {
+    return this.#isStopped && result.outcome === 'done' ? { outcome: 'aborted' } : result;
+  }
+
+  /** Decides what comes after a job that ended. */
+  #settle(job: KeptJob, problems: readonly string[]): void {
+    const { name, needsApproval, round } = job;
+    this.#book.setProblems(name, problems);
+    if (problems.length > 0 && round < MAX_ROUNDS) {
+      this.#book.sendBack(job);
+    } else {
+      this.#book.setState(name, needsApproval || problems.length > 0 ? 'waits' : 'done');
     }
-    const end = needsApproval ? 'waits' : 'done';
-    this.#book.setState(name, result.outcome === 'done' ? end : 'stopped');
-    return result;
   }
 
   async #startAgent(name: string, goOn: GoOnOrder | undefined): Promise<TurnResult> {

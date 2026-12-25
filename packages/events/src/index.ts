@@ -13,7 +13,7 @@ export type { Flow, FlowJob } from './flow.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 11;
+export const STREAM_VERSION = 12;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -134,8 +134,12 @@ const udonEvent = z.discriminatedUnion('type', [
     at: z.number(),
     count: z.number(),
     job: z.string(),
+    /** More than 1 when a check sent the work back. */
+    round: z.number(),
     type: z.literal('job_started'),
   }),
+  /** What a job found that checks the work of others. Empty when all is well. */
+  z.strictObject({ problems: z.array(z.string()), type: z.literal('verdict') }),
   /** All choices that the agent made without the developer. They take the place of those before. */
   z.strictObject({ decisions: z.array(decision), type: z.literal('decisions') }),
   /** A check in a clean sandbox. It comes again with the same id when something about it is new. */
@@ -216,6 +220,13 @@ export function describeEnvironment({
       return `The sandbox is not ready. This failed: ${title}\n${reason.split('\n').slice(-FAILURE_LINES).join('\n')}`;
     }
   }
+}
+
+/** Says for a person what a check found. */
+export function describeVerdict(problems: readonly string[]): string {
+  return problems.length === 0
+    ? 'Found no problem.'
+    : ['Found problems:', ...problems.map((one) => `- ${one}`)].join('\n');
 }
 
 /** Says for a person who watches the work. */

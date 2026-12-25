@@ -33,6 +33,7 @@ const FLOW = {
   lines: [
     'They do your request one after the other, in the same files.',
     'Each one can run commands, like the agent of this session.',
+    'One with "sends-back" can start the work again, at most twice.',
     'They use your quota.',
     'Udon asks again when the file changes.',
   ],
