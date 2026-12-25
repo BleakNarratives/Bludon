@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { dropCheckNotice } from './check-notice.ts';
 import { dropDecisionNotice } from './decision-notice.ts';
 import { dropLeaveNotice } from './leave-project.ts';
+import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
 /** The argument that says best what a tool call is about. */
 const TARGET_KEYS = ['command', 'path', 'pattern'] as const;
@@ -114,6 +115,9 @@ function dropNotices(content: string): string {
 }
 
 function toMessage(content: string): readonly UdonEvent[] {
+  if (isWatchNotes(content)) {
+    return readWatchNotes(content);
+  }
   const [text = '', note] = dropNotices(content).split(NOTE);
   if (text === '') {
     return [];

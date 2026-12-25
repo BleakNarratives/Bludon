@@ -1,4 +1,4 @@
-import { describeLeftover, describeWaiting } from '@udon/events';
+import { describeLeftover, describeWaiting, describeWatchers } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 const TYPES = [
@@ -8,6 +8,7 @@ const TYPES = [
   'retrying',
   'session_opened',
   'sync_failed',
+  'watchers',
 ] as const;
 
 /** What the chat says in a line of its own, because neither the developer nor the agent said it. */
@@ -35,6 +36,9 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
         ? `This session works in a copy of the project: ${event.folder}\nType /apply to bring its work to your project.`
         : '';
     }
+    case 'watchers': {
+      return describeWatchers(event);
+    }
     case 'sync_failed': {
       return `The files did not sync: ${event.reason}`;
     }
@@ -42,5 +46,9 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
 }
 
 export function isBad(event: News): boolean {
-  return event.type === 'files_waiting' || event.type === 'sync_failed';
+  return (
+    event.type === 'files_waiting' ||
+    event.type === 'sync_failed' ||
+    (event.type === 'watchers' && event.problem !== '')
+  );
 }

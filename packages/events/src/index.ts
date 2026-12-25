@@ -10,7 +10,7 @@ export type { Decision } from './decision.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 8;
+export const STREAM_VERSION = 9;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -111,6 +111,19 @@ const udonEvent = z.discriminatedUnion('type', [
   /** The agent does not see the note. It stays until `side_note_closed`. */
   z.strictObject({ note: sideNote, type: z.literal('side_note') }),
   z.strictObject({ type: z.literal('side_note_closed') }),
+  /** Which agents watch the work of the main agent, and why others do not. */
+  z.strictObject({
+    names: z.array(z.string()),
+    problem: z.string(),
+    type: z.literal('watchers'),
+  }),
+  /** What a watching agent told the main agent. A stop broke off the step that ran. */
+  z.strictObject({
+    isStop: z.boolean(),
+    job: z.string(),
+    text: z.string(),
+    type: z.literal('watch_note'),
+  }),
   /** All choices that the agent made without the developer. They take the place of those before. */
   z.strictObject({ decisions: z.array(decision), type: z.literal('decisions') }),
   /** A check in a clean sandbox. It comes again with the same id when something about it is new. */
@@ -184,6 +197,15 @@ export function describeEnvironment({
       return `The sandbox is not ready. This failed: ${title}\n${reason.split('\n').slice(-FAILURE_LINES).join('\n')}`;
     }
   }
+}
+
+/** Says for a person who watches the work. */
+export function describeWatchers({
+  names,
+  problem,
+}: Extract<UdonEvent, { type: 'watchers' }>): string {
+  const watching = names.length === 0 ? [] : [`Watching the work: ${names.join(', ')}`];
+  return [...watching, problem].filter((line) => line !== '').join('\n');
 }
 
 /** Says in lines for a person what they have to settle. */

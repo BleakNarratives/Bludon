@@ -10,6 +10,7 @@ import type { Span } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
 import type { Theme } from './theme.ts';
 import type { Action, Answer, Item, Message } from './transcript.ts';
+import { createWatchCard } from './watch-card.ts';
 
 /** What all parts of one chat share. */
 export interface ItemOptions {
@@ -50,6 +51,9 @@ export function createItemView(item: Item, options: ItemOptions): Renderable {
     }
     case 'note': {
       return createNote(item, options);
+    }
+    case 'watch': {
+      return createWatchCard(item, options);
     }
   }
 }

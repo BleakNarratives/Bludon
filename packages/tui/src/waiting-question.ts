@@ -27,6 +27,10 @@ export class WaitingQuestion {
 
   /** `signal` takes the question back, and the answer is no then. */
   public async ask(question: Question, signal: AbortSignal): Promise<boolean> {
+    // Another question can still be open, and each one needs its own answer.
+    while (this.#waiting !== undefined) {
+      await this.#waiting.answer.promise;
+    }
     if (signal.aborted) {
       return false;
     }

@@ -29,7 +29,8 @@ export function readFacts(
         | 'limits'
         | 'session_opened'
         | 'side_note_closed'
-        | 'side_note';
+        | 'side_note'
+        | 'watch_note';
     }
   >,
 ): Facts {
@@ -52,6 +53,9 @@ export function readFacts(
     }
     case 'side_note': {
       return { sideNote: event.note };
+    }
+    case 'watch_note': {
+      return {};
     }
     case 'side_note_closed': {
       return { sideNote: undefined };

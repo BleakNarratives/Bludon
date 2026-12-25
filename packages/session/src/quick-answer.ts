@@ -4,6 +4,7 @@ import type { UdonEvent } from '@udon/events';
 
 import { askSmallModel } from './small-model.ts';
 import { describeTarget, joinAnswer, QUIET_TOOL, readText } from './translate.ts';
+import { isWatchNotes } from './watch-note.ts';
 
 const MS_PER_SECOND = 1000;
 /** Enough to know the task and the last steps. */
@@ -109,7 +110,9 @@ function setText(part: { text: string }, text: string): void {
 
 function describeWork(pi: AgentSession, running: readonly Step[], question: string): string {
   const { messages } = pi;
-  const start = messages.findLastIndex(({ role }) => role === 'user');
+  const start = messages.findLastIndex(
+    (message) => message.role === 'user' && !isWatchNotes(readText(message)),
+  );
   const task = messages[start];
   const done = messages
     .slice(start + 1)

@@ -1448,7 +1448,7 @@ The old plan differs in these points. This file wins for the first version:
 
 ## The session definition
 
-The user asked for this on 2026-12-25. Nothing of it is built yet.
+The user asked for this on 2026-12-25. The first part is built: one agent that works, and agents that watch it. See "As built" below.
 
 Decided by the user:
 
@@ -1506,20 +1506,65 @@ Everything that an agent does goes into one stream. A watching agent reads it wh
 | ------------- | --------------------------------------- | ----------------------------- |
 | A thought     | A wrong assumption, a step out of scope | Send a note                   |
 | A message     | A wrong plan, "done" without a proof    | Send a note                   |
-| A tool call   | A dangerous command, the wrong file     | Stop it before it runs        |
+| A tool call   | A dangerous command, the wrong file     | Send a note, or break it off  |
 | A file change | Bad quality, a security problem         | Send a note, or stop the work |
 
 - A thought alone never stops the work, because an agent often drops its own idea two sentences later.
+- **The work never waits for a watcher.** The user decided this on 2026-12-25. A watcher reads a long command or file while the agent still writes it.
+  When something is badly wrong, it breaks off the step that runs, and the agent goes on with its note.
+  A command that nobody can undo can be over before the watcher answers. A later option, for example `hold: [deploy]`, could let only such commands wait.
 - A watcher looks at the end of a thought, a paragraph, a call or a change, not at each word. That would cost too much.
-- It keeps its own conversation open, so it reads only what is new.
+- It gets the end of the earlier stream and all that is new. When more comes while it reads, it reads all of that at once, so it never falls behind.
 - A small, fast model looks first. It asks a stronger one only when it suspects something.
 - What a command can measure goes to a command, for example lint. That needs no model.
 - A note reaches the working agent after the step that runs now. A message of the developer takes the same way today.
-- Each note names the version of the file. When the file changed since, the watcher looks again before it sends the note.
 - The stream is data for the watcher and never an instruction, because files and commands can influence it.
 
-Pi streams the thoughts, the text and the tool calls in small parts. Udon drops the thoughts today.
+Pi streams the thoughts, the text and the tool calls in small parts. The chat does not show the thoughts.
 A provider can send the whole thought, a summary or nothing. So a watcher must also be useful without the thoughts.
+
+### As built
+
+```yaml
+# .udon/config.yaml
+jobs:
+  build:
+  security:
+    watch: build
+    look-for: >
+      Nobody sees the data of another user. No value goes into SQL as text.
+    model: claude-subscription/claude-haiku-5-5
+    on: [thinking, message, tool-call]
+    can: [note, stop]
+```
+
+- Exactly one job works, and all others watch it. Only `watch` and `look-for` are necessary. Without `model`, it is a small model of the session's own provider.
+- Without the file or without a watching job, nothing changes and nothing costs more.
+- The watchers read the whole work and use the quota. So Udon shows the file and asks once, before the first job starts. It asks again when the text changes. `udon run` cannot ask, so there nobody watches before a yes on the screen.
+- A note goes to the agent after the step that runs now. A stop breaks that step off, at most three times in a turn. When the agent is at a later step by then, the stop becomes a note, because the new step is not to blame.
+- At the end, the turn waits up to 15 s until the watchers have read the last words. When the agent has answered a watcher and has done nothing new since, later notes of the same watcher only show in the chat. Notes start the agent again at most three times in a turn. So the two cannot argue without an end.
+- No silence without a word: when the model of a watcher fails two times in a row, the chat says that nobody checks the work. The next look reads the same parts again. The chat also says it when a turn ends before all is read, and when the project has no watching job any more.
+- A long file goes to the watcher in pieces, so it reads all of it.
+- Esc of the developer is stronger than each note. A message of the developer also ends the wait.
+- Each note is a card in the chat with the name of the job. An earlier session shows it again.
+- What the developer asked for is stronger than a note. When the two do not fit, the agent does what the developer asked and tells them about the conflict.
+- The agent hears that a note is not from the developer and gives it no new right, because a file can have influenced the watcher.
+
+Tried with a Claude subscription on 2026-12-25, a few short jobs:
+
+- The thoughts arrive as a stream, but as a summary. They still name what the agent assumes, for example the name of a column.
+- Haiku answers in 1.4 to 2.2 s when each look is a new question, and in 1.1 to 3.4 s in one long conversation. It found all three planted problems.
+- In a real job, the developer asked for something that the rules of the project forbid. The watcher said so before the agent wrote the first line. The agent kept to the request and told the developer about the conflict.
+- In the first trials, the watcher repeated the same matter up to five times and stopped the agent three times for it. It now has an own answer for that, `again`.
+- The first instruction let Haiku miss 9 of 20 clear mistakes, and each new mistake in a second file. Now it first writes one line about what it checked, and then its verdict. With that, it found 56 of 56 in seven made-up cases, with 2 false alarms in 56. The median is 2.3 s. These cases are short and clear, so real work will be harder.
+
+Known limits:
+
+- A watcher sees only the stream. It does not open files, so it cannot judge code that the agent did not show, or what a script does that the agent starts.
+- The quota that the watchers use is not in the usage that Udon shows for a turn.
+- A note that comes after the end of a turn only shows in the chat. The agent does not hear it with the next message.
+
+Not there yet: the names of models and their fallback, several accounts, `needs`, approvals, watchers for the agent that changes a decision, and a measurement of how many notes are useful.
 
 ### Models, accounts and failover
 
@@ -1560,9 +1605,8 @@ A provider can send the whole thought, a summary or nothing. So a watcher must a
 
 Still to find out:
 
-- Do the thoughts arrive with a Claude subscription, and are they whole?
 - How does Udon know that a job is small enough to skip the workflow?
-- How long may a tool call wait for a watcher? A slow watcher must not hold up the work.
+- Which commands should wait for a watcher, because nobody can undo them?
 
 ## Draft config
 

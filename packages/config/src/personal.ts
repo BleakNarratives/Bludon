@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { parseYaml } from './yaml.ts';
+
 const FILE = 'config.yaml';
 
 /** More is hard to follow for a person. */
@@ -33,17 +35,9 @@ export async function readConfig(home: string): Promise<Config> {
   const place = path.join(home, FILE);
   const file = Bun.file(place);
   const text = (await file.exists()) ? await file.text() : '';
-  const result = config.safeParse(parse(text, place));
+  const result = config.safeParse(parseYaml(text, place));
   if (!result.success) {
     throw new Error(`${place} is not valid:\n${z.prettifyError(result.error)}`);
   }
   return result.data;
-}
-
-function parse(text: string, place: string): unknown {
-  try {
-    return Bun.YAML.parse(text) ?? {};
-  } catch (error) {
-    throw new Error(`${place} is no valid YAML.`, { cause: error });
-  }
 }

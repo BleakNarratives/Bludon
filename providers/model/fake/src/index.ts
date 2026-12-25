@@ -8,6 +8,8 @@ import {
 import type { ModelProvider } from '@udon/provider-api';
 import { z } from 'zod';
 
+import { createWatcher, watchStep } from './watcher.ts';
+
 const answerStep = z.union([
   /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
   z.strictObject({ text: z.string(), tokensPerSecond: z.number().optional() }),
@@ -26,6 +28,7 @@ const script = z.array(
     z.strictObject({ small: z.string() }),
     /** What the model says beside the conversation, where it has no tools. It has its own order too. */
     z.strictObject({ aside: z.string() }),
+    watchStep,
   ]),
 );
 
@@ -52,7 +55,7 @@ export const fakeModel: ModelProvider = {
     const second = fauxProvider({ models: [{ id: 'scripted' }], provider: 'fake' });
     faux.setResponses(
       steps.flatMap((step) =>
-        'small' in step || 'aside' in step || 'second' in step
+        'small' in step || 'aside' in step || 'second' in step || 'watch' in step
           ? []
           : [(context) => answer(step, context.messages)],
       ),
@@ -62,16 +65,9 @@ export const fakeModel: ModelProvider = {
         .filter((step) => 'second' in step)
         .map((step) => (context) => answer(step.second, context.messages)),
     );
-    small.setResponses(
-      steps
-        .filter((step) => 'small' in step)
-        .map((step) => fauxAssistantMessage(fauxText(step.small))),
-    );
-    aside.setResponses(
-      steps
-        .filter((step) => 'aside' in step)
-        .map((step) => fauxAssistantMessage(fauxText(step.aside))),
-    );
+    small.setResponses(steps.flatMap((step) => ('small' in step ? [say(step.small)] : [])));
+    aside.setResponses(steps.flatMap((step) => ('aside' in step ? [say(step.aside)] : [])));
+    const watcher = createWatcher(steps);
     return {
       factories: [
         (pi) => {
@@ -79,6 +75,10 @@ export const fakeModel: ModelProvider = {
             ...faux.provider,
             getModels: () => [...faux.models, ...small.models],
             streamSimple: (model, context, options) => {
+              const watching = watcher(repeat(context.messages, 'messages'));
+              if (watching !== undefined) {
+                return watching.streamSimple(model, context, options);
+              }
               const tools = context.messages.flatMap((message) =>
                 message.role === 'system' ? (message.toolsAdded ?? []) : [],
               );
@@ -97,6 +97,10 @@ export const fakeModel: ModelProvider = {
   piName: 'fake',
   title: 'Fake',
 };
+
+function say(text: string): AssistantMessage {
+  return fauxAssistantMessage(fauxText(text));
+}
 
 function answer(step: z.infer<typeof answerStep>, messages: readonly Message[]): AssistantMessage {
   if ('tool' in step) {

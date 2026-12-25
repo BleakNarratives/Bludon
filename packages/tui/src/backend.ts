@@ -136,6 +136,8 @@ export interface KnownPlace {
 }
 
 export interface RecipeQuestion {
+  /** `jobs` asks about the agents that the project describes, and not about its recipe. */
+  readonly kind: 'jobs' | 'recipe';
   readonly recipe: string;
   /** Without a yes, the recipe does not run at all. Otherwise it only gets no secrets. */
   readonly isFirst: boolean;

@@ -2,6 +2,7 @@ import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { Outcome } from '@udon/events';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
+import type { Crew } from './crew.ts';
 import type { DecisionDesk } from './decision-desk.ts';
 import { openHelpers } from './helpers.ts';
 import type { Helpers } from './helpers.ts';
@@ -12,6 +13,8 @@ import type { Workplace } from './workplace.ts';
 const GO_ON = 'Udon was stopped and started again. Go on with the work from where you were.';
 
 export interface SessionParts {
+  /** The agents that watch the main agent. */
+  readonly crew: Crew;
   readonly desk: DecisionDesk;
   readonly pi: AgentSession;
   readonly place: Workplace;
@@ -31,6 +34,7 @@ export interface SessionParts {
 
 /** Makes the session that a screen uses from the parts that `openSession` opened. */
 export function createSession({
+  crew,
   desk,
   hasChecks,
   hasSideNotes,
@@ -44,12 +48,10 @@ export function createSession({
 }: SessionParts): UdonSession {
   let { isNew, notice } = parts;
   let isWorking = false;
-  const { cleanCheck } = place;
-  const beside = { cleanCheck, hasChecks, hasSideNotes, onEvent, record, row };
+  const beside = { cleanCheck: place.cleanCheck, hasChecks, hasSideNotes, onEvent, record, row };
   const helpers = openHelpers(pi, beside);
   resources.defer(helpers.close);
   resources.defer(async () => desk.close());
-  const history = [...toHistory(pi.messages), ...helpers.history, ...desk.history];
   resources.defer(tellEvents(pi, onEvent));
   const send = async (message: string): Promise<Outcome> => {
     if (isNew) {
@@ -62,7 +64,7 @@ export function createSession({
     notice = '';
     record.forgetServers(row.id);
     isWorking = true;
-    const { outcome, reason } = await runTurn(pi, text);
+    const { outcome, reason } = await crew.run(text);
     isWorking = false;
     desk.endTurn();
     onEvent({ outcome, reason, type: 'turn_ended', usage: toUsage(pi.getSessionStats()) });
@@ -74,14 +76,15 @@ export function createSession({
     ...createPlaceCalls(place),
     ...createDeskCalls(desk, helpers),
     ...helpers.calls,
-    abort: async () => pi.abort(),
-    history,
+    abort: crew.abort,
+    history: [...toHistory(pi.messages), ...helpers.history, ...desk.history],
     id: row.id,
     keepServers: parts.keepServers,
     resume: async () => send(GO_ON),
     send,
     steer: (message) => {
       if (!isWorking || !pi.isStreaming) {
+        crew.hurry();
         return false;
       }
       helpers.deliver(message);
@@ -155,30 +158,4 @@ function tellEvents(pi: AgentSession, onEvent: OpenSessionOptions['onEvent']): (
       onEvent({ percent: pi.getContextUsage()?.percent ?? null, type: 'context' });
     }
   });
-}
-
-interface TurnResult {
-  readonly outcome: Outcome;
-  readonly reason?: string | undefined;
-}
-
-async function runTurn(pi: AgentSession, text: string): Promise<TurnResult> {
-  try {
-    await pi.prompt(text, { expandPromptTemplates: false });
-  } catch (error) {
-    return { outcome: 'failed', reason: error instanceof Error ? error.message : String(error) };
-  }
-  const answer = pi.messages.findLast((message) => message.role === 'assistant');
-  switch (answer?.stopReason) {
-    case 'stop': {
-      return { outcome: 'done' };
-    }
-    case 'aborted': {
-      return { outcome: 'aborted' };
-    }
-    default: {
-      const reason = answer?.errorMessage ?? 'The model stopped before the end of its answer.';
-      return { outcome: 'failed', reason };
-    }
-  }
 }

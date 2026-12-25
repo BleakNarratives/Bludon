@@ -51,6 +51,9 @@ export class Story {
       this.#events[this.#events.length - 1] = event;
     } else if (event.type === 'check') {
       this.#addCheck(event);
+    } else if (event.type === 'watch_note' && last?.type === 'text') {
+      // It must not cut the text in two.
+      this.#events.splice(-1, 0, event);
     } else if (event.type === 'message_read') {
       this.#read(event.message);
     } else if (event.type === 'quick_answer' && this.#waiting.includes(event.message)) {

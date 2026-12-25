@@ -3,6 +3,7 @@ import { clean } from '@udon/events';
 
 import { askSmallModel } from './small-model.ts';
 import { readText } from './translate.ts';
+import { isWatchNotes } from './watch-note.ts';
 
 /** The end of a text says best what comes next. */
 const MAX_READ_CHARS = 4000;
@@ -54,7 +55,9 @@ export function createSuggester(pi: AgentSession): Suggester {
 /** Writes the most logical next message of the developer. Gives nothing when it cannot tell. */
 async function writeNextPrompt(pi: AgentSession, signal: AbortSignal): Promise<string | undefined> {
   const answer = pi.messages.findLast(({ role }) => role === 'assistant');
-  const request = pi.messages.findLast(({ role }) => role === 'user');
+  const request = pi.messages.findLast(
+    (message) => message.role === 'user' && !isWatchNotes(readText(message)),
+  );
   if (answer === undefined || request === undefined) {
     return undefined;
   }

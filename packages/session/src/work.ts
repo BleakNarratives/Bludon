@@ -2,6 +2,7 @@ import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import { clean } from '@udon/events';
 
 import { readText } from './translate.ts';
+import { isWatchNotes } from './watch-note.ts';
 
 const MAX_ARGUMENT_CHARS = 6000;
 const MAX_RESULT_CHARS = 1500;
@@ -12,7 +13,7 @@ const MIN_PROOF_CHARS = 8;
 
 /** A part of the work, for a model that looks at it from the side. */
 export interface Part {
-  readonly who: 'Agent' | 'Developer' | 'Step';
+  readonly who: 'Agent' | 'Developer' | 'Step' | 'Watcher';
   readonly text: string;
 }
 
@@ -20,6 +21,9 @@ export function describeWork(messages: AgentSession['messages']): readonly Part[
   return messages.flatMap((message): readonly Part[] => {
     const text = readText(message);
     if (message.role === 'user') {
+      if (isWatchNotes(text)) {
+        return [{ text, who: 'Watcher' }];
+      }
       return [{ text, who: 'Developer' }];
     }
     if (message.role === 'toolResult') {
@@ -59,7 +63,7 @@ export function toPlainLine(text: string): string {
 }
 
 /** Keeps the lines of a text as they are, so that the model can copy one. */
-function describeArguments(value: unknown): string {
+export function describeArguments(value: unknown): string {
   if (typeof value !== 'object' || value === null) {
     return String(value);
   }

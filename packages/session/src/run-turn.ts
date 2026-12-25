@@ -1,0 +1,29 @@
+import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { Outcome } from '@udon/events';
+
+export interface TurnResult {
+  readonly outcome: Outcome;
+  readonly reason?: string | undefined;
+}
+
+/** Gives the agent a message and waits until it stops. */
+export async function runTurn(pi: AgentSession, text: string): Promise<TurnResult> {
+  try {
+    await pi.prompt(text, { expandPromptTemplates: false });
+  } catch (error) {
+    return { outcome: 'failed', reason: error instanceof Error ? error.message : String(error) };
+  }
+  const answer = pi.messages.findLast((message) => message.role === 'assistant');
+  switch (answer?.stopReason) {
+    case 'stop': {
+      return { outcome: 'done' };
+    }
+    case 'aborted': {
+      return { outcome: 'aborted' };
+    }
+    default: {
+      const reason = answer?.errorMessage ?? 'The model stopped before the end of its answer.';
+      return { outcome: 'failed', reason };
+    }
+  }
+}

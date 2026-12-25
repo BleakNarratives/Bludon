@@ -107,6 +107,7 @@
       "dependencies": {
         "@earendil-works/pi-ai": "catalog:",
         "@earendil-works/pi-coding-agent": "catalog:",
+        "@udon/config": "workspace:*",
         "@udon/environment": "workspace:*",
         "@udon/events": "workspace:*",
         "@udon/provider-api": "workspace:*",

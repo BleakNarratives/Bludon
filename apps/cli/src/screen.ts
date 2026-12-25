@@ -1,6 +1,12 @@
 import { styleText } from 'node:util';
 
-import { clean, describeEnvironment, describeLeftover, describeWaiting } from '@udon/events';
+import {
+  clean,
+  describeEnvironment,
+  describeLeftover,
+  describeWaiting,
+  describeWatchers,
+} from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 const MAX_TARGET = 100;
@@ -36,6 +42,13 @@ function describe(event: UdonEvent, calls: ReadonlyMap<string, string>): string 
     case 'retrying':
     case 'sync_failed': {
       return describeNews(event);
+    }
+    case 'watchers': {
+      return dim(describeWatchers(event));
+    }
+    case 'watch_note': {
+      const verb = event.isStop ? 'stopped the step' : 'has a note';
+      return red(`${event.job} ${verb}: ${event.text}`);
     }
     case 'text': {
       return clean(event.delta);

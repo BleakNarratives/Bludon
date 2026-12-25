@@ -146,6 +146,7 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
   record.run('DROP TABLE recipe_projects');
   record.run('DROP TABLE remote_places');
   record.run('DROP TABLE read_notes');
+  record.run('DROP TABLE trusted_jobs');
   record.run('ALTER TABLE sessions DROP COLUMN stop_reason');
   record.run('ALTER TABLE sessions DROP COLUMN away');
   record.run('ALTER TABLE sessions DROP COLUMN side_note');

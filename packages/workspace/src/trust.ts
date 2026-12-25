@@ -13,10 +13,14 @@ export interface Trust {
   /** The developer read this text. Only a recipe with the same text gets their secrets. */
   readonly trustText: (project: string, recipe: string) => void;
   readonly trustedText: (project: string) => string | null;
+  /** The developer read this description of the jobs. Another text needs another yes. */
+  readonly trustJobs: (project: string, text: string) => void;
+  readonly trustedJobs: (project: string) => string | null;
 }
 
 export function createTrust(database: Database): Trust {
   return {
+    ...createTrustedJobs(database),
     givenSecrets: (project) =>
       database
         .query<{ name: string }, { project: string }>(
@@ -70,5 +74,21 @@ export function createTrust(database: Database): Trust {
           'SELECT recipe FROM trusted_projects WHERE folder = $project',
         )
         .get({ project })?.recipe ?? null,
+  };
+}
+
+function createTrustedJobs(database: Database): Pick<Trust, 'trustedJobs' | 'trustJobs'> {
+  return {
+    trustJobs: (project, text) => {
+      database
+        .query('INSERT OR REPLACE INTO trusted_jobs (folder, text) VALUES ($project, $text)')
+        .run({ project, text });
+    },
+    trustedJobs: (project) =>
+      database
+        .query<{ text: string }, { project: string }>(
+          'SELECT text FROM trusted_jobs WHERE folder = $project',
+        )
+        .get({ project })?.text ?? null,
   };
 }

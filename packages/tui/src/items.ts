@@ -59,7 +59,16 @@ export interface CheckCard {
   readonly check: Check;
 }
 
-export type Item = Action | Answer | CheckCard | DecisionCard | Message | Note;
+/** What a watching agent told the main agent. */
+export interface WatchCard {
+  readonly kind: 'watch';
+  readonly job: string;
+  readonly text: string;
+  /** It broke off the step that ran. */
+  readonly isStop: boolean;
+}
+
+export type Item = Action | Answer | CheckCard | DecisionCard | Message | Note | WatchCard;
 
 /** A message that the agent has not read yet. */
 export function waits(item: Item): boolean {

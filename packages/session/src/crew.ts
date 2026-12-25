@@ -1,0 +1,201 @@
+import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { WatchJob } from '@udon/config';
+import type { UdonEvent } from '@udon/events';
+import type { ModelProvider } from '@udon/provider-api';
+
+import { AgentStream } from './agent-stream.ts';
+import { Dispute } from './dispute.ts';
+import { runTurn } from './run-turn.ts';
+import type { TurnResult } from './run-turn.ts';
+import { StreamWatcher } from './stream-watcher.ts';
+import type { Finding } from './stream-watcher.ts';
+import { findWatchModel } from './watch-model.ts';
+import { writeWatchNotes } from './watch-note.ts';
+
+/** The agent can disagree with a watcher. After so many stops in one turn, the developer decides. */
+const MAX_STOPS = 3;
+const MAX_ROUNDS = 3;
+/** The turn does not end before the watchers have read it, but it does not wait longer. */
+const SETTLE_MS = 15_000;
+
+type WatchNote = Omit<Extract<UdonEvent, { type: 'watch_note' }>, 'type'>;
+
+export interface CrewOptions {
+  readonly onEvent: (event: UdonEvent) => void;
+  readonly pi: AgentSession;
+  readonly providers: readonly ModelProvider[];
+}
+
+/** The agents that watch the main agent. Their notes reach it while it works. */
+export class Crew {
+  readonly #options: CrewOptions;
+  readonly #stream: AgentStream;
+  readonly #closing = new AbortController();
+  readonly #dispute: Dispute;
+  #watchers: readonly StreamWatcher[] = [];
+  /** The agent gets these when its work has stopped. */
+  #pending: WatchNote[] = [];
+  #stops = 0;
+  /** How often notes have started the agent again after its last words. */
+  #rounds = 0;
+  #isTurnOpen = false;
+  /** Ends the wait for the watchers at the end of a turn. */
+  #hurry = new AbortController();
+
+  public constructor(options: CrewOptions) {
+    this.#options = options;
+    this.#stream = new AgentStream(options.pi);
+    this.#dispute = new Dispute(options.pi);
+  }
+
+  /** Ends with the session. */
+  public get signal(): AbortSignal {
+    return this.#closing.signal;
+  }
+
+  /** Lets the agents of these jobs watch from now on. */
+  public async start(jobs: readonly WatchJob[]): Promise<void> {
+    const { onEvent, pi } = this.#options;
+    const found = await Promise.all(
+      jobs.map(async (job) => ({ job, model: await findWatchModel(job, this.#options) })),
+    );
+    this.#watchers = found.flatMap(({ job, model }) =>
+      model === undefined
+        ? []
+        : [
+            new StreamWatcher({
+              job,
+              model,
+              onFailure: () => {
+                this.#warn(
+                  `"${job.name}" got no answer from its model, so nobody checks the work now. It tries again with the next step.`,
+                );
+              },
+              onFinding: (finding) => {
+                this.#tell(job, finding);
+              },
+              pi,
+              stream: this.#stream,
+            }),
+          ],
+    );
+    const names = found.filter(({ model }) => model !== undefined).map(({ job }) => job.name);
+    const missing = found.filter(({ model }) => model === undefined).map(({ job }) => job);
+    if (jobs.length > 0) {
+      const problem = missing
+        .map(({ model, name }) => `"${name}" does not watch, because "${model}" is not connected.`)
+        .join('\n');
+      onEvent({ names, problem, type: 'watchers' });
+    }
+  }
+
+  /** Gives the main agent a message. The turn goes on while a watching agent has a note for it. */
+  public async run(message: string): Promise<TurnResult> {
+    const { pi } = this.#options;
+    this.#pending = [];
+    this.#stops = 0;
+    this.#rounds = 0;
+    this.#dispute.reset();
+    this.#isTurnOpen = true;
+    this.#hurry = new AbortController();
+    let result = await runTurn(pi, message);
+    while (result.outcome !== 'failed') {
+      const notes = await this.#takeNotes();
+      if (notes === undefined) {
+        break;
+      }
+      result = await runTurn(pi, notes);
+    }
+    this.#isTurnOpen = false;
+    return result;
+  }
+
+  /** The developer has something to say, so the end of the turn does not wait for the watchers. */
+  public hurry(): void {
+    this.#hurry.abort();
+  }
+
+  /** The developer stops the work, so no note may start it again. */
+  public readonly abort = async (): Promise<void> => {
+    this.#isTurnOpen = false;
+    this.hurry();
+    await this.#options.pi.abort();
+  };
+
+  public close(): void {
+    this.#isTurnOpen = false;
+    this.hurry();
+    this.#closing.abort();
+    this.#stream.close();
+    this.#dispute.close();
+    for (const watcher of this.#watchers) {
+      watcher.close();
+    }
+  }
+
+  /** What the agent has to hear before the turn can end. */
+  async #takeNotes(): Promise<string | undefined> {
+    if (this.#pending.length === 0 && this.#isTurnOpen) {
+      const all = Promise.all(this.#watchers.map(async (watcher) => watcher.settle()));
+      const late = AbortSignal.timeout(SETTLE_MS);
+      await Promise.race([all, whenAborted(AbortSignal.any([this.#hurry.signal, late]))]);
+      if (late.aborted) {
+        this.#warn('The turn ended before all watchers had read its last part.');
+      }
+    }
+    if (this.#pending.length === 0 || !this.#isTurnOpen) {
+      return undefined;
+    }
+    const notes = this.#pending
+      .splice(0)
+      .filter(({ isStop, job }) => isStop || !this.#dispute.hasAnswer(job));
+    const isStop = notes.some((note) => note.isStop);
+    if (notes.length === 0 || (!isStop && this.#rounds >= MAX_ROUNDS)) {
+      return undefined;
+    }
+    this.#rounds += 1;
+    return writeWatchNotes(notes);
+  }
+
+  #warn(problem: string): void {
+    this.#options.onEvent({ names: [], problem, type: 'watchers' });
+  }
+
+  #tell({ canStop, name }: WatchJob, finding: Finding): void {
+    const { onEvent, pi } = this.#options;
+    const isStop =
+      canStop && finding.isStop && this.#isTurnOpen && this.#stops < MAX_STOPS && pi.isStreaming;
+    const note = { isStop, job: name, text: finding.text };
+    onEvent({ ...note, type: 'watch_note' });
+    if (!this.#isTurnOpen) {
+      return;
+    }
+    if (isStop) {
+      this.#stops += 1;
+      this.#pending.push(note);
+      void pi.abort();
+      return;
+    }
+    if (this.#dispute.hasAnswer(name)) {
+      // The developer reads it in the chat.
+      return;
+    }
+    if (pi.isStreaming) {
+      const content = [{ text: writeWatchNotes([note]), type: 'text' as const }];
+      pi.agent.steer({ content, role: 'user', timestamp: Date.now() });
+    } else {
+      this.#pending.push(note);
+    }
+  }
+}
+
+async function whenAborted(signal: AbortSignal): Promise<boolean> {
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  if (signal.aborted) {
+    resolve(true);
+  }
+  signal.addEventListener('abort', () => {
+    resolve(true);
+  });
+  return promise;
+}

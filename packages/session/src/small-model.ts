@@ -16,12 +16,20 @@ export async function askSmallModel(
   pi: AgentSession,
   question: Omit<ModelQuestion, 'timeoutMs'> & Partial<Pick<ModelQuestion, 'timeoutMs'>>,
 ): Promise<string | undefined> {
+  const model = await findSmallModel(pi);
+  return model === undefined
+    ? undefined
+    : askModel(pi, model, { timeoutMs: TIMEOUT_MS, ...question });
+}
+
+/** Gives nothing when the session has no model. */
+export async function findSmallModel(pi: AgentSession): Promise<Model<Api> | undefined> {
   const model: Model<Api> | undefined = pi.model;
   if (model === undefined) {
     return undefined;
   }
   const models = await pi.modelRuntime.getAvailable(model.provider).catch(() => []);
-  return askModel(pi, chooseSmallModel(model, models), { timeoutMs: TIMEOUT_MS, ...question });
+  return chooseSmallModel(model, models);
 }
 
 /**

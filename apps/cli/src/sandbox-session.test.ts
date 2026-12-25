@@ -282,7 +282,7 @@ async function makeOld({ home }: Desk): Promise<void> {
     database.run(`ALTER TABLE sessions DROP COLUMN ${column}`);
   }
   const tables = 'trusted_ports trusted_projects given_secrets project_places recipe_projects';
-  for (const table of [...tables.split(' '), 'remote_places', 'read_notes']) {
+  for (const table of [...tables.split(' '), 'remote_places', 'read_notes', 'trusted_jobs']) {
     database.run(`DROP TABLE ${table}`);
   }
   database.run('PRAGMA user_version = 1');

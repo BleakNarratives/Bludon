@@ -135,7 +135,8 @@ export class Transcript {
       case 'decisions':
       case 'limits':
       case 'side_note':
-      case 'side_note_closed': {
+      case 'side_note_closed':
+      case 'watch_note': {
         this.#noteFacts(event);
         break;
       }
