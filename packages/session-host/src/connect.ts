@@ -27,6 +27,7 @@ export interface HostedSession
       UdonSession,
       | 'abort'
       | 'changeDecision'
+      | 'check'
       | 'closePort'
       | 'describePlace'
       | 'openPort'
@@ -185,6 +186,7 @@ function createCalls(
       await askWhenThere(door.abort());
     },
     changeDecision: async (id, way) => door.changeDecision(id, way),
+    check: async (order) => door.check(order),
     closePort: async (port) => door.closePort(port),
     describePlace: async () => door.describePlace(),
     keepDecisions: async (ids) => {

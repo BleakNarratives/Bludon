@@ -1,19 +1,21 @@
 import { describeLeftover, describeWaiting } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
+const TYPES = [
+  'environment',
+  'files_waiting',
+  'leftover_command',
+  'retrying',
+  'session_opened',
+  'sync_failed',
+] as const;
+
 /** What the chat says in a line of its own, because neither the developer nor the agent said it. */
-export type News = Extract<
-  UdonEvent,
-  {
-    type:
-      | 'environment'
-      | 'files_waiting'
-      | 'leftover_command'
-      | 'retrying'
-      | 'session_opened'
-      | 'sync_failed';
-  }
->;
+export type News = Extract<UdonEvent, { type: (typeof TYPES)[number] }>;
+
+export function isNews(event: UdonEvent): event is News {
+  return TYPES.some((type) => type === event.type);
+}
 
 /** Gives an empty text when there is nothing to say. */
 export function describeNews(event: Exclude<News, { type: 'environment' }>): string {
@@ -37,4 +39,8 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
       return `The files did not sync: ${event.reason}`;
     }
   }
+}
+
+export function isBad(event: News): boolean {
+  return event.type === 'files_waiting' || event.type === 'sync_failed';
 }

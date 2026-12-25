@@ -9,7 +9,7 @@ import { findAddress } from './address.ts';
 import type { BackgroundLimits } from './background.ts';
 import { Door } from './door.ts';
 import { LiveSession } from './live.ts';
-import type { OpenHosted } from './live.ts';
+import type { OpenHosted } from './open-hosted.ts';
 import { createWire } from './wire.ts';
 
 /** A process that nobody connects to has no work. */

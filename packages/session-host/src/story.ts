@@ -49,6 +49,8 @@ export class Story {
     } else if (event.type === 'decisions' && last?.type === 'decisions') {
       // The new one has all of them.
       this.#events[this.#events.length - 1] = event;
+    } else if (event.type === 'check') {
+      this.#addCheck(event);
     } else if (event.type === 'message_read') {
       this.#read(event.message);
     } else if (event.type === 'quick_answer' && this.#waiting.includes(event.message)) {
@@ -56,6 +58,14 @@ export class Story {
     } else {
       this.#events.push(event);
     }
+  }
+
+  /** What is new about a check stands where the check started. */
+  #addCheck(event: Extract<UdonEvent, { type: 'check' }>): void {
+    const index = this.#events.findLastIndex(
+      (one) => one.type === 'check' && one.check.id === event.check.id,
+    );
+    this.#events[index === -1 ? this.#events.length : index] = event;
   }
 
   /** A message stands where the agent read it. */

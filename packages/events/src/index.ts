@@ -1,13 +1,16 @@
 import { z } from 'zod';
 
+import { check } from './check.ts';
 import { decision } from './decision.ts';
 
+export { readCheck } from './check.ts';
+export type { Check } from './check.ts';
 export { readDecisions } from './decision.ts';
 export type { Decision } from './decision.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 7;
+export const STREAM_VERSION = 8;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -110,6 +113,8 @@ const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('side_note_closed') }),
   /** All choices that the agent made without the developer. They take the place of those before. */
   z.strictObject({ decisions: z.array(decision), type: z.literal('decisions') }),
+  /** A check in a clean sandbox. It comes again with the same id when something about it is new. */
+  z.strictObject({ check, type: z.literal('check') }),
   /** How full the memory of the model is. Null when the engine does not know it yet. */
   z.strictObject({ percent: z.number().nullable(), type: z.literal('context') }),
   /** How much of the subscription is used. A limit is missing when the provider does not name it. */

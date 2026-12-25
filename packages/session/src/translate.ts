@@ -6,6 +6,7 @@ import type {
 import type { UdonEvent, Usage } from '@udon/events';
 import { z } from 'zod';
 
+import { dropCheckNotice } from './check-notice.ts';
 import { dropDecisionNotice } from './decision-notice.ts';
 import { dropLeaveNotice } from './leave-project.ts';
 
@@ -107,8 +108,13 @@ export function joinAnswer(message: string, answer: string): string {
   return message + NOTE + answer.replaceAll(/[<>]/gu, '') + NOTE_END;
 }
 
+/** The agent gets them in this order, before the message of the developer. */
+function dropNotices(content: string): string {
+  return dropCheckNotice(dropDecisionNotice(dropLeaveNotice(content)));
+}
+
 function toMessage(content: string): readonly UdonEvent[] {
-  const [text = '', note] = dropDecisionNotice(dropLeaveNotice(content)).split(NOTE);
+  const [text = '', note] = dropNotices(content).split(NOTE);
   if (text === '') {
     return [];
   }

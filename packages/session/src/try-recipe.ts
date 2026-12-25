@@ -38,7 +38,7 @@ export async function tryRecipe(text: string, options: TrialOptions): Promise<bo
   }
   const { onNews, onOutput, provider, signal } = options;
   await using resources = new AsyncDisposableStack();
-  const copy = await openBuilder(options.folder, provider, resources);
+  const copy = await openBuilder(options.folder, { provider }, resources);
   await writeRecipe(copy.folder, text);
   const environment = resources.use(
     prepareSandbox(

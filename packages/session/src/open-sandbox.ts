@@ -5,6 +5,7 @@ import type { Sandbox } from '@udon/provider-api';
 import { copyProject } from '@udon/workspace';
 import type { JobPlace } from '@udon/workspace';
 
+import { forgetCommits } from './forget-commits.ts';
 import { findCopies } from './job-places.ts';
 import { nameState } from './saved-state.ts';
 import type { SandboxPlaceOptions } from './workplace.ts';
@@ -33,21 +34,6 @@ export async function findSandbox(
     await forgetCommits(sandbox);
   }
   return sandbox;
-}
-
-/** A saved state has the commits of the day when it was made. The sync brings those of today. */
-async function forgetCommits(sandbox: Sandbox): Promise<void> {
-  await sandbox.run({
-    command: 'rm -rf .git',
-    cwd: sandbox.folder,
-    env: {},
-    onOutput: () => {
-      // It says nothing.
-    },
-    onReady: () => {
-      // It is over before anything else starts.
-    },
-  });
 }
 
 export async function createCopy(

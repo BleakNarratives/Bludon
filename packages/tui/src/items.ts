@@ -1,4 +1,4 @@
-import type { Decision } from '@udon/events';
+import type { Check, Decision } from '@udon/events';
 
 export interface Call {
   readonly target: string;
@@ -53,7 +53,13 @@ export interface DecisionCard {
   readonly decisions: readonly Decision[];
 }
 
-export type Item = Action | Answer | DecisionCard | Message | Note;
+/** The check of the project in a clean sandbox. */
+export interface CheckCard {
+  readonly kind: 'check';
+  readonly check: Check;
+}
+
+export type Item = Action | Answer | CheckCard | DecisionCard | Message | Note;
 
 /** A message that the agent has not read yet. */
 export function waits(item: Item): boolean {

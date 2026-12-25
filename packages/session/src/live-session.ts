@@ -4,6 +4,7 @@ import type { JobRecord, SessionRow } from '@udon/workspace';
 
 import type { DecisionDesk } from './decision-desk.ts';
 import { openHelpers } from './helpers.ts';
+import type { Helpers } from './helpers.ts';
 import type { OpenSessionOptions, UdonSession } from './options.ts';
 import { toHistory, toUsage, translate } from './translate.ts';
 import type { Workplace } from './workplace.ts';
@@ -18,6 +19,7 @@ export interface SessionParts {
   readonly row: SessionRow;
   /** The record gets a new session with its first message, so it never holds an empty one. */
   readonly isNew: boolean;
+  readonly hasChecks: boolean;
   readonly hasSideNotes: boolean;
   readonly onEvent: OpenSessionOptions['onEvent'];
   readonly keepServers: () => void;
@@ -30,6 +32,7 @@ export interface SessionParts {
 /** Makes the session that a screen uses from the parts that `openSession` opened. */
 export function createSession({
   desk,
+  hasChecks,
   hasSideNotes,
   onEvent,
   pi,
@@ -41,7 +44,9 @@ export function createSession({
 }: SessionParts): UdonSession {
   let { isNew, notice } = parts;
   let isWorking = false;
-  const helpers = openHelpers(pi, { isOn: hasSideNotes, onEvent, record, row });
+  const { cleanCheck } = place;
+  const beside = { cleanCheck, hasChecks, hasSideNotes, onEvent, record, row };
+  const helpers = openHelpers(pi, beside);
   resources.defer(helpers.close);
   resources.defer(async () => desk.close());
   const history = [...toHistory(pi.messages), ...helpers.history, ...desk.history];
@@ -53,10 +58,9 @@ export function createSession({
       isNew = false;
     }
     record.noteUse(row.id);
-    const text = notice + desk.startTurn() + message;
+    const text = notice + desk.startTurn() + helpers.startTurn() + message;
     notice = '';
     record.forgetServers(row.id);
-    helpers.startTurn();
     isWorking = true;
     const { outcome, reason } = await runTurn(pi, text);
     isWorking = false;
@@ -68,12 +72,12 @@ export function createSession({
   return {
     ...createLimits(record, row.id),
     ...createPlaceCalls(place),
-    ...desk.calls,
+    ...createDeskCalls(desk, helpers),
+    ...helpers.calls,
     abort: async () => pi.abort(),
     history,
     id: row.id,
     keepServers: parts.keepServers,
-    readSideNote: helpers.readSideNote,
     resume: async () => send(GO_ON),
     send,
     steer: (message) => {
@@ -83,9 +87,20 @@ export function createSession({
       helpers.deliver(message);
       return true;
     },
-    suggest: helpers.suggest,
-    takeUnread: helpers.takeUnread,
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
+  };
+}
+
+function createDeskCalls(
+  { calls }: DecisionDesk,
+  { noteChange }: Pick<Helpers, 'noteChange'>,
+): DecisionDesk['calls'] {
+  return {
+    ...calls,
+    changeDecision: async (id, way) => {
+      await calls.changeDecision(id, way);
+      noteChange();
+    },
   };
 }
 

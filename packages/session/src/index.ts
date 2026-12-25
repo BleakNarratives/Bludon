@@ -9,6 +9,7 @@ export { proveEnvironment } from './prove.ts';
 export { SETUP_MESSAGE } from './setup.ts';
 export { openSession } from './session.ts';
 export type {
+  CheckOrder,
   FileChoice,
   OpenSessionOptions,
   Place,

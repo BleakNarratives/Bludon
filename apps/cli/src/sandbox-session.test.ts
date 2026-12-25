@@ -278,7 +278,7 @@ async function makeOld({ home }: Desk): Promise<void> {
   );
   using database = new Database(file, { strict: true });
   database.run('DROP TABLE jobs; DROP INDEX open_commands; ALTER TABLE commands DROP COLUMN rest');
-  for (const column of ['stop_reason', 'away', 'side_note', 'decisions']) {
+  for (const column of ['stop_reason', 'away', 'side_note', 'decisions', 'last_check']) {
     database.run(`ALTER TABLE sessions DROP COLUMN ${column}`);
   }
   const tables = 'trusted_ports trusted_projects given_secrets project_places recipe_projects';

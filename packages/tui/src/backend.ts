@@ -76,6 +76,8 @@ export interface Conversation {
   /** An agent goes another way. The `decisions` events say how it goes. */
   readonly changeDecision: (id: string, way: string) => Promise<void>;
   readonly stopDecision: () => Promise<void>;
+  /** Checks the project in a clean sandbox. The `check` events say how it goes. `look` only finds out if the last one is old. */
+  readonly check: (order: 'look' | 'run' | 'stop') => Promise<void>;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
   /** Gives nothing when the session works in the project itself. */

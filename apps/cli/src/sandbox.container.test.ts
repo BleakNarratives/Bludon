@@ -150,6 +150,7 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
   record.run('ALTER TABLE sessions DROP COLUMN away');
   record.run('ALTER TABLE sessions DROP COLUMN side_note');
   record.run('ALTER TABLE sessions DROP COLUMN decisions');
+  record.run('ALTER TABLE sessions DROP COLUMN last_check');
   record.run('PRAGMA user_version = 3');
 
   const { events } = await desk.run(['resume', 'again'], [{ text: 'Hello.' }]);

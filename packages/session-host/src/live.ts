@@ -1,9 +1,10 @@
 import type { Outcome, UdonEvent } from '@udon/events';
-import type { OpenSessionOptions, UdonSession } from '@udon/session';
+import type { UdonSession } from '@udon/session';
 
 import { Asking } from './asking.ts';
 import { Background, describeLimit, noteEnd } from './background.ts';
 import type { BackgroundLimits } from './background.ts';
+import type { Hooks, OpenHosted } from './open-hosted.ts';
 import type {
   Closing,
   OpenedSession,
@@ -12,13 +13,6 @@ import type {
   WantedSession,
 } from './protocol.ts';
 import { Story } from './story.ts';
-
-type Hooks = Required<
-  Pick<OpenSessionOptions, 'mayGoOn' | 'onEvent' | 'onRecipe' | 'onRemote' | 'onStep'>
->;
-
-/** Opens the engine. Only the command knows the providers. */
-export type OpenHosted = (wanted: WantedSession, hooks: Hooks) => Promise<UdonSession>;
 
 /**
  * One session that lives without a screen. It ends when no screen is there and nothing is left to
@@ -172,7 +166,7 @@ export class LiveSession {
         if (this.#closing === undefined) {
           noteEnd(session, outcome, this.#story.events);
         }
-        void this.#goOn(outcome);
+        void this.#goOn(outcome, true);
       }
     }
   }
@@ -261,15 +255,21 @@ export class LiveSession {
   }
 
   /** Without a screen, nobody else gives the agent the messages that it has not read. */
-  async #goOn(outcome: Outcome): Promise<boolean> {
+  async #goOn(outcome: Outcome, isAway = false): Promise<boolean> {
     const next = outcome === 'done' ? await this.#takeLast() : [];
     if (next.length > 0 && this.#closing === undefined) {
       this.#workAway(await this.use());
       void this.send(next.join('\n\n'));
       return true;
     }
-    // Somebody can come back while the session still opens.
-    if (this.#screen === undefined) {
+    if (isAway) {
+      this.#background.stop(false);
+      // The developer sees the result when they come back.
+      const session = await this.#opening;
+      await session?.waitForCheck();
+    }
+    // Somebody can come back in the meantime, and the agent can work for them again.
+    if (this.#screen === undefined && this.#turn === undefined) {
       await this.close();
     }
     return this.#closing === undefined;

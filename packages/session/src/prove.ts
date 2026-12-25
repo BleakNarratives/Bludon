@@ -48,7 +48,7 @@ export async function proveEnvironment(options: ProveOptions): Promise<boolean> 
     sandboxes: options.sandboxes,
   });
   await using resources = new AsyncDisposableStack();
-  const { files, folder, sandbox } = await openBuilder(project, provider, resources);
+  const { files, folder, sandbox } = await openBuilder(project, { provider }, resources);
   // The gate reads the same copy, so the developer allows exactly what runs here.
   const recipe = await loadRecipe(folder);
   // Who tries a recipe allows its commands. The secrets need a yes of their own.

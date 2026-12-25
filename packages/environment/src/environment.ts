@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { describePrograms, STOP_PROGRAMS } from './programs.ts';
 import { readRecipe, RECIPE_FILE } from './recipe.ts';
 import type { Recipe } from './recipe.ts';
+import { LIST_DONE, readDone, writeStep } from './step-script.ts';
 import { listSteps, TOOL_VARIABLES } from './steps.ts';
 import type { FileIds, Step } from './steps.ts';
 
@@ -11,8 +12,6 @@ const TIME_LIMIT_SECONDS = 1800;
 const MS_PER_SECOND = 1000;
 /** The reason of a failure is usually at the end. */
 const LAST_CHARS = 3000;
-/** Outside of the project. A new sandbox does not have it, so it runs all steps. */
-const STATE = '"$HOME/.local/state/udon/steps"';
 
 const variables = z.record(z.string(), z.string());
 
@@ -41,6 +40,8 @@ export interface Prepared {
   readonly note?: string;
   /** Something was installed, so a new saved state makes the next start faster. */
   readonly hasInstalled: boolean;
+  /** The sandbox has the result of another recipe, and `refusesOld` was on. */
+  readonly isOld?: boolean;
 }
 
 export interface EnvironmentOptions {
@@ -52,6 +53,8 @@ export interface EnvironmentOptions {
   readonly loadRecipe: () => Promise<LoadedRecipe | undefined>;
   /** Leaves out the steps that need a secret, because the result goes into a saved state. */
   readonly isForSaving?: boolean;
+  /** Runs nothing in a sandbox with the result of another recipe, because it is not clean. */
+  readonly refusesOld?: boolean;
   readonly onNews: (news: StepNews) => void;
   readonly onOutput?: (chunk: Buffer) => void;
   /** Stops the step that runs. */
@@ -82,6 +85,7 @@ class Preparing {
   /** The steps that started a program. */
   readonly #started = new Map<string, string>();
   #hasInstalled = false;
+  #isOld = false;
   /** The same step fails again until something changes. */
   #failed = '';
 
@@ -102,6 +106,7 @@ class Preparing {
     return {
       env: { ...this.#secrets, ...this.#env },
       hasInstalled: this.#hasInstalled,
+      ...(this.#isOld && { isOld: true }),
       ...(notes.length > 0 && { note: notes.join('\n') }),
       ...(problem !== undefined && problem !== '' && { problem }),
     };
@@ -128,14 +133,12 @@ class Preparing {
       if (loaded === undefined) {
         return undefined;
       }
-      for (const step of this.#listSteps(readRecipe(loaded.text), files)) {
-        const problem = await this.#runStep(step);
-        if (problem !== undefined) {
-          return problem;
-        }
+      const steps = this.#listSteps(readRecipe(loaded.text), files);
+      if (this.#options.refusesOld === true && (await this.#hasOld(steps))) {
+        this.#isOld = true;
+        return '';
       }
-      this.#failed = '';
-      return undefined;
+      return await this.#runAll(steps);
     } catch (error) {
       const problem = error instanceof Error ? error.message : String(error);
       if (this.#options.signal.aborted || !this.#isNew(problem)) {
@@ -150,6 +153,24 @@ class Preparing {
     const steps = listSteps(recipe, files, Object.keys(this.#secrets).toSorted());
     const isPartial = this.#options.isForSaving === true && recipe.secrets.length > 0;
     return isPartial ? steps.filter(({ getsSecrets }) => !getsSecrets) : steps;
+  }
+
+  async #runAll(steps: readonly Step[]): Promise<string | undefined> {
+    for (const step of steps) {
+      const problem = await this.#runStep(step);
+      if (problem !== undefined) {
+        return problem;
+      }
+    }
+    this.#failed = '';
+    return undefined;
+  }
+
+  /** The sandbox has the result of a step that is not in the recipe like this. */
+  async #hasOld(steps: readonly Step[]): Promise<boolean> {
+    this.#done ??= await this.#readDone();
+    const keys = new Map(steps.map(({ key, name }) => [name, key]));
+    return this.#done.entries().some(([name, key]) => keys.get(name) !== key);
   }
 
   /** Tells each failure once. */
@@ -206,15 +227,8 @@ class Preparing {
   }
 
   async #readDone(): Promise<Map<string, string>> {
-    const { output } = await this.#ask(
-      `cd ${STATE} 2> /dev/null || exit 0; for name in *.key; do echo "\${name%.key} $(cat "$name")"; done`,
-    );
-    return new Map(
-      output.split('\n').map((line) => {
-        const [name = '', key = ''] = line.split(' ');
-        return [name, key];
-      }),
-    );
+    const { output } = await this.#ask(LIST_DONE);
+    return readDone(output);
   }
 
   async #ask(
@@ -265,31 +279,4 @@ export function openEnvironment(options: EnvironmentOptions): Environment {
     prepare: async () => afterLast(async () => preparing.run()),
     stop: async () => afterLast(async () => preparing.stop()),
   };
-}
-
-/**
- * A step that ended well leaves its key. What it starts in the background must not hold the lock.
- * Bash ignores `set -e` in a group before `||`, so the exit code has a line of its own.
- */
-function writeStep({ key, name, program, script }: Step): string {
-  if (program !== undefined) {
-    return `
-      mkdir -p ${STATE} && exec 9> ${STATE}/lock && flock 9 || exit 1
-      (
-${script}
-      ) 9>&-
-    `;
-  }
-  return `
-    state=${STATE}
-    mkdir -p "$state" && exec 9> "$state/lock" && flock 9 || exit 1
-    [ "$(cat "$state/${name}.key" 2> /dev/null)" != ${key} ] || exit 0
-    rm -f "$state/${name}.key"
-    (
-${script}
-    ) 9>&-
-    code=$?
-    [ "$code" = 0 ] || exit "$code"
-    echo ${key} > "$state/${name}.key"
-  `;
 }

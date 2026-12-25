@@ -1,4 +1,5 @@
 import type { OpenPort, Place } from './backend.ts';
+import { describeCheck } from './check-words.ts';
 import { countDecisions, findOpen } from './decision-words.ts';
 import type { Facts } from './facts.ts';
 import type { Label } from './status.ts';
@@ -36,9 +37,20 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
     ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
     createLimit('context', contextPercent, 'works'),
     ...createDecisions(facts),
+    ...createCheck(facts),
     ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
     ...(weekPercent === undefined ? [] : [createLimit('week', weekPercent)]),
   ];
+}
+
+/** The last check in a clean sandbox. */
+function createCheck({ check }: Facts): readonly Label[] {
+  if (check === undefined) {
+    return [];
+  }
+  const { role, sign, word } = describeCheck(check);
+  const isOld = check.isOld && check.state !== 'runs';
+  return [{ command: 'check', role, text: `${sign} check ${isOld ? 'is old' : word}` }];
 }
 
 /** Those that wait for the developer. */

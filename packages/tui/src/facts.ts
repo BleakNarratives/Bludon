@@ -1,4 +1,4 @@
-import type { Decision, SideNote, UdonEvent } from '@udon/events';
+import type { Check, Decision, SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
@@ -10,6 +10,8 @@ export interface Facts {
   readonly contextPercent?: number;
   readonly sessionPercent?: number;
   readonly weekPercent?: number;
+  /** The last check in a clean sandbox. */
+  readonly check?: Check;
   /** What the agent decided without the developer. */
   readonly decisions?: readonly Decision[];
   /** What the developer may have missed, and has not opened yet. */
@@ -21,7 +23,13 @@ export function readFacts(
     UdonEvent,
     {
       type:
-        'context' | 'decisions' | 'limits' | 'session_opened' | 'side_note_closed' | 'side_note';
+        | 'check'
+        | 'context'
+        | 'decisions'
+        | 'limits'
+        | 'session_opened'
+        | 'side_note_closed'
+        | 'side_note';
     }
   >,
 ): Facts {
@@ -32,6 +40,9 @@ export function readFacts(
         model: { id: event.model, name: event.modelName },
         sandbox: event.sandbox,
       };
+    }
+    case 'check': {
+      return { check: event.check };
     }
     case 'context': {
       return event.percent === null ? {} : { contextPercent: event.percent };

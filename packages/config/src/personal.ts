@@ -20,6 +20,8 @@ const config = z.strictObject({
       minutes: z.number().positive().max(MAX_MINUTES).default(MINUTES),
     })
     .prefault({}),
+  /** Checks the project in a clean sandbox on this computer after each turn that changed a file. */
+  'check-after-turn': z.boolean().default(true),
   /** A second look at the work finds what the developer may have missed. It costs model calls. */
   'side-notes': z.boolean().default(true),
 });

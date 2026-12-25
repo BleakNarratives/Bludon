@@ -31,6 +31,7 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       break;
     }
     case 'apply':
+    case 'check':
     case 'clean':
     case 'decisions':
     case 'questions': {

@@ -1362,12 +1362,41 @@ Source: https://ironbee.ai
 
 ## Checks and CI
 
-Proposed, not confirmed by the user.
+### The check in a clean sandbox
+
+Built on 2026-12-25. The agent can install a package or leave a file in its sandbox, and then the tests pass only there. So Udon checks the work in another place:
+
+- After a turn that changed a file, Udon makes a new sandbox with the files of the session, runs the recipe, and then `check`. The agent never had this sandbox. The same happens after the agent changed a decision.
+- It looks at the content of the files, so it also sees what a command changed. A turn without a change starts no check.
+- It works in the background, and the developer can go on. A newer change stops the old check and starts another one.
+- The evidence is the command, its exit code, the time, the place, the number of files and the output. Udon reads the exit code itself. What the agent says about its tests does not count.
+- When a file changes later, the result stays and says that it is old.
+- `/check` shows the evidence. `r` runs the check again, `s` stops it, and `enter` after a failure writes a message to the agent, which the developer can change and send.
+- After a failure, the agent hears the result with the next message of the developer. It does not start to repair on its own, because that costs money and the developer may want something else.
+- When Udon could not make the sandbox, the agent hears nothing, because it cannot repair that.
+- The sandbox starts from the saved image of the project when all of its steps are still the same. A builder made that image, not the agent. When one step is different, the check starts from an empty sandbox.
+- On another computer, for example Sail, the check costs money. So it runs there only with `/check`.
+- Without a wall, without `check` in the recipe, or before the developer allowed the recipe, there is no check. `/check` then says why.
+- A session without a screen waits for its check before it closes. `udon run` has no check.
+- `check-after-turn: false` in `~/.config/udon/config.yaml` turns off the automatic one.
+- The session keeps the last check, also after `--resume`.
+
+**A pass says nothing about the tests that did not run.** The tests of Udon that need Docker do not run in a sandbox, because it has none. Test tools do not call that a failure. So Udon counts these tests in the output and shows the number next to the result.
+It knows the words of the usual tools, for example `20 skip`. A tool with other words, or a test that says nothing, stays unseen. When a tool says several numbers, Udon shows the largest one.
+
+Not there yet:
+
+- The commit in the evidence. It needs the steps of a pull request, see below.
+- A file that the agent forgot to add to a commit does not count as missing, because the check gets the files as the sync sends them. A file that git ignores is not there, so the check finds work that needs it.
+
+Proposed for later, not confirmed by the user: a check with tests that did not run is no proof for these tests. CI runs them, or Udon runs them in a place that has what they need.
+
+The rest of this section is proposed, not confirmed by the user.
 
 ### Do not run a passed check again
 
 1. The work is finished and committed. Udon updates the branch with the base branch.
-2. Udon makes a clean checkout of that commit in a fresh sandbox. It runs the checks there itself and reads the exit codes.
+2. Udon makes a clean checkout of that commit in a fresh sandbox, as `/check` does with the files of a session. It runs the checks there itself and reads the exit codes.
    A result that an agent reports is never proof.
 3. Udon records the proof: commit, base commit, command, sandbox image, result, log.
 4. Udon pushes the commit and reports each check to the code host as a commit status for that commit.

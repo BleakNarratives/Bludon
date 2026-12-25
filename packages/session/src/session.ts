@@ -51,6 +51,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   }
   return createSession({
     desk,
+    hasChecks: options.hasChecks ?? false,
     hasSideNotes: options.hasSideNotes ?? false,
     isNew,
     keepServers,

@@ -1,12 +1,12 @@
 import { clean } from '@udon/events';
 import type { FileQuestion, Outcome, UdonEvent } from '@udon/events';
 
-import { showDecisions } from './decision-items.ts';
+import { showCards } from './cards.ts';
 import { readFacts } from './facts.ts';
 import type { Facts } from './facts.ts';
 import { readFailure, waits } from './items.ts';
 import type { Item } from './items.ts';
-import { describeNews } from './news.ts';
+import { describeNews, isBad, isNews } from './news.ts';
 import type { News } from './news.ts';
 import { findRunningStep, stopSteps } from './steps.ts';
 
@@ -100,16 +100,11 @@ export class Transcript {
   }
 
   public apply(event: UdonEvent): void {
+    if (isNews(event)) {
+      this.#tell(event);
+      return;
+    }
     switch (event.type) {
-      case 'environment':
-      case 'files_waiting':
-      case 'leftover_command':
-      case 'retrying':
-      case 'session_opened':
-      case 'sync_failed': {
-        this.#tell(event);
-        break;
-      }
       case 'user_message': {
         this.say(event.text, false);
         break;
@@ -135,6 +130,7 @@ export class Transcript {
         this.#endCall(event);
         break;
       }
+      case 'check':
       case 'context':
       case 'decisions':
       case 'limits':
@@ -159,9 +155,7 @@ export class Transcript {
 
   #noteFacts(event: Parameters<typeof readFacts>[0]): void {
     this.#facts = { ...this.#facts, ...readFacts(event) };
-    if (event.type === 'decisions') {
-      showDecisions(this.#items, event.decisions, this.#lastIndex);
-    }
+    showCards(this.#items, event, this.#lastIndex);
   }
 
   #noteStep({ reason, seconds, state, title }: EventOf<'environment'>): void {
@@ -292,8 +286,4 @@ export class Transcript {
       }
     }
   }
-}
-
-function isBad(event: News): boolean {
-  return event.type === 'files_waiting' || event.type === 'sync_failed';
 }

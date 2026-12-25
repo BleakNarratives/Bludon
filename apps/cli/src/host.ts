@@ -8,7 +8,11 @@ import { findHome, listSandboxes, PLUGINS } from './home.ts';
 /** Runs the engine of one session in this process, which belongs to no terminal. */
 export async function host(id: string): Promise<void> {
   const home = findHome();
-  const { background, 'side-notes': hasSideNotes } = await readConfig(home);
+  const {
+    background,
+    'check-after-turn': hasChecks,
+    'side-notes': hasSideNotes,
+  } = await readConfig(home);
   await hostSession({
     home,
     limits: { atOnce: background['at-once'], minutes: background.minutes },
@@ -16,6 +20,7 @@ export async function host(id: string): Promise<void> {
       openSession({
         ...wanted,
         ...hooks,
+        hasChecks,
         hasSideNotes,
         home,
         newId: id,

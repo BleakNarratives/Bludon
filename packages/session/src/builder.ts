@@ -2,11 +2,12 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { Sandbox, SandboxProvider } from '@udon/provider-api';
+import type { Sandbox, SandboxProvider, StateName } from '@udon/provider-api';
 import { copyProject, openSharedFiles } from '@udon/workspace';
 import type { SharedFiles } from '@udon/workspace';
 
 import { prepareSandbox } from './environment.ts';
+import { forgetCommits } from './forget-commits.ts';
 import { nameState } from './saved-state.ts';
 
 /**
@@ -20,7 +21,7 @@ export async function buildState(
   signal: AbortSignal,
 ): Promise<void> {
   await using resources = new AsyncDisposableStack();
-  const { files, folder, sandbox } = await openBuilder(project, provider, resources);
+  const { files, folder, sandbox } = await openBuilder(project, { provider }, resources);
   const environment = resources.use(
     prepareSandbox(
       files,
@@ -59,18 +60,27 @@ export interface Copy {
   readonly sandbox: Sandbox;
 }
 
-/** Opens an empty sandbox with a copy of the project. All of it goes with `resources`. */
+export interface Start {
+  readonly provider: SandboxProvider;
+  /** A saved state, which it starts with when it is there. */
+  readonly from?: StateName | undefined;
+}
+
+/** Opens a sandbox that nobody used, with a copy of the project. All of it goes with `resources`. */
 export async function openBuilder(
   project: string,
-  provider: SandboxProvider,
+  { from, provider }: Start,
   resources: AsyncDisposableStack,
 ): Promise<Copy> {
   const root = await realpath(await mkdtemp(path.join(tmpdir(), 'udon-environment-')));
   resources.defer(async () => rm(root, { force: true, recursive: true }));
   const folder = path.join(root, 'copy', path.basename(project));
   await copyProject(project, folder);
-  const sandbox = await provider.create({ isTemporary: true });
+  const sandbox = await provider.create({ from, isTemporary: true });
   resources.defer(sandbox.destroy);
+  if (from !== undefined) {
+    await forgetCommits(sandbox);
+  }
   if (sandbox.isOnSharedMachine) {
     throw new Error(
       'This sandbox has no wall, so the recipe would install things on your computer. Use a container.',

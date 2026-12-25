@@ -1,6 +1,6 @@
 import { WorkLeftError } from '@udon/events';
 import type { Outcome } from '@udon/events';
-import type { FileChoice, Place, UdonSession } from '@udon/session';
+import type { CheckOrder, FileChoice, Place, UdonSession } from '@udon/session';
 import { RpcTarget } from 'capnweb';
 import type { RpcStub } from 'capnweb';
 
@@ -95,6 +95,11 @@ export class Door extends RpcTarget {
   public async stopDecision(): Promise<void> {
     const session = await this.#live.use();
     session.stopDecision();
+  }
+
+  public async check(order: CheckOrder): Promise<void> {
+    const session = await this.#live.use();
+    await session.check(order);
   }
 
   public async settleFile(file: string, choice: FileChoice): Promise<void> {

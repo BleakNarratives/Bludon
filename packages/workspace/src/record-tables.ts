@@ -1,5 +1,5 @@
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-export const RECORD_FORMAT = 14;
+export const RECORD_FORMAT = 15;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -93,6 +93,9 @@ const SIDE_NOTES = `
 /** What the agent decided without the developer. NULL when there was nothing. */
 const DECISIONS = 'ALTER TABLE sessions ADD COLUMN decisions TEXT';
 
+/** The last check in a clean sandbox. NULL when there was none. */
+const CHECKS = 'ALTER TABLE sessions ADD COLUMN last_check TEXT';
+
 export const STEPS = [
   TABLES,
   JOBS,
@@ -108,4 +111,5 @@ export const STEPS = [
   AWAY,
   SIDE_NOTES,
   DECISIONS,
+  CHECKS,
 ] as const;

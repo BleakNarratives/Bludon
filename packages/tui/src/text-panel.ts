@@ -97,11 +97,9 @@ export class TextPanel implements Panel {
       this.#onEsc();
       return true;
     }
-    const steps = STEPS.get(name);
-    if (steps !== undefined) {
-      this.#box.scrollBy(steps);
-    }
-    return steps !== undefined;
+    const steps = readScrollKey(name);
+    this.#box.scrollBy(steps);
+    return steps !== 0;
   }
 
   public repaint(theme: Theme): void {
@@ -117,6 +115,11 @@ export class TextPanel implements Panel {
   public close(): void {
     this.root.destroyRecursively();
   }
+}
+
+/** How many lines a key goes down. Zero for another key. */
+export function readScrollKey(name: string): number {
+  return STEPS.get(name) ?? 0;
 }
 
 function isEnter({ name }: KeyEvent): boolean {

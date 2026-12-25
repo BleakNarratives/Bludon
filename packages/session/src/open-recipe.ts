@@ -2,6 +2,8 @@ import type { Sandbox } from '@udon/provider-api';
 import type { SharedFiles } from '@udon/workspace';
 
 import { buildState } from './builder.ts';
+import { createCleanCheck } from './clean-check.ts';
+import type { CleanCheck } from './clean-check.ts';
 import { prepareSandbox } from './environment.ts';
 import type { SandboxEnvironment } from './environment.ts';
 import { tryRecipe } from './try-recipe.ts';
@@ -9,8 +11,12 @@ import type { TryRecipe } from './try-recipe.ts';
 import type { SandboxPlaceOptions } from './workplace.ts';
 
 export interface RecipeEnvironment extends SandboxEnvironment {
-  /** Tries another recipe in an empty sandbox of the same kind. */
-  readonly tryRecipe: TryRecipe;
+  /** What a session does with the recipe. */
+  readonly calls: Pick<SandboxEnvironment, 'prepare'> & {
+    /** Tries another recipe in an empty sandbox of the same kind. */
+    readonly tryRecipe: TryRecipe;
+    readonly cleanCheck: CleanCheck;
+  };
 }
 
 /**
@@ -18,7 +24,7 @@ export interface RecipeEnvironment extends SandboxEnvironment {
  * for the next one. Without a wall, a recipe would install things on the computer of the developer.
  */
 export function openRecipe(
-  { gate, onEvent, project, provider }: SandboxPlaceOptions,
+  { gate, onEvent, project, provider, record }: SandboxPlaceOptions,
   sandbox: Sandbox,
   { files, folder }: { readonly files: SharedFiles; readonly folder: string },
 ): RecipeEnvironment | undefined {
@@ -50,8 +56,12 @@ export function openRecipe(
   const building = build();
   return {
     ...environment,
-    tryRecipe: async (text, watcher, signal) =>
-      tryRecipe(text, { ...watcher, folder, provider, signal }),
+    calls: {
+      cleanCheck: createCleanCheck({ files, folder, gate, project, provider, record }),
+      prepare: environment.prepare,
+      tryRecipe: async (text, watcher, signal) =>
+        tryRecipe(text, { ...watcher, folder, provider, signal }),
+    },
     [Symbol.asyncDispose]: async () => {
       closing.abort();
       await environment[Symbol.asyncDispose]();

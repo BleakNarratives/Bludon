@@ -2,11 +2,13 @@ import type { Outcome, UdonEvent } from '@udon/events';
 import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
 import type { Delivery } from '@udon/workspace';
 
+import type { CheckOrder } from './checks.ts';
 import type { Place } from './describe-place.ts';
 import type { AskRemote } from './find-provider.ts';
 import type { RecipeDialog } from './recipe-gate.ts';
 import type { FileChoice } from './workplace.ts';
 
+export type { CheckOrder } from './checks.ts';
 export type { Place } from './describe-place.ts';
 export type { RecipeDialog } from './recipe-gate.ts';
 export type { FileChoice } from './workplace.ts';
@@ -46,6 +48,8 @@ export interface OpenSessionOptions {
   readonly resume?: string | undefined;
   /** A second look at the work finds what the developer may have missed. It needs a screen that stays. */
   readonly hasSideNotes?: boolean | undefined;
+  /** Checks the project in a clean sandbox after each turn that changed a file. It needs a screen that stays. */
+  readonly hasChecks?: boolean | undefined;
   readonly onEvent: (event: UdonEvent) => void;
   /** Says what the developer waits for. The events come only when the session is open. */
   readonly onStep?: ((step: OpenStep) => void) | undefined;
@@ -93,6 +97,13 @@ export interface UdonSession extends AsyncDisposable {
   readonly changeDecision: (id: string, way: string) => Promise<void>;
   /** Stops the changes that run or wait. The files stay as they were. */
   readonly stopDecision: () => void;
+  /**
+   * Checks the project in a clean sandbox. The `check` events say how it goes, so this does not
+   * wait for the end. Rejects with the reason when a check cannot start.
+   */
+  readonly check: (order: CheckOrder) => Promise<void>;
+  /** Waits for the end of the check that runs, or that is about to start. */
+  readonly waitForCheck: () => Promise<void>;
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: FileChoice) => Promise<void>;
   /**

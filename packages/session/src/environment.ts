@@ -9,7 +9,7 @@ import type { RecipeGate } from './recipe-gate.ts';
 
 export interface PrepareOptions extends Pick<
   EnvironmentOptions,
-  'isForSaving' | 'onNews' | 'onOutput'
+  'isForSaving' | 'onNews' | 'onOutput' | 'refusesOld'
 > {
   /** Without it, the recipe runs at once and gets no secrets. */
   readonly gate?: Pick<RecipeGate, 'load'>;
@@ -29,7 +29,7 @@ export function prepareSandbox(
   { list, runner }: { readonly list: SharedFiles['list']; readonly runner: CommandRunner },
   /** The project on this computer, and in the sandbox. */
   { own, there }: { readonly own: string; readonly there: string },
-  { gate, isForSaving = false, onNews, onOutput }: PrepareOptions,
+  { gate, isForSaving = false, onNews, onOutput, refusesOld = false }: PrepareOptions,
 ): SandboxEnvironment {
   const closing = new AbortController();
   const environment = openEnvironment({
@@ -49,6 +49,7 @@ export function prepareSandbox(
     },
     onNews,
     ...(onOutput !== undefined && { onOutput }),
+    refusesOld,
     runner,
     signal: closing.signal,
   });
