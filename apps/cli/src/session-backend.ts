@@ -137,6 +137,9 @@ async function describe(home: string, session: FoundSession): Promise<EarlierSes
 
 /** Another process has the session. It can work there without a screen. */
 function nameState(status: SessionStatus | undefined): EarlierSession['state'] {
+  if (status?.isClosing === true) {
+    return 'closed';
+  }
   if (status === undefined || status.hasScreen) {
     return 'elsewhere';
   }

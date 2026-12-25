@@ -1,4 +1,4 @@
-export { openRecord } from './record.ts';
+export { Holds, openRecord } from './record.ts';
 export type {
   JobPlace,
   OldJob,

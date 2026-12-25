@@ -50,7 +50,7 @@ export interface ConnectOptions extends ScreenDialogs {
   readonly command: readonly string[];
   /** The folder of the project. */
   readonly folder: string;
-  /** Stops waiting for a session that opens. Its process then closes on its own. */
+  /** The program ends, so it waits for nothing more. The process of the session closes on its own. */
   readonly signal: AbortSignal;
 }
 
@@ -97,9 +97,18 @@ async function tryToOpen(options: ConnectOptions): Promise<HostedSession | undef
     if ('workLeft' in opened) {
       throw new WorkLeftError(opened.workLeft);
     }
+    void closeOnSignal(options.signal, { door, ended, socket });
     const { history, id, isWorking, stopReason, waiting } = opened;
-    const ends = createEnds(door, socket, ended);
-    return { ...createCalls(door), ...ends, ended, history, id, isWorking, stopReason, waiting };
+    return {
+      ...createCalls(door),
+      ...createEnds(door, socket, ended),
+      ended,
+      history,
+      id,
+      isWorking,
+      stopReason,
+      waiting,
+    };
   } catch (error) {
     socket.end();
     throw error;
@@ -136,6 +145,26 @@ export async function stopSession(home: string, sessionId: string): Promise<void
   await askWhenThere(new RpcSession<Door>(createWire(socket)).getRemoteMain().close());
   socket.end();
   await ended;
+}
+
+/** Asks for the end of the session, and does not wait for it. */
+async function closeOnSignal(
+  signal: AbortSignal,
+  {
+    door,
+    ended,
+    socket,
+  }: { readonly door: RpcStub<Door>; readonly ended: Promise<void>; readonly socket: Socket },
+): Promise<void> {
+  const close = (): void => {
+    void askWhenThere(door.close());
+    socket.end(() => {
+      socket.destroy();
+    });
+  };
+  signal.addEventListener('abort', close);
+  await ended;
+  signal.removeEventListener('abort', close);
 }
 
 function createCalls(

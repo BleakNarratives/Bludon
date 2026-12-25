@@ -7,6 +7,7 @@ import { writeRecipe } from './recipe.fixture.ts';
 setDefaultTimeout(240_000);
 
 const ANSWER = [{ text: 'Hello.' }] as const;
+const LOOK = { args: { command: 'true' }, tool: 'bash' } as const;
 
 describe('a session without a named sandbox', () => {
   it('works in the folder of a project that has no recipe, and says so', async () => {
@@ -91,6 +92,36 @@ describe('a session without a named sandbox', () => {
 
       expect(question).toContain('with its sandbox');
       expect({ after, before }).toStrictEqual({ after: false, before: true });
+    },
+  );
+
+  it.skipIf(Bun.which('docker') === null)(
+    'leaves before a slow sandbox has stopped, and the next session waits for its folder',
+    async () => {
+      const desk = await createDesk();
+      const run = "trap '' TERM; touch /tmp/up; while :; do sleep 1; done";
+      await writeRecipe(
+        desk,
+        `services: { stubborn: { run: "${run}", ready: test -e /tmp/up } }\ncheck: exit 0`,
+      );
+      await desk.tell(['environment', '--sandbox', 'local:docker'], '');
+      await using screen = await desk.open([LOOK, ...ANSWER], ['--sandbox', 'local:docker']);
+      await screen.waitFor('What should');
+      await screen.press('hi\r');
+      await screen.waitFor('Hello.');
+      await screen.waitFor('What is next?');
+      const start = performance.now();
+      await screen.press('\u0003');
+      await screen.exited;
+      const seconds = (performance.now() - start) / 1000;
+      const { events } = await desk.run(['run', '--sandbox', 'local:docker', 'hi'], ANSWER);
+      const waited = (performance.now() - start) / 1000;
+      await removeSandboxes(desk);
+
+      // The service gets ten seconds to end.
+      expect(seconds).toBeLessThan(5);
+      expect(waited).toBeGreaterThan(9);
+      expect(events[0]).toMatchObject({ isCopy: false });
     },
   );
 

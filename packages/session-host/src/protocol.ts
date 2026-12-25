@@ -39,6 +39,8 @@ export interface OpenedSession {
 
 export interface SessionStatus {
   readonly hasScreen: boolean;
+  /** The screen has gone, and for example a sandbox still stops. */
+  readonly isClosing: boolean;
   /** Too many other sessions work without a screen now. */
   readonly isWaiting: boolean;
   readonly isWorking: boolean;

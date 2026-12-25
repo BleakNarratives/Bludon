@@ -92,7 +92,7 @@ exit 0
 
 export async function readMachine(sandbox: Sandbox): Promise<Machine> {
   const chunks: Buffer[] = [];
-  await sandbox.run({
+  const asked = sandbox.run({
     command: QUESTIONS,
     cwd: sandbox.folder,
     env: {},
@@ -104,6 +104,17 @@ export async function readMachine(sandbox: Sandbox): Promise<Machine> {
     },
     timeoutSeconds: TIMEOUT_SECONDS,
   });
+  try {
+    await asked;
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('timeout:')) {
+      throw new Error(
+        `The machine did not answer in ${TIMEOUT_SECONDS} seconds. It can be too busy. Try again in a moment.`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
   return parseMachine(Buffer.concat(chunks).toString(), sandbox.isOnSharedMachine);
 }
 

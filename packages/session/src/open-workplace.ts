@@ -1,7 +1,7 @@
 import { exists, rm } from 'node:fs/promises';
 
 import { findProject, refuseHome } from '@udon/workspace';
-import type { JobPlace, JobRecord, SessionRow } from '@udon/workspace';
+import type { Holds, JobPlace, JobRecord, SessionRow } from '@udon/workspace';
 
 import { findProvider } from './find-provider.ts';
 import { findState, NO_SANDBOX } from './job-places.ts';
@@ -17,8 +17,8 @@ export interface WorkplaceNeeds {
   readonly onEvent: OpenSessionOptions['onEvent'];
   readonly record: JobRecord;
   readonly row: SessionRow;
-  /** Keeps the lock of the folder until the session ends. */
-  readonly resources: AsyncDisposableStack;
+  /** Keeps the folder until the session ends. */
+  readonly holds: Holds;
 }
 
 /**
@@ -43,13 +43,11 @@ async function openHere(
   { isEarlier, project }: { readonly isEarlier: boolean; readonly project: string },
 ): Promise<Workplace> {
   const { home, moveTo, sandbox = NO_SANDBOX } = options;
-  const { record, resources, row } = needs;
+  const { holds, record, row } = needs;
   const { provider, saved } = await findEarlierPlace(home, needs, project);
   const now = isEarlier ? provider : sandbox;
   const wanted = saved?.folder ?? project;
-  const lock = record.lockFolder(wanted);
-  resources.use(lock);
-  const place = { isLocked: lock !== undefined, project, saved, wanted };
+  const place = { isLocked: await holds.takeFolder(wanted), project, saved, wanted };
   if (!isEarlier || moveTo === undefined || moveTo.place === now) {
     return openPlace(options, needs, { ...place, name: now });
   }

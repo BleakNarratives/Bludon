@@ -53,6 +53,7 @@ export class LiveSession {
   public get status(): SessionStatus {
     return {
       hasScreen: this.#screen !== undefined,
+      isClosing: this.#closing !== undefined,
       isWaiting: this.#background.isWaiting,
       isWorking: this.#turn !== undefined,
       title: this.#story.title,
@@ -145,7 +146,7 @@ export class LiveSession {
       return true;
     }
     this.#screen = undefined;
-    if (this.#isWorking) {
+    if (this.#isWorking && this.#closing === undefined) {
       this.#workAway(await this.use());
       return true;
     }

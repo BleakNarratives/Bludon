@@ -212,7 +212,8 @@ export class Talk {
       const conversation = await this.#connection.move(place, dropsWork);
       this.transcript.note(`This session works in ${place.name} now. Your files are there.`);
       this.#watch = new PlaceWatch();
-      await this.#watch.look(conversation);
+      // The move is done, also when the new machine is too busy to answer.
+      await Promise.allSettled([this.#watch.look(conversation)]);
       return undefined;
     } catch (error) {
       if (error instanceof WorkLeftError) {

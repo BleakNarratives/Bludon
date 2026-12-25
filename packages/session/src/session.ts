@@ -1,5 +1,5 @@
 import { STREAM_VERSION } from '@udon/events';
-import { openRecord } from '@udon/workspace';
+import { Holds, openRecord } from '@udon/workspace';
 
 import { createTools } from './commands.ts';
 import { findOrStartSession } from './earlier.ts';
@@ -16,9 +16,10 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   await using resources = new AsyncDisposableStack();
   const record = resources.use(await openRecord(home));
   const { conversation, isNew, model, row } = findOrStartSession(record, options);
-  resources.use(record.lockSession(row.id));
+  const holds = resources.use(new Holds(record));
+  await holds.takeSession(row.id);
   const { onEvent, start } = holdBack(options.onEvent);
-  const place = resources.use(await openWorkplace(options, { onEvent, record, resources, row }));
+  const place = resources.use(await openWorkplace(options, { holds, onEvent, record, row }));
   const background = resources.use(await openBackground(row.id, place.runner, record));
   const { leftovers } = background;
   const keepServers = (): void => {
@@ -38,6 +39,7 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
     tools: createTools({ place, record, sessionId: row.id }),
   });
   resources.defer(async () => {
+    holds.noteClosing();
     await pi.abort();
     await closePi(pi);
   });

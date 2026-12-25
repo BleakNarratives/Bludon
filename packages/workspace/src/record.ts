@@ -10,6 +10,8 @@ import { RECORD_FORMAT, STEPS } from './record-tables.ts';
 import { createTrust } from './trust.ts';
 import type { Trust } from './trust.ts';
 
+export { Holds } from './locks.ts';
+
 export type { ProjectPlaces } from './project-places.ts';
 export type { Trust } from './trust.ts';
 

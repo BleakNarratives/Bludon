@@ -489,6 +489,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - A server opens on `localhost` only. No port is open at Sail.
 - The machines have names without a meaning, and they are private to the account of the developer.
 - The tests of the adapter are only in `providers/sandbox/sail`. They start real machines, so they run only when `UDON_TEST_SAIL` names a folder with a key. The CLI does not test one provider.
+- Udon does not turn off the automatic sleep of Sail, so a machine that Udon could not put to sleep does not stay awake. Tried on 2026-12-25: after Ctrl+C a machine slept in 4 seconds. When the process of the session died before that, Sail put the machine to sleep after 63 seconds. Work that still runs in the machine keeps it awake.
 - Tried by hand on real machines: file sync, a session that sleeps and wakes, moves between Sail, the folder and Docker, and a recipe with a saved state. All of it cost less than one cent.
 - Not tried: a large project, and a connection that breaks.
 
@@ -1135,6 +1136,8 @@ Built:
 - They talk over a local socket in `~/.config/udon/run`, a folder that only the user can open. On Windows it is a named pipe, which is not tried yet.
   `capnweb` (Cloudflare, MIT, no dependencies) carries the calls in both directions. Our own part is the transport for a socket, because the package has none.
 - Ctrl+C stops the work and ends the process, as before. `/background` leaves, and the agent finishes its turn and the messages that it has not read. A closed terminal does the same as `/background`.
+- The screen waits at most one second for the end of a session. A sandbox can need longer to stop, and the process of the session does that alone.
+  A session that opens in the meantime waits for the one that closes, so it still gets its folder.
 - Ctrl+C also leaves at once while a session still opens, for example while a sandbox gets the files. The process of the session then closes the sandbox on its own.
 - The process ends when no screen is there and nothing is left to do. `udon --resume` shows such a session as "works now", and opens it in the middle of its work.
 - When the process breaks, the chat says so, and the next message opens the session again.
