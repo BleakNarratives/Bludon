@@ -133,9 +133,10 @@ test('gives a waiting message back after Ctrl+C', async () => {
   await screen.waitFor('Stopped. Write to go on.');
   await screen.waitFor('enter sends');
   await screen.press(ENTER);
+  // Once as the message, and once in the answer that repeats what the agent got.
+  await screen.waitFor('do this first', 2);
   const shown = await screen.waitFor('What is next?');
 
-  // Once as the message, and once in the answer that repeats what the agent got.
   expect(shown.split('do this first')).toHaveLength(3);
 });
 

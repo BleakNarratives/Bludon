@@ -68,7 +68,7 @@ interface Launch {
 
 /** Udon keeps its record in `udonHome`, or else next to the project. `programs` replaces PATH. */
 export async function createDesk(udonHome?: string, programs?: string): Promise<Desk> {
-  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'udon-test-')));
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), 't-')));
   const repo = path.join(root, 'repo');
   const home = udonHome ?? path.join(root, 'home');
   await Bun.write(path.join(repo, 'README.md'), '# A project\n');

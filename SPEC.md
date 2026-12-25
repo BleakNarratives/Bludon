@@ -1576,20 +1576,49 @@ Read on 2026-12-25. Other models and other jobs, so these are reasons for a tria
 | A small trained model looks at each turn, and a stronger one only when it sees a problem. As good as a strong look at each turn, with 1.4 calls and not 4.8                                      | [Drift Monitor](https://arxiv.org/html/2612.06122)                                                                    |
 | Without a check of the notes themselves, a critic loses half to two thirds of its use                                                                                                            | [Opera](https://arxiv.org/html/2609.33987v2)                                                                          |
 
-### The next design of the room, proposed
+### Trials with an expensive model
 
-The split is by decision, not by file:
+On 2026-12-25, in a copy of ESLint. Opus 5.6 is the expensive model and Haiku 5.5 the cheap one. No agent saw the tests that judged the result.
 
-- **The expensive model has the pen where something is open.** It decides, and it writes the code that holds the decision.
-- **Cheap models are its eyes and hands, all at the same moment.** They read the repository, search, run the application and the tests, and give back short findings with the place in the code. The expensive model does not read what they read, so its context stays small.
-- **A cheap model writes only where nothing is open**, for example the same change in 30 places, or a test for a behaviour that is already written down. If it finds an open question, it stops and asks.
-- **Work starts when it is known.** There is no complete plan first. The room starts with one agent and grows only when there is work that can happen at the same moment.
+First a job with much to decide and little to write: two new methods, and seven rules that use them. The code of the product changed by about 130 lines. Two runs each, and all passed all hidden tests:
+
+| Who worked                                       | Time       | List price   | Largest context of Opus |
+| ------------------------------------------------ | ---------- | ------------ | ----------------------- |
+| Opus alone                                       | 184, 230 s | $1.13, $1.20 | 124,000–125,000         |
+| Opus with helpers that read and write            | 444, 551 s | $1.24, $1.40 | 90,000–107,000          |
+| Opus only decides, helpers read, write and check | 858, 909 s | $1.25, $1.34 | 87,000–96,000           |
+
+The room lost. Opus wrote the same amount in each mode, because it put the code into the jobs of the helpers. The checker of the first room run had an error, so its time and price are too high.
+
+Then a job with much to write, the way the user described it: 24 rules lost their code and get it back from their documentation. Opus writes a short plan, one line for each rule and no code. A Haiku starts as soon as its line is there, writes the rule and its tests, and Udon runs the tests and the examples of the documentation without a model. Another Haiku checks each rule. The original code passes all 2,995 hidden tests, and empty rules pass 1,448:
+
+| Who worked       | Time    | List price | Largest context of Opus | Hidden tests  | Rules without a failure |
+| ---------------- | ------- | ---------- | ----------------------- | ------------- | ----------------------- |
+| Opus alone       | 1,486 s | $4.33      | 287,000                 | 2,937 (98.1%) | 16 of 24                |
+| Opus alone       | 1,489 s | $4.11      | 277,000                 | 2,933 (97.9%) | 16 of 24                |
+| Team, first run  | 1,313 s | $2.96      | 38,000                  | 2,879 (96.1%) | 10 of 24                |
+| Team, second run | 766 s   | $2.08      | 25,000                  | 2,869 (95.8%) | 12 of 24                |
+
+- **The team won on three of the four purposes.** In the second run it took half of the time and half of the price, and Opus had less than a tenth of the context.
+- **It is not yet as good.** About twice as many hidden tests fail as with Opus alone.
+- The second run was faster because 16 parts and not 12 worked at the same moment, and because the checker wrote its cases while the writer wrote the code.
+- **The cheap checker did not help.** In the second run it was 18% of the price, and the result was worse after its notes: 2,892 tests passed before them and 2,869 after. The writer believed notes that were wrong.
+- This job splits by itself into parts that do not need each other, so it is the best case for a team. A job with parts that need each other is not tried yet.
+
+### The design of the room
+
+The way of the work is from the user (2026-12-25): a strong model plans, and many light models each write a part at the same moment. The rest is proposed.
+
+- **The expensive model plans and decides.** It writes what all parts share, and for each part the traps and the decisions. It writes no code into the plan.
+- **A part starts when its line of the plan is there.** Nobody waits for the end of the plan. As many parts work at the same moment as the computer can carry.
+- **A cheap model writes one part**, with its tests. If it finds an open question, it stops and asks.
+- **Free checks come first**: types, lint, tests, examples. They cost nothing and are never wrong about what they saw.
+- **A note of a cheap checker never goes straight to the writer.** The expensive model reads it first and decides. The notes are short, so its context stays small. This is not tried yet.
+- **The checker works at the same moment as the writer**, and prepares its cases from the request and not from the code.
 - **News reaches an agent between two of its steps**, and only when it touches the files or the decision that the agent works with.
-- **The check has two levels.** Free signals come first: types, lint, tests, the same command again, a file outside of the job. A model looks when there is a signal, or when a part is done. A second look throws away notes that do not matter.
+- **A job with little to write stays with one agent.** There the team only costs more.
 
-Open: a cheap model that reads can miss something, and then the expensive one decides on a wrong picture.
-
-The next trial needs a large, foreign repository, with the expensive model alone against the expensive model with cheap ones. It measures the four purposes: the largest context, the hidden tests, the share of the expensive model in the price, and the time.
+The next trials: the expensive model judges the notes, and then a job with parts that need each other.
 
 ### A small context
 
