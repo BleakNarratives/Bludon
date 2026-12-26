@@ -27,6 +27,7 @@
     "verify": "bun run --parallel verify:fmt verify:lint verify:test verify:types",
     "verify:fmt": "bun fmt --check",
     "verify:lint": "bun lint",
+    "verify:quick": "bun run --parallel verify:fmt verify:lint test:light verify:types",
     "verify:test": "bun run test",
     "verify:types": "bun check"
   },

@@ -14,14 +14,20 @@ Bun does everything it can do: packages, workspaces, type check, lint, format, t
 
 ## Commands
 
-| Job                      | Command          |
-| ------------------------ | ---------------- |
-| Check everything         | `bun run verify` |
-| Fix lint and format      | `bun run fix`    |
-| Run Udon from the source | `bun run udon`   |
-| Build the executable     | `bun run build`  |
+| Job                      | Command                |
+| ------------------------ | ---------------------- |
+| Check everything         | `bun run verify`       |
+| Check without containers | `bun run verify:quick` |
+| Fix lint and format      | `bun run fix`          |
+| Run Udon from the source | `bun run udon`         |
+| Build the executable     | `bun run build`        |
 
-`bun run verify` must pass before each commit. The git hook runs it.
+The git hooks run the checks, so do not run all of them yourself before a commit:
+
+- A commit runs `bun run verify:quick`. That is all without the container tests. When it touches a sandbox, a container, the sync or a dependency, it runs `bun run verify`. The list is in `.githooks/pre-commit`: keep it right when files move.
+- A push always runs `bun run verify`.
+
+While you work, run only the tests of what you change.
 
 ## Code
 
