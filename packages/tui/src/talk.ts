@@ -7,6 +7,7 @@ import type { ConnectionEvents, Opening } from './connection.ts';
 import { describeBrought, describeNothingToBring } from './describe-brought.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
+import { SessionName } from './session-name.ts';
 import { Transcript } from './transcript.ts';
 import { Turns } from './turns.ts';
 
@@ -16,6 +17,7 @@ export interface TalkEvents extends Omit<ConnectionEvents, 'onEvent'> {
 
 /** One session on the screen. It opens the engine with the first message. */
 export class Talk {
+  public readonly name: SessionName;
   public readonly transcript = new Transcript();
   readonly #connection: Connection;
   readonly #onChange: () => void;
@@ -38,12 +40,17 @@ export class Talk {
         onChange();
       },
     });
+    this.name = new SessionName(
+      backend,
+      async () => this.sessionId ?? (this.isNew ? undefined : this.#connection.findId()),
+    );
     this.#turns = new Turns(this.#connection, {
       onChange,
       onFail: (error) => {
         this.#fail(error);
       },
       onStart: () => {
+        void this.name.saveLater();
         onChange();
         void this.#watch.follow(
           async () => this.#connection.open(),
@@ -96,6 +103,7 @@ export class Talk {
     this.#connection.sessionId = sessionId;
     this.#connection.model = model;
     this.#resuming = this.#showHistory();
+    await this.name.load(sessionId);
     await this.#resuming;
     this.#resuming = undefined;
   }

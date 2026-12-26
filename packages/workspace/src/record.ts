@@ -256,6 +256,7 @@ function createJobs(
         .transaction(() => {
           database.query('DELETE FROM commands WHERE session_id = $id').run({ id });
           database.query('DELETE FROM jobs WHERE session_id = $id').run({ id });
+          database.query('DELETE FROM session_names WHERE session_id = $id').run({ id });
           database.query('DELETE FROM sessions WHERE id = $id').run({ id });
         })
         .immediate();

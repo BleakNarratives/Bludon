@@ -73,6 +73,12 @@ export class Connection {
     }
   }
 
+  /** The id of the session. A new one gets it when it opens. */
+  public async findId(): Promise<string> {
+    const { id } = await this.open();
+    return id;
+  }
+
   /** Opens the same session in another place. After a failure, it opens where it was. */
   public async move({ id, name }: KnownPlace, dropsWork: boolean): Promise<Conversation> {
     const before = this.#moveTo;

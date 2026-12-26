@@ -1,4 +1,12 @@
-import { findUsualPlace, listAway, listSessions, readHistory, saveUsualPlace } from '@udon/session';
+import {
+  findUsualPlace,
+  listAway,
+  listSessions,
+  readHistory,
+  readSessionName,
+  renameSession,
+  saveUsualPlace,
+} from '@udon/session';
 import type { EarlierSession as FoundSession } from '@udon/session';
 import { connectSession, readStatus } from '@udon/session-host';
 import type {
@@ -45,15 +53,17 @@ export function createSessionBackend(
   | 'listSessions'
   | 'open'
   | 'readHistory'
+  | 'readSessionName'
   | 'readUsualPlace'
+  | 'renameSession'
   | 'saveUsualPlace'
 > {
-  const titles = new Map<string, string>();
+  const firsts = new Map<string, string>();
   const connect = createConnect(home, repo, sandbox);
   return {
     ...createPlaceBackend(home),
     listAway: async () => {
-      const found = await listAway(home, titles);
+      const found = await listAway(home, firsts);
       const sessions = await Promise.all(found.map(async (session) => describe(home, session)));
       // Somebody looks at the others now.
       return sessions.filter(({ state }) => state !== 'elsewhere' && state !== 'closed');
@@ -70,10 +80,12 @@ export function createSessionBackend(
         wanted: { mode, model, moveTo, resume: session },
       }),
     readHistory: async (id) => readHistory(home, id),
+    readSessionName: async (id) => readSessionName(home, id),
     readUsualPlace: async () => {
       const { isChosen, place } = await findUsualPlace(home, repo);
       return isChosen ? place : null;
     },
+    renameSession: async (id, name) => renameSession(home, id, name),
     saveUsualPlace: async (place) => saveUsualPlace(home, repo, place),
   };
 }

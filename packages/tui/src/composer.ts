@@ -34,7 +34,8 @@ export interface ComposerState {
 }
 
 export interface ComposerEvents {
-  readonly onSend: (text: string) => void;
+  /** `typed` still has its spaces at the start and at the end. */
+  readonly onSend: (text: string, typed: string) => void;
   readonly onChange: (text: string) => void;
 }
 
@@ -66,9 +67,10 @@ export class Composer {
         onChange(this.#input.plainText);
       },
       onSubmit: () => {
-        const text = this.#input.plainText.trim();
+        const typed = this.#input.plainText;
+        const text = typed.trim();
         if (text !== '') {
-          onSend(text);
+          onSend(text, typed);
         }
       },
       width: '100%',

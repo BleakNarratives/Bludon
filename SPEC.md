@@ -85,7 +85,10 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
   - With a message, for example `udon -c "now the tests"`, the answer comes without the screen. `udon resume` is for scripts: without a message, the agent just goes on.
 - The list of the sessions covers the chat, because it needs the space. On the left, the sessions stand under Today, Yesterday, This week and Before.
   On the right stands the end of the chosen conversation, as it looks in the chat, with the place, the model and the id. A narrow terminal shows only the list.
-  - The search looks at all messages and answers, not only at the first message. It does not look at what commands printed. The title gives the number of all sessions, and none is left out.
+  - `/rename <name>` gives the session a name, and the lists show it in the place of the first message. The user asked for this on 2026-12-26.
+    The status line shows it too. `/rename` alone puts the name into the message box, to change it there. An empty name brings the first message back.
+    The name stands in the record of Udon. Pi can keep one in the conversation file, but then each look at the list of the agents reads that whole file.
+  - The search looks at the name and at all messages and answers, not only at the first message. It does not look at what commands printed. The title gives the number of all sessions, and none is left out.
   - A session that another Udon has open says so, and does not open twice.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.

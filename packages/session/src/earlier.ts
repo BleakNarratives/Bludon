@@ -13,7 +13,7 @@ import { readTitle as readFirst, toHistory } from './translate.ts';
 
 export interface EarlierSession {
   readonly id: string;
-  /** The first message of the developer. */
+  /** The name that the developer gave it, else their first message. */
   readonly title: string;
   /** All that was said, to search in. */
   readonly text: string;
@@ -44,27 +44,28 @@ export async function listSessions(home: string, repo: string): Promise<readonly
       model: record.findSession(id)?.model,
       repo,
       text: allMessagesText,
-      title: readFirst(firstMessage),
+      title: record.findName(id) || readFirst(firstMessage),
       usedAt: modified,
     }),
   );
 }
 
 /**
- * The sessions of all projects that work or worked without the developer. A title never changes,
- * so `titles` keeps them for the next look.
+ * The sessions of all projects that work or worked without the developer. A first message never
+ * changes, so `firsts` keeps them for the next look.
  */
 export async function listAway(
   home: string,
-  titles: Map<string, string>,
+  firsts: Map<string, string>,
 ): Promise<readonly EarlierSession[]> {
   using record = await openRecord(home);
   return record.awaySessions().map(({ id, model, repo, transcript, usedAt }) => {
-    const title = titles.get(id) ?? readTitle(home, repo, transcript);
-    if (title !== '') {
-      titles.set(id, title);
+    const first = firsts.get(id) ?? readTitle(home, repo, transcript);
+    if (first !== '') {
+      firsts.set(id, first);
     }
-    return describe(record, { id, model, repo, text: title, title, usedAt: new Date(usedAt) });
+    const title = record.findName(id) || first;
+    return describe(record, { id, model, repo, text: first, title, usedAt: new Date(usedAt) });
   });
 }
 
@@ -104,6 +105,18 @@ export async function readHistory(home: string, id: string): Promise<readonly Ud
   }
   const conversation = SessionManager.open(row.transcript, findTranscripts(home), row.repo);
   return toHistory(readMessages(conversation));
+}
+
+/** The name that the developer gave to a session. Empty when it has none. */
+export async function readSessionName(home: string, id: string): Promise<string> {
+  using record = await openRecord(home);
+  return record.findName(id);
+}
+
+/** An empty name takes the old one away. */
+export async function renameSession(home: string, id: string, name: string): Promise<void> {
+  using record = await openRecord(home);
+  record.saveName(id, name);
 }
 
 /** Finds a session of any folder by its id, or the last one of this folder with `latest`. */

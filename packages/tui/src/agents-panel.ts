@@ -139,7 +139,7 @@ export class AgentsPanel implements Panel {
       return undefined;
     }
     const { isCopy = false, model, sandbox = null } = transcript.facts;
-    const title = transcript.items.find((item) => item.kind === 'message')?.text ?? '';
+    const first = transcript.items.find((item) => item.kind === 'message')?.text ?? '';
     return {
       folder: backend.folder,
       id,
@@ -148,7 +148,7 @@ export class AgentsPanel implements Panel {
       sandbox,
       state: isWorking ? 'works' : 'closed',
       text: '',
-      title,
+      title: talk.name.text || first,
       usedAt: new Date(),
     };
   }

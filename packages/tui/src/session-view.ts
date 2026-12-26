@@ -50,9 +50,9 @@ export class SessionView {
       onChange: (text) => {
         this.#menu.show(text);
       },
-      onSend: (text) => {
+      onSend: (text, typed) => {
         this.composer.text = '';
-        if (this.#menu.run(text)) {
+        if (this.#menu.run(typed)) {
           return;
         }
         this.composer.flash();

@@ -152,6 +152,7 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
   record.run('DROP TABLE remote_places');
   record.run('DROP TABLE read_notes');
   record.run('DROP TABLE trusted_jobs');
+  record.run('DROP TABLE session_names');
   for (const column of ['stop_reason', 'away', 'side_note', 'decisions', 'last_check', 'flow']) {
     record.run(`ALTER TABLE sessions DROP COLUMN ${column}`);
   }

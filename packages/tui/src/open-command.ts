@@ -5,11 +5,12 @@ import { openMachine } from './open-machine.ts';
 import { openText } from './open-text.ts';
 import { isWork, openWork } from './open-work.ts';
 import { openSessionList } from './session-lists.ts';
+import { rename } from './session-name.ts';
 import { ThemePanel } from './theme-panel.ts';
 
 export type { CommandHost } from './command-host.ts';
 
-export function openCommand(command: CommandName, host: CommandHost): void {
+export function openCommand(command: CommandName, host: CommandHost, rest?: string): void {
   if (isWork(command)) {
     openWork(command, host);
     return;
@@ -44,8 +45,9 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       break;
     }
     case 'agents':
+    case 'rename':
     case 'sessions': {
-      openSessionList(command, host);
+      useSessions(command, host, rest);
       break;
     }
     case 'mode':
@@ -71,6 +73,18 @@ export async function cleanUp({ backend, view }: CommandHost): Promise<void> {
     }
   } catch {
     // The next start tries again.
+  }
+}
+
+function useSessions(
+  command: 'agents' | 'rename' | 'sessions',
+  host: CommandHost,
+  rest: string | undefined,
+): void {
+  if (command === 'rename') {
+    void rename(host, rest);
+  } else {
+    openSessionList(command, host);
   }
 }
 

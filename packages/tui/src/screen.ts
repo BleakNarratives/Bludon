@@ -46,12 +46,12 @@ export class Screen implements CommandHost {
     });
     this.#talk = this.#createTalk();
     this.view = new SessionView(this.context, this.theme, {
-      onCommand: (command) => {
+      onCommand: (command, rest) => {
         if (this.panels.sharing.refuses(command)) {
           this.view.tell(`an agent wrote /${command}, and only you can do that`);
           return;
         }
-        openCommand(command, this);
+        openCommand(command, this, rest);
       },
       sign: (message) => this.panels.sharing.sign(message),
       talk: this.#talk,
@@ -262,6 +262,7 @@ export class Screen implements CommandHost {
       mode: this.panels.mode.current,
       model: facts.answers ?? this.model.name,
       movesTo: this.#talk.opening?.movesTo,
+      name: this.#talk.name.text,
       place: this.#talk.machine.place,
       sandbox: this.panels.sandbox,
     });

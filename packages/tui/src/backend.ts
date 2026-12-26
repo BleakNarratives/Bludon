@@ -156,6 +156,7 @@ export interface RecipeDialog {
 
 export interface EarlierSession {
   readonly id: string;
+  /** Its name, else the first message. */
   readonly title: string;
   /** All that was said, to search in. */
   readonly text: string;
@@ -259,6 +260,10 @@ export interface Backend extends SharingBackend {
   readonly deleteWork: (sessionId: string) => Promise<void>;
   /** Stops a session, and deletes its sandbox, its copy and its conversation. It stays when its sandbox does. */
   readonly deleteSession: (sessionId: string) => Promise<void>;
+  /** The name that the developer gave it. Empty when it has none. */
+  readonly readSessionName: (sessionId: string) => Promise<string>;
+  /** An empty name takes the old one away. */
+  readonly renameSession: (sessionId: string, name: string) => Promise<void>;
   readonly listModels: () => Promise<readonly ModelChoice[]>;
   readonly listSources: () => Promise<readonly ModelSource[]>;
   readonly signIn: (id: string, way: SignInWay, dialog: Dialog) => Promise<void>;

@@ -7,7 +7,8 @@ import { List } from './list.ts';
 import type { Theme } from './theme.ts';
 
 export interface CommandMenuEvents {
-  readonly onCommand: (command: CommandName) => void;
+  /** `rest` is what stands behind the command. */
+  readonly onCommand: (command: CommandName, rest?: string) => void;
   /** Changes what stands in the message box. */
   readonly onWrite: (text: string) => void;
 }
@@ -51,7 +52,7 @@ export class CommandMenu {
   public run(text: string): boolean {
     const command = readCommand(text);
     if (command !== undefined) {
-      this.#events.onCommand(command.name);
+      this.#events.onCommand(command.name, command.rest);
     }
     return command !== undefined;
   }

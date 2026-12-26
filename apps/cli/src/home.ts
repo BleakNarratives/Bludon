@@ -17,7 +17,7 @@ export const FOR_AGENT = 'UDON_FOR_AGENT';
 
 const savedModel = z.object({ model: z.string() });
 
-export const DEFAULT_MODEL = 'claude-subscription/claude-opus-5-5';
+export const DEFAULT_MODEL = 'claude-subscription/claude-opus-5-6';
 
 /** The command that starts this Udon again. */
 export function nameUdon(): readonly string[] {

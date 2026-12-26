@@ -18,6 +18,7 @@ export const COMMANDS = [
   { hint: 'each command and file', name: 'log' },
   { hint: 'open or close all details in the chat', name: 'details' },
   { hint: 'go on with an earlier session', name: 'sessions' },
+  { hint: 'give this session a name: /rename <name>', name: 'rename' },
   { hint: 'what works in the background, in all projects', name: 'agents' },
   { hint: 'old sessions that still hold work', name: 'clean' },
   { hint: 'start a new session', name: 'new' },
@@ -30,9 +31,14 @@ export const COMMANDS = [
 export type Command = (typeof COMMANDS)[number];
 export type CommandName = Command['name'];
 
-/** The command with exactly this name. */
-export function readCommand(text: string): Command | undefined {
-  return COMMANDS.find(({ name }) => text === `/${name}`);
+/** The command in this text, and what stands behind it. Only `/rename` takes something. */
+export function readCommand(
+  text: string,
+): { readonly name: CommandName; readonly rest?: string } | undefined {
+  const rest = /^\/rename\s(?<rest>[^]*)$/u.exec(text.trimStart())?.groups?.['rest'];
+  return rest === undefined
+    ? COMMANDS.find(({ name }) => text.trim() === `/${name}`)
+    : { name: 'rename', rest };
 }
 
 /** The commands that fit what stands after the slash. Nothing when the text is a message. */

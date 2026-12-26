@@ -7,8 +7,10 @@ import type { Facts } from './facts.ts';
 import { nameFlow } from './flow-words.ts';
 import { nameRoom } from './room-words.ts';
 import type { Label } from './status.ts';
+import { cut } from './text.ts';
 
 const FULL_PERCENT = 100;
+const NAME_WIDTH = 24;
 
 /** The places of these icons in each Nerd Font. */
 const ICONS = {
@@ -23,6 +25,8 @@ const ICONS = {
 export interface Standing {
   readonly mode: Mode;
   readonly model: string;
+  /** The name of the session. Empty when it has none. */
+  readonly name: string;
   readonly branch: string | undefined;
   readonly facts: Facts;
   /** How many agents use this screen. Missing when it is not shared. */
@@ -43,10 +47,14 @@ export function createSessionLabels({
   guests,
   mode,
   model,
+  name,
   sandbox,
 }: Standing): readonly Label[] {
   const { contextPercent = 0, sessionPercent, weekPercent } = facts;
   return [
+    ...(name === ''
+      ? []
+      : [{ command: 'rename', role: 'accent', text: cut(name, NAME_WIDTH) } as const]),
     { icon: ICONS.model, role: 'info', text: model },
     ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
     ...createMode(mode, sandbox),

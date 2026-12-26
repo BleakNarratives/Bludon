@@ -1,5 +1,5 @@
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-export const RECORD_FORMAT = 17;
+export const RECORD_FORMAT = 18;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -103,6 +103,9 @@ const TRUSTED_JOBS =
 /** How far the flow of jobs is, and what each job reported. NULL when there was none. */
 const FLOWS = 'ALTER TABLE sessions ADD COLUMN flow TEXT';
 
+/** A name can come before the session has a row, so this is a table of its own. */
+const NAMES = 'CREATE TABLE session_names (session_id TEXT PRIMARY KEY, name TEXT NOT NULL) STRICT';
+
 export const STEPS = [
   TABLES,
   JOBS,
@@ -121,4 +124,5 @@ export const STEPS = [
   CHECKS,
   TRUSTED_JOBS,
   FLOWS,
+  NAMES,
 ] as const;
