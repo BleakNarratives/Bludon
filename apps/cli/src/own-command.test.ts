@@ -2,6 +2,7 @@ import { expect, setDefaultTimeout, test } from 'bun:test';
 
 import { createDesk } from './desk.fixture.ts';
 import { ENTER, findScreen, share, startAgent } from './share.fixture.ts';
+import { isRunning } from './terminal.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -129,11 +130,3 @@ test('an agent at a shared screen cannot run a command', async () => {
   await screen.waitFor('only you can run one here');
   await expect(desk.file('wall.txt').exists()).resolves.toBe(false);
 });
-
-function isRunning(id: number): boolean {
-  try {
-    return process.kill(id, 0);
-  } catch {
-    return false;
-  }
-}

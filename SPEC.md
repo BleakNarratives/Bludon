@@ -1840,11 +1840,14 @@ The checks have rows under the writers. A row says how many findings wait, went 
 - The yes counts for the next room too. It does not count for jobs in the same file that nobody has allowed yet.
 - The `yaml` package (ISC) finds where the `room` part stands. Bun reads YAML, but it does not tell places.
 
+When a check of `auto` was useful, Udon asks by itself whether it goes into the file (built on 2026-12-27):
+
+- Useful means that the lead gave a finding of it to a writer. Udon asks about one check for each room, the one that helped most, and only after the work is ready.
+- The question shows what the check looks for, what it found, and what changes in the file. The rest of the `room` part stays, with its comments.
+- After a no, Udon does not ask about a check with this name again in this project. The next message takes an open question back, and that is no no. Without a screen, nobody is asked.
+- The lead writes a check for one request, so it does not always fit the whole project. That is why the developer decides, and not the lead.
+
 Tried only with the fake model until now. How good the findings of a cheap model are, and how often the lead drops them, is not known.
-
-Next:
-
-- When a check of `auto` was useful, Udon asks by itself whether it should go into the file. Until then, `/room setup` looks at the last room of the conversation.
 
 ### A small context
 

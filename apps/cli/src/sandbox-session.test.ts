@@ -8,6 +8,7 @@ import type { UdonEvent } from '@udon/events';
 
 import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
+import { isRunning } from './terminal.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -263,26 +264,19 @@ async function findServer({ home }: Desk): Promise<number> {
   return Number(await Bun.file(path.join(home, 'sandboxes', box, 'files', 'up')).text());
 }
 
-function isRunning(id: number): boolean {
-  try {
-    return process.kill(id, 0);
-  } catch {
-    return false;
-  }
-}
-
 /** The record as Udon wrote it before it knew jobs. */
 async function makeOld({ home }: Desk): Promise<void> {
   const [file = ''] = await Array.fromAsync(
     new Bun.Glob('**/record.db').scan({ absolute: true, cwd: home }),
   );
   using database = new Database(file, { strict: true });
-  database.run('DROP TABLE jobs; DROP INDEX open_commands; ALTER TABLE commands DROP COLUMN rest');
+  database.run('DROP INDEX open_commands; ALTER TABLE commands DROP COLUMN rest');
   for (const column of ['stop_reason', 'away', 'side_note', 'decisions', 'last_check', 'flow']) {
     database.run(`ALTER TABLE sessions DROP COLUMN ${column}`);
   }
   const places = 'trusted_ports trusted_projects project_places recipe_projects remote_places';
-  for (const table of `${places} given_secrets read_notes trusted_jobs session_names`.split(' ')) {
+  const others = 'jobs given_secrets read_notes trusted_jobs session_names refused_checks';
+  for (const table of [places, others].join(' ').split(' ')) {
     database.run(`DROP TABLE ${table}`);
   }
   database.run('PRAGMA user_version = 1');

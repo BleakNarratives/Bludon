@@ -45,6 +45,8 @@ export class LiveWork {
   #news = '';
   #notice: string;
   #isWorking = false;
+  /** Takes back a question about the last room. */
+  #asking = new AbortController();
 
   public constructor(options: LiveWorkOptions) {
     const { helpers, jobs } = options;
@@ -104,6 +106,7 @@ export class LiveWork {
 
   public async close(): Promise<void> {
     this.#options.pi.abortBash();
+    this.#asking.abort();
     // Else the lead would go on when its writers end.
     await this.#room.stop();
     await this.#room.close();
@@ -127,8 +130,10 @@ export class LiveWork {
   }
 
   async #work(run: () => Promise<TurnResult>): Promise<Outcome> {
-    const { helpers, onEvent, onStart, pi, readers } = this.#options;
+    const { helpers, jobs, onEvent, onStart, pi, readers } = this.#options;
     onStart();
+    this.#asking.abort();
+    this.#asking = new AbortController();
     this.#news = helpers.startTurn();
     this.#isWorking = true;
     const { outcome, reason } = await runSafely(run);
@@ -136,6 +141,11 @@ export class LiveWork {
     const usage = readSpent(pi, [...this.#room.usage, ...readers.usage]);
     onEvent({ outcome, reason, type: 'turn_ended', usage });
     helpers.endTurn(outcome);
+    const useful = this.#room.takeUseful();
+    if (useful !== undefined) {
+      // The work is ready, so nobody waits for this answer.
+      void jobs.offerCheck(useful, this.#asking.signal);
+    }
     return outcome;
   }
 

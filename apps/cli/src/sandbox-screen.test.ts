@@ -7,6 +7,7 @@ import type { UdonEvent } from '@udon/events';
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { ENTER, openMachine } from './move.fixture.ts';
+import { isRunning } from './terminal.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -180,12 +181,4 @@ function getFolder(events: readonly UdonEvent[]): string {
 async function findServer({ home }: Desk): Promise<number> {
   const [box = ''] = await readdir(path.join(home, 'sandboxes'));
   return Number(await Bun.file(path.join(home, 'sandboxes', box, 'files', 'up')).text());
-}
-
-function isRunning(id: number): boolean {
-  try {
-    return process.kill(id, 0);
-  } catch {
-    return false;
-  }
 }

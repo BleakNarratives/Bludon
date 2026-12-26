@@ -16,10 +16,14 @@ export interface Trust {
   /** The developer read this description of the jobs. Another text needs another yes. */
   readonly trustJobs: (project: string, text: string) => void;
   readonly trustedJobs: (project: string) => string | null;
+  /** The developer does not want this check in the file of the project, so nobody asks again. */
+  readonly refuseCheck: (project: string, name: string) => void;
+  readonly isRefused: (project: string, name: string) => boolean;
 }
 
 export function createTrust(database: Database): Trust {
   return {
+    ...createRefusedChecks(database),
     ...createTrustedJobs(database),
     givenSecrets: (project) =>
       database
@@ -74,6 +78,22 @@ export function createTrust(database: Database): Trust {
           'SELECT recipe FROM trusted_projects WHERE folder = $project',
         )
         .get({ project })?.recipe ?? null,
+  };
+}
+
+function createRefusedChecks(database: Database): Pick<Trust, 'isRefused' | 'refuseCheck'> {
+  return {
+    isRefused: (project, name) =>
+      database
+        .query<object, { name: string; project: string }>(
+          'SELECT name FROM refused_checks WHERE folder = $project AND name = $name',
+        )
+        .get({ name, project }) !== null,
+    refuseCheck: (project, name) => {
+      database
+        .query('INSERT OR IGNORE INTO refused_checks (folder, name) VALUES ($project, $name)')
+        .run({ name, project });
+    },
   };
 }
 

@@ -31,6 +31,7 @@ export class Asking {
           this.#ask(signal, false, async (screen, key) => screen.allowRecipe(question, key)),
         askValue: async (name, signal) =>
           this.#ask(signal, '', async (screen, key) => screen.askValue(name, key)),
+        isThere: () => this.#findScreen() !== undefined,
       },
       onRemote: async (place) =>
         this.#ask(undefined, false, async (screen) => screen.allowRemote(place)),

@@ -9,6 +9,7 @@ import { readRule } from './open-ways.ts';
 import type { ProjectFile } from './project-file.ts';
 import type { RecipeDialog, RecipeQuestion } from './recipe-gate.ts';
 import type { RoomChecksOptions } from './room-checks.ts';
+import type { UsefulCheck } from './useful-check.ts';
 import { findWatchModel } from './watch-model.ts';
 import type { WatchModels } from './watch-model.ts';
 
@@ -108,6 +109,15 @@ export class ProjectWork {
       await this.#start(jobs);
     }
     return jobs.room;
+  };
+
+  /** The room is ready, and one of its checks helped. */
+  public readonly offerCheck = async (check: UsefulCheck, signal: AbortSignal): Promise<void> => {
+    try {
+      await this.file.offerCheck(check, signal);
+    } catch (error) {
+      this.#warn(error instanceof Error ? error.message : String(error));
+    }
   };
 
   public readonly findModel: RoomChecksOptions['findModel'] = async (models) => {

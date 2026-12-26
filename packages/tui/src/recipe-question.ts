@@ -8,7 +8,7 @@ import { createSections } from './sections.ts';
 import type { Section } from './sections.ts';
 import { createLine } from './text-panel.ts';
 import type { Content } from './text-panel.ts';
-import type { WaitingQuestion } from './waiting-question.ts';
+import type { Question as WaitingChoice, WaitingQuestion } from './waiting-question.ts';
 
 const WHY = {
   lines: [
@@ -70,65 +70,8 @@ export class RecipeQuestion implements RecipeDialog {
     this.#waiting = waiting;
   }
 
-  public readonly allow: RecipeDialog['allow'] = async (question, signal) => {
-    const { holds = [], isFirst, kind } = question;
-    const alsoWatches = holds.includes('jobs');
-    if (kind === 'flow') {
-      return this.#waiting.ask(
-        {
-          content: createContent(question),
-          no: 'starts nothing',
-          title: nameFlow(isFirst, alsoWatches),
-          yes: 'starts them',
-        },
-        signal,
-      );
-    }
-    if (kind === 'jobs') {
-      return this.#waiting.ask(
-        {
-          content: createContent(question),
-          no: 'goes on without them',
-          title: isFirst
-            ? 'Let these agents watch the work?'
-            : 'The watching agents changed. Go on?',
-          yes: 'lets them',
-        },
-        signal,
-      );
-    }
-    if (kind === 'room-rules') {
-      return this.#waiting.ask(
-        {
-          content: createContent(question),
-          no: 'changes nothing',
-          title: 'Write these rules into .udon/config.yaml?',
-          yes: 'writes them',
-        },
-        signal,
-      );
-    }
-    if (kind === 'room') {
-      return this.#waiting.ask(
-        {
-          content: createContent(question),
-          no: 'lets the lead decide',
-          title: nameRoom(isFirst, alsoWatches),
-          yes: alsoWatches ? 'allows both' : 'uses them',
-        },
-        signal,
-      );
-    }
-    return this.#waiting.ask(
-      {
-        content: createContent(question),
-        no: `goes on without ${isFirst ? 'it' : 'them'}`,
-        title: isFirst ? 'Run the recipe of this project?' : 'Give the recipe your secrets?',
-        yes: isFirst ? 'runs it' : 'gives them',
-      },
-      signal,
-    );
-  };
+  public readonly allow: RecipeDialog['allow'] = async (question, signal) =>
+    this.#waiting.ask({ content: createContent(question), ...describeChoice(question) }, signal);
 
   public readonly askValue: RecipeDialog['askValue'] = async (name, signal) => {
     const panel = new AskPanel(this.#host.context, this.#host.theme, {
@@ -152,6 +95,44 @@ export class RecipeQuestion implements RecipeDialog {
   };
 }
 
+function describeChoice(question: Question): Omit<WaitingChoice, 'content'> {
+  const { check, holds = [], isFirst, kind } = question;
+  const alsoWatches = holds.includes('jobs');
+  const choices: Readonly<Record<Question['kind'], Omit<WaitingChoice, 'content'>>> = {
+    flow: {
+      no: 'starts nothing',
+      title: nameFlow(isFirst, alsoWatches),
+      yes: 'starts them',
+    },
+    jobs: {
+      no: 'goes on without them',
+      title: isFirst ? 'Let these agents watch the work?' : 'The watching agents changed. Go on?',
+      yes: 'lets them',
+    },
+    recipe: {
+      no: `goes on without ${isFirst ? 'it' : 'them'}`,
+      title: isFirst ? 'Run the recipe of this project?' : 'Give the recipe your secrets?',
+      yes: isFirst ? 'runs it' : 'gives them',
+    },
+    room: {
+      no: 'lets the lead decide',
+      title: nameRoom(isFirst, alsoWatches),
+      yes: alsoWatches ? 'allows both' : 'uses them',
+    },
+    'room-check': {
+      no: 'never asks again',
+      title: `Use the check "${clean(check?.name ?? '')}" in each room?`,
+      yes: 'keeps it',
+    },
+    'room-rules': {
+      no: 'changes nothing',
+      title: 'Write these rules into .udon/config.yaml?',
+      yes: 'writes them',
+    },
+  };
+  return choices[kind];
+}
+
 /** A yes to the whole file also starts the agents that watch, so the title says it. */
 function nameFlow(isFirst: boolean, alsoWatches: boolean): string {
   if (alsoWatches) {
@@ -167,10 +148,22 @@ function nameRoom(isFirst: boolean, alsoWatches: boolean): string {
   return isFirst ? 'Work by the rules of this project?' : 'The rules changed. Use them?';
 }
 
-function createContent({ changes, holds = [], isFirst, kind, recipe, secrets }: Question): Content {
+function listCheck({ check }: Question): readonly Section[] {
+  return check === undefined
+    ? []
+    : [
+        { lines: [clean(check.lookFor)], title: 'What it looks for' },
+        { lines: check.found.map((text) => clean(text)), title: 'What it found in this room' },
+      ];
+}
+
+function createContent(question: Question): Content {
+  const { changes, holds = [], isFirst, kind, recipe, secrets } = question;
+  const isWritten = kind === 'room-check' || kind === 'room-rules';
   const allowed = new Set<string>([kind, ...holds]);
   const wanted = secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`);
   const sections: readonly Section[] = [
+    ...listCheck(question),
     ...(allowed.has('flow') ? [FLOW] : []),
     ...(allowed.has('jobs') ? [WATCH] : []),
     ...(allowed.has('room') || allowed.has('room-rules') ? [ROOM] : []),
@@ -182,7 +175,10 @@ function createContent({ changes, holds = [], isFirst, kind, recipe, secrets }: 
     ...createSections(context, theme, sections),
     ...(isChanged
       ? [
-          createLine(context, theme, ['What changed since your last yes:', '']),
+          createLine(context, theme, [
+            isWritten ? 'What changes in the file:' : 'What changed since your last yes:',
+            '',
+          ]),
           createDetail(
             changes.map((line) => clean(line)),
             { context, theme },

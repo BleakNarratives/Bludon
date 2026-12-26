@@ -136,8 +136,15 @@ export interface KnownPlace {
 
 export interface RecipeQuestion {
   /** `jobs` asks about the agents that watch, and `flow` and `room` about those that do the work.
-   * `room-rules` asks before Udon writes the file. */
-  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-rules' | 'room';
+   * `room-rules` and `room-check` ask before Udon writes the file. */
+  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-check' | 'room-rules' | 'room';
+  /** A check that helped in the last room. Only with `room-check`. */
+  readonly check?: {
+    /** What the lead gave to a writer. */
+    readonly found: readonly string[];
+    readonly lookFor: string;
+    readonly name: string;
+  };
   readonly recipe: string;
   /** What a yes allows. Missing when it is only what `kind` says. */
   readonly holds?: readonly ('flow' | 'jobs' | 'room')[];

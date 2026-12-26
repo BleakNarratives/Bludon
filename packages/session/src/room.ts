@@ -1,4 +1,3 @@
-import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { RoomRules } from '@udon/config';
 import type { Room as RoomView, UdonEvent, Usage } from '@udon/events';
 import type { ModelProvider } from '@udon/provider-api';
@@ -11,15 +10,16 @@ import type { TeamOptions } from './room-team.ts';
 import { writeNews, writePlanHead, writeSetupHead } from './room-text.ts';
 import type { TurnResult } from './run-turn.ts';
 import { findSmallModel } from './small-model.ts';
+import { findUseful } from './useful-check.ts';
+import type { UsefulCheck } from './useful-check.ts';
 
 /** How often the lead can send work back after all parts were ready. */
 const MAX_ROUNDS = 5;
 
-export interface RoomOptions extends Pick<TeamOptions['checks'], 'findModel'> {
+export interface RoomOptions extends Pick<TeamOptions['checks'], 'findModel' | 'pi'> {
   /** Reads what the project says about rooms. The developer allows it first. */
   readonly allowRoom: () => Promise<RoomRules>;
   readonly onEvent: (event: UdonEvent) => void;
-  readonly pi: AgentSession;
   /** Takes back the messages that the lead has not read. */
   readonly takeUnread: () => readonly string[];
   /** Gives the lead a message. `said` is the part that the developer wrote. */
@@ -50,6 +50,8 @@ export class Room {
   #isRunning = false;
   #round = 1;
   #isStopped = false;
+  #rules: RoomRules['checks'] = [];
+  #useful: UsefulCheck | undefined;
 
   public constructor(options: RoomOptions) {
     this.#options = options;
@@ -73,6 +75,7 @@ export class Room {
       throw new Error('Choose a model first with /model.');
     }
     const rules = await allowRoom();
+    this.#rules = rules.checks;
     this.#team = new RoomTeam({
       ...writer,
       checks: { findModel, pi, rules },
@@ -126,6 +129,13 @@ export class Room {
     return this.#held.splice(0);
   }
 
+  /** Gives a check once that the lead chose itself, and that helped. */
+  public takeUseful(): UsefulCheck | undefined {
+    const useful = this.#useful;
+    this.#useful = undefined;
+    return useful;
+  }
+
   /** Stops one agent, or all work. */
   public async stop(part?: string): Promise<void> {
     if (part === undefined) {
@@ -173,6 +183,9 @@ export class Room {
       const result = await this.#lead(first);
       // After a stop or a failure, the writers wait for the next message with all that they know.
       await (result.outcome === 'done' ? this.close() : this.#team?.stop());
+      if (result.outcome === 'done' && this.#view !== undefined) {
+        this.#useful = findUseful(this.#view, this.#rules);
+      }
       return result;
     } finally {
       stopListening();

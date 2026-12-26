@@ -1,14 +1,21 @@
-import { findJobsFile, JOBS_FILE, writeRoomRules } from '@udon/config';
+import { addRoomCheck, findJobsFile, JOBS_FILE, writeRoomRules } from '@udon/config';
 import type { NewRoomRules } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
-import type { RecipeDialog } from './recipe-gate.ts';
+import type { RecipeDialog, RecipeQuestion } from './recipe-gate.ts';
+import type { UsefulCheck } from './useful-check.ts';
 
 export interface ProjectFileOptions {
   /** Without it, the answer is no. */
   readonly dialog: RecipeDialog | undefined;
   readonly record: Trust;
+}
+
+/** What Udon wants to write into the file. */
+interface Change extends Pick<RecipeQuestion, 'check' | 'kind'> {
+  readonly before: string;
+  readonly text: string;
 }
 
 /** The config file in the project of the developer, also when the agent works in a copy. */
@@ -34,24 +41,54 @@ export class ProjectFile {
 
   /** Writes the rules for rooms after a yes of the developer. Rejects without it. */
   public async saveRoom(rules: NewRoomRules, signal: AbortSignal): Promise<void> {
-    const { dialog, record } = this.#options;
     const before = await this.read();
     const text = writeRoomRules(before, rules);
-    const isAllowed = await dialog?.allow(
+    if (!(await this.#ask({ before, kind: 'room-rules', text }, signal))) {
+      throw new Error(
+        'Nothing is saved, because the developer did not say yes. Ask what they want to change.',
+      );
+    }
+    await this.#write(before, text);
+  }
+
+  /**
+   * Asks if each room of the project gets a check that helped in the last one. After a no, it does
+   * not ask about this check again.
+   */
+  public async offerCheck(check: UsefulCheck, signal: AbortSignal): Promise<void> {
+    const { dialog, record } = this.#options;
+    if (dialog?.isThere?.() !== true || record.isRefused(this.#project, check.name)) {
+      return;
+    }
+    const before = await this.read();
+    const text = addRoomCheck(before, check);
+    if (text === undefined) {
+      return;
+    }
+    if (await this.#ask({ before, check, kind: 'room-check', text }, signal)) {
+      await this.#write(before, text);
+    } else if (!signal.aborted && dialog.isThere()) {
+      // Without a screen, nobody said no.
+      record.refuseCheck(this.#project, check.name);
+    }
+  }
+
+  async #ask({ before, text, ...question }: Change, signal: AbortSignal): Promise<boolean> {
+    const isAllowed = await this.#options.dialog?.allow(
       {
+        ...question,
         ...(before !== '' && { changes: compareTexts(before, text) }),
         isFirst: before === '',
-        kind: 'room-rules',
         recipe: text,
         secrets: [],
       },
       signal,
     );
-    if (isAllowed !== true) {
-      throw new Error(
-        'Nothing is saved, because the developer did not say yes. Ask what they want to change.',
-      );
-    }
+    return isAllowed === true;
+  }
+
+  async #write(before: string, text: string): Promise<void> {
+    const { record } = this.#options;
     if ((await this.read()) !== before) {
       throw new Error(`Nothing is saved, because ${JOBS_FILE} changed in between. Try it again.`);
     }

@@ -6,6 +6,7 @@ import type { Trust } from '@udon/workspace';
 import { createHider } from './hide.ts';
 import { findValues, keepValue } from './secret-values.ts';
 import type { SecretValue } from './secret-values.ts';
+import type { UsefulCheck } from './useful-check.ts';
 
 const NOT_ALLOWED =
   'The developer did not allow the recipe of this project, so nothing is installed. They can read it and then run: udon environment';
@@ -14,9 +15,11 @@ export interface RecipeQuestion {
   /**
    * `jobs` asks about the agents that the project describes, and not about its recipe. `flow` asks
    * the same when the developer wants them to do the work, and `room` when many agents do it.
-   * `room-rules` asks before Udon writes the file of the project.
+   * `room-rules` and `room-check` ask before Udon writes the file of the project.
    */
-  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-rules' | 'room';
+  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-check' | 'room-rules' | 'room';
+  /** Only with `room-check`. */
+  readonly check?: UsefulCheck;
   readonly recipe: string;
   /** What a yes allows. Missing when it is only what `kind` says. */
   readonly holds?: readonly ('flow' | 'jobs' | 'room')[];
@@ -36,6 +39,8 @@ export interface RecipeDialog {
   readonly allow: (question: RecipeQuestion, signal: AbortSignal) => Promise<boolean>;
   /** Gives an empty text when the developer has no value. */
   readonly askValue: (name: string, signal: AbortSignal) => Promise<string>;
+  /** Says if somebody can answer now. */
+  readonly isThere?: () => boolean;
 }
 
 export interface GateOptions {

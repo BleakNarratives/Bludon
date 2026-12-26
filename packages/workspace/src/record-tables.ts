@@ -1,5 +1,5 @@
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-export const RECORD_FORMAT = 18;
+export const RECORD_FORMAT = 19;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -106,6 +106,15 @@ const FLOWS = 'ALTER TABLE sessions ADD COLUMN flow TEXT';
 /** A name can come before the session has a row, so this is a table of its own. */
 const NAMES = 'CREATE TABLE session_names (session_id TEXT PRIMARY KEY, name TEXT NOT NULL) STRICT';
 
+/** The checks that the developer does not want in the file of the project. */
+const REFUSED_CHECKS = `
+  CREATE TABLE refused_checks (
+    folder TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (folder, name)
+  ) STRICT;
+`;
+
 export const STEPS = [
   TABLES,
   JOBS,
@@ -125,4 +134,5 @@ export const STEPS = [
   TRUSTED_JOBS,
   FLOWS,
   NAMES,
+  REFUSED_CHECKS,
 ] as const;

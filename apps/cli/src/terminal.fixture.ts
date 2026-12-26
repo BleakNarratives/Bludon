@@ -85,3 +85,12 @@ export function openTerminal(
     },
   };
 }
+
+/** Says if the process with this number still runs. */
+export function isRunning(id: number): boolean {
+  try {
+    return process.kill(id, 0);
+  } catch {
+    return false;
+  }
+}
