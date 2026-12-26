@@ -16,9 +16,11 @@ const NEWS_TICKS = 24;
 /** All agents of a room at work, on one screen. */
 export class RoomPanel implements Panel {
   public readonly root: BoxRenderable;
+  public readonly isForGuests = true;
   public readonly ownsKeys = true;
   public readonly isWide = true;
   readonly #context: CommandHost['context'];
+  readonly #sharing: CommandHost['panels']['sharing'];
   readonly #talk: CommandHost['talk'];
   readonly #view: RoomView;
   /** What the developer wants to see. Without it, the view follows the work. */
@@ -31,6 +33,7 @@ export class RoomPanel implements Panel {
 
   public constructor(host: CommandHost) {
     this.#context = host.context;
+    this.#sharing = host.panels.sharing;
     this.#talk = host.talk;
     this.#view = new RoomView(host, {
       onChoose: (id) => {
@@ -166,8 +169,9 @@ export class RoomPanel implements Panel {
     }
   }
 
-  #send(text: string): void {
-    if (findCommands(text) !== undefined) {
+  #send(written: string): void {
+    const text = this.#sharing.sign(written);
+    if (findCommands(written) !== undefined) {
       this.#tell('Commands work in the chat. Esc goes there.');
       return;
     }

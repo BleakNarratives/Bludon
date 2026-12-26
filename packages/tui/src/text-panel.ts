@@ -53,7 +53,7 @@ export class TextPanel implements Panel {
   public readonly root: Renderable;
   public readonly ownsKeys: boolean;
   public readonly isAsking: boolean;
-  public readonly isApproval: boolean;
+  public readonly isForGuests: boolean;
   readonly #onEnter: (() => void) | undefined;
   readonly #isYes: (key: KeyEvent) => boolean;
   readonly #onEsc: (() => void) | undefined;
@@ -73,7 +73,7 @@ export class TextPanel implements Panel {
     this.#onEnter = onEnter;
     this.#onEsc = onEsc;
     this.ownsKeys = onEnter !== undefined;
-    this.isApproval = onEnter !== undefined;
+    this.isForGuests = onEnter === undefined;
     this.isAsking = onEsc !== undefined;
     this.#frame = new Frame(context, theme, { keys: 'esc closes', ...text });
     this.root = this.#frame.root;

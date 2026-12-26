@@ -25,6 +25,7 @@ export interface ThemePanelOptions {
 
 /** The themes, and the three effects. */
 export class ThemePanel implements Panel {
+  public readonly isForGuests = true;
   public readonly root: Renderable;
   public readonly ownsKeys = true;
   readonly #frame: Frame;

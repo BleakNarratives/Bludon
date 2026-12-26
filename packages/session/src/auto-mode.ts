@@ -29,18 +29,11 @@ const CHECKED: ReadonlySet<string> = new Set([
   'read',
   'write',
 ]);
-/** They only look. Those with a star take every option, so none of their options may write. */
-const HARMLESS = [
-  'git diff',
-  'git diff --cached',
-  'git diff --stat',
-  'git log --oneline',
-  'git status',
-  'git status --short',
-  'ls',
-  'ls *',
-  'pwd',
-];
+/**
+ * They only look, with every option. Git is not here: it runs programs that the settings of a
+ * repository name, and an agent can write such settings into a folder below the project.
+ */
+const HARMLESS = ['ls', 'ls *', 'pwd'];
 /** The settings files of the plugin stay out, because Udon has one place for its settings. */
 const CONFIG = buildEffectiveConfigFromSources({
   inlineSettings: [

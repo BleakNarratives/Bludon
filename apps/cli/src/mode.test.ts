@@ -107,9 +107,13 @@ test('manual mode does not ask for a command that only looks', async () => {
   await expect(screen.waitFor(DONE)).resolves.toContain('README.md');
 });
 
-test('manual mode asks when more stands behind a command that only looks', async () => {
+test.each([
+  // More stands behind a command that only looks.
+  'ls && echo red > wall.txt',
+  // The settings of a repository can name a program that git runs.
+  'git status',
+])('manual mode asks for %s', async (command) => {
   const desk = await createDesk();
-  const command = 'ls && echo red > wall.txt';
   await using screen = await desk.open([{ args: { command }, tool: 'bash' }, RESULTS]);
   await choose(screen, 'manual');
 

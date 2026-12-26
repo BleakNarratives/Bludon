@@ -20,8 +20,8 @@ export interface Panel {
   readonly paste?: (text: string) => boolean;
   /** Udon waits for an answer. */
   readonly isAsking?: boolean;
-  /** Enter says yes to something here, so an agent that uses the screen cannot. */
-  readonly isApproval?: boolean;
+  /** An agent that shares the screen can use it. Without this, it can only read and close it. */
+  readonly isForGuests?: boolean;
   /** The developer gives a key or a password. */
   readonly isSecret?: boolean;
   /** Some parts of a panel move. */

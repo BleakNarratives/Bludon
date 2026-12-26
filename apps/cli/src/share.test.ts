@@ -2,79 +2,18 @@ import { expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdir, symlink } from 'node:fs/promises';
 import path from 'node:path';
 
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { z } from 'zod';
-
 import { createDesk } from './desk.fixture.ts';
-import type { Desk } from './desk.fixture.ts';
-import type { UdonScreen } from './terminal.fixture.ts';
+import { ENTER, findScreen, findText, share, SIGNATURE, startAgent } from './share.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
 
-const ENTER = '\r';
-const UDON = Bun.fileURLToPath(new URL('main.ts', import.meta.url));
-const SIGNATURE = 'An agent that uses this screen wrote this';
 const JOBS = `jobs:
   build:
   security:
     watch: build
     look-for: No command deletes data.
 `;
-const answer = z.object({
-  content: z.array(z.object({ text: z.string() })),
-  isError: z.boolean().optional(),
-});
-
-interface Agent extends AsyncDisposable {
-  /** Gives the text of the answer, also when it is an error. */
-  readonly call: (name: string, args?: Record<string, unknown>) => Promise<string>;
-}
-
-/** Another agent of the developer, with the screen of Udon as its tools. */
-async function startAgent(desk: Desk, env: Record<string, string> = {}): Promise<Agent> {
-  const client = new Client({ name: 'test', version: '1' });
-  await client.connect(
-    new StdioClientTransport({
-      args: [UDON, 'screen'],
-      command: process.execPath,
-      env: {
-        PATH: Bun.env['PATH'] ?? '',
-        TMPDIR: Bun.env['TMPDIR'] ?? '',
-        UDON_HOME: desk.home,
-        ...env,
-      },
-    }),
-  );
-  return {
-    call: async (name, args = {}) => {
-      const { content } = answer.parse(await client.callTool({ arguments: args, name }));
-      return content.map(({ text }) => text).join('\n');
-    },
-    [Symbol.asyncDispose]: async () => client.close(),
-  };
-}
-
-/** The number of the only screen in the list. */
-async function findScreen(agent: Agent): Promise<number> {
-  return Number(/^\d+/u.exec(await agent.call('list_screens'))?.[0]);
-}
-
-/** The place of the first letter. */
-function findText(shown: string, text: string): { column: number; row: number } {
-  const lines = shown.split('\n');
-  const row = lines.findIndex((line) => line.includes(text));
-  return { column: (lines[row]?.indexOf(text) ?? 0) + 1, row };
-}
-
-async function share(screen: UdonScreen): Promise<void> {
-  await screen.waitFor('What should we make?');
-  await screen.press(`/share${ENTER}`);
-  await screen.waitFor('Share this screen with your agents?');
-  await screen.press(ENTER);
-  await screen.waitFor('◌ shared');
-}
 
 test('an agent writes a message at the screen of the developer, and it says who wrote it', async () => {
   const desk = await createDesk();
@@ -181,21 +120,6 @@ test.each([
   await agent.call('use_screen', { id, steps: [{ click }, { click }] });
 
   await expect(screen.waitFor('only you can do that')).resolves.toContain('free mode');
-});
-
-test('an agent cannot choose in the panel of the modes that the developer opened', async () => {
-  const desk = await createDesk();
-  await using screen = await desk.open([]);
-  await using agent = await startAgent(desk);
-  await share(screen);
-  const id = await findScreen(agent);
-  await screen.press(`/mode${ENTER}`);
-  const click = findText(await screen.waitFor(' manual '), ' manual ');
-
-  const answered = await agent.call('use_screen', { id, steps: [{ click }] });
-
-  expect(answered).toContain('only the developer can answer it');
-  await expect(screen.waitFor('free mode')).resolves.toContain(' manual ');
 });
 
 test('an agent has no screen after the end of the sharing', async () => {

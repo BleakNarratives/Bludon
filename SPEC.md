@@ -639,7 +639,7 @@ Rules for the screen of the developer:
 
 - `/share` says what it allows before it starts. The status line shows that the screen is shared, and how many agents are there.
 - Only programs of the same user on this computer can connect.
-- An agent can read a question of Udon, but it cannot answer one. That also holds for a panel where Enter says yes to something.
+- An agent can read a question of Udon, but it cannot answer one. It can use only the panels that say so: the themes, the view of a room, and those that only show text. All others it can read and close.
 - It cannot see the screen while the developer gives a key or a password, and it cannot leave Udon, stop an agent of a room or delete a session.
 - A message that it sends ends with a line that says that an agent wrote it. So the agent of the session and the record know the author. Slash commands have no such line.
 - The agent of the session does what such a message says. Without a sandbox, that can be any command on the computer. `/share` says this.
@@ -666,7 +666,7 @@ The user asked for an auto and a manual mode on 2026-12-26, with an existing plu
 - `/mode` shows them, Shift+Tab goes to the next one, and the status line shows the mode. The change counts at once, also while the agent works. New sessions keep it.
 - The mode also counts for the writers of a room and for the agent that changes a decision.
 - **Manual:** the question shows the whole command, or all lines of the change. A character that hides text shows its number. A call with fields that its tool does not know shows as it came. Ctrl+R says yes, Esc says no.
-  Udon asks once for each exact command in a session. A command that only looks, for example `ls` or `git status`, does not ask.
+  Udon asks once for each exact command in a session. `ls` and `pwd` do not ask. Git does, because the settings of a repository can name programs that it runs.
 - **Auto:** the rules come from `@czottmann/pi-automode` (MIT). Files in the project are free, except for example those of git. A small model of the same provider reads each other command, with the messages of the developer. The command does not run when the model gives no answer.
 - Without a screen nobody can answer, so in manual mode the answer is no. The list of the agents does not start one then.
 - An agent that uses the screen cannot change the mode, and cannot answer.

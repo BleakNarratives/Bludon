@@ -28,7 +28,6 @@ export class ModeSwitch {
   /** Shows all of them. */
   public open(host: CommandHost): void {
     const panel = new ListPanel(host.context, host.theme, {
-      isApproval: true,
       keys: 'enter chooses   esc closes',
       onChoose: ({ id }) => {
         host.close();

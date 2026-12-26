@@ -52,6 +52,8 @@ const MODIFIERS: ReadonlySet<string> = new Set(['alt', 'ctrl', 'shift']);
 /** After this, the terminal reads an escape as a key, and not as the start of another one. */
 const ESCAPE_MS = 100;
 const APPROVAL = 'This waits for the developer, and only the developer can answer it.';
+const CLOSED =
+  'What is open here is for the developer, and only the developer can answer it. Escape closes it.';
 const SECRET = 'The developer gives a key or a password now. Nobody else sees this or types here.';
 const CENTER = 2;
 
@@ -216,6 +218,9 @@ export class Guest {
     if (panel.isSecret === true) {
       return SECRET;
     }
-    return panel.isAsking === true || panel.isApproval === true ? APPROVAL : undefined;
+    if (panel.isAsking === true) {
+      return APPROVAL;
+    }
+    return panel.isForGuests === true ? undefined : CLOSED;
   }
 }
