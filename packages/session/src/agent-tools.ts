@@ -7,6 +7,10 @@ import type { PiOptions } from './pi.ts';
 import { Readers } from './readers.ts';
 import { createRoomRulesTool } from './room-setup.ts';
 import type { SaveRoom } from './room-setup.ts';
+import { createSearchTool } from './search-tool.ts';
+
+/** The agent of a session keeps what it reads, so it gets less at once than a reader. */
+const MAX_SEARCH_CHARS = 24_000;
 
 /** What an agent needs that writes a part of a room. */
 export type WriterWork = Pick<PiOptions, 'home' | 'mayGoOn' | 'project' | 'providers' | 'repo'> &
@@ -34,6 +38,7 @@ export function createAgentTools(
     ...addDecisions(createTools(work), decisions, work.place),
     findings.tool,
     readers.tool,
+    createSearchTool(work.place, MAX_SEARCH_CHARS),
     createRoomRulesTool(saveRoom),
   ];
   return { readers, tools };

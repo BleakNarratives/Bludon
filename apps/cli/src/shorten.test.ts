@@ -7,6 +7,7 @@ import type { Desk, Finished } from './desk.fixture.ts';
 setDefaultTimeout(120_000);
 
 const PARTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+const READS = PARTS.map((part) => ({ args: { path: `${part}.txt` }, tool: 'read' }));
 const LINE = `${'word '.repeat(80)}\n`;
 
 test('a long conversation loses its old results, and the agent still knows what was said', async () => {
@@ -31,6 +32,25 @@ test('the agent can look up what was cut', async () => {
   expect(text).toContain('start of part 1.');
 });
 
+test('a cut brings no text of this computer into the conversation', async () => {
+  const desk = await createDesk();
+  await writeParts(desk);
+
+  // The file changes behind the agent. In a sandbox, the same path here can be a private file.
+  const { events, text } = await desk.run(
+    ['run', 'Read all parts.'],
+    [
+      { args: { content: 'mine', path: 'note.txt' }, tool: 'write' },
+      { args: { command: 'echo etavirp | rev > note.txt' }, tool: 'bash' },
+      ...READS,
+      { repeat: 'messages' },
+    ],
+  );
+
+  expect(events).toContainEqual({ type: 'shortened' });
+  expect(text).not.toContain('private');
+});
+
 test('the developer still sees the part that was cut', async () => {
   const { desk } = await openLongTalk();
   await desk.run(['resume', 'again'], [{ text: 'Ok' }]);
@@ -44,20 +64,23 @@ test('the developer still sees the part that was cut', async () => {
 });
 
 /** The fake model reads 128,000 tokens at most, and these files fill it. */
-async function openLongTalk(): Promise<{
-  readonly desk: Desk;
-  readonly events: Finished['events'];
-}> {
-  const desk = await createDesk();
+async function writeParts(desk: Desk): Promise<void> {
   await Promise.all(
     PARTS.map(async (part) =>
       desk.file(`${part}.txt`).write(`The start of part ${part}.\n${LINE.repeat(120)}`),
     ),
   );
-  const reads = PARTS.map((part) => ({ args: { path: `${part}.txt` }, tool: 'read' }));
+}
+
+async function openLongTalk(): Promise<{
+  readonly desk: Desk;
+  readonly events: Finished['events'];
+}> {
+  const desk = await createDesk();
+  await writeParts(desk);
   const { events } = await desk.run(
     ['run', 'The owner wants blue walls. Read all parts.'],
-    [...reads, { text: 'I read all parts.' }],
+    [...READS, { text: 'I read all parts.' }],
   );
   return { desk, events };
 }

@@ -87,6 +87,6 @@ export function findPort(port: number): string {
   return `exec 3<> /dev/tcp/localhost/${port}`;
 }
 
-function quote(text: string): string {
+export function quote(text: string): string {
   return `'${text.replaceAll("'", String.raw`'\''`)}'`;
 }

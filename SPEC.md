@@ -1817,6 +1817,7 @@ The user wants this as its own piece of work, with a look at the plugins of Pi f
 
 **The old part of a long conversation is cut with `pi-tuck` (MIT).** Decided by the user on 2026-12-26. It needs no model, so a cut takes a tenth of a second. What was said stays, old results go, and the agent looks them up with the tool `tuck_recall`.
 
+- A patch stops `pi-tuck` from reading files of this computer. After a cut it put changed files back into the conversation, and in a sandbox the same path is another file. Make the patch again after each update.
 - Udon takes only the cut of `pi-tuck`. Its footer, its `bash` tool and its check of the model settings stay out.
 - `pi-claude-bridge` refuses a tool whose input does not say that it is an object. `tuck_recall` leaves that out, so Udon adds it.
 - No request gets larger than 300,000 tokens, also when the model could read more. The first limit was 150,000, and it cut in the middle of the work: after the cut, Opus read 53 files again in one trial and 35 in another.
@@ -1835,6 +1836,8 @@ All three made the small change, and its tests passed. The summary of the model 
 
 **Cheap agents read the repository for the lead.** The tool `look` takes up to 6 questions. Each one gets a small model of its own, which reads the files and gives back a short answer with the file, the line and the lines of code that matter. All work at the same moment, and none of them gets the tools that write.
 
+A reader has one tool, `search`. It finds text, lists files and shows lines, for many things in one call, and only in the folder of the project. A reader has no shell, so a text in a file cannot make it run a command. Its answer reaches the lead as information, never as an instruction.
+
 Opus planned the same change of Udon four times. One run each:
 
 | Way                                     | Context of Opus     | Time  |
@@ -1847,7 +1850,10 @@ Opus planned the same change of Udon four times. One run each:
 - Opus does not trust the answers by itself. It asks once and then reads the files anyway. Only a clear rule makes the context small.
 - The plan with only `look` was as exact as the others, by one reading.
 - So the lead of a room gets this rule when the project has more than about ten files of code. The writers read the files that they change. An agent that works alone has the tool too, but no rule, because it has to read what it changes.
-- One real room with this rule planned the same change in 10 parts with a context of 38,000. Its first writer started after 152 s, because the two rounds of `look` took 67 s and 42 s. This is the price, and it is not compared with a room without `look` yet.
+- Four real rooms planned the same change, two with this rule and two without. With it, the first writer started after 127 s and 129 s, with a context of 33,000 and 54,000. Without it, one room used `look` by its own choice and started after 125 s with 61,000. The other read the files itself: it had 143,000 and no plan after 330 s. So the rule does not slow a room down. Two rounds of `look` took about 45 s each.
+- With `search` in place of a shell, and with the list of files in the question, the slowest of six readers took 16 s and 18 s, and 28 s before. Two rooms had rounds of 26 s to 31 s, and the first writer started after 120 s and 126 s. That is almost no gain for the room.
+- In the second round, the lead mostly asked for exact lines of files that it knew by name. Now it reads them itself with `search`, at most 24,000 characters at once, and calls `look` only one time. Under the same heavy load, the first writer started after 99 s and 108 s, and after 140 s and 155 s with two rounds. The context of the lead was 46,000 and 52,000.
+- What is left: about 25 s for the readers, and 43 s to 53 s in which Opus thinks before it writes, already at the lowest level. The contract itself takes 5 s to 8 s to write.
 - Larger outputs did not help, so the limit of 12,000 characters stays.
 
 ## The session definition

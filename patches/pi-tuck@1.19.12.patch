@@ -1,0 +1,27 @@
+diff --git a/dist/src/working-set.js b/dist/src/working-set.js
+index 82eb4f899fe491707882b2197fa58f0845cca7e0..eaecbbdfdcaed8352c7b9820b88c0f953ef344df 100644
+--- a/dist/src/working-set.js
++++ b/dist/src/working-set.js
+@@ -1,20 +1,11 @@
+-import { readFileSync, statSync } from "node:fs";
+ import { homedir } from "node:os";
+ import { isAbsolute, resolve } from "node:path";
+ import { pathKey } from "./path-key.js";
+ import { isTextOnly, textOf } from "./tuck/core/content.js";
+ import { extractPath } from "./tuck/core/tool-args.js";
+ /** Pi's read tool returns at most 50KB of a file's text, so a larger file can never equal a recorded whole read. */
+-const MAX_FILE_BYTES = 64 * 1024;
+-const diskReader = path => {
+-    try {
+-        const file = statSync(path);
+-        return file.isFile() && file.size <= MAX_FILE_BYTES ? readFileSync(path, "utf8") : undefined;
+-    }
+-    catch {
+-        return undefined;
+-    }
+-};
++// Udon: a session can work in a sandbox, where the same path is another file. So no file comes from this computer.
++const diskReader = () => undefined;
+ let reader = diskReader;
+ /** Test and offline-replay seam: where carried files are checked. Undefined restores the disk. */
+ export const setWorkingFileReader = (next) => { reader = next ?? diskReader; };

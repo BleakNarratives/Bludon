@@ -212,6 +212,7 @@
     },
   },
   "patchedDependencies": {
+    "pi-tuck@1.19.12": "patches/pi-tuck@1.19.12.patch",
     "@earendil-works/pi-ai@1.11.0": "patches/@earendil-works%2Fpi-ai@1.11.0.patch",
   },
   "overrides": {
