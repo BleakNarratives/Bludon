@@ -5,6 +5,7 @@ import type { ModelExtensions } from '@udon/provider-api';
 
 import { goOnElsewhere } from './go-on-elsewhere.ts';
 import type { Route } from './route.ts';
+import { shortenLong } from './shorten.ts';
 import { readModelId } from './ways.ts';
 import type { Way, Ways } from './ways.ts';
 
@@ -18,7 +19,7 @@ export async function loadPlugins(
   route: Route,
   { home, onEvent }: { readonly home: string; readonly onEvent: (event: UdonEvent) => void },
 ): Promise<LoadedPlugins> {
-  const factories = [goOnElsewhere(route, onEvent)];
+  const factories = [goOnElsewhere(route, onEvent), shortenLong];
   const paths: string[] = [];
   const problems = new Map<string, unknown>();
   const names = route.all.flatMap((ways) => ways.all.map(({ provider }) => provider));

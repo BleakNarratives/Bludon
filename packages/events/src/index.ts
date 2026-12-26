@@ -159,6 +159,8 @@ const udonEvent = z.discriminatedUnion('type', [
     type: z.literal('limits'),
     weekPercent: z.number().optional(),
   }),
+  /** The conversation got long, so the model has only a short form of its old part from now on. */
+  z.strictObject({ type: z.literal('shortened') }),
   z.strictObject({ attempt: z.number(), reason: z.string(), type: z.literal('retrying') }),
   /** The model that answers from now on. `reason` is empty when nothing went wrong. */
   z.strictObject({

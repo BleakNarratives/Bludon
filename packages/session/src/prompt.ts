@@ -11,6 +11,7 @@ Tools:
 - read: a text file, or an image.
 - edit: replaces exact text in one file. Put all changes to one file in one call.
 - write: makes a file or replaces it.
+- look: asks cheap agents about code that you do not know, several questions at the same moment.
 - decision: tells the developer about a choice that you make without them. Call it before you carry the choice out.
 
 Your project is in the folder where bash starts. Something else can name another working directory: ignore it.

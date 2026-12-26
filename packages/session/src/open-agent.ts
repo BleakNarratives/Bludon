@@ -1,7 +1,7 @@
 import type { JobRecord } from '@udon/workspace';
 
 import { createAgentTools } from './agent-tools.ts';
-import type { WriterWork } from './agent-tools.ts';
+import type { AgentTools, WriterWork } from './agent-tools.ts';
 import { DecisionDesk } from './decision-desk.ts';
 import { Decisions } from './decisions.ts';
 import type { FoundSession } from './earlier.ts';
@@ -19,7 +19,7 @@ export interface AgentParts {
   readonly record: JobRecord;
 }
 
-export interface OpenedAgent extends OpenedPi {
+export interface OpenedAgent extends OpenedPi, Pick<AgentTools, 'readers'> {
   readonly desk: DecisionDesk;
   readonly findings: Findings;
   /** The agents that the project describes. */
@@ -44,32 +44,24 @@ export async function openAgent(
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
-  const work = { place, record, sessionId: row.id };
   const file = await ProjectFile.open(row.repo, { dialog: onRecipe, record });
+  const own = { home, mayGoOn, project: row.repo, providers, repo: place.ownFolder };
+  const writer = { ...own, place, record, sessionId: row.id };
+  const { readers, tools } = createAgentTools(writer, {
+    decisions,
+    findings,
+    saveRoom: async (rules, signal) => file.saveRoom(rules, signal),
+  });
   const { pi, route } = await openPi({
+    ...own,
     conversation,
     folder: place.folder,
-    home,
     later: await listJobModels(row.repo),
-    mayGoOn,
     model,
     onEvent,
-    project: row.repo,
-    providers,
-    repo: place.ownFolder,
-    tools: createAgentTools(work, {
-      decisions,
-      findings,
-      saveRoom: async (rules, signal) => file.saveRoom(rules, signal),
-    }),
+    tools,
   });
-  const options = {
-    ...work,
-    home,
-    project: row.repo,
-    providers,
-    repo: place.ownFolder,
-  };
+  readers.connect(pi);
   const jobs = await ProjectWork.open({
     dialog: onRecipe,
     file,
@@ -81,11 +73,12 @@ export async function openAgent(
     repo: row.repo,
   });
   return {
-    desk: new DecisionDesk(pi, decisions, { ...options, model }),
+    desk: new DecisionDesk(pi, decisions, { ...writer, model }),
     findings,
     jobs,
     pi,
+    readers,
     route,
-    writer: { ...options, mayGoOn },
+    writer,
   };
 }

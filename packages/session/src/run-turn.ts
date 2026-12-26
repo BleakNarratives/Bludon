@@ -1,6 +1,8 @@
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { Outcome } from '@udon/events';
 
+import { shortenAfterBreak } from './shorten.ts';
+
 export interface TurnResult {
   readonly outcome: Outcome;
   readonly reason?: string | undefined;
@@ -9,6 +11,7 @@ export interface TurnResult {
 /** Gives the agent a message and waits until it stops. */
 export async function runTurn(pi: AgentSession, text: string): Promise<TurnResult> {
   try {
+    await shortenAfterBreak(pi);
     await pi.prompt(text, { expandPromptTemplates: false });
   } catch (error) {
     return { outcome: 'failed', reason: error instanceof Error ? error.message : String(error) };

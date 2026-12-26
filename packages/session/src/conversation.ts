@@ -9,10 +9,20 @@ type Messages = AgentSession['messages'];
 export function readMessages(conversation: SessionManager): Messages {
   const all = readAll(conversation.getEntries());
   if (!all.some((message) => readJob(message) !== undefined)) {
-    return conversation.buildSessionContext().messages;
+    const branch = conversation.getBranch();
+    // The agent knows only a short form of the part that was cut. The developer still sees all of it.
+    return branch.some(({ type }) => type === 'compaction')
+      ? dropFailed(readAll(branch))
+      : conversation.buildSessionContext().messages;
   }
-  // Pi keeps the failed answers that it asked for again.
-  return all.filter((message) => message.role !== 'assistant' || message.stopReason !== 'error');
+  return dropFailed(all);
+}
+
+/** Pi keeps the failed answers that it asked for again. */
+function dropFailed(messages: Messages): Messages {
+  return messages.filter(
+    (message) => message.role !== 'assistant' || message.stopReason !== 'error',
+  );
 }
 
 /** The agent of this job can go on here, because its conversation is the open one. */

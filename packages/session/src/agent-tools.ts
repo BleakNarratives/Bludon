@@ -4,6 +4,7 @@ import { addDecisions } from './decision-tool.ts';
 import type { Decisions } from './decisions.ts';
 import type { Findings } from './findings.ts';
 import type { PiOptions } from './pi.ts';
+import { Readers } from './readers.ts';
 import { createRoomRulesTool } from './room-setup.ts';
 import type { SaveRoom } from './room-setup.ts';
 
@@ -17,14 +18,23 @@ export interface AgentDesk {
   readonly saveRoom: SaveRoom;
 }
 
+export interface AgentTools {
+  /** The cheap agents that look something up for the agent. */
+  readonly readers: Readers;
+  readonly tools: ReturnType<typeof addDecisions>;
+}
+
 /** The tools of the place of a session, and those with which its agent talks to the developer. */
 export function createAgentTools(
-  work: ToolOptions,
+  work: WriterWork,
   { decisions, findings, saveRoom }: AgentDesk,
-): ReturnType<typeof addDecisions> {
-  return [
+): AgentTools {
+  const readers = new Readers(work);
+  const tools = [
     ...addDecisions(createTools(work), decisions, work.place),
     findings.tool,
+    readers.tool,
     createRoomRulesTool(saveRoom),
   ];
+  return { readers, tools };
 }

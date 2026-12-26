@@ -64,6 +64,13 @@ export function translate(event: AgentSessionEvent): UdonEvent | undefined {
         type: 'tool_ended',
       };
     }
+    // A cut between two steps comes only as an entry, and any other cut only as an end.
+    case 'entry_appended': {
+      return event.entry.type === 'compaction' ? { type: 'shortened' } : undefined;
+    }
+    case 'compaction_end': {
+      return event.result === undefined ? undefined : { type: 'shortened' };
+    }
     case 'auto_retry_start': {
       return event.errorMessage === GOES_ON
         ? undefined
@@ -223,5 +230,6 @@ export function describeTarget(args: unknown): string {
       return value;
     }
   }
-  return '';
+  const questions = values.get('questions');
+  return Array.isArray(questions) ? questions.join(' · ') : '';
 }

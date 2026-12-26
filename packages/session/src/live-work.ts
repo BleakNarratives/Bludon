@@ -125,13 +125,13 @@ export class LiveWork {
   }
 
   async #work(run: () => Promise<TurnResult>): Promise<Outcome> {
-    const { helpers, onEvent, onStart, pi } = this.#options;
+    const { helpers, onEvent, onStart, pi, readers } = this.#options;
     onStart();
     this.#news = helpers.startTurn();
     this.#isWorking = true;
     const { outcome, reason } = await runSafely(run);
     this.#isWorking = false;
-    const usage = readSpent(pi, this.#room.usage);
+    const usage = readSpent(pi, [...this.#room.usage, ...readers.usage]);
     onEvent({ outcome, reason, type: 'turn_ended', usage });
     helpers.endTurn(outcome);
     return outcome;

@@ -8,6 +8,7 @@ const TYPES = [
   'model_used',
   'retrying',
   'session_opened',
+  'shortened',
   'sync_failed',
   'verdict',
   'watchers',
@@ -40,6 +41,9 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
       return event.isCopy
         ? `This session works in a copy of the project: ${event.folder}\nType /apply to bring its work to your project.`
         : '';
+    }
+    case 'shortened': {
+      return 'The conversation got long, so the agent has a short form of its older part now. It can look up the rest.';
     }
     case 'verdict': {
       return describeVerdict(event.problems);

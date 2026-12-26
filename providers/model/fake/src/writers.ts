@@ -1,7 +1,7 @@
 import type { AssistantMessage, Message, Provider } from '@earendil-works/pi-ai';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 
-/** What the agent does that writes this part of a room. Each part has its own order. */
+/** What the agent does that writes this part of a room, or that looks up this question. Each has its own order. */
 export interface PartStep<Step> {
   readonly does: Step;
   readonly part: string;
@@ -14,7 +14,9 @@ export function createWriters<Step extends object>(
 ): (question: string) => Provider | undefined {
   const waiting = [...steps];
   return (question) => {
-    const name = /^You write the part "(?<name>[^"]+)"/u.exec(question)?.groups?.['name'];
+    const name = /^You (?:write the part|look up) "(?<name>[^"]+)"/u.exec(question)?.groups?.[
+      'name'
+    ];
     if (name === undefined) {
       return;
     }

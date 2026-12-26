@@ -1706,7 +1706,7 @@ The way of the work is from the user (2026-12-25): a strong model plans, and man
 - **News reaches an agent between two of its steps**, and only when it touches the files or the decision that the agent works with.
 - **A job with little to write stays with one agent.** There the team only costs more.
 
-Open: cheap models read the repository for the plan and give back short findings, so that the context of the expensive model stays small there too.
+Cheap models read the repository for the plan and give back short findings. "A small context" has the trial.
 
 ### The room as built
 
@@ -1813,17 +1813,42 @@ Next:
 
 The user wants this as its own piece of work, with a look at the plugins of Pi first (2026-12-25). The room is the first half: a small part needs little context. The second half is what stays in the context of one agent.
 
-First look, only at their descriptions. None is read, tested or chosen:
+**What fills a context.** Measured on the session of the demo: it starts with 14,000 tokens and ends with 107,000. Half of the text is output of commands, and most of that is source that the agent wanted to read. Udon already cuts each output at 12,000 characters. A smaller limit would only make the agent read the same file again, so it stays.
 
-| Plugin (license)             | Idea                                                                                         |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| `pi-tuck` (MIT)              | Shortens a full context without a model, and the agent can look up what was cut              |
-| `pi-condense` (MIT)          | Puts a short text in place of finished tool calls, in groups, so that the prompt cache stays |
-| `pi-posthorse` (MIT)         | Starts a fresh context with the last messages and a pointer to the notes                     |
-| `context-mode` (Elastic-2.0) | Keeps large outputs outside of the context. The license needs a check                        |
+**The old part of a long conversation is cut with `pi-tuck` (MIT).** Decided by the user on 2026-12-26. It needs no model, so a cut takes a tenth of a second. What was said stays, old results go, and the agent looks them up with the tool `tuck_recall`.
 
-- A cut in the middle of the context breaks the prompt cache, and then the next request costs more. So measure the price and not only the size.
-- Pi through `pi-claude-bridge` must take the same cut. Test that first.
+- Udon takes only the cut of `pi-tuck`. Its footer, its `bash` tool and its check of the model settings stay out.
+- `pi-claude-bridge` refuses a tool whose input does not say that it is an object. `tuck_recall` leaves that out, so Udon adds it.
+- No request gets larger than 300,000 tokens, also when the model could read more. The first limit was 150,000, and it cut in the middle of the work: after the cut, Opus read 53 files again in one trial and 35 in another.
+- After a break of an hour the provider reads all of it again anyway. So Udon cuts at the next message when the conversation has more than 60,000 tokens. These numbers are a first guess.
+- The chat says when a cut happens. The developer still sees the whole conversation.
+
+The same conversation, then ten questions about its older part and a small change, with Haiku. One run each:
+
+| Way                         | Context after the cut | Time of the cut | Right answers |
+| --------------------------- | --------------------- | --------------- | ------------- |
+| No cut                      | 102,000               |                 | 10            |
+| Pi's own summary by a model | 45,000                | 21 s            | 6 to 7        |
+| `pi-tuck`                   | 62,000                | 0.1 s           | 10            |
+
+All three made the small change, and its tests passed. The summary of the model lost two things that the developer had said.
+
+**Cheap agents read the repository for the lead.** The tool `look` takes up to 6 questions. Each one gets a small model of its own, which reads the files and gives back a short answer with the file, the line and the lines of code that matter. All work at the same moment, and none of them gets the tools that write.
+
+Opus planned the same change of Udon four times. One run each:
+
+| Way                                     | Context of Opus     | Time  |
+| --------------------------------------- | ------------------- | ----- |
+| No `look`                               | 128,000 after a cut | 155 s |
+| `look` is there, and Opus decides       | 113,000             | 141 s |
+| Only `look`, no file of code            | 44,000              | 177 s |
+| No `look`, outputs of 30,000 characters | 142,000 after a cut | 141 s |
+
+- Opus does not trust the answers by itself. It asks once and then reads the files anyway. Only a clear rule makes the context small.
+- The plan with only `look` was as exact as the others, by one reading.
+- So the lead of a room gets this rule when the project has more than about ten files of code. The writers read the files that they change. An agent that works alone has the tool too, but no rule, because it has to read what it changes.
+- One real room with this rule planned the same change in 10 parts with a context of 38,000. Its first writer started after 152 s, because the two rounds of `look` took 67 s and 42 s. This is the price, and it is not compared with a room without `look` yet.
+- Larger outputs did not help, so the limit of 12,000 characters stays.
 
 ## The session definition
 

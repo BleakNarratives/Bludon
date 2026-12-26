@@ -51,9 +51,10 @@ if [ -r /proc/meminfo ]; then
 else
   say system "$(sw_vers -productName) $(sw_vers -productVersion) $(uname -m)"
   say cpus "$(sysctl -n hw.ncpu)"
-  # The first sample counts from the start of the computer.
-  say cpuUse "$(top -l 2 -n 0 -s 0 | awk -v cpus="$(sysctl -n hw.ncpu)" '
-    /^CPU usage/ { idle = $(NF - 1) } END { print (100 - idle) / 100 * cpus }')"
+  # "top" needs many seconds for this on a busy computer, and makes it busier. The first line counts
+  # from the start of the computer.
+  say cpuUse "$(iostat -n 0 -c 2 -w 1 | awk -v cpus="$(sysctl -n hw.ncpu)" '
+    END { print (100 - $3) / 100 * cpus }')"
   total=$(($(sysctl -n hw.memsize) / 1024))
   say memoryTotal "$total"
   say memoryFree "$(memory_pressure -Q | awk -v total="$total" '/free percentage/ { print total * $NF / 100 }')"

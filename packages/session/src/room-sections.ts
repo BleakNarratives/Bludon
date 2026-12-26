@@ -85,9 +85,11 @@ function toName(text: string): string {
     .replaceAll(/^-+|-+$/gu, '');
 }
 
-/** The files that a part may write. */
+/** The files that a part may write. A plan can name only files of the project. */
 export function readFiles(text: string): readonly string[] {
-  return readList(FILES, text);
+  return readList(FILES, text).filter(
+    (file) => !/^[/~\\]|^[a-z]+:/iu.test(file) && !file.split(/[/\\]/u).includes('..'),
+  );
 }
 
 /** What a check reads, and what it looks for. No parts are all of them. */

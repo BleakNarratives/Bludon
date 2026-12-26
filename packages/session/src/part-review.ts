@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { Api, Model } from '@earendil-works/pi-ai';
@@ -72,7 +73,7 @@ export async function readPart(
 ): Promise<string> {
   const texts = await Promise.all(
     names.map(async (name) => {
-      const text = await readOne(files, path.resolve(folder, name));
+      const text = await readOne(files, folder, name);
       return text === undefined ? '' : `[file ${name}]\n${text}`;
     }),
   );
@@ -99,9 +100,21 @@ export async function readParts(place: Workplace, parts: readonly RoomPart[]): P
   return texts.join('\n\n').slice(0, MAX_WHOLE_CHARS);
 }
 
-async function readOne(files: Workplace['files'], file: string): Promise<string | undefined> {
+async function readOne(
+  files: Workplace['files'],
+  folder: string,
+  name: string,
+): Promise<string | undefined> {
+  const file = path.resolve(folder, name);
   try {
-    const content = await (files === undefined ? Bun.file(file).bytes() : files.read(file));
+    if (files === undefined) {
+      // A link in the project can lead to a private file of the developer.
+      const [root, real] = await Promise.all([realpath(folder), realpath(file)]);
+      return real.startsWith(`${root}${path.sep}`)
+        ? await Bun.file(real).slice(0, MAX_CHARS).text()
+        : undefined;
+    }
+    const content = await files.read(file);
     return content === undefined ? undefined : new TextDecoder().decode(content);
   } catch {
     // The plan can name a file that its writer did not need.
