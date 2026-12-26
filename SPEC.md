@@ -1603,7 +1603,31 @@ Then a job with much to write, the way the user described it: 24 rules lost thei
 - **It is not yet as good.** About twice as many hidden tests fail as with Opus alone.
 - The second run was faster because 16 parts and not 12 worked at the same moment, and because the checker wrote its cases while the writer wrote the code.
 - **The cheap checker did not help.** In the second run it was 18% of the price, and the result was worse after its notes: 2,892 tests passed before them and 2,869 after. The writer believed notes that were wrong.
-- This job splits by itself into parts that do not need each other, so it is the best case for a team. A job with parts that need each other is not tried yet.
+- This job splits by itself into parts that do not need each other, so it is the best case for a team.
+
+**Who checks.** One run each, on the same 24 rules. In the first row Opus reads the notes of the Haiku checker and decides which of them the writer gets. The other two rows start from the result of the first, with a stronger model that reviews each rule in its own small context:
+
+| Checker                        | Price of the check | Hidden tests before and after | Rules that it called good |
+| ------------------------------ | ------------------ | ----------------------------- | ------------------------- |
+| Haiku, Opus judges its notes   | $0.39 and Opus     | 2,872 → 2,874                 | 21 of 24                  |
+| Sonnet 5.6, then Haiku repairs | $2.86              | 2,874 → 2,890                 | 5 of 24                   |
+| Opus 5.6, then Haiku repairs   | $5.47              | 2,874 → 2,908                 | 6 of 24                   |
+
+- **With the filter the check does no harm**, but Haiku sees few mistakes: 16 of the 24 rules had one. That whole run took 718 s and $2.13.
+- **A strong model for each part sees more and costs too much.** With Opus as the checker, the team costs more than Opus alone and is still not as good.
+
+**Parts that need each other.** The inner parts of the linter were gone: code paths, tokens, reports, fixes, disable comments and the walk through the tree, about 6,600 lines. Nothing runs before all of them are there. Opus wrote the interfaces into the contract, 14 Haiku agents wrote the parts, and a writer with an open question stopped and asked Opus. One run each:
+
+| Who worked | Time    | List price | Largest context of Opus | Tests of all rules | Hidden, public behaviour | Hidden, inner files |
+| ---------- | ------- | ---------- | ----------------------- | ------------------ | ------------------------ | ------------------- |
+| Opus alone | 1,455 s | $4.96      | 321,000                 | all 34,819         | 1,654 of 1,665           | 262 of 272          |
+| Team       | 888 s   | $3.73      | 219,000                 | all 34,819         | 1,653 of 1,665           | 245 of 272          |
+
+- **The team was as good in public behaviour**, in 61% of the time and for 75% of the price. In the inner files it was weaker, most of all in the disable comments.
+- **The parts fitted almost at once**: 47 of 34,819 tests failed when they came together. Opus found the causes, and the writers repaired them in two rounds.
+- **The cheap checker with the filter paid for itself here.** It found a mistake that the tests of the rules did not see, and the public tests went from 1,257 to 1,653 after the repairs.
+- **The plan is the expensive part.** It took 417 s, almost half of the time, and Opus was 83% of the price, because it read all files that use the parts. Its context is not small yet.
+- ESLint is public, so the models can know its code by heart. This is true for both sides.
 
 ### The design of the room
 
@@ -1611,14 +1635,16 @@ The way of the work is from the user (2026-12-25): a strong model plans, and man
 
 - **The expensive model plans and decides.** It writes what all parts share, and for each part the traps and the decisions. It writes no code into the plan.
 - **A part starts when its line of the plan is there.** Nobody waits for the end of the plan. As many parts work at the same moment as the computer can carry.
-- **A cheap model writes one part**, with its tests. If it finds an open question, it stops and asks.
+- **The contract holds the interfaces.** A writer cannot see the parts of the others, so an interface that is not in the contract does not fit.
+- **A cheap model writes one part**, with its tests. If it finds an open question, it stops and asks the expensive model.
+- **When the parts come together, the expensive model finds the cause of a failure and the writer repairs it.** The writer still has its context.
 - **Free checks come first**: types, lint, tests, examples. They cost nothing and are never wrong about what they saw.
-- **A note of a cheap checker never goes straight to the writer.** The expensive model reads it first and decides. The notes are short, so its context stays small. This is not tried yet.
+- **A note of a cheap checker never goes straight to the writer.** The expensive model reads it first and decides. The notes are short, so its context stays small. A stronger checker is a choice for a part with a high risk, not the rule.
 - **The checker works at the same moment as the writer**, and prepares its cases from the request and not from the code.
 - **News reaches an agent between two of its steps**, and only when it touches the files or the decision that the agent works with.
 - **A job with little to write stays with one agent.** There the team only costs more.
 
-The next trials: the expensive model judges the notes, and then a job with parts that need each other.
+Open: cheap models read the repository for the plan and give back short findings, so that the context of the expensive model stays small there too.
 
 ### A small context
 
