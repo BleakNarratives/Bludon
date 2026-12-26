@@ -238,7 +238,7 @@ export class Screen implements CommandHost {
     }
     this.#wasWorking = isWorking;
     this.stage.tick(this.view.tick(this.#panels.current?.isAsking ?? false));
-    this.#panels.current?.tick?.();
+    this.#panels.tick(this);
     const { facts } = transcript;
     const { sandbox = this.backend.sandbox ?? null } = facts;
     this.view.showStatus({

@@ -8,11 +8,6 @@ const START =
 const ASK_VERDICT =
   '[Udon] You ended without a verdict, so nobody knows if the work is good. Call the tool "verdict" now. Change nothing else.';
 
-/** The developer wants the jobs of the project to do this. Gives nothing for another message. */
-export function readFlowRequest(message: string): string | undefined {
-  return /^\/flow\s+(?<request>\S.*)$/su.exec(message)?.groups?.['request']?.trim();
-}
-
 export interface JobMessage {
   readonly at: number;
   readonly count: number;

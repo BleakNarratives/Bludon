@@ -1,13 +1,14 @@
 import type { Outcome, UdonEvent } from '@udon/events';
 import type { JobRecord } from '@udon/workspace';
 
-import { readFlowRequest } from './flow-text.ts';
 import { Flow } from './flow.ts';
 import type { Helpers } from './helpers.ts';
 import type { OpenedAgent } from './open-agent.ts';
 import type { UdonSession } from './options.ts';
+import { readOrder } from './orders.ts';
+import { Room } from './room.ts';
 import type { TurnResult } from './run-turn.ts';
-import { toUsage } from './translate.ts';
+import { addUsage, toUsage } from './translate.ts';
 
 const GO_ON = 'Udon was stopped and started again. Go on with the work from where you were.';
 
@@ -24,13 +25,22 @@ export interface LiveWorkOptions extends OpenedAgent {
 
 export type Calls = Pick<
   UdonSession,
-  'abort' | 'isInFlow' | 'resume' | 'runFlow' | 'send' | 'steer' | 'takeUnread'
+  | 'abort'
+  | 'isInFlow'
+  | 'resume'
+  | 'runFlow'
+  | 'send'
+  | 'steer'
+  | 'stopPart'
+  | 'takeUnread'
+  | 'tellPart'
 >;
 
-/** The work of a session: messages of the developer, and flows of jobs. */
+/** The work of a session: messages of the developer, flows of jobs, and rooms of many agents. */
 export class LiveWork {
   readonly #options: LiveWorkOptions;
   readonly #flow: Flow;
+  readonly #room: Room;
   /** What the helpers found since the last work. */
   #news = '';
   #notice: string;
@@ -47,6 +57,11 @@ export class LiveWork {
       takeUnread: helpers.calls.takeUnread,
       turn: async (said, head) => this.#turn(said, head),
     });
+    this.#room = new Room({
+      ...options,
+      takeUnread: helpers.calls.takeUnread,
+      turn: async (said, head) => this.#turn(said, head),
+    });
   }
 
   public get history(): readonly UdonEvent[] {
@@ -56,11 +71,12 @@ export class LiveWork {
   /** What a screen can do with it. */
   public get calls(): Calls {
     const flow = this.#flow;
+    const room = this.#room;
     const { helpers, jobs } = this.#options;
     return {
       abort: async () => {
         flow.stop();
-        await jobs.crew.abort();
+        await Promise.all([room.stop(), jobs.crew.abort()]);
       },
       isInFlow: () => flow.isRunning,
       resume: async () =>
@@ -75,15 +91,31 @@ export class LiveWork {
         }
         return this.#work(async () => flow.goOn(order));
       },
-      send: async (message) => {
-        const request = readFlowRequest(message);
-        return this.#work(async () =>
-          request === undefined ? flow.say(message) : flow.start(request),
-        );
-      },
+      send: async (message) => this.#work(async () => this.#send(message)),
       steer: (message) => this.#steer(message),
-      takeUnread: () => [...flow.takeHeld(), ...helpers.calls.takeUnread()],
+      stopPart: async (name) => room.stop(name),
+      takeUnread: () => [...flow.takeHeld(), ...room.takeHeld(), ...helpers.calls.takeUnread()],
+      tellPart: (name, message) => room.tell(name, message),
     };
+  }
+
+  public async close(): Promise<void> {
+    // Else the lead would go on when its writers end.
+    await this.#room.stop();
+    await this.#room.close();
+  }
+
+  async #send(message: string): Promise<TurnResult> {
+    const order = readOrder(message);
+    if (order?.kind === 'room') {
+      await this.#flow.leave();
+      return this.#room.start(order.request);
+    }
+    if (order?.kind === 'flow') {
+      await this.#room.close();
+      return this.#flow.start(order.request);
+    }
+    return this.#room.isOpen ? this.#room.say(message) : this.#flow.say(message);
   }
 
   async #work(run: () => Promise<TurnResult>): Promise<Outcome> {
@@ -93,7 +125,8 @@ export class LiveWork {
     this.#isWorking = true;
     const { outcome, reason } = await runSafely(run);
     this.#isWorking = false;
-    onEvent({ outcome, reason, type: 'turn_ended', usage: toUsage(pi.getSessionStats()) });
+    const usage = addUsage([toUsage(pi.getSessionStats()), ...this.#room.usage]);
+    onEvent({ outcome, reason, type: 'turn_ended', usage });
     helpers.endTurn(outcome);
     return outcome;
   }
@@ -110,13 +143,13 @@ export class LiveWork {
 
   #steer(message: string): boolean {
     const { helpers, jobs, pi } = this.#options;
-    if (readFlowRequest(message) !== undefined) {
+    if (readOrder(message) !== undefined) {
       // It is no message for the agent that works now. It comes next.
       return false;
     }
     if (!this.#isWorking || !pi.isStreaming) {
       jobs.crew.hurry();
-      return this.#isWorking && this.#flow.hold(message);
+      return this.#isWorking && (this.#flow.hold(message) || this.#room.hold(message));
     }
     this.#flow.note(message);
     jobs.crew.expect(message);

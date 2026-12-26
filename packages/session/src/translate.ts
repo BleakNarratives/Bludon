@@ -10,6 +10,7 @@ import { dropNotices } from './drop-notices.ts';
 import { FINDINGS_TOOL, readFindings } from './findings.ts';
 import { dropGoOn, readJobMessage } from './flow-text.ts';
 import { GOES_ON } from './limit-problem.ts';
+import { readRoomMessage } from './room-text.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
 /** The argument that says best what a tool call is about. */
@@ -139,6 +140,10 @@ function toMessage(content: string): readonly UdonEvent[] {
         : [];
     return [...said, { ...start, type: 'job_started' }];
   }
+  const said = readRoomMessage(content);
+  if (said !== undefined) {
+    return said === '' ? [] : [{ text: said, type: 'user_message' }];
+  }
   const [text = '', note] = dropGoOn(dropNotices(content)).split(NOTE);
   if (text === '') {
     return [];
@@ -192,6 +197,18 @@ export function toUsage({ cost, tokens }: SessionStats): Usage {
     dollars: cost,
     inputTokens: tokens.input + tokens.cacheWrite,
     outputTokens: tokens.output,
+  };
+}
+
+/** What several agents used together. */
+export function addUsage(all: readonly Usage[]): Usage {
+  const add = (read: (one: Usage) => number): number =>
+    all.reduce((sum, one) => sum + read(one), 0);
+  return {
+    cachedTokens: add((one) => one.cachedTokens),
+    dollars: add((one) => one.dollars),
+    inputTokens: add((one) => one.inputTokens),
+    outputTokens: add((one) => one.outputTokens),
   };
 }
 

@@ -1646,6 +1646,75 @@ The way of the work is from the user (2026-12-25): a strong model plans, and man
 
 Open: cheap models read the repository for the plan and give back short findings, so that the context of the expensive model stays small there too.
 
+### The room as built
+
+Built on 2026-12-26: the first step. `/room <request>` starts it, and every other message stays a chat. The checker and the filter of its notes are the next step.
+
+- **The agent of the chat leads.** It keeps its model and its context. It answers with `## Contract`, `## Part: name` and later `## To: name`, and Udon reads this while it grows. A writer starts as soon as the next heading is there.
+- **The small model of the same provider writes**, the one that `findSmallModel` gives. At most 8 writers work at the same moment (`p-limit`), and the others wait for a place.
+- **A part names its files.** `edit` and `write` of a writer refuse the files of another part. A shell command can still change them.
+- **A writer that is stuck stops with `QUESTION:`.** The lead hears it at once, while the others go on. The answer goes to the same writer, which still knows its part.
+- **When all are ready, the lead runs the checks** and sends work back to the writer with the cause, at most 5 times. After that it repairs the rest itself.
+- **A request that is too small gets no parts.** The lead does it alone.
+- **A stop keeps the writers.** The next message goes to the lead, and it calls those that it needs. After the end, the writers are gone.
+
+Tried on 2026-12-26 with Sonnet 5.6 as the lead and Haiku 5.5 as the writers: a small command line tool in 5 parts. All 5 worked at the same moment, the work was ready after 55 s, and its 31 tests passed. This is one trial, so it says nothing about the quality in general.
+
+#### The screen
+
+What developers say about many agents at once:
+
+- They do not know which agent works on what, which one waits and which one is ready, and they become the scheduler ([1](https://news.ycombinator.com/item?id=47268777), [2](https://dev.to/kikakkz/i-ran-10-ai-coding-agents-in-parallel-then-i-built-a-tool-to-manage-them-5f5g)).
+- An agent is a black box. Nothing says that it is stuck, and nobody can stop one without the others ([3](https://github.com/anthropics/claude-code/issues/46076)).
+- The output of all of them runs into the chat. They want one stable row for each agent, with its time and its tokens ([4](https://github.com/anthropics/claude-code/issues/24537)).
+- They want the last lines live, and the call that runs now ([5](https://github.com/anthropics/claude-code/issues/8061), [6](https://github.com/anthropics/claude-code/issues/48246)).
+
+So the room has a view of its own. It opens when the room starts, Esc goes to the chat, and `/room` comes back.
+
+- **Each agent hangs on a noodle out of the bowl.** The noodle waves as fast as its agent writes, and it is flat when nothing comes. So one look shows who is stuck, and no spinner says that somebody works when nobody does.
+- **A row never moves.** It has a sign, what the agent does now, its time and its tokens. After 20 s without a word it says for how long the agent is quiet.
+- **The right side shows one agent live**, with the code while the model writes it. It follows the work until the developer chooses an agent.
+- **On a narrow screen, the live part is under the list.** Below 20 rows only the list fits.
+- **The right side shows the thoughts too**, apart from what the agent says and writes. A model that gives no thoughts has none there. The view of the lead shows none yet.
+- **The box at the bottom talks to the lead, or to the agent that the developer chose** with the arrows or the mouse. The box says who gets the message. The view goes to the one that gets it, and shows the message there at once, with `not read yet` until it is read. An agent that works reads it after its next step, and one with a question goes on with the answer. The lead hears it with its next news, because another part can need it too. Ctrl+X stops the chosen writer, and Ctrl+C stops all.
+- **The chat has one card for the room**, and nothing else of the writers. The plan stands there as the answer of the lead.
+
+Known limits:
+
+- The conversations of the writers are only in memory. After a restart, or when the session moves to another place, the lead goes on alone.
+- An order of the lead to a writer that works waits for the end of its turn.
+- The writers are always of the provider of the lead. A model for the writers comes with the session definition.
+
+### Who splits and who checks
+
+Decided by the user on 2026-12-26:
+
+- Each checking agent has one small responsibility of its own.
+- The developer decides how the work is split and what is checked. The config file of the project holds it.
+- Nobody has to write that file by hand. A skill lets the developer talk with an agent, which writes the file.
+- There is also `auto`: the lead decides itself. Both ways exist together.
+
+Proposed, and not built:
+
+```yaml
+# .udon/config.yaml
+room:
+  split: >
+    Each route of the API is one part. The schema of the database is one part.
+    Tests are in the part of the code that they test.
+  checks:
+    tenant: Nobody sees the data of another customer.
+    contract: Each file fits the interfaces of the plan.
+    tests: The tests really test the behaviour.
+```
+
+- `split` is a rule for the lead. Each line of `checks` is one checking agent. They use what the watching jobs already have.
+- Without the file, `auto` counts: the lead chooses how to split, and 2 to 4 checks for this request. The plan shows them, and the developer can change them.
+- What the file says counts, and `auto` adds only what is missing. The lead cannot remove a check of the file. It can add one for this request, and the file can forbid that.
+- The plan says which check looks at which parts. When 4 checks read 8 writers each, that is 32 readers.
+- When a check of `auto` was useful, Udon asks whether it should go into the file.
+- The order: first the file and `auto`, and then the skill, so that the skill writes a form that real work has tried.
+
 ### A small context
 
 The user wants this as its own piece of work, with a look at the plugins of Pi first (2026-12-25). The room is the first half: a small part needs little context. The second half is what stays in the context of one agent.

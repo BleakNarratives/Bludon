@@ -1,14 +1,17 @@
 import { createTools } from './commands.ts';
+import type { ToolOptions } from './commands.ts';
 import { addDecisions } from './decision-tool.ts';
 import type { Decisions } from './decisions.ts';
 import type { Findings } from './findings.ts';
-import type { Workplace } from './workplace.ts';
+import type { PiOptions } from './pi.ts';
 
-type Work = Parameters<typeof createTools>[0] & { readonly place: Workplace };
+/** What an agent needs that writes a part of a room. */
+export type WriterWork = Pick<PiOptions, 'home' | 'mayGoOn' | 'project' | 'providers' | 'repo'> &
+  ToolOptions;
 
 /** The tools of the place of a session, and the one for the decisions of its agent. */
 export function createAgentTools(
-  work: Work,
+  work: ToolOptions,
   decisions: Decisions,
   findings: Findings,
 ): ReturnType<typeof addDecisions> {

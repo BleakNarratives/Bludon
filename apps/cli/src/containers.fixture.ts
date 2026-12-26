@@ -5,19 +5,33 @@ import path from 'node:path';
 
 import type { SandboxProvider } from '@udon/provider-api';
 import { createLocalSandboxes } from '@udon/sandbox-local';
+import { openRecord } from '@udon/workspace';
 
 import type { Desk } from './desk.fixture.ts';
 
 const STATE_LIMIT_MS = 120_000;
+const CLOSE_LIMIT_MS = 30_000;
 
 /** A session keeps its container, and nothing of a test may stay on the computer. */
 export async function removeSandboxes(desk: Desk): Promise<void> {
+  await waitForClose(desk);
   const docker = findDocker(desk);
   for (const sandbox of readSandboxes(desk)) {
     const found = await docker?.reopen(sandbox);
     await found?.destroy();
   }
   await docker?.clearSaved?.(({ project }) => project === desk.repo);
+}
+
+/** A session still stops its container for a moment after its screen has gone. */
+async function waitForClose({ home }: Desk): Promise<void> {
+  using record = await openRecord(home);
+  using jobs = new Database(path.join(home, 'state/record.db'), { readonly: true });
+  const sessions = jobs.query<{ id: string }, []>('SELECT id FROM sessions').all();
+  const end = performance.now() + CLOSE_LIMIT_MS;
+  while (sessions.some(({ id }) => record.isSessionOpen(id)) && performance.now() < end) {
+    await Bun.sleep(100);
+  }
 }
 
 /** Waits until Udon saved what is installed for the project. */

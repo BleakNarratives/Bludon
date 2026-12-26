@@ -74,6 +74,14 @@ export class Flow {
     return this.#work(order);
   }
 
+  /** Somebody else does the next work. Rejects while a job waits for the developer. */
+  public async leave(): Promise<void> {
+    if (this.#book.next !== undefined) {
+      throw new Error('A flow still waits for you. Type /flow to end it, or to let it go on.');
+    }
+    await this.#returnToChat();
+  }
+
   /** The developer does not want the rest. */
   public end(): void {
     this.#book.end();

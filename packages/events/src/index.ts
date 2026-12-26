@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { check } from './check.ts';
 import { decision } from './decision.ts';
 import { flow } from './flow.ts';
+import { partNews, room } from './room.ts';
 
 export { readCheck } from './check.ts';
 export type { Check } from './check.ts';
@@ -10,10 +11,12 @@ export { readDecisions } from './decision.ts';
 export type { Decision } from './decision.ts';
 export { describePause, findPaused } from './flow.ts';
 export type { Flow, FlowJob } from './flow.ts';
+export { RoomStory } from './room.ts';
+export type { PartNews, Piece, Room, RoomPart } from './room.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 12;
+export const STREAM_VERSION = 14;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -138,6 +141,10 @@ const udonEvent = z.discriminatedUnion('type', [
     round: z.number(),
     type: z.literal('job_started'),
   }),
+  /** How far a room is. It takes the place of the one before with the same start. */
+  z.strictObject({ room, type: z.literal('room') }),
+  /** What one agent of the room does now. */
+  z.strictObject({ news: partNews, type: z.literal('part_news') }),
   /** What a job found that checks the work of others. Empty when all is well. */
   z.strictObject({ problems: z.array(z.string()), type: z.literal('verdict') }),
   /** All choices that the agent made without the developer. They take the place of those before. */

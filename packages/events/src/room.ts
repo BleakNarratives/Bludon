@@ -1,0 +1,89 @@
+import { z } from 'zod';
+
+const roomPart = z.strictObject({
+  /** In milliseconds since 1970, as all times here. Null while it is not ready. */
+  endedAt: z.number().nullable(),
+  files: z.array(z.string()),
+  name: z.string(),
+  /** How many tokens its agent has written. */
+  outputTokens: z.number(),
+  /** What it asks the lead, or why it failed. Empty in the other states. */
+  problem: z.string(),
+  startedAt: z.number().nullable(),
+  /** `next` has no place to work yet. `stopped` did not end. */
+  state: z.enum(['asks', 'done', 'failed', 'next', 'stopped', 'works']),
+});
+
+export const room = z.strictObject({
+  endedAt: z.number().nullable(),
+  /** The name of the model that writes the parts. */
+  model: z.string(),
+  parts: z.array(roomPart),
+  /** What the developer asked for. */
+  request: z.string(),
+  /** What the lead does: it writes the plan, it waits for the others, or it brings all together. */
+  stage: z.enum(['joins', 'plans', 'waits']),
+  startedAt: z.number(),
+});
+
+/** Something that an agent of the room does. It comes again with the same number while it grows. */
+export const partNews = z.strictObject({
+  isOpen: z.boolean(),
+  /** How many characters of the text before stay. `text` comes after them. */
+  keep: z.number(),
+  /** `lead` and `developer` are what these two told this agent. */
+  kind: z.enum(['developer', 'lead', 'message', 'result', 'thinking', 'tool-call']),
+  part: z.string(),
+  piece: z.number(),
+  text: z.string(),
+});
+
+export type RoomPart = Readonly<z.infer<typeof roomPart>>;
+/** Many agents that write one request at the same moment, and the lead that plans it. */
+export type Room = Readonly<z.infer<typeof room>>;
+export type PartNews = Readonly<z.infer<typeof partNews>>;
+export type Piece = Pick<PartNews, 'isOpen' | 'kind' | 'text'>;
+
+/** Older work is in the files. */
+const MAX_PIECES = 200;
+
+/** What each agent of a room did, put together from its news. */
+export class RoomStory {
+  readonly #parts = new Map<string, Map<number, Piece>>();
+  #startedAt = 0;
+
+  /** The same news again, for a screen that comes later. */
+  public get news(): readonly PartNews[] {
+    return this.#parts
+      .entries()
+      .flatMap(([part, pieces]) =>
+        pieces
+          .entries()
+          .map(([piece, { isOpen, kind, text }]) => ({ isOpen, keep: 0, kind, part, piece, text })),
+      )
+      .toArray();
+  }
+
+  /** Another room starts with nothing. */
+  public enter({ startedAt }: Room): void {
+    if (startedAt !== this.#startedAt) {
+      this.#startedAt = startedAt;
+      this.#parts.clear();
+    }
+  }
+
+  public add({ isOpen, keep, kind, part, piece, text }: PartNews): void {
+    const pieces = this.#parts.get(part) ?? new Map<number, Piece>();
+    this.#parts.set(part, pieces);
+    const before = pieces.get(piece)?.text ?? '';
+    pieces.set(piece, { isOpen, kind, text: before.slice(0, keep) + text });
+    const [oldest] = pieces.keys();
+    if (pieces.size > MAX_PIECES && oldest !== undefined) {
+      pieces.delete(oldest);
+    }
+  }
+
+  public read(part: string): readonly Piece[] {
+    return [...(this.#parts.get(part)?.values() ?? [])];
+  }
+}

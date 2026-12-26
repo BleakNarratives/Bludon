@@ -1,4 +1,4 @@
-import type { Check, Decision, Flow, SideNote, UdonEvent } from '@udon/events';
+import type { Check, Decision, Flow, Room, SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
@@ -18,6 +18,8 @@ export interface Facts {
   readonly decisions?: readonly Decision[];
   /** The jobs that do one request, and how far they are. */
   readonly flow?: Flow;
+  /** The agents that do one request at the same moment. */
+  readonly room?: Room;
   /** What the developer may have missed, and has not opened yet. */
   readonly sideNote?: SideNote | undefined;
 }
@@ -33,6 +35,7 @@ type FactEvent = Extract<
       | 'job_started'
       | 'limits'
       | 'model_used'
+      | 'room'
       | 'session_opened'
       | 'side_note_closed'
       | 'side_note'
@@ -68,6 +71,9 @@ export function readFacts(event: FactEvent): Facts {
     }
     case 'flow': {
       return { flow: event.flow };
+    }
+    case 'room': {
+      return { room: event.room };
     }
     case 'side_note':
     case 'side_note_closed': {

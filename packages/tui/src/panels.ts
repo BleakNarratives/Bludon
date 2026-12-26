@@ -1,4 +1,6 @@
+import type { CommandHost } from './command-host.ts';
 import type { Layout } from './layout.ts';
+import { RoomOpener } from './open-room.ts';
 import type { Panel, PanelHost } from './panel.ts';
 import { RecipeQuestion } from './recipe-question.ts';
 import { askRemote } from './remote-question.ts';
@@ -11,6 +13,7 @@ export class Panels {
   readonly #question: WaitingQuestion;
   readonly #layout: Layout;
   readonly #view: SessionView;
+  readonly #rooms = new RoomOpener();
   #current: Panel | undefined;
 
   public constructor(host: PanelHost, layout: Layout, view: SessionView) {
@@ -37,6 +40,12 @@ export class Panels {
     }
     this.#layout.showPanel(panel.root, panel.isWide);
     panel.focus?.();
+  }
+
+  /** Draws the next moment. A room that starts comes by itself. */
+  public tick(host: CommandHost): void {
+    this.#rooms.follow(host, this.#current === undefined);
+    this.#current?.tick?.();
   }
 
   public close(): void {

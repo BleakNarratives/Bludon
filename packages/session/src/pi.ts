@@ -18,6 +18,9 @@ import type { Route } from './route.ts';
 import { openPiHome, openRuntime } from './runtime.ts';
 import { waitBeforeCalls } from './wait-before-calls.ts';
 
+/** What Pi takes itself when it knows the model from the start. */
+const THINKING_LEVEL = 'medium';
+
 export interface PiOptions {
   readonly home: string;
   /** The folder as the agent knows it. */
@@ -82,15 +85,22 @@ async function startPi(
   const settingsManager = SettingsManager.create(options.repo, piHome, {
     projectTrusted: false,
   });
+  // It reads the settings again, so all that Udon changes in them comes after it.
+  const resourceLoader = await loadResources(plugins, settingsManager, { ...options, piHome });
+  // Pi has no model yet at its start, and without this it would keep the thoughts off for good.
+  const defaultThinkingLevel = settingsManager.getDefaultThinkingLevel() ?? THINKING_LEVEL;
   // Each change of the way counts as one more try.
   const { maxRetries } = settingsManager.getRetrySettings();
-  settingsManager.applyOverrides({ retry: { maxRetries: maxRetries + ways - 1 } });
+  settingsManager.applyOverrides({
+    defaultThinkingLevel,
+    retry: { maxRetries: maxRetries + ways - 1 },
+  });
   const { session } = await createAgentSession({
     agentDir: piHome,
     customTools: [...options.tools],
     cwd: options.folder,
     modelRuntime: await openRuntime(piHome),
-    resourceLoader: await loadResources(plugins, settingsManager, { ...options, piHome }),
+    resourceLoader,
     sessionManager: options.conversation,
     settingsManager,
   });

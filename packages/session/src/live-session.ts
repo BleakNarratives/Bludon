@@ -47,6 +47,7 @@ export function createSession(parts: SessionParts): UdonSession {
       record.forgetServers(row.id);
     },
   });
+  resources.defer(async () => work.close());
   return {
     ...createLimits(record, row.id),
     ...createPlaceCalls(place),

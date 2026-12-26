@@ -58,8 +58,12 @@ export function describeLive(call: LiveCall | undefined): string {
   if (call === undefined) {
     return 'thinks';
   }
-  const verb = VERBS.get(call.tool)?.live ?? call.tool;
-  return `${verb} ${toLine(call.target)}`;
+  return `${nameLive(call.tool)} ${toLine(call.target)}`;
+}
+
+/** The word for a call that runs now. */
+export function nameLive(tool: string): string {
+  return VERBS.get(tool)?.live ?? tool;
 }
 
 function summarize(tool: string, state: Action['state'], { output }: Call): string {

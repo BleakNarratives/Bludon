@@ -1,8 +1,9 @@
-import type { AssistantMessage, Message } from '@earendil-works/pi-ai';
+import type { AssistantMessage, Message, Provider } from '@earendil-works/pi-ai';
 import {
   fauxAssistantMessage,
   fauxProvider,
   fauxText,
+  fauxThinking,
   fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
 import type { ModelProvider } from '@udon/provider-api';
@@ -10,13 +11,23 @@ import { z } from 'zod';
 
 import { accounts, refuse, refuseStep } from './limit.ts';
 import { createWatcher, watchStep } from './watcher.ts';
+import { createWriters } from './writers.ts';
 
 const answerStep = z.union([
   /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
-  z.strictObject({ text: z.string(), tokensPerSecond: z.number().optional() }),
+  z.strictObject({
+    text: z.string(),
+    thinking: z.string().optional(),
+    tokensPerSecond: z.number().optional(),
+  }),
   /** Answers with every message or every tool result so far, so a test sees what reached the model. */
   z.strictObject({ repeat: z.enum(['account', 'messages', 'results']) }),
-  z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() }),
+  z.strictObject({
+    args: z.record(z.string(), z.json()),
+    thinking: z.string().optional(),
+    tokensPerSecond: z.number().optional(),
+    tool: z.string(),
+  }),
 ]);
 
 /** The answers of the model, in order. Text ends the turn, a tool call does not. */
@@ -30,6 +41,8 @@ const script = z.array(
     /** What the model says beside the conversation, where it has no tools. It has its own order too. */
     z.strictObject({ aside: z.string() }),
     watchStep,
+    /** What the agent does that writes this part of a room. Each part has its own order. */
+    z.strictObject({ does: answerStep, part: z.string() }),
     refuseStep,
   ]),
 );
@@ -58,7 +71,7 @@ export const fakeModel: ModelProvider = {
     const second = fauxProvider({ models: [{ id: 'scripted' }], provider: 'fake' });
     faux.setResponses(
       steps.flatMap((step) =>
-        'small' in step || 'aside' in step || 'second' in step || 'watch' in step
+        'small' in step || 'aside' in step || 'second' in step || 'watch' in step || 'part' in step
           ? []
           : ['refuses' in step ? refuse(step) : (context) => answer(step, context.messages)],
       ),
@@ -70,7 +83,7 @@ export const fakeModel: ModelProvider = {
     );
     small.setResponses(steps.flatMap((step) => ('small' in step ? [say(step.small)] : [])));
     aside.setResponses(steps.flatMap((step) => ('aside' in step ? [say(step.aside)] : [])));
-    const watcher = createWatcher(steps);
+    const others = createOthers(steps);
     return {
       factories: [
         (pi) => {
@@ -78,9 +91,10 @@ export const fakeModel: ModelProvider = {
             ...faux.provider,
             getModels: () => [...faux.models, ...small.models],
             streamSimple: (model, context, options) => {
-              const watching = watcher(repeat(context.messages, 'messages'));
-              if (watching !== undefined) {
-                return watching.streamSimple(model, context, options);
+              const question = repeat(context.messages, 'messages');
+              const other = others(question);
+              if (other !== undefined) {
+                return other.streamSimple(model, context, options);
               }
               const tools = context.messages.flatMap((message) =>
                 message.role === 'system' ? (message.toolsAdded ?? []) : [],
@@ -101,15 +115,29 @@ export const fakeModel: ModelProvider = {
   title: 'Fake',
 };
 
+/** The agents that a test tells apart by what they are asked. */
+function createOthers(steps: z.infer<typeof script>): (question: string) => Provider | undefined {
+  const watcher = createWatcher(steps);
+  const writers = createWriters(
+    steps.filter((step) => 'part' in step),
+    answer,
+  );
+  return (question) => watcher(question) ?? writers(question);
+}
+
 function say(text: string): AssistantMessage {
   return fauxAssistantMessage(fauxText(text));
 }
 
 function answer(step: z.infer<typeof answerStep>, messages: readonly Message[]): AssistantMessage {
+  const thoughts =
+    'thinking' in step && step.thinking !== undefined ? [fauxThinking(step.thinking)] : [];
   if ('tool' in step) {
-    return fauxAssistantMessage(fauxToolCall(step.tool, step.args), { stopReason: 'toolUse' });
+    const call = fauxToolCall(step.tool, step.args);
+    return fauxAssistantMessage([...thoughts, call], { stopReason: 'toolUse' });
   }
-  return fauxAssistantMessage(fauxText('text' in step ? step.text : repeat(messages, step.repeat)));
+  const text = 'text' in step ? step.text : repeat(messages, step.repeat);
+  return fauxAssistantMessage([...thoughts, fauxText(text)]);
 }
 
 function repeat(messages: readonly Message[], what: 'account' | 'messages' | 'results'): string {

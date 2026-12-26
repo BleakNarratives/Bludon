@@ -3,6 +3,7 @@ import { describeCheck } from './check-words.ts';
 import { countDecisions, findOpen } from './decision-words.ts';
 import type { Facts } from './facts.ts';
 import { nameFlow } from './flow-words.ts';
+import { nameRoom } from './room-words.ts';
 import type { Label } from './status.ts';
 
 const FULL_PERCENT = 100;
@@ -38,6 +39,7 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
     ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
     createLimit('context', contextPercent, 'works'),
     ...createFlow(facts),
+    ...createRoom(facts),
     ...createDecisions(facts),
     ...createCheck(facts),
     ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
@@ -49,6 +51,12 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
 function createFlow({ flow }: Facts): readonly Label[] {
   const label = flow === undefined ? undefined : nameFlow(flow);
   return label === undefined ? [] : [{ command: 'flow', ...label }];
+}
+
+/** How many parts of a room are ready. */
+function createRoom({ room }: Facts): readonly Label[] {
+  const label = nameRoom(room);
+  return label === undefined ? [] : [{ command: 'room', ...label }];
 }
 
 /** The last check in a clean sandbox. */

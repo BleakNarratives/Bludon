@@ -150,6 +150,8 @@ test('deletes an agent that works, with its copy, after a second ctrl+x', async 
   const question = await list.waitFor('ctrl+x again');
   await list.press(CTRL_X);
   await list.waitFor('no agents yet');
+  // The row goes first, and this line stays until all is deleted.
+  await list.waitUntilGone('Deletes "paint the wall"');
   const left = await Array.fromAsync(new Bun.Glob('{jobs,state/files}/**').scan(desk.home));
   const talks = await Array.fromAsync(new Bun.Glob('state/transcripts/*').scan(desk.home));
 

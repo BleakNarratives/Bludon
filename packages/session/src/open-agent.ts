@@ -1,6 +1,7 @@
 import type { JobRecord } from '@udon/workspace';
 
 import { createAgentTools } from './agent-tools.ts';
+import type { WriterWork } from './agent-tools.ts';
 import { DecisionDesk } from './decision-desk.ts';
 import { Decisions } from './decisions.ts';
 import type { FoundSession } from './earlier.ts';
@@ -23,6 +24,8 @@ export interface OpenedAgent extends OpenedPi {
   readonly findings: Findings;
   /** The agents that the project describes. */
   readonly jobs: ProjectWork;
+  /** What an agent needs that writes a part of a room. */
+  readonly writer: WriterWork;
 }
 
 /**
@@ -58,7 +61,6 @@ export async function openAgent(
   const options = {
     ...work,
     home,
-    model,
     project: row.repo,
     providers,
     repo: place.ownFolder,
@@ -72,5 +74,12 @@ export async function openAgent(
     record,
     repo: row.repo,
   });
-  return { desk: new DecisionDesk(pi, decisions, options), findings, jobs, pi, route };
+  return {
+    desk: new DecisionDesk(pi, decisions, { ...options, model }),
+    findings,
+    jobs,
+    pi,
+    route,
+    writer: { ...options, mayGoOn },
+  };
 }

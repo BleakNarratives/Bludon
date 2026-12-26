@@ -1,3 +1,4 @@
+import { RoomStory } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 import type { WaitingMessage } from './protocol.ts';
@@ -7,10 +8,14 @@ export class Story {
   readonly #events: UdonEvent[] = [];
   /** The answers to messages that the agent has not read yet. */
   readonly #answers = new Map<string, UdonEvent>();
+  readonly #room = new RoomStory();
   #waiting: string[] = [];
 
   public get events(): readonly UdonEvent[] {
-    return this.#events;
+    return [
+      ...this.#events,
+      ...this.#room.news.map((news) => ({ news, type: 'part_news' }) as const),
+    ];
   }
 
   /** The first message of the developer. */
@@ -49,6 +54,10 @@ export class Story {
     } else if (event.type === last?.type && (event.type === 'decisions' || event.type === 'flow')) {
       // The new one has all of them.
       this.#events[this.#events.length - 1] = event;
+    } else if (event.type === 'part_news') {
+      this.#room.add(event.news);
+    } else if (event.type === 'room') {
+      this.#addRoom(event);
     } else if (event.type === 'check') {
       this.#addCheck(event);
     } else if (event.type === 'watch_note' && last?.type === 'text') {
@@ -69,6 +78,23 @@ export class Story {
       (one) => one.type === 'check' && one.check.id === event.check.id,
     );
     this.#events[index === -1 ? this.#events.length : index] = event;
+  }
+
+  /** The same room again takes the place of the one before. At its end, it stands after the rest. */
+  #addRoom(event: Extract<UdonEvent, { type: 'room' }>): void {
+    this.#room.enter(event.room);
+    const index = this.#events.findLastIndex(
+      (one) => one.type === 'room' && one.room.startedAt === event.room.startedAt,
+    );
+    const old = this.#events[index];
+    if (old?.type !== 'room') {
+      this.#events.push(event);
+    } else if (old.room.endedAt === null && event.room.endedAt !== null) {
+      this.#events.splice(index, 1);
+      this.#events.push(event);
+    } else {
+      this.#events[index] = event;
+    }
   }
 
   /** A message stands where the agent read it. */

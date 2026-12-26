@@ -59,6 +59,16 @@ export class Door extends RpcTarget {
     }
   }
 
+  public async stopPart(name: string): Promise<void> {
+    const session = await this.#live.use();
+    await session.stopPart(name);
+  }
+
+  public async tellPart(name: string, message: string): Promise<boolean> {
+    const session = await this.#live.use();
+    return session.tellPart(name, message);
+  }
+
   public async steer(message: string): Promise<boolean> {
     return this.#live.steer(message);
   }

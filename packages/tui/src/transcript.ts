@@ -7,22 +7,20 @@ import { readFacts } from './facts.ts';
 import type { Facts } from './facts.ts';
 import { FlowItems } from './flow-items.ts';
 import { readFailure, waits } from './items.ts';
-import type { Item } from './items.ts';
+import type { Item, LiveCall } from './items.ts';
 import { describeNews, isBad, isNews } from './news.ts';
 import type { News } from './news.ts';
+import { RoomWatch } from './room-watch.ts';
 import { findRunningStep, stopSteps } from './steps.ts';
 
-export type { Action, Answer, Call, Item, Message, Note } from './items.ts';
-
-export interface LiveCall {
-  readonly tool: string;
-  readonly target: string;
-}
+export type { Action, Answer, Call, Item, LiveCall, Message, Note } from './items.ts';
 
 type EventOf<T extends UdonEvent['type']> = Extract<UdonEvent, { type: T }>;
 
 /** The session as a list of things to show. It changes with each event. */
 export class Transcript {
+  /** What each agent of a room does. */
+  public readonly room = new RoomWatch();
   readonly #items: Item[] = [];
   readonly #flow = new FlowItems(this.#items);
   /** The place in the list of each call that runs. */
@@ -109,10 +107,15 @@ export class Transcript {
   }
 
   public apply(event: UdonEvent): void {
+    this.room.follow(event);
     if (isNews(event)) {
       this.#tell(event);
-      return;
+    } else {
+      this.#read(event);
     }
+  }
+
+  #read(event: Exclude<UdonEvent, News>): void {
     switch (event.type) {
       case 'user_message': {
         this.say(event.text, false);
@@ -145,10 +148,15 @@ export class Transcript {
       case 'flow':
       case 'job_started':
       case 'limits':
+      case 'room':
       case 'side_note':
       case 'side_note_closed':
       case 'watch_note': {
         this.#noteFacts(event);
+        break;
+      }
+      case 'part_news': {
+        // Only the view of the room shows it.
         break;
       }
       case 'turn_ended': {

@@ -34,8 +34,10 @@ export interface HostedSession
       | 'runFlow'
       | 'send'
       | 'settleFile'
+      | 'stopPart'
       | 'suggest'
     > {
+  readonly tellPart: (name: string, message: string) => Promise<boolean>;
   readonly keepDecisions: (ids: readonly string[]) => Promise<void>;
   readonly keepServers: () => Promise<void>;
   readonly stopDecision: () => Promise<void>;
@@ -206,8 +208,10 @@ function createCalls(
     stopDecision: async () => {
       await askWhenThere(door.stopDecision());
     },
+    stopPart: async (name) => door.stopPart(name),
     suggest: async () => askWhenThere(door.suggest()),
     takeUnread: async () => (await askWhenThere(door.takeUnread())) ?? [],
+    tellPart: async (name, message) => door.tellPart(name, message),
     waitForTurn: async () => door.waitForTurn(),
   };
 }
