@@ -1948,6 +1948,27 @@ jobs:
 - Without this file, a session is a plain chat, as today. A small question or fix does not enter the workflow.
 - A definition from an unknown repository needs an approval first, because it can run commands and spend money.
 
+### Ready checks
+
+Built on 2026-12-27. A project does not have to write how a review works:
+
+```yaml
+jobs:
+  build:
+  review:
+    use: code-review
+  audit:
+    use: security-audit
+    do: Every customer is a tenant. Nobody sees the data of another one.
+```
+
+- `use` gives a job the instructions that come with Udon. `do` adds words of the project, and they win.
+- Such a check comes after all jobs without `use`, and sends the work back to the last of them. `needs` and `sends-back` change that.
+- The review follows the rubric of `pi-review` (MIT), the review of the team behind Pi, which comes from Codex (Apache-2.0). The audit follows `claude-code-security-review` of Anthropic (MIT). We changed both texts: shorter, and with the verdict of Udon in place of their output. `packages/config/src/ready-licenses.md` has the notices.
+- `pi-review` itself does not fit: it is a command with a screen and a branch of the conversation of its own, and it knows no jobs.
+- A false finding costs a whole round of work, so both texts say first what is no finding. Only what is worth holding the change back goes into the verdict and sends the work back. The rest is in the report.
+- Tried on 2026-12-27 with the real Haiku 5.5 on two tiny projects. With four planted mistakes, the review found them, the work was repaired, and all three jobs took 108 s. The same clean change passed three times without a finding, in 48 to 86 s. Before we tightened the texts, clean code went back up to twice for doubts about later callers and the proxy in front. We tightened them on these same examples, so real projects still have to show how many findings are false.
+
 ### Agents that watch
 
 Everything that an agent does goes into one stream. A watching agent reads it while it grows.
@@ -2122,7 +2143,7 @@ Known limits:
 1. One developing agent, one watching agent, and a small definition that connects them. Measure the reaction time, the cost, and how many notes were useful.
 2. Names for models, fallback, and several accounts.
 3. The rest of the definition: `needs`, approvals and the state on the disk. Built. The road of the steps that an agent plans itself is open.
-4. Code review and the security audit, as jobs. The loop is built: a check sends the work back. Ready instructions for a review and an audit are open.
+4. Code review and the security audit, as jobs. Built: a check sends the work back, and Udon brings instructions for a review and an audit.
 5. The room: more developing agents in the same project at the same moment. This comes next. See "The room".
 6. The auto router.
 

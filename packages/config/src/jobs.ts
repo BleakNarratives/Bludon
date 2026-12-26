@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { modelNames } from './model-names.ts';
+import { READY_NAMES, writeReadyTask } from './ready-jobs.ts';
 
 export const JOBS_FILE = '.udon/config.yaml';
 
@@ -30,6 +31,8 @@ export const job = z.strictObject({
   on: z.array(topic).nonempty().optional(),
   /** It checks the work of this job. When it finds problems, that job does its work again. */
   'sends-back': name.optional(),
+  /** Ready instructions of Udon for a check. `do` can add to them. */
+  use: z.enum(READY_NAMES).optional(),
   /** The jobs that it follows. A job without it does work itself. */
   watch: names.optional(),
 });
@@ -71,7 +74,7 @@ export interface Jobs {
 }
 
 const OF_WATCHERS = ['can', 'look-for', 'on'] as const;
-const OF_WORKERS = ['approval', 'do', 'needs', 'sends-back'] as const;
+const OF_WORKERS = ['approval', 'do', 'needs', 'sends-back', 'use'] as const;
 
 export function readJobs(all: Readonly<Record<string, Rules | null>>, models: Names): Jobs {
   const jobs = Object.entries(all).map(([key, rules]) => ({ name: key, rules: rules ?? {} }));
@@ -84,7 +87,7 @@ export function readJobs(all: Readonly<Record<string, Rules | null>>, models: Na
       );
     }
   }
-  const workers = jobs.filter(({ rules }) => rules.watch === undefined);
+  const workers = placeChecks(jobs.filter(({ rules }) => rules.watch === undefined));
   if (jobs.length > 0 && workers.length === 0) {
     throw new Error(`${JOBS_FILE} needs a job without "watch". It does the work.`);
   }
@@ -138,6 +141,24 @@ interface Worker {
   readonly rules: Rules;
 }
 
+/**
+ * A check with ready instructions needs no word about its place: it comes after the jobs that do
+ * the work, and sends it back to the last one.
+ */
+function placeChecks(workers: readonly Worker[]): readonly Worker[] {
+  const builders = workers
+    .filter(({ rules }) => rules.use === undefined)
+    .map(({ name: own }) => own);
+  return workers.map(({ name: own, rules }) => {
+    if (rules.use === undefined) {
+      return { name: own, rules };
+    }
+    const target = rules['sends-back'];
+    const needs = rules.needs ?? (target === undefined ? builders : [target]);
+    return { name: own, rules: { ...rules, needs, 'sends-back': target ?? needs.at(-1) } };
+  });
+}
+
 /** A job comes after its needs, and else the order of the file counts. */
 function sortWorkers(workers: readonly Worker[]): readonly WorkJob[] {
   const sorted: WorkJob[] = [];
@@ -174,7 +195,8 @@ function readWorker({ name: own, rules }: Worker, before: readonly WorkJob[]): W
     needs: all.map((one) => one.name),
     needsApproval: rules.approval ?? false,
     sendsBack: target,
-    task: rules.do ?? DEFAULT_TASK,
+    task:
+      rules.use === undefined ? (rules.do ?? DEFAULT_TASK) : writeReadyTask(rules.use, rules.do),
   };
 }
 
