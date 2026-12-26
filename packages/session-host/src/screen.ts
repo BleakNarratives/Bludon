@@ -1,4 +1,4 @@
-import type { UdonEvent } from '@udon/events';
+import type { CallQuestion, UdonEvent } from '@udon/events';
 import type { RecipeDialog } from '@udon/session';
 import { RpcTarget } from 'capnweb';
 
@@ -6,6 +6,8 @@ import type { OpenStep, RecipeQuestion } from './protocol.ts';
 
 /** How the screen answers the questions of the session. */
 export interface ScreenDialogs {
+  /** Asks before a step of an agent. */
+  readonly onCall: (question: CallQuestion, signal: AbortSignal) => Promise<boolean>;
   readonly onEvent: (event: UdonEvent) => void;
   readonly onRecipe: RecipeDialog;
   readonly onRemote: (place: string) => Promise<boolean>;
@@ -20,6 +22,10 @@ export class Screen extends RpcTarget {
   public constructor(dialogs: ScreenDialogs) {
     super();
     this.#dialogs = dialogs;
+  }
+
+  public async allowCall(question: CallQuestion, key: number): Promise<boolean> {
+    return this.#dialogs.onCall(question, this.#follow(key));
   }
 
   public async allowRecipe(question: RecipeQuestion, key: number): Promise<boolean> {

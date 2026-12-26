@@ -1,4 +1,4 @@
-import type { Outcome } from '@udon/events';
+import type { Mode, Outcome } from '@udon/events';
 import type { UdonSession } from '@udon/session';
 import type { RpcStub } from 'capnweb';
 
@@ -22,6 +22,8 @@ export interface HostedSession
       | 'stopPart'
       | 'suggest'
     > {
+  /** What the agents may do without the developer from now on. */
+  readonly setMode: (mode: Mode) => Promise<void>;
   readonly tellPart: (name: string, message: string) => Promise<boolean>;
   readonly keepDecisions: (ids: readonly string[]) => Promise<void>;
   readonly keepServers: () => Promise<void>;
@@ -66,6 +68,9 @@ export function createCalls(
     },
     runFlow: async (order) => door.runFlow(order),
     send: async (message) => door.send(message),
+    setMode: async (mode) => {
+      await askWhenThere(door.setMode(mode));
+    },
     settleFile: async (file, choice) => door.settleFile(file, choice),
     steer: async (message) => door.steer(message),
     stopDecision: async () => {

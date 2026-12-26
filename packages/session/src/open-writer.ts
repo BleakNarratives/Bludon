@@ -1,7 +1,9 @@
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { Usage } from '@udon/events';
 
 import type { WriterWork } from './agent-tools.ts';
+import { readSpent } from './ask-model.ts';
 import { createTools } from './commands.ts';
 import { keepToFiles } from './own-files.ts';
 import { openPi } from './pi.ts';
@@ -32,4 +34,9 @@ export async function openWriter(
     tools: keepToFiles(tools, folder, files),
   });
   return pi;
+}
+
+/** With the questions of auto mode about its commands. */
+export function readWriterUsage(pi: AgentSession): Usage {
+  return readSpent(pi, []);
 }

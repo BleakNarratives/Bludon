@@ -98,6 +98,10 @@ all = "error"
     "@earendil-works/pi-ai/bun-oauth",
     "@earendil-works/pi-ai/compat",
     "@earendil-works/pi-ai/providers/faux",
+    "@modelcontextprotocol/sdk/client/*",
+    "@modelcontextprotocol/sdk/server/*",
+    "@modelcontextprotocol/sdk/types.js",
+    "@opentui/core/testing",
     "node:*/*",
     "vscode-languageserver/node",
   ] }, # public exports of their packages

@@ -6,9 +6,9 @@ import { endTalk, stopAndClose } from './end-talk.ts';
 import type { Ending, LeftSession } from './end-talk.ts';
 import { pressKey } from './keys.ts';
 import { Layout } from './layout.ts';
-import { openCommand } from './open-command.ts';
+import { cleanUp, openCommand } from './open-command.ts';
 import type { CommandHost } from './open-command.ts';
-import { Panels } from './panels.ts';
+import { createDialogs, Panels } from './panels.ts';
 import { SessionView } from './session-view.ts';
 import { Stage } from './stage.ts';
 import { Talk } from './talk.ts';
@@ -21,9 +21,9 @@ export class Screen implements CommandHost {
   public readonly backend: Backend;
   public readonly stage: Stage;
   public readonly view: SessionView;
+  public readonly panels: Panels;
   readonly #renderer: CliRenderer;
   readonly #layout: Layout;
-  readonly #panels: Panels;
   readonly #earlier: ScreenOptions['earlier'];
   readonly #left = Promise.withResolvers<Ending>();
   #talk: Talk;
@@ -41,18 +41,23 @@ export class Screen implements CommandHost {
     this.#model = { id: model, name: model, source: '' };
     this.stage = new Stage(renderer, backend.settings, (theme) => {
       this.view.repaint(theme);
-      this.#panels.current?.repaint(theme);
+      this.panels.current?.repaint(theme);
       this.#showTitle();
     });
     this.#talk = this.#createTalk();
     this.view = new SessionView(this.context, this.theme, {
       onCommand: (command) => {
+        if (this.panels.sharing.refuses(command)) {
+          this.view.tell(`an agent wrote /${command}, and only you can do that`);
+          return;
+        }
         openCommand(command, this);
       },
+      sign: (message) => this.panels.sharing.sign(message),
       talk: this.#talk,
     });
     this.#layout = new Layout(this.context, this.view.children);
-    this.#panels = new Panels(this, this.#layout, this.view);
+    this.panels = new Panels(this, { layout: this.#layout, renderer, view: this.view });
     renderer.root.add(this.#layout.root);
     this.#listen();
     this.#fit();
@@ -85,7 +90,7 @@ export class Screen implements CommandHost {
     }, TICK_MS);
     void this.#readBranch();
     void this.#readModelName();
-    void this.#cleanUp();
+    void cleanUp(this);
     if (this.#earlier === true || this.#earlier === 'agents') {
       openCommand(this.#earlier === true ? 'sessions' : 'agents', this);
     } else if (this.#earlier !== undefined) {
@@ -94,20 +99,21 @@ export class Screen implements CommandHost {
     const how = await this.#left.promise;
     this.#hasLeft = true;
     this.close();
+    this.panels.sharing.stop();
     clearInterval(timer);
     this.stage.leave();
     return endTalk(this.#talk, how);
   }
 
   public readonly open: CommandHost['open'] = (panel) => {
-    this.#panels.open(panel);
+    this.panels.open(panel);
   };
 
   public readonly close = (): void => {
-    this.#panels.close();
+    this.panels.close();
   };
 
-  public readonly isOpen: CommandHost['isOpen'] = (panel) => this.#panels.current === panel;
+  public readonly isOpen: CommandHost['isOpen'] = (panel) => this.panels.current === panel;
 
   public readonly leave = (how: Ending): void => {
     this.#left.resolve(how);
@@ -115,6 +121,7 @@ export class Screen implements CommandHost {
 
   /** Starts a new session, or opens an earlier one. */
   public readonly startSession = async (id?: string, model?: string): Promise<void> => {
+    this.panels.sharing.endSession();
     const old = this.#talk;
     this.#talk = this.#createTalk();
     this.view.open(this.#talk);
@@ -138,7 +145,11 @@ export class Screen implements CommandHost {
 
   public readonly save = async (): Promise<void> => {
     const { look } = this.stage;
-    await this.backend.saveSettings({ ...look, model: this.#model.id });
+    await this.backend.saveSettings({
+      ...look,
+      mode: this.panels.mode.current,
+      model: this.#model.id,
+    });
   };
 
   public readonly copy = async (text: string): Promise<void> => {
@@ -151,16 +162,12 @@ export class Screen implements CommandHost {
 
   #createTalk(): Talk {
     const talk = new Talk(this.backend, this.#model.id, {
+      ...createDialogs(() => this.panels),
       onChange: () => {
         if (talk === this.#talk && !this.#hasLeft) {
           this.view.chat.update();
         }
       },
-      onRecipe: {
-        allow: async (question, signal) => this.#panels.recipe.allow(question, signal),
-        askValue: async (name, signal) => this.#panels.recipe.askValue(name, signal),
-      },
-      onRemote: async (place, signal) => this.#panels.askRemote(place, signal),
     });
     return talk;
   }
@@ -171,7 +178,7 @@ export class Screen implements CommandHost {
       this.#press(key);
     });
     keyInput.on('paste', (event) => {
-      if (this.#panels.current?.paste?.(decodePasteBytes(event.bytes)) === true) {
+      if (this.panels.current?.paste?.(decodePasteBytes(event.bytes)) === true) {
         event.preventDefault();
       }
     });
@@ -206,9 +213,12 @@ export class Screen implements CommandHost {
       closePanel: () => {
         this.close();
       },
-      panel: this.#panels.current,
+      panel: this.panels.current,
       stop: () => {
         void this.#talk.interrupt();
+      },
+      switchMode: () => {
+        this.panels.mode.next(this);
       },
       talk: this.#talk,
       view: this.view,
@@ -241,18 +251,19 @@ export class Screen implements CommandHost {
       void this.#readBranch();
     }
     this.#wasWorking = isWorking;
-    this.stage.tick(this.view.tick(this.#panels.current?.isAsking ?? false));
-    this.#panels.tick(this);
+    this.stage.tick(this.view.tick(this.panels.current?.isAsking ?? false));
+    this.panels.tick(this);
     const { facts } = transcript;
-    const { sandbox = this.backend.sandbox ?? null } = facts;
     this.view.showStatus({
       branch: this.#branch,
       facts,
+      guests: this.panels.sharing.guests,
       hasIcons: this.backend.hasIcons,
+      mode: this.panels.mode.current,
       model: facts.answers ?? this.model.name,
       movesTo: this.#talk.opening?.movesTo,
       place: this.#talk.machine.place,
-      sandbox,
+      sandbox: this.panels.sandbox,
     });
   }
 
@@ -273,18 +284,6 @@ export class Screen implements CommandHost {
 
   async #readBranch(): Promise<void> {
     this.#branch = await this.backend.readBranch();
-  }
-
-  /** Old sandboxes take room. The developer does not wait for this, and it can fail in peace. */
-  async #cleanUp(): Promise<void> {
-    try {
-      const { length } = await this.backend.cleanUp();
-      if (length > 0) {
-        this.view.tell(`${length} old with work: /clean`);
-      }
-    } catch {
-      // The next start tries again.
-    }
   }
 
   /** The name comes a moment later, so the screen does not wait for it. */

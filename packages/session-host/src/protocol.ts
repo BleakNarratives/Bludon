@@ -1,17 +1,21 @@
-import type { UdonEvent } from '@udon/events';
+import type { CallQuestion, Mode, UdonEvent } from '@udon/events';
 import type { OpenSessionOptions, RecipeDialog, UdonSession } from '@udon/session';
 
 /** What a screen says about the session that it wants. The process knows the rest itself. */
-export type WantedSession = Pick<
+export interface WantedSession extends Pick<
   OpenSessionOptions,
   'model' | 'moveTo' | 'resume' | 'sandbox' | 'startsAway'
->;
+> {
+  /** What the agents may do without the developer. */
+  readonly mode: Mode;
+}
 
 export type OpenStep = Parameters<NonNullable<OpenSessionOptions['onStep']>>[0];
 export type RecipeQuestion = Parameters<RecipeDialog['allow']>[0];
 
 /** What the process asks and tells the screen. Each question has a number, to take it back. */
 export interface ScreenLink {
+  readonly allowCall: (question: CallQuestion, key: number) => Promise<boolean>;
   readonly allowRecipe: (question: RecipeQuestion, key: number) => Promise<boolean>;
   readonly allowRemote: (place: string) => Promise<boolean>;
   readonly askValue: (name: string, key: number) => Promise<string>;

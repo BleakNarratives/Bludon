@@ -48,12 +48,39 @@ export function openCommand(command: CommandName, host: CommandHost): void {
       openSessionList(command, host);
       break;
     }
+    case 'mode':
+    case 'share': {
+      openRights(command, host);
+      break;
+    }
     case 'background':
     case 'exit':
     case 'new': {
       endSession(command, host);
       break;
     }
+  }
+}
+
+/** Old sandboxes take room. The developer does not wait for this, and it can fail in peace. */
+export async function cleanUp({ backend, view }: CommandHost): Promise<void> {
+  try {
+    const { length } = await backend.cleanUp();
+    if (length > 0) {
+      view.tell(`${length} old with work: /clean`);
+    }
+  } catch {
+    // The next start tries again.
+  }
+}
+
+/** What the agents of this session may do, and who else may use it. */
+function openRights(command: 'mode' | 'share', host: CommandHost): void {
+  const { mode, sharing } = host.panels;
+  if (command === 'mode') {
+    mode.open(host);
+  } else {
+    sharing.toggle(host);
   }
 }
 

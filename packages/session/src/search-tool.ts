@@ -11,6 +11,8 @@ const MAX_FOUND = 80;
 const MAX_FILES = 400;
 const MAX_LINES = 400;
 const MAX_LINE_CHARS = 300;
+/** The shell keeps more of a line, because half of a secret would not be found. */
+const MAX_RAW_CHARS = 10_000;
 /** A longer answer costs the context of the agent too much, and the Claude bridge puts it into a file. */
 const MAX_CHARS = 60_000;
 /** It works without a repository too, leaves out what git ignores, and runs no program of the project. */
@@ -62,7 +64,7 @@ export async function listProject(place: Workplace, signal?: AbortSignal): Promi
 
 function writeFind(pattern: string, files = '*'): string {
   return `${writeHead(`find ${pattern} in ${files}`)}
-${GREP} -nE -e ${quote(pattern)} -- ${toPath(files)} 2>&1 | cut -c 1-${MAX_LINE_CHARS} | head -n ${MAX_FOUND}`;
+${GREP} -nE -e ${quote(pattern)} -- ${toPath(files)} 2>&1 | cut -c 1-${MAX_RAW_CHARS} | head -n ${MAX_FOUND}`;
 }
 
 function writeList(files: string): string {
@@ -76,7 +78,7 @@ function writeRead(file: string, from: number, to: number): string {
   const last = Math.min(Math.trunc(to), first + MAX_LINES);
   return `${writeHead(`read ${file}`)}
 file=$(realpath ${toPath(file)}) && case "$file" in
-  "$(pwd -P)"/*) awk 'NR > ${last} { print "[There is more.]"; exit } NR >= ${first} { print NR ": " substr($0, 1, ${MAX_LINE_CHARS}) }' "$file" ;;
+  "$(pwd -P)"/*) awk 'NR > ${last} { print "[There is more.]"; exit } NR >= ${first} { print NR ": " substr($0, 1, ${MAX_RAW_CHARS}) }' "$file" ;;
   *) echo "This file is not in the project." ;;
 esac 2>&1`;
 }
@@ -112,7 +114,10 @@ async function runScript(
     timeoutSeconds: TIMEOUT_SECONDS,
   });
   const text = Buffer.concat(chunks).toString().trim();
-  return hide?.(text) ?? text;
+  return (hide?.(text) ?? text)
+    .split('\n')
+    .map((line) => line.slice(0, MAX_LINE_CHARS))
+    .join('\n');
 }
 
 function cut(text: string, maxChars: number): string {

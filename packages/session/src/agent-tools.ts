@@ -13,7 +13,10 @@ import { createSearchTool } from './search-tool.ts';
 const MAX_SEARCH_CHARS = 24_000;
 
 /** What an agent needs that writes a part of a room. */
-export type WriterWork = Pick<PiOptions, 'home' | 'mayGoOn' | 'project' | 'providers' | 'repo'> &
+export type WriterWork = Pick<
+  PiOptions,
+  'home' | 'mayGoOn' | 'permission' | 'project' | 'providers' | 'repo'
+> &
   ToolOptions;
 
 export interface AgentDesk {

@@ -1,0 +1,69 @@
+import { MODES } from '@udon/events';
+import type { Mode } from '@udon/events';
+import { z } from 'zod';
+
+import type { CommandHost } from './command-host.ts';
+import { ListPanel } from './list-panel.ts';
+
+const HINTS = {
+  auto: 'a small model stops what is dangerous. It uses your quota',
+  free: 'every step runs',
+  manual: 'you say yes to each command and each change',
+} as const;
+const IN_SANDBOX = 'the sandbox holds the agents here, so every step runs';
+const saved = z.object({ mode: z.enum(MODES) });
+
+/** What the agents may do without the developer. It counts only without a sandbox. */
+export class ModeSwitch {
+  #mode: Mode;
+
+  public constructor(settings: unknown) {
+    this.#mode = saved.safeParse(settings).data?.mode ?? 'free';
+  }
+
+  public get current(): Mode {
+    return this.#mode;
+  }
+
+  /** Shows all of them. */
+  public open(host: CommandHost): void {
+    const panel = new ListPanel(host.context, host.theme, {
+      isApproval: true,
+      keys: 'enter chooses   esc closes',
+      onChoose: ({ id }) => {
+        host.close();
+        void this.#use(host, MODES.find((mode) => mode === id) ?? this.#mode);
+      },
+      title: 'What agents may do without you',
+    });
+    host.open(panel);
+    panel.show(
+      MODES.map((mode) => ({ detail: HINTS[mode], id: mode, text: mode })),
+      this.#mode,
+    );
+  }
+
+  public next(host: CommandHost): void {
+    if (findSandbox(host) !== null) {
+      host.view.tell(IN_SANDBOX);
+      return;
+    }
+    const index = (MODES.indexOf(this.#mode) + 1) % MODES.length;
+    void this.#use(host, MODES[index] ?? this.#mode);
+  }
+
+  async #use(host: CommandHost, mode: Mode): Promise<void> {
+    this.#mode = mode;
+    host.view.tell(findSandbox(host) === null ? `${mode} mode: ${HINTS[mode]}` : IN_SANDBOX);
+    await Promise.all([host.talk.setMode(mode), host.save()]);
+  }
+}
+
+/** The sandbox of the session, or the one that it gets with the first message. Null for none. */
+export function findSandbox({
+  backend,
+  talk,
+}: Pick<CommandHost, 'backend' | 'talk'>): string | null {
+  const { sandbox = backend.sandbox ?? null } = talk.transcript.facts;
+  return sandbox;
+}

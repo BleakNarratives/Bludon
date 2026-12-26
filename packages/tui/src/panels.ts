@@ -1,35 +1,51 @@
+import type { CliRenderer } from '@opentui/core';
+
 import type { CommandHost } from './command-host.ts';
 import type { Layout } from './layout.ts';
+import { findSandbox, ModeSwitch } from './mode.ts';
 import { RoomOpener } from './open-room.ts';
 import type { Panel, PanelHost } from './panel.ts';
-import { RecipeQuestion } from './recipe-question.ts';
-import { askRemote } from './remote-question.ts';
+import { Questions } from './questions.ts';
 import type { SessionView } from './session-view.ts';
-import { WaitingQuestion } from './waiting-question.ts';
+import { Sharing } from './sharing.ts';
+import type { TalkEvents } from './talk.ts';
+
+interface PanelPlace {
+  readonly layout: Layout;
+  readonly renderer: CliRenderer;
+  readonly view: SessionView;
+}
 
 /** The place on the right. It shows one panel at a time, and a question that waits comes back. */
 export class Panels {
-  public readonly recipe: RecipeQuestion;
-  readonly #question: WaitingQuestion;
+  public readonly mode: ModeSwitch;
+  public readonly questions: Questions;
+  public readonly sharing: Sharing;
+  readonly #host: Pick<CommandHost, 'backend' | 'talk'>;
   readonly #layout: Layout;
   readonly #view: SessionView;
   readonly #rooms = new RoomOpener();
   #current: Panel | undefined;
 
-  public constructor(host: PanelHost, layout: Layout, view: SessionView) {
-    this.#question = new WaitingQuestion(host);
-    this.recipe = new RecipeQuestion(host, this.#question);
+  public constructor(
+    host: PanelHost & Pick<CommandHost, 'backend' | 'talk'>,
+    { layout, renderer, view }: PanelPlace,
+  ) {
+    this.questions = new Questions(host);
+    this.mode = new ModeSwitch(host.backend.settings);
+    this.#host = host;
     this.#layout = layout;
     this.#view = view;
+    this.sharing = new Sharing(renderer, host, () => this.#current);
+  }
+
+  /** The sandbox of the session. Null for none. */
+  public get sandbox(): string | null {
+    return findSandbox(this.#host);
   }
 
   public get current(): Panel | undefined {
     return this.#current;
-  }
-
-  /** Asks before the files of the project go to another computer. */
-  public async askRemote(place: string, signal: AbortSignal): Promise<boolean> {
-    return askRemote(this.#question, place, signal);
   }
 
   public open(panel: Panel): void {
@@ -50,7 +66,7 @@ export class Panels {
 
   public close(): void {
     this.#hide();
-    this.#question.show();
+    this.questions.show();
   }
 
   #hide(): void {
@@ -60,4 +76,17 @@ export class Panels {
     this.#layout.hidePanel();
     this.#view.composer.focus();
   }
+}
+
+/** The session can ask only after the panels are there, so this looks for them each time. */
+export function createDialogs(find: () => Panels): Omit<TalkEvents, 'onChange'> {
+  return {
+    onCall: async (question, signal) => find().questions.askCall(question, signal),
+    onRecipe: {
+      allow: async (question, signal) => find().questions.recipe.allow(question, signal),
+      askValue: async (name, signal) => find().questions.recipe.askValue(name, signal),
+    },
+    onRemote: async (place, signal) => find().questions.askRemote(place, signal),
+    readMode: () => find().mode.current,
+  };
 }

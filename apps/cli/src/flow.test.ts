@@ -210,11 +210,11 @@ test('uses the model of each job, and then the one of the session again', async 
     `${JOBS}    model: small\nmodels:\n  small: [fake/other]\n`,
   );
   await screen.waitFor(WAITS);
-  await screen.waitFor('other     context');
+  await screen.waitFor('other     free mode');
   await screen.press(CONTROL_G);
   await screen.waitFor('All jobs are done.');
 
-  await expect(screen.waitFor('scripted     context')).resolves.toContain('Built.');
+  await expect(screen.waitFor('scripted     free mode')).resolves.toContain('Built.');
 });
 
 test('only the watchers of a job follow it', async () => {

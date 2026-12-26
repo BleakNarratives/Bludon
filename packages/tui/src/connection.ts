@@ -1,12 +1,16 @@
-import type { UdonEvent } from '@udon/events';
+import type { CallQuestion, Mode, UdonEvent } from '@udon/events';
 
 import type { Backend, Conversation, KnownPlace, Move, OpenStep, RecipeDialog } from './backend.ts';
 
 export interface ConnectionEvents {
+  /** `signal` takes the question back. */
+  readonly onCall: (question: CallQuestion, signal: AbortSignal) => Promise<boolean>;
   readonly onEvent: (event: UdonEvent) => void;
   readonly onRecipe: RecipeDialog;
   /** `signal` takes the question back. */
   readonly onRemote: (place: string, signal: AbortSignal) => Promise<boolean>;
+  /** What the agents may do without the developer now. */
+  readonly readMode: () => Mode;
 }
 
 export interface Opening {
@@ -138,12 +142,13 @@ export class Connection {
     await conversation.ended;
     if ((await this.#conversation) === conversation) {
       this.#conversation = undefined;
+      this.#asking.abort();
     }
   }
 
   async #ask(): Promise<Conversation> {
     await this.#closing;
-    const { onEvent, onRecipe, onRemote } = this.#events;
+    const { onCall, onEvent, onRecipe, onRemote, readMode } = this.#events;
     const asking = new AbortController();
     this.#asking = asking;
     const { movesTo } = this.#opening ?? {};
@@ -152,8 +157,11 @@ export class Connection {
     try {
       return await this.#backend.open(
         {
+          mode: readMode(),
           model: this.model,
           moveTo: this.#moveTo,
+          onCall: async (question, signal) =>
+            onCall(question, AbortSignal.any([signal, asking.signal])),
           onRecipe,
           onRemote: async (place) => onRemote(place, asking.signal),
           onStep: (step) => {

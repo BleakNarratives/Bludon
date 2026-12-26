@@ -2,6 +2,8 @@ import type { CommandRunner } from '@udon/provider-api';
 
 /** A shorter value is often a normal word. Without it, the agent could not read a path any more. */
 const MIN_CHARS = 10;
+/** A key has several lines, and a tool can show one of them, or a number before each. */
+const MIN_LINE_CHARS = 20;
 /** Keeps each byte as it is, so a chunk can end inside of a character. */
 const BYTES = 'latin1';
 
@@ -65,7 +67,7 @@ export function createHider(): Hider {
         }
       }
     },
-    hide: (text) => hide(text),
+    hide: (text) => hideLines(hide(text), known),
     wrap: (runner) => ({
       findRunning: runner.findRunning,
       run: async (request) => {
@@ -79,6 +81,18 @@ export function createHider(): Hider {
       stop: runner.stop,
     }),
   };
+}
+
+/** Only for a whole text. A chunk can end inside of a value, and then its lines would go first. */
+function hideLines(text: string, known: ReadonlyMap<string, string>): string {
+  let hidden = text;
+  for (const [value, name] of known) {
+    const lines = value.includes('\n') ? value.split('\n').map((line) => line.trim()) : [];
+    for (const line of lines.filter(({ length }) => length >= MIN_LINE_CHARS)) {
+      hidden = hidden.replaceAll(line, () => `[${name}]`);
+    }
+  }
+  return hidden;
 }
 
 function toBytes(value: string): string {

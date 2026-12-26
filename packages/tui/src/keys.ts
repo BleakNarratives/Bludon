@@ -11,13 +11,18 @@ export interface KeyTargets {
   readonly panel: Panel | undefined;
   readonly closePanel: () => void;
   readonly stop: () => void;
+  readonly switchMode: () => void;
 }
 
 /** Gives a key to the part that it belongs to. Gives false when the message box should have it. */
 export function pressKey(
   key: KeyEvent,
-  { closePanel, panel, stop, talk, view }: KeyTargets,
+  { closePanel, panel, stop, switchMode, talk, view }: KeyTargets,
 ): boolean {
+  if (key.shift && key.name === 'tab' && panel?.ownsKeys !== true) {
+    switchMode();
+    return true;
+  }
   if (panel !== undefined && (panel.ownsKeys || !view.isMenuOpen)) {
     if (panel.press?.(key) === true) {
       return true;

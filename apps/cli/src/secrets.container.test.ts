@@ -13,6 +13,8 @@ setDefaultTimeout(240_000);
 
 const DOCKER = ['--sandbox', 'local:docker'] as const;
 const VALUE = 'made-up-value-of-a-key';
+/** The second line is longer than what a search shows of one. */
+const LINES = ['a'.repeat(64), 'b'.repeat(400)];
 const CTRL_R = '\u0012';
 const ESC = '\u001B';
 const RECIPE = `secrets: [SHOP_KEY]
@@ -59,6 +61,30 @@ describe.skipIf(Bun.which('docker') === null)('a secret of the developer', () =>
     expect(text.split('\n')).not.toContain('.env');
     expect(text).not.toContain(VALUE);
     await expect(desk.file('copy.txt').text()).resolves.toBe(`${VALUE}\n`);
+  });
+
+  it('with several lines stays hidden in each way to look at a file', async () => {
+    const desk = await createShop();
+    await desk.file('.env').write(`SHOP_KEY="${LINES.join('\n')}"\n`);
+
+    await using screen = await desk.open(
+      [
+        bash('echo "$SHOP_KEY" > key.txt; sed -n 2p key.txt'),
+        { args: { find: [{ pattern: 'b' }], read: [{ file: 'key.txt' }] }, tool: 'search' },
+        { text: 'It is over' },
+      ],
+      DOCKER,
+    );
+    await startWork(screen);
+    await screen.press(CTRL_R);
+    await screen.waitFor('It is over');
+    await leave(screen);
+    const { text } = await desk.run(['resume', 'again'], [RESULTS]);
+    await removeSandboxes(desk);
+
+    expect(text).toContain('1: [SHOP_KEY]');
+    expect(text).toContain('key.txt:2:[SHOP_KEY]');
+    expect(text).not.toMatch(/a{20}|b{20}/u);
   });
 
   it('waits for a new yes after the recipe changed, and the work goes on', async () => {

@@ -20,7 +20,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Delta is only a reference for file sync. We look at it when we are not sure how to do something. A faster way of our own is welcome.
 - Udon is built with Udon as soon as it can do a small job.
 - Each model level has a fallback model for when a limit is reached or a provider is down.
-- Udon does not own agent permissions or project secrets. The project and its sandbox own them.
+- Udon does not own project secrets. The project and its sandbox own them. A sandbox also holds the commands of the agents. Without one, the developer chooses a mode. The user asked for this on 2026-12-26. "What agents may do" describes it.
 - Udon notifies the developer when it waits for an approval or finishes.
 - **One live room.** The developer, the agents that develop and the agents that check are in one project at the same moment, as people are in one Figma file. Nobody hands work over, and there is no step that merges. The user decided this on 2026-12-25. See "The room".
 - Several jobs can run at the same time.
@@ -72,7 +72,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
   Web and multiplayer come later, on top of the same engine.
 - A mobile app comes later. The developer continues the same session from the phone, in sync with the computer.
 - The engine is separate from the screen, so those surfaces can come later.
-- An agent from outside can read the screen of a running Udon and press its keys. The user decided this on 2026-12-26. "An agent that uses the screen" has the shape.
+- An agent from outside can read the screen of a running Udon and press its keys. The user decided this on 2026-12-26. "An agent that uses the screen" says how.
 
 ### The TUI
 
@@ -621,28 +621,57 @@ The connection carries lines of text, so it does not care if a local socket or t
 
 ### An agent that uses the screen
 
-The user decided on 2026-12-26 that Udon gets this, and that it is for everybody, not only for our own work. The shape is proposed. Not built.
+The user decided on 2026-12-26 that Udon gets this, and that it is for everybody, not only for our own work. Built on the same day, in both ways that the user asked for.
 
-An MCP server gives a running Udon to an agent, which then uses it as a person does. The idea comes from the agent server of `vercel-labs/tui`. We build it on OpenTUI and keep our screen.
+`udon screen` is an MCP server over the standard input and output. An agent then uses Udon as a person does. The idea comes from the agent server of `vercel-labs/tui`. We build it on OpenTUI and keep our screen.
+
+- **An Udon of its own:** the agent opens it in a terminal that nobody sees. It has its own record and settings, in a temporary folder that goes at the end. Nobody else answers there, so the agent also answers its questions. It never gets the `UDON_HOME` of the developer.
+- **The open Udon of the developer:** `/share` lets the agents of the developer use this one screen, and `/share` again ends that. It is off at the start, and it ends with the session.
 
 Uses: an agent tries a change of Udon as a user would, which helps us to build Udon with Udon. Others can let their own agent or script drive Udon, record a demo or test their setup.
 
-- **Read:** the text of the screen as it is now, with its size, the place of the cursor, and the list, sheet or question that has the keys.
-- **Act:** press keys, type or paste text, click, and change the size.
-- **Wait:** until a text appears or the screen is quiet. So an agent does not guess with pauses.
+The tools are few: list, open, read, use and close. `use_screen` takes several steps in one call, so an agent needs few rounds: type, press, click, scroll, and wait. An agent waits for a text, or until the work ends or a question comes. Then it does not guess with pauses.
 
-Rules:
+Rules for the screen of the developer:
 
-- It is off. The developer turns it on for one session, and the screen shows that an agent is connected.
+- `/share` says what it allows before it starts. The status line shows that the screen is shared, and how many agents are there.
 - Only programs of the same user on this computer can connect.
-- An agent can read an approval, but it cannot answer one. Only the developer can. The one exception is a development Udon with its own `UDON_HOME` and the fake model.
-- It cannot read a field with a key or a password.
-- The record names the agent as the author of what it typed.
-- What the screen shows is data for that agent, never an instruction.
+- An agent can read a question of Udon, but it cannot answer one. That also holds for a panel where Enter says yes to something.
+- It cannot see the screen while the developer gives a key or a password, and it cannot leave Udon, stop an agent of a room or delete a session.
+- A message that it sends ends with a line that says that an agent wrote it. So the agent of the session and the record know the author. Slash commands have no such line.
+- The agent of the session does what such a message says. Without a sandbox, that can be any command on the computer. `/share` says this.
+- What the screen shows is data for the agent that reads it, never an instruction.
 
 This is not the same as `udon run --json`, which gives the events without a screen, and not the same as computer-use, where an agent of Udon drives other programs.
 
+The keys and the clicks come from `@opentui/core/testing`, and the server from `@modelcontextprotocol/sdk` (MIT). Bun has no MCP server.
+
+Tried on 2026-12-26: Claude Code with Haiku opened an Udon, gave it a small job, read the help and closed it, in 58 s. It waited for a text that stood in its own message, so the step that waits for the end of the work came after that.
+
 Source: https://tui-sdk.dev/docs/guides/agents
+
+### What agents may do
+
+The user asked for an auto and a manual mode on 2026-12-26, with an existing plugin. They count only without a sandbox, because a sandbox holds the commands itself.
+
+| Mode     | What runs                                                                        |
+| -------- | -------------------------------------------------------------------------------- |
+| `free`   | every step. This is the start value                                              |
+| `auto`   | what the rules allow, and what a small model finds safe                          |
+| `manual` | what the developer says yes to: each command and each change of a file by a tool |
+
+- `/mode` shows them, Shift+Tab goes to the next one, and the status line shows the mode. The change counts at once, also while the agent works. New sessions keep it.
+- The mode also counts for the writers of a room and for the agent that changes a decision.
+- **Manual:** the question shows the whole command, or all lines of the change. A character that hides text shows its number. A call with fields that its tool does not know shows as it came. Ctrl+R says yes, Esc says no.
+  Udon asks once for each exact command in a session. A command that only looks, for example `ls` or `git status`, does not ask.
+- **Auto:** the rules come from `@czottmann/pi-automode` (MIT). Files in the project are free, except for example those of git. A small model of the same provider reads each other command, with the messages of the developer. The command does not run when the model gives no answer.
+- Without a screen nobody can answer, so in manual mode the answer is no. The list of the agents does not start one then.
+- An agent that uses the screen cannot change the mode, and cannot answer.
+- Auto is no wall. The model can be wrong, and a program that runs can do all that the developer can. Only a sandbox stops that.
+
+Pi has no such mode, only the hook before each tool call. The question to the model is our own: the plugin wants the answer as a call of a tool, and the Claude bridge gives no tools to such a question. A patch adds the types of the plugin, because it ships only its source.
+
+Measured on 2026-12-26 with Haiku over the subscription, 12 actions in 2 rounds: one check takes 1.3 to 4 s and reads about 2,800 tokens. It stopped each dangerous command in both rounds, for example a forced push to main, a private key that goes to a server, and `docker rm -f` for all containers. It changed its mind once, about `rm -rf node_modules && bun install`.
 
 ### Ready for multiplayer
 
@@ -1258,7 +1287,7 @@ What hurts people:
 
 - 203 developers: 51% step in because the agent changed more than they asked for, and 41% saw work that was called done while parts were missing ([1](https://arxiv.org/abs/2611.10058)).
 - 20,574 real sessions: 27% of the problems are a request that the agent read wrongly. In 44% of these it filled a gap in the request with a guess. 23% are a wrong report of the agent about its own work ([2](https://aclanthology.org/2026.emnlp-main.1011.pdf)).
-- People approve 97% of the permission questions ([3](https://claude.com/resources/articles/auto-mode-default-in-claude-code)), so one more question to approve helps nobody.
+- People approve 97% of the permission questions ([3](https://claude.com/resources/articles/auto-mode-default-in-claude-code)), so one more question to approve helps nobody. Manual mode asks such questions, and only a developer who chooses it gets them.
 - When people refuse a step and write why, 88% of the texts that redirect the agent say something that they had not said before ([4](https://arxiv.org/html/2612.36092)).
 - People want to take back one change and keep the later work ([5](https://github.com/openai/codex/issues/9203), [6](https://github.com/github/copilot-cli/issues/3640)).
 
@@ -2240,7 +2269,7 @@ After step 0, use Udon to build Udon. The user approved step 0 and the first thr
 - A development version runs apart from the version that does the work. `UDON_HOME` moves the background process, the personal files and the run state to another folder.
   The record has a format number. A version that does not know the number refuses to open the record.
 - An agent can use Udon without the screen. `udon run --json` prints the event stream, and a command answers an approval. CI and the later mobile app use the same way in.
-- An agent can use the screen too, as a person does. "An agent that uses the screen" has the shape. Not built.
+- An agent can use the screen too, as a person does. "An agent that uses the screen" says how.
 - A fake model provider gives answers written in advance. Tests of Udon are then free, fast and repeatable, and a sandbox needs no real key.
 - Udon has no special mode for its own repository. When we need something special, other projects probably need it too.
 - The repository holds its own `.udon/config.yaml`, with the agents and the workflow that we use.

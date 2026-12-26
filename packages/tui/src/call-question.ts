@@ -1,0 +1,52 @@
+import type { CallQuestion } from '@udon/events';
+
+import { createDetail } from './item-view.ts';
+import { createSections } from './sections.ts';
+import type { WaitingQuestion } from './waiting-question.ts';
+
+const HEX = 16;
+const NAMES = {
+  bash: { target: 'Command', title: 'Run this command?', yes: 'runs it' },
+  edit: { target: 'File', title: 'Change this file?', yes: 'changes it' },
+  write: { target: 'File', title: 'Write this file?', yes: 'writes it' },
+} as const;
+
+/** Asks before a step of an agent, in manual mode. */
+export async function askCall(
+  waiting: WaitingQuestion,
+  { lines, target, tool }: CallQuestion,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const { target: name, title, yes } = NAMES[tool];
+  const once = {
+    lines: ['Udon does not ask again for this command in this session.'],
+    title: 'After a yes',
+  };
+  const sections = [
+    { lines: show(target).split('\n'), title: name },
+    ...(tool === 'bash' ? [once] : []),
+  ];
+  return waiting.ask(
+    {
+      content: (context, theme) => [
+        ...createSections(context, theme, sections),
+        createDetail(
+          lines.map((line) => show(line)),
+          { context, theme },
+        ),
+      ],
+      no: 'does not',
+      title,
+      yes,
+    },
+    signal,
+  );
+}
+
+/** The developer must see all that runs, so a character that hides or turns text shows its number. */
+function show(text: string): string {
+  return text.replaceAll(
+    /[^\P{C}\n\t]/gu,
+    (sign) => `\\u{${sign.codePointAt(0)?.toString(HEX) ?? ''}}`,
+  );
+}

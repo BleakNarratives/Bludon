@@ -1,3 +1,5 @@
+import type { Mode } from '@udon/events';
+
 import type { OpenPort, Place } from './backend.ts';
 import { describeCheck } from './check-words.ts';
 import { countDecisions, findOpen } from './decision-words.ts';
@@ -19,9 +21,12 @@ const ICONS = {
 
 /** What the lines under the message box are about. */
 export interface Standing {
+  readonly mode: Mode;
   readonly model: string;
   readonly branch: string | undefined;
   readonly facts: Facts;
+  /** How many agents use this screen. Missing when it is not shared. */
+  readonly guests: number | undefined;
   readonly hasIcons: boolean;
   /** The provider. Null when the session works in the folder of the developer. */
   readonly sandbox: string | null;
@@ -32,11 +37,20 @@ export interface Standing {
 }
 
 /** The first line: the model, the branch and what the session used. */
-export function createSessionLabels({ branch, facts, model }: Standing): readonly Label[] {
+export function createSessionLabels({
+  branch,
+  facts,
+  guests,
+  mode,
+  model,
+  sandbox,
+}: Standing): readonly Label[] {
   const { contextPercent = 0, sessionPercent, weekPercent } = facts;
   return [
     { icon: ICONS.model, role: 'info', text: model },
     ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
+    ...createMode(mode, sandbox),
+    ...createGuests(guests),
     createLimit('context', contextPercent, 'works'),
     ...createFlow(facts),
     ...createRoom(facts),
@@ -44,6 +58,29 @@ export function createSessionLabels({ branch, facts, model }: Standing): readonl
     ...createCheck(facts),
     ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
     ...(weekPercent === undefined ? [] : [createLimit('week', weekPercent)]),
+  ];
+}
+
+/** In a sandbox, the mode does not count. */
+function createMode(mode: Mode, sandbox: string | null): readonly Label[] {
+  return sandbox === null
+    ? [{ command: 'mode', role: mode === 'free' ? 'ink' : 'ok', text: `${mode} mode` }]
+    : [];
+}
+
+/** The developer must always see that others can use the screen. */
+function createGuests(guests: number | undefined): readonly Label[] {
+  if (guests === undefined) {
+    return [];
+  }
+  return [
+    guests === 0
+      ? { command: 'share', role: 'works', text: '◌ shared' }
+      : {
+          command: 'share',
+          role: 'asks',
+          text: `◉ ${guests === 1 ? 'an agent' : `${guests} agents`} here`,
+        },
   ];
 }
 

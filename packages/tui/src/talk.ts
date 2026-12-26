@@ -1,13 +1,7 @@
 import { WorkLeftError } from '@udon/events';
+import type { Mode } from '@udon/events';
 
-import type {
-  Backend,
-  Conversation,
-  Delivery,
-  KnownPlace,
-  ModelChoice,
-  RecipeDialog,
-} from './backend.ts';
+import type { Backend, Conversation, Delivery, KnownPlace, ModelChoice } from './backend.ts';
 import { Connection } from './connection.ts';
 import type { ConnectionEvents, Opening } from './connection.ts';
 import { describeBrought, describeNothingToBring } from './describe-brought.ts';
@@ -16,10 +10,8 @@ import { PlaceWatch } from './place-watch.ts';
 import { Transcript } from './transcript.ts';
 import { Turns } from './turns.ts';
 
-export interface TalkEvents {
+export interface TalkEvents extends Omit<ConnectionEvents, 'onEvent'> {
   readonly onChange: () => void;
-  readonly onRecipe: RecipeDialog;
-  readonly onRemote: ConnectionEvents['onRemote'];
 }
 
 /** One session on the screen. It opens the engine with the first message. */
@@ -35,17 +27,16 @@ export class Talk {
   public constructor(
     backend: Backend,
     model: string | undefined,
-    { onChange, onRecipe, onRemote }: TalkEvents,
+    { onChange, ...dialogs }: TalkEvents,
   ) {
     this.#onChange = onChange;
     this.#connection = new Connection(backend, model, {
+      ...dialogs,
       onEvent: (event) => {
         this.transcript.apply(event);
         void this.#watch.hear(event, this.#connection, this.isWorking);
         onChange();
       },
-      onRecipe,
-      onRemote,
     });
     this.#turns = new Turns(this.#connection, {
       onChange,
@@ -189,6 +180,12 @@ export class Talk {
   public async readSideNote(): Promise<void> {
     const conversation = await this.#connection.findCurrent();
     await conversation?.readSideNote();
+  }
+
+  /** Tells the session that is open. One that opens later asks for the mode itself. */
+  public async setMode(mode: Mode): Promise<void> {
+    const conversation = await this.#connection.findCurrent();
+    await conversation?.setMode(mode);
   }
 
   /** The chat says what went wrong, and then this gives nothing. */

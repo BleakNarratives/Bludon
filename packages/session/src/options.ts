@@ -2,6 +2,7 @@ import type { Outcome, UdonEvent } from '@udon/events';
 import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
 import type { ChangedFile, Delivery } from '@udon/workspace';
 
+import type { Permission } from './call-guard.ts';
 import type { CheckOrder } from './checks.ts';
 import type { Place } from './describe-place.ts';
 import type { AskRemote } from './find-provider.ts';
@@ -72,6 +73,11 @@ export interface OpenSessionOptions {
   readonly onRecipe?: RecipeDialog;
   /** The agent waits for this before each tool call. False stops the call. */
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
+  /**
+   * Says which steps of the agents run. It counts only without a sandbox, because a sandbox holds
+   * the commands itself. Without it, all of them run.
+   */
+  readonly permission?: Permission | undefined;
   /** Asks before the files of a project go to another computer for the first time. */
   readonly onRemote?: AskRemote | undefined;
 }

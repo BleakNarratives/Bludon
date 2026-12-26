@@ -93,12 +93,24 @@ export class AgentsPanel implements Panel {
     this.#view.close();
   }
 
+  /** Why the task cannot start. */
+  #findProblem(task: string): string | undefined {
+    if (findCommands(task) !== undefined) {
+      return 'Commands work in a session. Esc goes there.';
+    }
+    const { backend, panels } = this.#host;
+    return panels.mode.current === 'manual' && backend.newAgents.sandbox === undefined
+      ? 'In manual mode, an agent in the background has nobody to ask.'
+      : undefined;
+  }
+
   /** The developer stays here, and the agent works in the background from its first step on. */
   async #start(task: string): Promise<void> {
-    const { backend, model } = this.#host;
+    const { backend, model, panels } = this.#host;
     const { composer } = this.#view;
-    if (findCommands(task) !== undefined) {
-      this.#view.tell('Commands work in a session. Esc goes there.');
+    const problem = this.#findProblem(task);
+    if (problem !== undefined) {
+      this.#view.tell(problem);
       return;
     }
     composer.text = '';
@@ -107,7 +119,7 @@ export class AgentsPanel implements Panel {
     this.#starting = [...this.#starting, task];
     this.#show();
     try {
-      await backend.startAway(task, model.id);
+      await backend.startAway(task, { mode: panels.mode.current, model: model.id });
     } catch (error) {
       if (this.#host.isOpen(this)) {
         composer.text = composer.text === '' ? task : composer.text;

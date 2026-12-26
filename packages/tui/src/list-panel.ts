@@ -11,14 +11,16 @@ import type { Theme } from './theme.ts';
 export class ListPanel implements Panel {
   public readonly root: Renderable;
   public readonly ownsKeys = true;
+  public readonly isApproval: boolean;
   readonly #frame: Frame;
   readonly #finder: Finder;
 
   public constructor(
     context: RenderContext,
     theme: Theme,
-    { onChoose, ...text }: FinderEvents & FrameText,
+    { isApproval = false, onChoose, ...text }: FinderEvents & FrameText & Pick<Panel, 'isApproval'>,
   ) {
+    this.isApproval = isApproval;
     this.#frame = new Frame(context, theme, text);
     this.#finder = new Finder(context, theme, { onChoose });
     this.#frame.body.add(this.#finder.root);

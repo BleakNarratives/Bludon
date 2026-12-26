@@ -37,15 +37,23 @@ export async function openAgent(
     home,
     mayGoOn,
     onRecipe,
+    permission,
     providers,
-  }: Pick<OpenSessionOptions, 'home' | 'mayGoOn' | 'onRecipe' | 'providers'>,
+  }: Pick<OpenSessionOptions, 'home' | 'mayGoOn' | 'onRecipe' | 'permission' | 'providers'>,
   { found, onEvent, place, record }: AgentParts,
 ): Promise<OpenedAgent> {
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
   const file = await ProjectFile.open(row.repo, { dialog: onRecipe, record });
-  const own = { home, mayGoOn, project: row.repo, providers, repo: place.ownFolder };
+  const own = {
+    home,
+    mayGoOn,
+    permission: place.sandbox === null ? permission : undefined,
+    project: row.repo,
+    providers,
+    repo: place.ownFolder,
+  };
   const writer = { ...own, place, record, sessionId: row.id };
   const { readers, tools } = createAgentTools(writer, {
     decisions,

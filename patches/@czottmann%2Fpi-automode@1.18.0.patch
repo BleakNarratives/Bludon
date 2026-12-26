@@ -1,0 +1,100 @@
+diff --git a/package.json b/package.json
+index f62b3d7cf5a368501a3d042a810d1392bd47372d..b824c9eaef91c12810317ad7335ff8675af8a017 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,12 @@
+     "url": "https://github.com/czottmann/pi-automode"
+   },
+   "type": "module",
++  "exports": {
++    ".": {
++      "types": "./udon.d.ts",
++      "default": "./extensions/auto-mode.ts"
++    }
++  },
+   "license": "MIT",
+   "publishConfig": {
+     "access": "public"
+diff --git a/udon.d.ts b/udon.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c4b8f38f47f5cd2f96cb3f956c3bd1e60898429a
+--- /dev/null
++++ b/udon.d.ts
+@@ -0,0 +1,77 @@
++// Udon: the package ships only its source, and that does not pass a stricter type check. These are the parts that Udon uses.
++import type {
++  BeforeAgentStartEvent,
++  ExtensionContext,
++  SessionStartEvent,
++  ToolCallEvent,
++  ToolCallEventResult,
++} from "@earendil-works/pi-coding-agent";
++
++export interface AutomodeHandlers {
++  before_agent_start: (event: BeforeAgentStartEvent, context: ExtensionContext) => unknown;
++  session_start: (event: SessionStartEvent, context: ExtensionContext) => void;
++  tool_call: (
++    event: ToolCallEvent,
++    context: ExtensionContext,
++  ) => Promise<ToolCallEventResult | undefined>;
++}
++
++/** What the plugin uses of Pi. */
++export interface AutomodeHost {
++  appendEntry: () => void;
++  getAllTools: () => never[];
++  on: <Name extends keyof AutomodeHandlers>(name: Name, handler: AutomodeHandlers[Name]) => void;
++  registerCommand: () => void;
++  registerTool: () => void;
++}
++
++export interface EffectiveConfig {
++  readonly maxToolTranscriptTokens: number;
++  readonly maxUserTranscriptTokens: number;
++  readonly permissionAllow: ToolPattern[];
++}
++
++export interface ToolPattern {
++  readonly raw: string;
++}
++
++export interface BashAnalysis {
++  readonly source: string;
++}
++
++export interface ClassifyResult {
++  readonly decision: "allow" | "block";
++  readonly reason: string;
++  readonly tier: "allow" | "explicit_intent" | "hard_deny" | "none" | "soft_deny";
++}
++
++export interface SettingsFile {
++  readonly autoMode?: { readonly allowInsideWorkingDirectory?: boolean };
++  readonly permissions?: { readonly allow?: readonly string[] };
++}
++
++export function analyzeBash(source: string): BashAnalysis;
++export function buildClassifierPrompt(config: EffectiveConfig): string;
++export function buildClassifierTranscript(
++  context: ExtensionContext,
++  budgets: { readonly maxToolTokens: number; readonly maxUserTokens: number },
++): string;
++export function buildEffectiveConfigFromSources(sources: {
++  readonly inlineSettings: readonly SettingsFile[];
++}): EffectiveConfig;
++export function createPiAutomode(options: {
++  readonly classifyAction: (
++    context: ExtensionContext,
++    config: EffectiveConfig,
++    action: string,
++    rules: string,
++  ) => Promise<ClassifyResult>;
++  readonly loadConfig: () => EffectiveConfig;
++}): (host: AutomodeHost) => void;
++export function matchesAllowedToolPatterns(
++  patterns: ToolPattern[],
++  tool: string,
++  input: Readonly<Record<string, unknown>>,
++  folder: string,
++  analysis?: BashAnalysis,
++): boolean;

@@ -3,7 +3,7 @@ import { localRunner } from '@udon/sandbox-local';
 import { openSession } from '@udon/session';
 import { hostSession } from '@udon/session-host';
 
-import { findHome, listSandboxes, PLUGINS } from './home.ts';
+import { findHome, listSandboxes, nameUdon, PLUGINS } from './home.ts';
 
 /** Runs the engine of one session in this process, which belongs to no terminal. */
 export async function host(id: string): Promise<void> {
@@ -35,6 +35,11 @@ export async function host(id: string): Promise<void> {
 
 /** The command that starts such a process. */
 export function nameHostCommand(id: string): readonly string[] {
-  const script = Bun.isStandaloneExecutable ? [] : [Bun.main];
-  return [process.execPath, ...script, 'host', id];
+  return [...nameUdon(), 'host', id];
+}
+
+/** Gives an agent the screen of Udon. The other commands need no such server, so they do not load it. */
+export async function serveScreens(): Promise<void> {
+  const { serveAgent } = await import('./agent-server.ts');
+  await serveAgent();
 }

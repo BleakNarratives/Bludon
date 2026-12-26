@@ -20,9 +20,9 @@ import { Story } from './story.ts';
  * do, so no process stays without a reason.
  */
 export class LiveSession {
+  public readonly asking = new Asking(() => this.#screen);
   readonly #open: OpenHosted;
   readonly #background: Background;
-  readonly #asking = new Asking(() => this.#screen);
   readonly #story = new Story();
   readonly #end = Promise.withResolvers<boolean>();
   #opening: Promise<UdonSession> | undefined;
@@ -205,7 +205,7 @@ export class LiveSession {
       session.noteStop('Udon stopped while it made a copy of the project for this session.');
       const notice = await copy();
       await session[Symbol.asyncDispose]();
-      const wanted = { model: this.#model, resume: session.id };
+      const wanted = { mode: this.asking.mode, model: this.#model, resume: session.id };
       this.#opening = this.#open(wanted, this.#createHooks());
       const next = await this.#opening;
       next.noteAway('works');
@@ -281,7 +281,7 @@ export class LiveSession {
 
   #createHooks(): Hooks {
     return {
-      ...this.#asking.createHooks(),
+      ...this.asking.createHooks(),
       mayGoOn: async () => this.#mayGoOn(),
       onEvent: (event: UdonEvent) => {
         if (this.#moving !== undefined && event.type === 'turn_ended') {

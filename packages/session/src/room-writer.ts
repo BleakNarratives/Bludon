@@ -3,14 +3,14 @@ import type { RoomPart, UdonEvent, Usage } from '@udon/events';
 import type { LimitFunction } from 'p-limit';
 
 import type { AgentStream } from './agent-stream.ts';
-import { openWriter } from './open-writer.ts';
+import { openWriter, readWriterUsage } from './open-writer.ts';
 import type { WriterOptions } from './open-writer.ts';
 import { closePi } from './pi.ts';
 import { RoomTeller } from './room-teller.ts';
 import { readQuestion, writeWord } from './room-text.ts';
 import { runTurn } from './run-turn.ts';
 import type { TurnResult } from './run-turn.ts';
-import { readText, toUsage } from './translate.ts';
+import { readText } from './translate.ts';
 
 export interface WriterEvents {
   /** Something about the part is new. */
@@ -69,7 +69,7 @@ export class RoomWriter {
   }
 
   public get usage(): Usage | undefined {
-    return this.#pi && toUsage(this.#pi.getSessionStats());
+    return this.#pi && readWriterUsage(this.#pi);
   }
 
   /** Gives it work. It starts as soon as there is a place, or reads it after its next step. */

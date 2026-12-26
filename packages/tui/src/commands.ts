@@ -1,6 +1,7 @@
 export const COMMANDS = [
   { hint: 'themes, grain, vignette and bloom', name: 'theme' },
   { hint: 'choose or connect a model', name: 'model' },
+  { hint: 'what agents may do without you', name: 'mode' },
   { hint: 'what Udon changed', name: 'changes' },
   { hint: 'test the project in a clean sandbox, and see the result', name: 'check' },
   { hint: 'the jobs of the project do a request: /flow <request>', name: 'flow' },
@@ -21,6 +22,7 @@ export const COMMANDS = [
   { hint: 'old sessions that still hold work', name: 'clean' },
   { hint: 'start a new session', name: 'new' },
   { hint: 'leave, and let the agent finish its work', name: 'background' },
+  { hint: 'let your other agents use this screen, or end that', name: 'share' },
   { hint: 'keys', name: 'help' },
   { hint: 'leave', name: 'exit' },
 ] as const;

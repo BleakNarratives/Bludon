@@ -16,7 +16,10 @@ import type { Mood, Theme } from './theme.ts';
 const NEWS_TICKS = 16;
 const LONG_AGO = -1000;
 
-export type SessionEvents = Pick<CommandMenuEvents, 'onCommand'>;
+export type SessionEvents = Pick<CommandMenuEvents, 'onCommand'> & {
+  /** Says in a message who wrote it. */
+  readonly sign: (message: string) => string;
+};
 
 /** The chat, the message box and the labels of one session. */
 export class SessionView {
@@ -38,7 +41,7 @@ export class SessionView {
   public constructor(
     context: RenderContext,
     theme: Theme,
-    { onCommand, talk }: SessionEvents & { readonly talk: Talk },
+    { onCommand, sign, talk }: SessionEvents & { readonly talk: Talk },
   ) {
     this.#talk = talk;
     this.#onCommand = onCommand;
@@ -54,7 +57,7 @@ export class SessionView {
         }
         this.composer.flash();
         this.chat.scrollToEnd();
-        void this.#talk.say(text);
+        void this.#talk.say(sign(text));
       },
     });
     this.#menu = new CommandMenu(context, theme, {

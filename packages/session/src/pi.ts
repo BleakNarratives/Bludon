@@ -10,13 +10,14 @@ import type { AgentSession, defineTool } from '@earendil-works/pi-coding-agent';
 import type { UdonEvent } from '@udon/events';
 import type { ModelExtensions, ModelProvider } from '@udon/provider-api';
 
+import { CallGuard } from './call-guard.ts';
+import type { Permission } from './call-guard.ts';
 import { loadPlugins } from './connect-ways.ts';
 import { watchLimits } from './limits.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
 import { openRoute } from './route.ts';
 import type { Route } from './route.ts';
 import { openPiHome, openRuntime } from './runtime.ts';
-import { waitBeforeCalls } from './wait-before-calls.ts';
 
 /** What Pi takes itself when it knows the model from the start. */
 const THINKING_LEVEL = 'medium';
@@ -39,6 +40,8 @@ export interface PiOptions {
   /** How much the model thinks. Missing for what the settings say. */
   readonly thinking?: 'low';
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
+  /** Missing where a sandbox holds the commands. */
+  readonly permission?: Permission | undefined;
   /** Other models that the session needs later, for the jobs of a flow. */
   readonly later?: readonly string[];
 }
@@ -88,7 +91,12 @@ async function startPi(
     projectTrusted: false,
   });
   // It reads the settings again, so all that Udon changes in them comes after it.
-  const resourceLoader = await loadResources(plugins, settingsManager, { ...options, piHome });
+  const guard = new CallGuard(options);
+  const resourceLoader = await loadResources(plugins, settingsManager, {
+    ...options,
+    guard,
+    piHome,
+  });
   // Pi has no model yet at its start, and without this it would keep the thoughts off for good.
   const defaultThinkingLevel =
     options.thinking ?? settingsManager.getDefaultThinkingLevel() ?? THINKING_LEVEL;
@@ -107,6 +115,7 @@ async function startPi(
     sessionManager: options.conversation,
     settingsManager,
   });
+  guard.connect(session);
   return session;
 }
 
@@ -151,7 +160,13 @@ export async function listPluginModels(
 async function loadResources(
   { factories, paths }: ModelExtensions,
   settingsManager: SettingsManager,
-  { folder, mayGoOn, onEvent, piHome, repo }: StartOptions & { readonly piHome: string },
+  {
+    folder,
+    guard,
+    onEvent,
+    piHome,
+    repo,
+  }: StartOptions & { readonly guard: CallGuard; readonly piHome: string },
 ): Promise<DefaultResourceLoader> {
   const loader = new DefaultResourceLoader({
     additionalExtensionPaths: [...paths],
@@ -159,7 +174,7 @@ async function loadResources(
     additionalSkillPaths: [path.join(repo, '.agents', 'skills')],
     agentDir: piHome,
     cwd: repo,
-    extensionFactories: [...factories, watchLimits(onEvent), waitBeforeCalls(mayGoOn)],
+    extensionFactories: [...factories, watchLimits(onEvent), guard.watch],
     // The repository must not add code to Udon through its own `.pi` folder.
     noExtensions: true,
     settingsManager,

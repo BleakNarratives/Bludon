@@ -1,4 +1,9 @@
-import type { Outcome, UdonEvent } from '@udon/events';
+import type { Mode, Outcome, UdonEvent } from '@udon/events';
+
+import type { SharingBackend } from './guest.ts';
+import type { OpenOptions } from './open-options.ts';
+
+export type { Move, OpenOptions, OpenStep } from './open-options.ts';
 
 /** How much there is, and how much of it is free. In bytes. */
 export interface Space {
@@ -67,6 +72,8 @@ export interface Conversation {
   readonly stopReason: string | undefined;
   /** Waits for the end of the turn that runs now. */
   readonly waitForTurn: () => Promise<Outcome>;
+  /** What the agents may do without the developer from now on. */
+  readonly setMode: (mode: Mode) => Promise<void>;
   readonly send: (message: string) => Promise<Outcome>;
   /** Settles when a job needs the developer, or at the end. The `flow` events say how it goes. */
   readonly runFlow: (order: FlowOrder) => Promise<Outcome>;
@@ -108,28 +115,6 @@ export interface Conversation {
   readonly leave: () => Promise<boolean>;
   /** Settles when the engine has gone, also when it broke. */
   readonly ended: Promise<void>;
-}
-
-/** What Udon does until a session is open. */
-export type OpenStep = 'checks' | 'copies' | 'starts';
-
-export interface OpenOptions {
-  readonly model: string | undefined;
-  /** An earlier session. A new one starts when it is missing. */
-  readonly session: string | undefined;
-  readonly onRecipe: RecipeDialog;
-  /** Asks before the files of the project go to another computer. It gets the name of the place. */
-  readonly onRemote: (place: string) => Promise<boolean>;
-  readonly onStep: (step: OpenStep) => void;
-  /** Where the session works from now on. It stays where it was when this is missing. */
-  readonly moveTo?: Move | undefined;
-}
-
-export interface Move {
-  /** The id of a `KnownPlace`. */
-  readonly place: string;
-  /** The work that only the old sandbox has can go. */
-  readonly dropsWork: boolean;
 }
 
 /** A place where a session can work. */
@@ -182,10 +167,7 @@ export interface EarlierSession {
   readonly sandbox: string | null;
   /** Without a sandbox, it works in a copy of the project. */
   readonly isCopy: boolean;
-  /**
-   * `works` and `waits` have no screen. `ready` ended without one, and `stopped` did not end. Another Udon shows a
-   * session that is `elsewhere`, so no other one can open it.
-   */
+  /** `works` and `waits` have no screen. `ready` ended without one, and `stopped` did not end. Another Udon has the one that is `elsewhere`. */
   readonly state: 'closed' | 'elsewhere' | 'ready' | 'stopped' | 'waits' | 'works';
 }
 
@@ -239,7 +221,7 @@ export interface Endpoint {
 }
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */
-export interface Backend {
+export interface Backend extends SharingBackend {
   /** Whether the terminal can draw the icons of a Nerd Font. */
   readonly hasIcons: boolean;
   readonly version: string;
@@ -261,7 +243,10 @@ export interface Backend {
     onEvent: (event: UdonEvent) => void,
   ) => Promise<Conversation>;
   /** Starts a new session that works in the background. Its questions get no answer. */
-  readonly startAway: (task: string, model: string) => Promise<void>;
+  readonly startAway: (
+    task: string,
+    choice: { readonly mode: Mode; readonly model: string },
+  ) => Promise<void>;
   readonly readBranch: () => Promise<string | undefined>;
   readonly listSessions: () => Promise<readonly EarlierSession[]>;
   /** What works in the background now, in all projects, and what the developer has not seen yet. */
@@ -278,7 +263,7 @@ export interface Backend {
   readonly listSources: () => Promise<readonly ModelSource[]>;
   readonly signIn: (id: string, way: SignInWay, dialog: Dialog) => Promise<void>;
   readonly connect: (endpoint: Endpoint, key: string) => Promise<void>;
-  /** The settings of the screen, as the last `saveSettings` left them. */
+  /** As the last `saveSettings` left them. */
   readonly settings: unknown;
   readonly saveSettings: (settings: object) => Promise<void>;
   readonly openUrl: (url: string) => Promise<void>;

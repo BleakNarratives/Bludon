@@ -74,6 +74,10 @@ export class AskPanel implements Panel, Dialog {
     return this.#open !== undefined;
   }
 
+  public get isSecret(): boolean {
+    return this.#open?.question.isSecret === true;
+  }
+
   public readonly tell = (news: string): void => {
     this.#news.content = news;
     this.#news.visible = true;

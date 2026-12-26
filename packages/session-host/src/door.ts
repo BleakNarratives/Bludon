@@ -1,5 +1,5 @@
 import { WorkLeftError } from '@udon/events';
-import type { Outcome } from '@udon/events';
+import type { Mode, Outcome } from '@udon/events';
 import type { CheckOrder, FileChoice, FlowOrder, Place, UdonSession } from '@udon/session';
 import { RpcTarget } from 'capnweb';
 import type { RpcStub } from 'capnweb';
@@ -32,7 +32,10 @@ export class Door extends RpcTarget {
     // The terminal can close while the session opens.
     this.#screen = screen;
     try {
-      return await this.#live.open(wanted, screen);
+      const opened = await this.#live.open(wanted, screen);
+      // Only now is it sure that this screen has the session.
+      this.#live.asking.setMode(wanted.mode);
+      return opened;
     } catch (error) {
       if (error instanceof WorkLeftError) {
         return { workLeft: error.files };
@@ -57,6 +60,10 @@ export class Door extends RpcTarget {
     if (this.#screen !== undefined) {
       await this.#live.sendAway(message, this.#screen);
     }
+  }
+
+  public setMode(mode: Mode): void {
+    this.#live.asking.setMode(mode);
   }
 
   public async stopPart(name: string): Promise<void> {
@@ -164,6 +171,7 @@ export class Door extends RpcTarget {
 function keep(link: RpcStub<ScreenLink>): ScreenLink {
   const screen = link.dup();
   return {
+    allowCall: async (question, key) => screen.allowCall(question, key),
     allowRecipe: async (question, key) => screen.allowRecipe(question, key),
     allowRemote: async (place) => screen.allowRemote(place),
     askValue: async (name, key) => screen.askValue(name, key),

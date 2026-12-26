@@ -5,7 +5,7 @@ import manifest from '../package.json' with { type: 'json' };
 import { showAgents } from './agents.ts';
 import { showEnvironment } from './environment.ts';
 import { DEFAULT_MODEL } from './home.ts';
-import { host } from './host.ts';
+import { host, serveScreens } from './host.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
 import { setUp } from './setup.ts';
@@ -91,6 +91,13 @@ program
   .action(async ({ sandbox }) => {
     process.exitCode = await showEnvironment(sandbox);
   });
+
+program
+  .command('screen')
+  .description(
+    'give an agent the screen of Udon, as an MCP server; it uses its own Udon, or one that you share with /share',
+  )
+  .action(serveScreens);
 
 program
   .command('host', { hidden: true })

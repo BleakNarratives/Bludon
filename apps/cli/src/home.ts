@@ -12,9 +12,17 @@ import { z } from 'zod';
 /** The model providers that Pi does not have. */
 export const PLUGINS = [claudeSubscription, fakeModel] as const;
 
+/** `udon screen` sets it for an Udon that only an agent uses. */
+export const FOR_AGENT = 'UDON_FOR_AGENT';
+
 const savedModel = z.object({ model: z.string() });
 
 export const DEFAULT_MODEL = 'claude-subscription/claude-opus-5-5';
+
+/** The command that starts this Udon again. */
+export function nameUdon(): readonly string[] {
+  return [process.execPath, ...(Bun.isStandaloneExecutable ? [] : [Bun.main])];
+}
 
 export function findHome(): string {
   const home = Bun.env['UDON_HOME'];

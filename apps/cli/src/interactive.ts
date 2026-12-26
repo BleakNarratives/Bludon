@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 
 import { createCleaner, findSession, listSessions } from '@udon/session';
-import { stopSession } from '@udon/session-host';
+import { shareScreen, stopSession } from '@udon/session-host';
 import type { LeftSession, ScreenOptions } from '@udon/tui';
 
 import manifest from '../package.json' with { type: 'json' };
@@ -11,6 +11,7 @@ import {
   chooseSandbox,
   findHome,
   findSettings,
+  FOR_AGENT,
   listSandboxes,
   readSettings,
   shorten,
@@ -75,12 +76,14 @@ async function showProject(
       deleteWork: cleaner.deleteWork,
       folder: shorten(repo),
       hasIcons: await hasIconFont(),
+      isForAgent: isForAgent(),
       readBranch: async () => readBranch(repo),
       sandbox: await chooseSandbox(sandbox, repo),
       saveSettings: async (next) => {
         await findSettings(home).write(`${JSON.stringify(next)}\n`);
       },
       settings,
+      share: async (screen) => shareScreen(home, { ...screen, info: { folder: shorten(repo) } }),
       version: manifest.version,
     },
     earlier,
@@ -90,6 +93,11 @@ async function showProject(
   });
   leaving.abort();
   return left;
+}
+
+/** Only an Udon with a home of its own, because an agent then answers in place of the developer. */
+function isForAgent(): boolean {
+  return Bun.env[FOR_AGENT] === '1' && Bun.env['UDON_HOME'] !== undefined;
 }
 
 /** Finds a mistake before the screen opens, because the terminal then still shows it. */

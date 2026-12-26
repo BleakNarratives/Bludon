@@ -15,6 +15,7 @@ import { createPlaceBackend } from './place-backend.ts';
 
 /** Nobody is there to answer, so the answer to each question is no. */
 const NOBODY: ScreenDialogs = {
+  onCall: answerNo,
   onEvent: () => {
     // The process of the session keeps the news for the next screen.
   },
@@ -61,12 +62,12 @@ export function createSessionBackend(
       const sessions = await listSessions(home, repo);
       return Promise.all(sessions.map(async (session) => describe(home, session)));
     },
-    open: async ({ model, moveTo, session, ...dialogs }, onEvent) =>
+    open: async ({ mode, model, moveTo, session, ...dialogs }, onEvent) =>
       connect(session ?? Bun.randomUUIDv7(), {
         ...dialogs,
         onEvent,
         signal,
-        wanted: { model, moveTo, resume: session },
+        wanted: { mode, model, moveTo, resume: session },
       }),
     readHistory: async (id) => readHistory(home, id),
     readUsualPlace: async () => {
@@ -86,12 +87,12 @@ export async function createStarter(
   const connect = createConnect(home, repo, sandbox);
   return {
     newAgents: { folder: shorten(repo), sandbox: await chooseSandbox(sandbox, repo) },
-    startAway: async (task, model) => {
+    startAway: async (task, { mode, model }) => {
       const opened = await connect(Bun.randomUUIDv7(), {
         ...NOBODY,
         // The developer can leave at once, and the task must not get lost.
         signal: new AbortController().signal,
-        wanted: { model, startsAway: true },
+        wanted: { mode, model, startsAway: true },
       });
       await opened.sendAway(task);
     },

@@ -17,6 +17,7 @@ const KEYS = [
   ['shift+enter', 'new line, also with ctrl+j'],
   ['esc', 'stop Udon, or close a panel'],
   ['tab', 'complete a command'],
+  ['shift+tab', 'change what agents may do without you'],
   ['ctrl+n', 'read what you may have missed'],
   ['ctrl+g', 'say yes to a flow that waits'],
   ['↑ ↓', 'scroll, the mouse wheel too'],
@@ -52,6 +53,7 @@ export class TextPanel implements Panel {
   public readonly root: Renderable;
   public readonly ownsKeys: boolean;
   public readonly isAsking: boolean;
+  public readonly isApproval: boolean;
   readonly #onEnter: (() => void) | undefined;
   readonly #isYes: (key: KeyEvent) => boolean;
   readonly #onEsc: (() => void) | undefined;
@@ -71,6 +73,7 @@ export class TextPanel implements Panel {
     this.#onEnter = onEnter;
     this.#onEsc = onEsc;
     this.ownsKeys = onEnter !== undefined;
+    this.isApproval = onEnter !== undefined;
     this.isAsking = onEsc !== undefined;
     this.#frame = new Frame(context, theme, { keys: 'esc closes', ...text });
     this.root = this.#frame.root;
