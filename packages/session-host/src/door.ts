@@ -56,6 +56,11 @@ export class Door extends RpcTarget {
     return this.#live.runFlow(order);
   }
 
+  public async runCommand(command: string): Promise<void> {
+    const session = await this.#live.use();
+    await session.runCommand(command);
+  }
+
   public async sendAway(message: string): Promise<void> {
     if (this.#screen !== undefined) {
       await this.#live.sendAway(message, this.#screen);

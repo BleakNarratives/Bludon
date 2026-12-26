@@ -1,7 +1,7 @@
 import { BoxRenderable, MarkdownRenderable, ScrollBoxRenderable } from '@opentui/core';
 import type { Renderable, RenderContext, SyntaxStyle } from '@opentui/core';
 
-import { describeOpening } from './actions.ts';
+import { describeOpening, isOwnCommand } from './actions.ts';
 import type { Opening } from './connection.ts';
 import { drawSmallFace, FACE_HEIGHT } from './face.ts';
 import type { Feeling } from './face.ts';
@@ -113,7 +113,9 @@ export class ChatView {
     }
     for (const [index, item] of this.#transcript.items.entries()) {
       const shown = this.#shown[index];
-      const isOpen = this.#areAllOpen !== this.#toggled.has(index);
+      // The developer ran their own command to see what it says.
+      const isUsual = this.#areAllOpen || isOwnCommand(item);
+      const isOpen = isUsual !== this.#toggled.has(index);
       if (shown?.item !== item || shown.isOpen !== isOpen) {
         this.#show(index, item, isOpen);
       }

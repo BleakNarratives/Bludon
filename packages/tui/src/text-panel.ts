@@ -13,6 +13,7 @@ import type { Item } from './transcript.ts';
 const LINE_WIDTH = 8;
 const KEYS = [
   ['/', 'all commands'],
+  ['!', 'run a command yourself, for example !git status'],
   ['enter', 'send, also while Udon works'],
   ['shift+enter', 'new line, also with ctrl+j'],
   ['esc', 'stop Udon, or close a panel'],

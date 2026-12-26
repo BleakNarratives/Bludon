@@ -2,7 +2,7 @@ import type { BoxRenderable, KeyEvent } from '@opentui/core';
 import type { Piece, Room } from '@udon/events';
 
 import type { CommandHost } from './command-host.ts';
-import { findCommands } from './commands.ts';
+import { isForChat } from './commands.ts';
 import type { Panel } from './panel.ts';
 import { readLead } from './room-pieces.ts';
 import { MIN_WIDTH, RoomView } from './room-view.ts';
@@ -171,7 +171,7 @@ export class RoomPanel implements Panel {
 
   #send(written: string): void {
     const text = this.#sharing.sign(written);
-    if (findCommands(written) !== undefined) {
+    if (isForChat(written)) {
       this.#tell('Commands work in the chat. Esc goes there.');
       return;
     }

@@ -6,6 +6,8 @@ import type { CommandName } from './commands.ts';
 import { List } from './list.ts';
 import type { Theme } from './theme.ts';
 
+export { readOwnCommand } from './commands.ts';
+
 export interface CommandMenuEvents {
   /** `rest` is what stands behind the command. */
   readonly onCommand: (command: CommandName, rest?: string) => void;

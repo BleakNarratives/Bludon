@@ -19,9 +19,9 @@ export interface TalkEvents extends Omit<ConnectionEvents, 'onEvent'> {
 export class Talk {
   public readonly name: SessionName;
   public readonly transcript = new Transcript();
+  public readonly turns: Turns;
   readonly #connection: Connection;
   readonly #onChange: () => void;
-  readonly #turns: Turns;
   #watch = new PlaceWatch();
   #resuming: Promise<void> | undefined;
   #isStopping = false;
@@ -44,7 +44,7 @@ export class Talk {
       backend,
       async () => this.sessionId ?? (this.isNew ? undefined : this.#connection.findId()),
     );
-    this.#turns = new Turns(this.#connection, {
+    this.turns = new Turns(this.#connection, {
       onChange,
       onFail: (error) => {
         this.#fail(error);
@@ -61,7 +61,7 @@ export class Talk {
   }
 
   public get isWorking(): boolean {
-    return this.#turns.isWorking;
+    return this.turns.isWorking;
   }
 
   /** Somebody asked for the end of the work, and it did not come yet. */
@@ -81,7 +81,7 @@ export class Talk {
 
   /** The most logical next message. Empty when there is none. */
   public get suggestion(): string {
-    return this.#turns.suggestion;
+    return this.turns.suggestion;
   }
 
   /** What the machine of the session said until now. */
@@ -118,26 +118,21 @@ export class Talk {
     }
     this.transcript.say(message, this.isWorking);
     this.#onChange();
-    await this.#turns.say(message);
-  }
-
-  /** Says yes to the job of a flow that waits, or lets the one that stopped end its work. */
-  public async goOnWithFlow(): Promise<void> {
-    await this.#turns.goOnWithFlow();
+    await this.turns.say(message);
   }
 
   /** Stops the step that runs now. A message that waits comes next, else the developer decides. */
   public async interrupt(): Promise<void> {
-    await this.#turns.interrupt();
+    await this.turns.interrupt();
   }
 
   /** Stops all work, and gives back the messages that nobody has read. */
   public async stop(): Promise<readonly string[]> {
     this.#isStopping = true;
     try {
-      const unread = await this.#turns.takeBack();
+      const unread = await this.turns.takeBack();
       this.transcript.dropWaiting();
-      await this.#turns.abort();
+      await this.turns.abort();
       return unread;
     } finally {
       this.#isStopping = false;
@@ -290,7 +285,7 @@ export class Talk {
         this.transcript.apply(answer);
       }
     }
-    void this.#turns.follow(waitForTurn);
+    void this.turns.follow(waitForTurn);
   }
 
   #fail(error: unknown): void {

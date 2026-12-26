@@ -46,6 +46,17 @@ export class Turns {
     }
   }
 
+  /** Runs a command of the developer, next to the agent when it works. What they write then waits. */
+  public async run(command: string): Promise<void> {
+    const run = async (): Promise<string> => {
+      const conversation = await this.#connection.open();
+      this.#connection.sessionId = conversation.id;
+      await conversation.runCommand(command);
+      return 'ran';
+    };
+    await (this.#isWorking ? this.#run(run) : this.follow(run));
+  }
+
   /** The jobs of the project go on. The message `/flow <request>` starts them. */
   public async goOnWithFlow(): Promise<void> {
     if (!this.#isWorking) {

@@ -76,6 +76,11 @@ export class Sharing {
     return this.#stop === undefined || this.#backend.isForAgent ? undefined : this.#guests;
   }
 
+  /** A command of the developer runs without a question, so a guest cannot run one. */
+  public get mayRun(): boolean {
+    return !this.#guest.isActing || this.#backend.isForAgent;
+  }
+
   public async start(): Promise<void> {
     this.#stop ??= await this.#backend.share({
       act: async (step) => this.#guest.act(step),

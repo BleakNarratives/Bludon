@@ -4,7 +4,7 @@ import { countAgents, createAgentRows } from './agents-rows.ts';
 import { AgentsView } from './agents-view.ts';
 import type { EarlierSession } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
-import { findCommands } from './commands.ts';
+import { isForChat } from './commands.ts';
 import { Deletion } from './deletion.ts';
 import { namePlace } from './labels.ts';
 import type { Panel } from './panel.ts';
@@ -95,7 +95,7 @@ export class AgentsPanel implements Panel {
 
   /** Why the task cannot start. */
   #findProblem(task: string): string | undefined {
-    if (findCommands(task) !== undefined) {
+    if (isForChat(task)) {
       return 'Commands work in a session. Esc goes there.';
     }
     const { backend, panels } = this.#host;

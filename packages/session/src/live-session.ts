@@ -6,6 +6,7 @@ import type { Helpers } from './helpers.ts';
 import { LiveWork } from './live-work.ts';
 import type { OpenedAgent } from './open-agent.ts';
 import type { OpenSessionOptions, UdonSession } from './options.ts';
+import { runOwnCommand } from './own-command.ts';
 import { toHistory, translate } from './translate.ts';
 import type { Workplace } from './workplace.ts';
 
@@ -33,19 +34,20 @@ export function createSession(parts: SessionParts): UdonSession {
   resources.defer(helpers.close);
   resources.defer(async () => desk.close());
   resources.defer(tellEvents(pi, onEvent));
+  const start = (): void => {
+    if (isNew) {
+      record.addSession(row);
+      place.keep();
+      isNew = false;
+    }
+    record.noteUse(row.id);
+    record.forgetServers(row.id);
+  };
   const work = new LiveWork({
     ...parts,
     helpers,
     id: row.id,
-    onStart: () => {
-      if (isNew) {
-        record.addSession(row);
-        place.keep();
-        isNew = false;
-      }
-      record.noteUse(row.id);
-      record.forgetServers(row.id);
-    },
+    onStart: start,
   });
   resources.defer(async () => work.close());
   return {
@@ -62,6 +64,10 @@ export function createSession(parts: SessionParts): UdonSession {
     ],
     id: row.id,
     keepServers: parts.keepServers,
+    runCommand: async (command) => {
+      start();
+      await runOwnCommand({ onEvent, pi, place, record, sessionId: row.id }, command);
+    },
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
   };
 }

@@ -46,6 +46,7 @@ export class Screen implements CommandHost {
     });
     this.#talk = this.#createTalk();
     this.view = new SessionView(this.context, this.theme, {
+      mayRun: () => this.panels.sharing.mayRun,
       onCommand: (command, rest) => {
         if (this.panels.sharing.refuses(command)) {
           this.view.tell(`an agent wrote /${command}, and only you can do that`);

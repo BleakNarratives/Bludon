@@ -10,6 +10,7 @@ import { dropNotices } from './drop-notices.ts';
 import { FINDINGS_TOOL, readFindings } from './findings.ts';
 import { dropGoOn, readJobMessage } from './flow-text.ts';
 import { GOES_ON } from './limit-problem.ts';
+import { toOwnCommand } from './own-command.ts';
 import { readRoomMessage } from './room-text.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
@@ -117,6 +118,9 @@ export function toHistory(messages: AgentSession['messages']): readonly UdonEven
       const { isError, toolCallId } = message;
       const output = readOutput(message);
       return [{ callId: toolCallId, ok: !isError, output, type: 'tool_ended' }];
+    }
+    if (message.role === 'bashExecution') {
+      return toOwnCommand(message);
     }
     return message.role === 'assistant' ? message.content.flatMap(toAnswer) : [];
   });

@@ -142,7 +142,7 @@ export function pressGoOn(talk: Talk): boolean {
   if (talk.isWorking || flow === undefined || findPaused(flow) === undefined) {
     return false;
   }
-  void talk.goOnWithFlow();
+  void talk.turns.goOnWithFlow();
   return true;
 }
 
@@ -156,7 +156,7 @@ export function openFlow(host: CommandHost): void {
       },
       onGoOn: () => {
         host.close();
-        void talk.goOnWithFlow();
+        void talk.turns.goOnWithFlow();
       },
       read: () => talk.transcript.facts.flow,
     }),

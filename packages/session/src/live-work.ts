@@ -74,9 +74,10 @@ export class LiveWork {
   public get calls(): Calls {
     const flow = this.#flow;
     const room = this.#room;
-    const { helpers, jobs } = this.#options;
+    const { helpers, jobs, pi } = this.#options;
     return {
       abort: async () => {
+        pi.abortBash();
         flow.stop();
         await Promise.all([room.stop(), jobs.crew.abort()]);
       },
@@ -102,6 +103,7 @@ export class LiveWork {
   }
 
   public async close(): Promise<void> {
+    this.#options.pi.abortBash();
     // Else the lead would go on when its writers end.
     await this.#room.stop();
     await this.#room.close();

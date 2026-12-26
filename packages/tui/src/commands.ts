@@ -41,6 +41,16 @@ export function readCommand(
     : { name: 'rename', rest };
 }
 
+/** The command for the shell behind the exclamation mark. Nothing when the text is a message. */
+export function readOwnCommand(text: string): string | undefined {
+  return /^\s*!(?<command>[^]*\S)\s*$/u.exec(text)?.groups?.['command']?.trim();
+}
+
+/** It belongs into the chat, because no agent should get it as a message. */
+export function isForChat(text: string): boolean {
+  return findCommands(text) !== undefined || readOwnCommand(text) !== undefined;
+}
+
 /** The commands that fit what stands after the slash. Nothing when the text is a message. */
 export function findCommands(text: string): readonly Command[] | undefined {
   const word = /^\/(?<word>\w*)$/u.exec(text)?.groups?.['word'];

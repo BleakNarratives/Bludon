@@ -16,6 +16,7 @@ export interface HostedSession
       | 'closePort'
       | 'describePlace'
       | 'openPort'
+      | 'runCommand'
       | 'runFlow'
       | 'send'
       | 'settleFile'
@@ -66,6 +67,7 @@ export function createCalls(
     readSideNote: async () => {
       await askWhenThere(door.readSideNote());
     },
+    runCommand: async (command) => door.runCommand(command),
     runFlow: async (order) => door.runFlow(order),
     send: async (message) => door.send(message),
     setMode: async (mode) => {

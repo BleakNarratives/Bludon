@@ -77,6 +77,8 @@ export interface Conversation {
   readonly send: (message: string) => Promise<Outcome>;
   /** Settles when a job needs the developer, or at the end. The `flow` events say how it goes. */
   readonly runFlow: (order: FlowOrder) => Promise<Outcome>;
+  /** Runs a command of the developer, also while the agent works. The agent sees the output later. */
+  readonly runCommand: (command: string) => Promise<void>;
   /** Stops one agent of a room. */
   readonly stopPart: (name: string) => Promise<void>;
   /** Tells one agent of a room something. Gives false when it is too late for that. */

@@ -2,7 +2,7 @@ import type { BoxRenderable, RenderContext } from '@opentui/core';
 
 import { ChatView } from './chat-view.ts';
 import type { Title } from './chat-view.ts';
-import { CommandMenu } from './command-menu.ts';
+import { CommandMenu, readOwnCommand } from './command-menu.ts';
 import type { CommandMenuEvents } from './command-menu.ts';
 import { Composer } from './composer.ts';
 import { chooseFeeling } from './feeling.ts';
@@ -17,6 +17,8 @@ const NEWS_TICKS = 16;
 const LONG_AGO = -1000;
 
 export type SessionEvents = Pick<CommandMenuEvents, 'onCommand'> & {
+  /** Whoever presses the key now can run a command in the shell. */
+  readonly mayRun: () => boolean;
   /** Says in a message who wrote it. */
   readonly sign: (message: string) => string;
 };
@@ -41,7 +43,7 @@ export class SessionView {
   public constructor(
     context: RenderContext,
     theme: Theme,
-    { onCommand, sign, talk }: SessionEvents & { readonly talk: Talk },
+    { mayRun, onCommand, sign, talk }: SessionEvents & { readonly talk: Talk },
   ) {
     this.#talk = talk;
     this.#onCommand = onCommand;
@@ -55,9 +57,14 @@ export class SessionView {
         if (this.#menu.run(typed)) {
           return;
         }
+        const command = readOwnCommand(typed);
+        if (command !== undefined && !mayRun()) {
+          this.tell('an agent wrote a command, and only you can run one here');
+          return;
+        }
         this.composer.flash();
         this.chat.scrollToEnd();
-        void this.#talk.say(sign(text));
+        void (command === undefined ? this.#talk.say(sign(text)) : this.#talk.turns.run(command));
       },
     });
     this.#menu = new CommandMenu(context, theme, {
@@ -183,7 +190,7 @@ export class SessionView {
       mood,
       news: this.#now - this.#news.at < NEWS_TICKS ? this.#news.text : '',
       now: this.#now,
-      runsCommand: this.isMenuOpen,
+      runsCommand: this.isMenuOpen || readOwnCommand(this.composer.text) !== undefined,
       suggestion,
     });
     return mood;

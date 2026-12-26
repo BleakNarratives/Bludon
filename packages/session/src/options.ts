@@ -92,6 +92,11 @@ export interface UdonSession extends AsyncDisposable {
    * job needs the developer, or at the end. The `flow` events say how it goes.
    */
   readonly runFlow: (order: FlowOrder) => Promise<Outcome>;
+  /**
+   * Runs a command of the developer, also while the agent works. The `tool_started` and `tool_ended`
+   * events show it, and the agent sees the output with its next message. `abort` stops it.
+   */
+  readonly runCommand: (command: string) => Promise<void>;
   /** Stops one agent of a room. The message `/room <request>` starts a room. */
   readonly stopPart: (name: string) => Promise<void>;
   /** Tells one agent of a room something, past the lead. Gives false when it is too late for that. */

@@ -85,7 +85,7 @@ function createSave({
 }
 
 /** Gives the exit code, or the reason why the command did not come to its end. */
-async function runCommand(
+export async function runCommand(
   { place, record, sessionId }: ToolOptions,
   request: Pick<CommandRequest, 'command' | 'onOutput' | 'signal' | 'timeoutSeconds'>,
 ): Promise<number | string> {

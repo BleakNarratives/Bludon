@@ -1,6 +1,7 @@
 import { BoxRenderable, CodeRenderable, infoStringToFiletype, TextRenderable } from '@opentui/core';
 import type { MarkdownBlock, Renderable, RenderContext, SyntaxStyle } from '@opentui/core';
 
+import { isCommand } from './actions.ts';
 import { SHELL } from './shell-grammar.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
 import type { Theme } from './theme.ts';
@@ -19,7 +20,7 @@ export interface BlockStyle {
 /** A long command, or one with several lines, needs a block of its own. */
 export function needsBlock(tool: string, target: string): boolean {
   const text = target.trim();
-  return tool === 'bash' && (text.includes('\n') || text.length > SHORT_COMMAND);
+  return isCommand(tool) && (text.includes('\n') || text.length > SHORT_COMMAND);
 }
 
 /** A command with its lines and its colors. `limit` is the number of lines of it. */

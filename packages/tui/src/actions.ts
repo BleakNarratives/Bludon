@@ -1,7 +1,9 @@
+import { OWN_COMMAND } from '@udon/events';
+
 import type { OpenStep } from './backend.ts';
 import type { Opening } from './connection.ts';
 import { toLine } from './text.ts';
-import type { Action, Call, LiveCall } from './transcript.ts';
+import type { Action, Call, Item, LiveCall } from './transcript.ts';
 
 interface Verbs {
   readonly done: string;
@@ -9,6 +11,7 @@ interface Verbs {
 }
 
 const VERBS = new Map<string, Verbs>([
+  [OWN_COMMAND, { done: 'you ran', live: 'runs' }],
   ['bash', { done: 'ran', live: 'runs' }],
   ['edit', { done: 'changed', live: 'changes' }],
   ['read', { done: 'read', live: 'reads' }],
@@ -16,6 +19,14 @@ const VERBS = new Map<string, Verbs>([
 ]);
 
 const NAMED_FILES = 3;
+
+export function isOwnCommand(item: Item): boolean {
+  return item.kind === 'action' && item.tool === OWN_COMMAND;
+}
+
+export function isCommand(tool: string): boolean {
+  return tool === 'bash' || tool === OWN_COMMAND;
+}
 
 export interface ActionLine {
   readonly verb: string;
@@ -70,7 +81,7 @@ function summarize(tool: string, state: Action['state'], { output }: Call): stri
   if (state === 'stopped') {
     return 'stopped';
   }
-  if (tool === 'bash' && state === 'failed') {
+  if (isCommand(tool) && state === 'failed') {
     return /\[(?<reason>exit code \d+)\]\s*$/u.exec(output)?.groups?.['reason'] ?? 'failed';
   }
   if (state === 'failed') {

@@ -6,6 +6,7 @@ import { flow } from './flow.ts';
 import { partNews, room } from './room.ts';
 
 export type { GuestStep, Picture } from './guest.ts';
+export { OWN_COMMAND } from './own-command.ts';
 export { MODES } from './permission.ts';
 export type { CallQuestion, Mode } from './permission.ts';
 export { readCheck } from './check.ts';
