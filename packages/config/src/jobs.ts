@@ -190,7 +190,7 @@ function describeStuck(workers: readonly Worker[], left: readonly Worker[]): str
   return `${JOBS_FILE}: these jobs wait for each other, so none can start: ${stuck}.`;
 }
 
-function findModels(models: Names, model: string | undefined): readonly string[] {
+export function findModels(models: Names, model: string | undefined): readonly string[] {
   if (model === undefined) {
     return [];
   }

@@ -1,4 +1,5 @@
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { RoomRules } from '@udon/config';
 import type { Room as RoomView, UdonEvent, Usage } from '@udon/events';
 import type { ModelProvider } from '@udon/provider-api';
 
@@ -6,6 +7,7 @@ import type { WriterWork } from './agent-tools.ts';
 import { SectionReader } from './room-sections.ts';
 import type { Section } from './room-sections.ts';
 import { RoomTeam } from './room-team.ts';
+import type { TeamOptions } from './room-team.ts';
 import { writeNews, writePlanHead } from './room-text.ts';
 import type { TurnResult } from './run-turn.ts';
 import { findSmallModel } from './small-model.ts';
@@ -13,7 +15,9 @@ import { findSmallModel } from './small-model.ts';
 /** How often the lead can send work back after all parts were ready. */
 const MAX_ROUNDS = 5;
 
-export interface RoomOptions {
+export interface RoomOptions extends Pick<TeamOptions['checks'], 'findModel'> {
+  /** Reads what the project says about rooms. The developer allows it first. */
+  readonly allowRoom: () => Promise<RoomRules>;
   readonly onEvent: (event: UdonEvent) => void;
   readonly pi: AgentSession;
   /** Takes back the messages that the lead has not read. */
@@ -63,13 +67,15 @@ export class Room {
 
   public async start(request: string): Promise<TurnResult> {
     await this.close();
-    const { onEvent, pi, writer } = this.#options;
+    const { allowRoom, findModel, onEvent, pi, writer } = this.#options;
     const small = await findSmallModel(pi);
     if (small === undefined) {
       throw new Error('Choose a model first with /model.');
     }
+    const rules = await allowRoom();
     this.#team = new RoomTeam({
       ...writer,
+      checks: { findModel, pi, rules },
       model: `${findName(writer.providers, small.provider)}/${small.id}`,
       onChange: () => {
         this.#show({});
@@ -78,7 +84,9 @@ export class Room {
       request,
     });
     this.#view = {
+      checks: [],
       endedAt: null,
+      findings: [],
       model: small.name,
       parts: [],
       request,
@@ -86,7 +94,7 @@ export class Room {
       startedAt: Date.now(),
     };
     this.#show({});
-    return this.#run({ hasReports: false, head: writePlanHead(), said: request });
+    return this.#run({ hasReports: false, head: writePlanHead(rules), said: request });
   }
 
   /** The developer goes on after a stop. */
@@ -174,7 +182,8 @@ export class Room {
       if (this.#isStopped) {
         return { outcome: 'aborted' };
       }
-      const isGood = step.hasReports && (this.#round > MAX_ROUNDS || this.#team?.orders === before);
+      const isQuiet = this.#endTurn(result, before);
+      const isGood = step.hasReports && (this.#round > MAX_ROUNDS || isQuiet);
       if (result.outcome !== 'done' || this.#team?.isEmpty !== false || isGood) {
         return result;
       }
@@ -188,6 +197,15 @@ export class Room {
       }
       step = this.#readNews(this.#takeMessages());
     }
+  }
+
+  /** Gives true when the lead gave no work, and there is nothing new for it. */
+  #endTurn({ outcome }: TurnResult, before: number | undefined): boolean {
+    if (outcome === 'done') {
+      this.#team?.endTurn();
+      this.#show({});
+    }
+    return this.#team?.orders === before && this.#team?.checks.hasNews !== true;
   }
 
   #hasStopped(): boolean {
@@ -224,7 +242,15 @@ export class Room {
 
   #show(news: Partial<RoomView>): void {
     if (this.#view !== undefined) {
-      this.#view = { ...this.#view, ...news, parts: [...(this.#team?.parts ?? this.#view.parts)] };
+      const { checks, findings } = this.#team?.checks ?? this.#view;
+      const parts = this.#team?.parts ?? this.#view.parts;
+      this.#view = {
+        ...this.#view,
+        ...news,
+        checks: [...checks],
+        findings: [...findings],
+        parts: [...parts],
+      };
       this.#options.onEvent({ room: this.#view, type: 'room' });
     }
   }

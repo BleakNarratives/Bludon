@@ -5,15 +5,20 @@ import { z } from 'zod';
 import { job, jobName, JOBS_FILE, readJobs } from './jobs.ts';
 import type { Jobs } from './jobs.ts';
 import { modelNames } from './model-names.ts';
+import { readRoomRules, roomRules } from './room-rules.ts';
+import type { RoomRules } from './room-rules.ts';
 import { parseYaml } from './yaml.ts';
 
 const definition = z.strictObject({
   jobs: z.record(jobName, job.nullable()).default({}),
   /** Names for models. A job and `--model` can use them. */
   models: modelNames.default({}),
+  room: roomRules.optional(),
 });
 
 export interface ProjectJobs extends Jobs {
+  /** Missing when the project says nothing about rooms. */
+  readonly room: RoomRules | undefined;
   /** The text of the file. The developer allows exactly this. */
   readonly text: string;
 }
@@ -59,5 +64,10 @@ export function parseProjectJobs(text: string): ProjectJobs {
 }
 
 function findJobs({ data, text }: Read): ProjectJobs {
-  return { ...readJobs(data.jobs, data.models), text };
+  const { jobs, models, room } = data;
+  return {
+    ...readJobs(jobs, models),
+    room: room && readRoomRules(room, models),
+    text,
+  };
 }

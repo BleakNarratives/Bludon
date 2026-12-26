@@ -1,15 +1,18 @@
 /** One part of what the lead wrote for the others. */
 export interface Section {
-  readonly kind: 'contract' | 'part' | 'to';
-  /** The name of a part. Empty for the contract. */
+  readonly kind: 'check' | 'contract' | 'part' | 'to';
+  /** The name of a part or a check. Empty for the contract. */
   readonly name: string;
   readonly text: string;
 }
 
 const HEADING = /^#{1,2}\s/u;
-const KNOWN = /^##\s+(?<kind>contract|part|to)\b[\s:]*(?<name>.*)$/iu;
+const KNOWN = /^##\s+(?<kind>check|contract|part|to)\b[\s:]*(?<name>.*)$/iu;
+const KINDS = ['check', 'contract', 'part', 'to'] as const;
 const FENCE = /^\s*(?:```|~~~)/u;
-const FILES = /^\W*files\W*:(?<files>.*)$/imu;
+const FILES = /^\W*files\W*:(?<list>.*)$/imu;
+const PARTS = /^\W*parts\W*:(?<list>.*)$/imu;
+const FINDINGS = /^\W*findings\W*:(?<list>.*)$/imu;
 
 /**
  * Reads the answer of the lead while it grows. A part is ready as soon as the next heading is
@@ -71,7 +74,7 @@ function readSections(text: string): readonly Section[] {
 }
 
 function readKind(text: string): Section['kind'] | undefined {
-  return text === 'contract' || text === 'part' || text === 'to' ? text : undefined;
+  return KINDS.find((kind) => kind === text);
 }
 
 /** A model writes a name with other signs around it, and then without them. */
@@ -84,9 +87,39 @@ function toName(text: string): string {
 
 /** The files that a part may write. */
 export function readFiles(text: string): readonly string[] {
-  const files = FILES.exec(text)?.groups?.['files'] ?? '';
-  return files
+  return readList(FILES, text);
+}
+
+/** What a check reads, and what it looks for. No parts are all of them. */
+export function readCheck(text: string): {
+  readonly lookFor: string;
+  readonly parts: readonly string[];
+} {
+  const parts = readList(PARTS, text).map((part) => toName(part));
+  return {
+    lookFor: text.replace(PARTS, '').trim(),
+    parts: parts.some((part) => part.toLowerCase() === 'all') ? [] : parts,
+  };
+}
+
+/** An order can name the findings that it is about. */
+export function readOrderText(text: string): {
+  /** Missing when the order names none. */
+  readonly findings: readonly number[] | undefined;
+  readonly text: string;
+} {
+  return {
+    findings: FINDINGS.test(text)
+      ? readList(FINDINGS, text).map((id) => Math.trunc(Number(id.replace('#', ''))))
+      : undefined,
+    text: text.replace(FINDINGS, '').trim(),
+  };
+}
+
+function readList(line: RegExp, text: string): readonly string[] {
+  const list = line.exec(text)?.groups?.['list'] ?? '';
+  return list
     .split(',')
-    .map((file) => file.replaceAll(/[`*"\s]/gu, ''))
-    .filter((file) => file !== '');
+    .map((one) => one.replaceAll(/[`*"\s]/gu, ''))
+    .filter((one) => one !== '');
 }

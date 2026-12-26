@@ -2,6 +2,7 @@ import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { RoomPart, UdonEvent, Usage } from '@udon/events';
 import type { LimitFunction } from 'p-limit';
 
+import type { AgentStream } from './agent-stream.ts';
 import { openWriter } from './open-writer.ts';
 import type { WriterOptions } from './open-writer.ts';
 import { closePi } from './pi.ts';
@@ -15,6 +16,8 @@ export interface WriterEvents {
   /** Something about the part is new. */
   readonly onChange: () => void;
   readonly onEvent: (event: UdonEvent) => void;
+  /** It starts, and others can read all that it does. */
+  readonly onStart: (stream: AgentStream) => void;
 }
 
 /** One agent that writes one part. It keeps what it knows until the room closes. */
@@ -24,6 +27,8 @@ export class RoomWriter {
   readonly #limit: LimitFunction;
   readonly #teller: RoomTeller;
   readonly #orders: string[] = [];
+  /** What it got while it works, until it reads it. */
+  #unread: readonly string[] = [];
   #part: RoomPart;
   #pi: AgentSession | undefined;
   #work: Promise<void> | undefined;
@@ -67,18 +72,19 @@ export class RoomWriter {
     return this.#pi && toUsage(this.#pi.getSessionStats());
   }
 
-  /** Gives it work. It starts as soon as there is a place, or after what it does now. */
+  /** Gives it work. It starts as soon as there is a place, or reads it after its next step. */
   public tell(text: string, shown: string): void {
     this.#teller.addOrder(shown, 'lead');
-    this.#give(text);
+    if (!this.#steer(text)) {
+      this.#give(text);
+    }
   }
 
   /** The developer says something. An agent that works reads it after its next step. */
   public say(message: string): void {
     const text = writeWord(message);
-    if (this.#pi?.isStreaming === true && !this.#isStopped) {
+    if (this.#steer(text)) {
       this.#teller.expect(message);
-      this.#pi.agent.steer({ content: text, role: 'user', timestamp: Date.now() });
       return;
     }
     this.#teller.addOrder(message, 'developer');
@@ -88,6 +94,8 @@ export class RoomWriter {
   public async stop(): Promise<void> {
     this.#isStopped = true;
     this.#orders.length = 0;
+    this.#unread = [];
+    this.#pi?.clearQueue();
     if (this.#part.state === 'next') {
       this.#change({ endedAt: Date.now(), state: 'stopped' });
     }
@@ -101,6 +109,16 @@ export class RoomWriter {
     if (this.#pi !== undefined) {
       await closePi(this.#pi);
     }
+  }
+
+  /** Gives false when it does not work now. */
+  #steer(text: string): boolean {
+    const canRead = this.#pi?.isStreaming === true && !this.#isStopped;
+    if (canRead) {
+      this.#unread = [...this.#unread, text];
+      this.#pi?.agent.steer({ content: text, role: 'user', timestamp: Date.now() });
+    }
+    return canRead;
   }
 
   #give(text: string): void {
@@ -122,6 +140,12 @@ export class RoomWriter {
         // The developer can stop it while it opens, and then no order is left.
         const text = this.#orders.splice(0).join('\n\n');
         result = text === '' ? { outcome: 'aborted' } : await runTurn(this.#pi, text);
+        if (result.outcome === 'done' && this.#unread.length > 0) {
+          // They came after its last look, so it reads them in another turn.
+          this.#pi.clearQueue();
+          this.#orders.push(...this.#unread);
+          this.#unread = [];
+        }
       }
     } catch (error) {
       result = {
@@ -157,8 +181,12 @@ export class RoomWriter {
 
   async #open(): Promise<AgentSession> {
     const pi = await openWriter(this.#options, this.#part.files);
-    this.#teller.follow(pi);
+    this.#events.onStart(this.#teller.follow(pi));
     pi.subscribe((event) => {
+      if (event.type === 'message_start' && event.message.role === 'user') {
+        const text = readText(event.message);
+        this.#unread = this.#unread.filter((one) => one !== text);
+      }
       if (event.type === 'message_end' && event.message.role === 'assistant') {
         this.#change({ outputTokens: pi.getSessionStats().tokens.output });
       }

@@ -12,11 +12,11 @@ export type { Decision } from './decision.ts';
 export { describePause, findPaused } from './flow.ts';
 export type { Flow, FlowJob } from './flow.ts';
 export { RoomStory } from './room.ts';
-export type { PartNews, Piece, Room, RoomPart } from './room.ts';
+export type { PartNews, Piece, Room, RoomCheck, RoomFinding, RoomPart } from './room.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 14;
+export const STREAM_VERSION = 15;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({

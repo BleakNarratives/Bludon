@@ -59,6 +59,8 @@ export class LiveWork {
     });
     this.#room = new Room({
       ...options,
+      allowRoom: jobs.allowRoom,
+      findModel: jobs.findModel,
       takeUnread: helpers.calls.takeUnread,
       turn: async (said, head) => this.#turn(said, head),
     });

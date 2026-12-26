@@ -1,0 +1,50 @@
+import { z } from 'zod';
+
+import { findModels, jobName } from './jobs.ts';
+import type { modelNames } from './model-names.ts';
+
+const lookFor = z.string().trim().nonempty();
+
+export const roomRules = z.strictObject({
+  /** The lead can add checks for one request. */
+  auto: z.boolean().default(true),
+  /** Each one is an agent with one small responsibility. */
+  checks: z
+    .record(
+      jobName,
+      z.union([lookFor, z.strictObject({ 'look-for': lookFor, model: z.string().optional() })]),
+    )
+    .default({}),
+  /** How the lead splits the work, in the words of the developer. */
+  split: z.string().trim().nonempty().optional(),
+});
+
+export interface RoomCheckRule {
+  readonly lookFor: string;
+  /** The first one that is connected does it. Empty for a small model of the session. */
+  readonly models: readonly string[];
+  readonly name: string;
+}
+
+/** What the project says about the rooms of many agents. */
+export interface RoomRules {
+  readonly checks: readonly RoomCheckRule[];
+  /** The lead can add checks of its own. */
+  readonly mayAdd: boolean;
+  readonly split: string | undefined;
+}
+
+export function readRoomRules(
+  { auto, checks, split }: z.infer<typeof roomRules>,
+  models: z.infer<typeof modelNames>,
+): RoomRules {
+  return {
+    checks: Object.entries(checks).map(([name, rule]) => {
+      const { 'look-for': text, model } =
+        typeof rule === 'string' ? { 'look-for': rule, model: undefined } : rule;
+      return { lookFor: text, models: findModels(models, model), name };
+    }),
+    mayAdd: auto,
+    split,
+  };
+}

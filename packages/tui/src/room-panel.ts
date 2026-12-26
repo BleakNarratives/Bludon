@@ -7,7 +7,7 @@ import type { Panel } from './panel.ts';
 import { readLead } from './room-pieces.ts';
 import { MIN_WIDTH, RoomView } from './room-view.ts';
 import { LEAD } from './room-watch.ts';
-import { createRoomRows } from './room-words.ts';
+import { createRoomRows, describeCheck, nameCheck } from './room-words.ts';
 import type { RoomRow } from './room-words.ts';
 import type { Theme } from './theme.ts';
 
@@ -51,8 +51,9 @@ export class RoomPanel implements Panel {
 
   /** The writer that the developer chose gets the message, and else the lead. */
   get #listener(): string | undefined {
-    const isPart = this.#room?.endedAt === null && this.#wanted !== LEAD;
-    return isPart ? this.#wanted : undefined;
+    const room = this.#room;
+    const part = room?.parts.find(({ name }) => name === this.#wanted);
+    return room?.endedAt === null ? part?.name : undefined;
   }
 
   public focus(): void {
@@ -84,7 +85,6 @@ export class RoomPanel implements Panel {
       return;
     }
     this.#now += 1;
-    const { transcript } = this.#talk;
     const rows = this.#createRows(room);
     this.#follow(room);
     const id = this.#wanted ?? this.#followed;
@@ -95,12 +95,12 @@ export class RoomPanel implements Panel {
     const isWorking = room.endedAt === null;
     this.#view.show({
       chosen,
-      files: room.parts.find(({ name }) => name === chosen.id)?.files ?? [],
+      files: listFiles(room, chosen.id),
       input: isWorking ? `Tell ${this.#listener ?? 'the lead'} something` : 'What is next?',
       keys: this.#describeKeys(chosen),
       mood: isWorking ? 'works' : 'calm',
       now: this.#now,
-      pieces: chosen.id === LEAD ? readLead(transcript.items) : this.#readPart(chosen),
+      pieces: this.#read(room, chosen),
       room,
       rows,
     });
@@ -112,6 +112,14 @@ export class RoomPanel implements Panel {
 
   public close(): void {
     this.#view.close();
+  }
+
+  #read(room: Room, row: RoomRow): readonly Piece[] {
+    if (row.id === LEAD) {
+      return readLead(this.#talk.transcript.items);
+    }
+    const check = room.checks.find((one) => nameCheck(one) === row.id);
+    return check === undefined ? this.#readPart(row) : describeCheck(check, room);
   }
 
   /** What the agent did, and under it what it has not read yet. */
@@ -152,7 +160,7 @@ export class RoomPanel implements Panel {
   #move(steps: number): void {
     const room = this.#room;
     if (room !== undefined) {
-      const ids = [LEAD, ...room.parts.map(({ name }) => name)];
+      const ids = [LEAD, ...room.parts.map(({ name }) => name), ...room.checks.map(nameCheck)];
       const index = ids.indexOf(this.#wanted ?? this.#followed);
       this.#wanted = ids.at((index + steps) % ids.length);
     }
@@ -197,18 +205,28 @@ export class RoomPanel implements Panel {
     this.#news = { at: this.#now, text };
   }
 
-  #describeKeys({ name, state }: RoomRow): string {
+  #describeKeys({ id, name, state }: RoomRow): string {
     if (this.#now - this.#news.at < NEWS_TICKS) {
       return this.#news.text;
     }
     if (this.#view.composer.text !== '') {
       return `enter tells ${this.#listener ?? 'the lead'}`;
     }
-    const canStop = name !== 'lead' && (state === 'works' || state === 'next');
+    const isPart = this.#room?.parts.some((part) => part.name === id) === true;
+    const canStop = isPart && (state === 'works' || state === 'next');
     if (this.#context.width < MIN_WIDTH) {
       return `↑ ↓ other agent   ${canStop ? 'ctrl+x stops it   ' : ''}esc chat`;
     }
     const stop = canStop ? `ctrl+x stops ${name}   ` : '';
     return `↑ ↓ chooses who you see and talk to   ${stop}esc opens the chat`;
   }
+}
+
+/** The files of a writer, or the parts that a check reads. */
+function listFiles({ checks, parts }: Room, id: string): readonly string[] {
+  const check = checks.find((one) => nameCheck(one) === id);
+  if (check !== undefined) {
+    return check.parts.length === 0 ? ['reads all parts'] : ['reads', ...check.parts];
+  }
+  return parts.find(({ name }) => name === id)?.files ?? [];
 }

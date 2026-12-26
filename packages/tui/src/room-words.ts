@@ -1,4 +1,5 @@
-import type { Piece, Room, RoomPart } from '@udon/events';
+import { clean } from '@udon/events';
+import type { Piece, Room, RoomCheck, RoomFinding, RoomPart } from '@udon/events';
 
 import { describeLive, nameLive } from './actions.ts';
 import { readCall } from './room-pieces.ts';
@@ -54,9 +55,69 @@ export interface RoomSight {
   readonly watch: RoomWatch;
 }
 
-/** The lead first, and then the parts in the order of the plan. A row never moves. */
+/** The lead first, then the parts in the order of the plan, and then the checks. */
 export function createRoomRows(sight: RoomSight): readonly RoomRow[] {
-  return [createLead(sight), ...sight.room.parts.map((part) => createRow(part, sight))];
+  const { room } = sight;
+  return [
+    createLead(sight),
+    ...room.parts.map((part) => createRow(part, sight)),
+    ...room.checks.map((check) => createCheckRow(check, room)),
+  ];
+}
+
+/** No part has such a name. */
+export function nameCheck({ name }: Pick<RoomCheck, 'name'>): string {
+  return `check ${name}`;
+}
+
+const VERDICTS = {
+  dropped: 'the lead did not agree',
+  new: 'the lead has not read it yet',
+  sent: 'the lead gave it to the writer',
+} as const satisfies Record<RoomFinding['state'], string>;
+
+/** What a check looks for, and all that it found. */
+export function describeCheck(check: RoomCheck, { findings }: Room): readonly Piece[] {
+  const own = findings.filter((finding) => finding.check === check.name);
+  return [
+    { isOpen: false, kind: 'message', text: `Looks for: ${check.lookFor}` },
+    ...own.map(({ part, state, text }) => ({
+      isOpen: false,
+      kind: 'message' as const,
+      text: `${part}: ${text}\n→ ${VERDICTS[state]}`,
+    })),
+  ];
+}
+
+function createCheckRow(check: RoomCheck, { endedAt, findings, parts }: Room): RoomRow {
+  const { lookFor, name, problem } = check;
+  const own = findings.filter((finding) => finding.check === name);
+  const count = (state: RoomFinding['state'], word: string): readonly string[] => {
+    const { length } = own.filter((finding) => finding.state === state);
+    return length === 0 ? [] : [`${length} ${word}`];
+  };
+  const found = [
+    ...count('new', 'for the lead'),
+    ...count('sent', 'given to a writer'),
+    ...count('dropped', 'dropped'),
+  ].join(' · ');
+  const isReading =
+    endedAt === null &&
+    parts.some(
+      (part) =>
+        part.state === 'works' && (check.parts.length === 0 || check.parts.includes(part.name)),
+    );
+  const isBad = problem !== '';
+  const state = isReading ? 'works' : 'done';
+  return {
+    hint: isReading ? 'reads along' : '',
+    id: nameCheck(check),
+    name,
+    role: isBad ? 'asks' : 'info',
+    sign: isBad ? '!' : '◇',
+    state: isBad ? 'failed' : state,
+    text: isBad ? problem : found || toLine(lookFor),
+  };
 }
 
 function createLead({ live, now, room }: RoomSight): RoomRow {
@@ -104,7 +165,7 @@ function createRow(part: RoomPart, { now, watch }: RoomSight): RoomRow {
 /** The last words of an agent, without the signs of Markdown. */
 function readReport(pieces: readonly Piece[]): string | undefined {
   const last = pieces.findLast(({ kind }) => kind === 'message');
-  return last && toLine(last.text.replaceAll(/[*`]/gu, ''));
+  return last && toLine(clean(last.text).replaceAll(/[*`]/gu, ''));
 }
 
 function describeWork(piece: Piece | undefined): string {

@@ -1648,7 +1648,7 @@ Open: cheap models read the repository for the plan and give back short findings
 
 ### The room as built
 
-Built on 2026-12-26: the first step. `/room <request>` starts it, and every other message stays a chat. The checker and the filter of its notes are the next step.
+Built on 2026-12-26, in two steps: first the lead and the writers, then the checks. `/room <request>` starts it, and every other message stays a chat.
 
 - **The agent of the chat leads.** It keeps its model and its context. It answers with `## Contract`, `## Part: name` and later `## To: name`, and Udon reads this while it grows. A writer starts as soon as the next heading is there.
 - **The small model of the same provider writes**, the one that `findSmallModel` gives. At most 8 writers work at the same moment (`p-limit`), and the others wait for a place.
@@ -1682,7 +1682,10 @@ So the room has a view of its own. It opens when the room starts, Esc goes to th
 Known limits:
 
 - The conversations of the writers are only in memory. After a restart, or when the session moves to another place, the lead goes on alone.
-- An order of the lead to a writer that works waits for the end of its turn.
+- A check sees only what a writer thinks, says and does. It opens no file, and it does not see the results of the tools.
+- A finding wakes the lead, which is the expensive model. Findings that come while it reads go together into its next turn.
+- At the end, the room waits at most 20 s for the checks. What they find after that is lost, and nothing says so yet.
+- The quota of the checks is not in the usage that Udon shows.
 - The writers are always of the provider of the lead. A model for the writers comes with the session definition.
 
 ### Who splits and who checks
@@ -1694,7 +1697,7 @@ Decided by the user on 2026-12-26:
 - Nobody has to write that file by hand. A skill lets the developer talk with an agent, which writes the file.
 - There is also `auto`: the lead decides itself. Both ways exist together.
 
-Proposed, and not built:
+Built on 2026-12-26, without the skill:
 
 ```yaml
 # .udon/config.yaml
@@ -1704,16 +1707,33 @@ room:
     Tests are in the part of the code that they test.
   checks:
     tenant: Nobody sees the data of another customer.
-    contract: Each file fits the interfaces of the plan.
-    tests: The tests really test the behaviour.
+    contract:
+      look-for: Each file fits the interfaces of the plan.
+      model: careful
+  auto: false
 ```
 
-- `split` is a rule for the lead. Each line of `checks` is one checking agent. They use what the watching jobs already have.
-- Without the file, `auto` counts: the lead chooses how to split, and 2 to 4 checks for this request. The plan shows them, and the developer can change them.
-- What the file says counts, and `auto` adds only what is missing. The lead cannot remove a check of the file. It can add one for this request, and the file can forbid that.
-- The plan says which check looks at which parts. When 4 checks read 8 writers each, that is 32 readers.
+- `split` is a rule for the lead. Each entry of `checks` is one checking agent. A check without a `model` uses the small model of the session.
+- What the file says counts. The lead cannot remove or change a check of the file, and it says only which parts such a check reads. With `auto`, which is on when the file does not say otherwise, it adds at most 4 checks of its own for this request.
+- Without the file, the lead chooses how to split and what to check. It writes `## Check: name` into the plan, with the parts and what to look for.
+- Udon asks before it uses the rules of a file, and again when the file changes. Without a yes, the lead decides alone, and the chat says so.
+
+How a finding goes:
+
+1. A check reads its parts while they are written. One check and one part are one reader, so 4 checks that read 8 parts are 32 readers. That is why the plan says which check reads what.
+2. A check never talks to a writer and never stops one. Its finding goes to the lead.
+3. The lead answers with `## To: name` and `Findings: 1, 3`. Udon gives the text of these to the writer, which reads it after its next step. Everything else is dropped.
+4. The room is not ready while a finding waits for the lead.
+5. A check whose model gives no answer says so in its row, and the lead hears that its silence proves nothing. The same counts for a check that reads no part, because the lead wrote a wrong name. The lead can repair the name, and the check then reads what is written already.
+
+The checks have rows under the writers. A row says how many findings wait, went to a writer or were dropped. The live side shows each finding with the decision of the lead.
+
+Tried only with the fake model until now. How good the findings of a cheap model are, and how often the lead drops them, is not known.
+
+Next:
+
+- The skill with which the developer talks, and which writes this file.
 - When a check of `auto` was useful, Udon asks whether it should go into the file.
-- The order: first the file and `auto`, and then the skill, so that the skill writes a form that real work has tried.
 
 ### A small context
 

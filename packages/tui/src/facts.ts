@@ -1,3 +1,4 @@
+import { clean } from '@udon/events';
 import type { Check, Decision, Flow, Room, SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
@@ -73,7 +74,7 @@ export function readFacts(event: FactEvent): Facts {
       return { flow: event.flow };
     }
     case 'room': {
-      return { room: event.room };
+      return { room: cleanRoom(event.room) };
     }
     case 'side_note':
     case 'side_note_closed': {
@@ -91,4 +92,30 @@ export function readFacts(event: FactEvent): Facts {
       };
     }
   }
+}
+
+/** Models write these texts, and none of them may control the terminal. */
+function cleanRoom(room: Room): Room {
+  return {
+    ...room,
+    checks: room.checks.map((check) => ({
+      lookFor: clean(check.lookFor),
+      name: clean(check.name),
+      parts: check.parts.map((part) => clean(part)),
+      problem: clean(check.problem),
+    })),
+    findings: room.findings.map((finding) => ({
+      ...finding,
+      check: clean(finding.check),
+      part: clean(finding.part),
+      text: clean(finding.text),
+    })),
+    parts: room.parts.map((part) => ({
+      ...part,
+      files: part.files.map((file) => clean(file)),
+      name: clean(part.name),
+      problem: clean(part.problem),
+    })),
+    request: clean(room.request),
+  };
 }

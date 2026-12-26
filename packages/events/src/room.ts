@@ -14,8 +14,30 @@ const roomPart = z.strictObject({
   state: z.enum(['asks', 'done', 'failed', 'next', 'stopped', 'works']),
 });
 
+const roomCheck = z.strictObject({
+  lookFor: z.string(),
+  name: z.string(),
+  /** The parts that it reads. Empty for all of them. */
+  parts: z.array(z.string()),
+  /** Why it does not read them. Empty when it does. */
+  problem: z.string(),
+});
+
+const roomFinding = z.strictObject({
+  /** The name of the check that found it. */
+  check: z.string(),
+  id: z.number(),
+  part: z.string(),
+  /** The lead has not read it yet, or gave it to the writer, or did not agree. */
+  state: z.enum(['dropped', 'new', 'sent']),
+  text: z.string(),
+});
+
 export const room = z.strictObject({
+  /** The agents that read the parts while they are written. */
+  checks: z.array(roomCheck),
   endedAt: z.number().nullable(),
+  findings: z.array(roomFinding),
   /** The name of the model that writes the parts. */
   model: z.string(),
   parts: z.array(roomPart),
@@ -38,6 +60,8 @@ export const partNews = z.strictObject({
   text: z.string(),
 });
 
+export type RoomCheck = Readonly<z.infer<typeof roomCheck>>;
+export type RoomFinding = Readonly<z.infer<typeof roomFinding>>;
 export type RoomPart = Readonly<z.infer<typeof roomPart>>;
 /** Many agents that write one request at the same moment, and the lead that plans it. */
 export type Room = Readonly<z.infer<typeof room>>;

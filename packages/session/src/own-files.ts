@@ -2,10 +2,10 @@ import path from 'node:path';
 
 import { defineTool } from '@earendil-works/pi-coding-agent';
 
-import { describeTarget } from './translate.ts';
-
 type Tool = ReturnType<typeof defineTool>;
 
+/** Pi reads these as another place than a file of the project. */
+const ELSEWHERE = /^(?:~|file:)/u;
 const WRITERS: ReadonlySet<string> = new Set(['edit', 'write']);
 
 /** Many agents write in one folder, so each one can change only its own files with these tools. */
@@ -20,8 +20,8 @@ export function keepToFiles(
       ? defineTool({
           ...tool,
           execute: async (id, input, ...rest) => {
-            const target = describeTarget(input);
-            if (!own.has(path.resolve(folder, target))) {
+            const target = readPath(input);
+            if (ELSEWHERE.test(target) || !own.has(path.resolve(folder, target))) {
               throw new Error(
                 `${target} belongs to another part. You can change only: ${files.join(', ')}. When your part needs a change there, stop with "QUESTION:".`,
               );
@@ -31,4 +31,10 @@ export function keepToFiles(
         })
       : tool,
   );
+}
+
+/** The field that the file tools use, and no other one. */
+function readPath(input: unknown): string {
+  const isCall = typeof input === 'object' && input !== null && 'path' in input;
+  return isCall && typeof input.path === 'string' ? input.path : '';
 }

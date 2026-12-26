@@ -14,7 +14,7 @@ export interface WatchModels {
 
 /** The first model of the job that is connected and allowed, or nothing. */
 export async function findWatchModel(
-  { models }: WatchJob,
+  { models }: Pick<WatchJob, 'models'>,
   { mayUse, pi, providers }: WatchModels,
 ): Promise<Model<Api> | undefined> {
   if (models.length === 0) {

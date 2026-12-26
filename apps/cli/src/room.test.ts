@@ -123,6 +123,23 @@ test('sends the work back to its writer until the lead is content', async () => 
   expect(events.at(-1)).toMatchObject({ outcome: 'done', type: 'turn_ended' });
 });
 
+test('looks only at the path when a writer names its own file somewhere else', async () => {
+  const desk = await createDesk();
+  const args = { command: 'src/lamp.ts', content: 'of the lamp', path: 'src/shade.ts' };
+  await desk.run(
+    ['/room make a lamp'],
+    [
+      { text: PLAN },
+      { does: { args, tool: 'write' }, part: 'lamp' },
+      { does: { text: 'Ready.' }, part: 'lamp' },
+      { does: { text: 'Ready.' }, part: 'shade' },
+      { text: 'All fits.' },
+    ],
+  );
+
+  await expect(desk.file('src/shade.ts').exists()).resolves.toBe(false);
+});
+
 test('keeps a writer out of the files of the others', async () => {
   const desk = await createDesk();
   const { text } = await desk.run(

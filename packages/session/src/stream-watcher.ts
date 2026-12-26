@@ -17,6 +17,9 @@ const MAX_SAID = 20;
 /** After so many failures in a row, the developer has to know. */
 const MAX_FAILURES = 2;
 
+const PLAN =
+  'The agent writes only the part in <plan>. Other agents write the rest at this moment, so it is no problem that their files are missing.';
+
 export interface Finding {
   /** The step that it is about still runs, and has to stop. */
   readonly isStop: boolean;
@@ -26,7 +29,11 @@ export interface Finding {
 export interface StreamWatcherOptions {
   readonly job: WatchJob;
   readonly model: Model<Api>;
+  /** What the agent has to do, for a watcher that does not see it in the stream. */
+  readonly plan?: string;
   readonly pi: AgentSession;
+  /** It reads all that the stream has already, and not only what comes now. */
+  readonly readsAll?: boolean;
   readonly stream: AgentStream;
   readonly onFinding: (finding: Finding) => void;
   /** The model gave no answer two times, so nobody has read the last part. */
@@ -51,13 +58,18 @@ export class StreamWatcher {
 
   public constructor(options: StreamWatcherOptions) {
     this.#options = options;
-    this.#place = options.stream.end;
+    const { readsAll = false } = options;
+    this.#place = readsAll ? 0 : options.stream.end;
     options.stream.listen((part) => {
       if (this.#isOn && this.#isWorthALook(part)) {
         this.#hasNews = true;
         this.#looking ??= this.#look();
       }
     });
+    if (options.stream.readFrom(this.#place).some((part) => this.#isWorthALook(part))) {
+      this.#hasNews = true;
+      this.#looking = this.#look();
+    }
   }
 
   /** Watches only while a job works that it follows. Without a job, it always does. */
@@ -141,7 +153,7 @@ export class StreamWatcher {
 
   /** A long text goes into more than one question, so the watcher reads all of it. */
   #writeQuestions(): readonly string[] {
-    const { job, stream } = this.#options;
+    const { job, plan, stream } = this.#options;
     const all = stream.readFrom(this.#start);
     const fresh = stream.readFrom(this.#place);
     const last = fresh.at(-1);
@@ -154,6 +166,7 @@ export class StreamWatcher {
       const wrap = createWrapper();
       return [
         wrap('look_for', job.lookFor),
+        ...(plan === undefined ? [] : [wrap('plan', plan), PLAN]),
         wrap('earlier', earlier),
         wrap('new', news),
         wrap('said', this.#said.slice(-MAX_SAID).join('\n')),

@@ -1,18 +1,25 @@
 import { parseProjectJobs, readProjectJobs } from '@udon/config';
-import type { ProjectJobs, WorkJob } from '@udon/config';
+import type { ProjectJobs, RoomRules, WorkJob } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
 import { Crew } from './crew.ts';
 import type { CrewOptions } from './crew.ts';
 import { readRule } from './open-ways.ts';
-import type { RecipeDialog } from './recipe-gate.ts';
+import type { RecipeDialog, RecipeQuestion } from './recipe-gate.ts';
+import type { RoomChecksOptions } from './room-checks.ts';
+import { findWatchModel } from './watch-model.ts';
+import type { WatchModels } from './watch-model.ts';
 
 const NOT_WATCHED =
   'Nobody watches this session, because you did not allow the jobs in .udon/config.yaml.';
 const GONE = 'Nobody watches this session, because .udon/config.yaml has no watching job any more.';
 const NOT_ALLOWED =
   'The flow did not start, because you did not allow the jobs in .udon/config.yaml.';
+const NO_RULES =
+  'The lead decides alone how to split and what to check, because you did not allow the rules in .udon/config.yaml.';
+/** Without a word of the project, the lead decides itself. */
+const AUTO: RoomRules = { checks: [], mayAdd: true, split: undefined };
 const NO_JOBS = `This project has no jobs. Write them in .udon/config.yaml, for example:
 jobs:
   plan:
@@ -39,12 +46,14 @@ export interface JobsOptions extends Omit<CrewOptions, 'mayUse'> {
 export class ProjectWork {
   public readonly crew: Crew;
   readonly #options: JobsOptions;
+  readonly #mayUse: WatchModels['mayUse'];
   readonly #project: string;
   /** The text whose agents watch now. */
   #started = '';
 
-  private constructor(crew: Crew, options: JobsOptions, project: string) {
-    this.crew = crew;
+  private constructor(options: CrewOptions & JobsOptions, project: string) {
+    this.crew = new Crew(options);
+    this.#mayUse = options.mayUse;
     this.#options = options;
     this.#project = project;
   }
@@ -56,11 +65,7 @@ export class ProjectWork {
   public static async open(options: JobsOptions): Promise<ProjectWork> {
     const { home, providers, repo } = options;
     const mayUse = await readRule({ home, project: repo, providers });
-    const work = new ProjectWork(
-      new Crew({ ...options, mayUse }),
-      options,
-      await findProject(repo),
-    );
+    const work = new ProjectWork({ ...options, mayUse }, await findProject(repo));
     try {
       await work.#startWatchers();
     } catch (error) {
@@ -82,6 +87,27 @@ export class ProjectWork {
       await this.#start(jobs);
     }
     return jobs.workers;
+  };
+
+  /** How a room splits and checks its work. Without a yes of the developer, the lead decides. */
+  public readonly allowRoom = async (): Promise<RoomRules> => {
+    const jobs = await readProjectJobs(this.#project);
+    if (jobs?.room === undefined) {
+      return AUTO;
+    }
+    if (!(await this.#allow(jobs, 'room'))) {
+      this.#warn(NO_RULES);
+      return AUTO;
+    }
+    if (this.#started !== jobs.text) {
+      await this.#start(jobs);
+    }
+    return jobs.room;
+  };
+
+  public readonly findModel: RoomChecksOptions['findModel'] = async (models) => {
+    const { pi, providers } = this.#options;
+    return findWatchModel({ models }, { mayUse: this.#mayUse, pi, providers });
   };
 
   async #startWatchers(): Promise<void> {
@@ -106,7 +132,7 @@ export class ProjectWork {
     await this.crew.start(watchers);
   }
 
-  async #allow({ text }: ProjectJobs, kind: 'flow' | 'jobs'): Promise<boolean> {
+  async #allow({ text }: ProjectJobs, kind: RecipeQuestion['kind']): Promise<boolean> {
     const { dialog, record } = this.#options;
     const before = record.trustedJobs(this.#project);
     if (before === text) {

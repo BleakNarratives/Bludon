@@ -31,7 +31,7 @@ export class RoomTeller {
     this.#onEvent = onEvent;
   }
 
-  public follow(pi: AgentSession): void {
+  public follow(pi: AgentSession): AgentStream {
     this.#stream = new AgentStream(pi);
     this.#stream.listen((part) => {
       if (part.kind === 'udon') {
@@ -43,6 +43,7 @@ export class RoomTeller {
         this.flush();
       }, PAUSE_MS);
     });
+    return this.#stream;
   }
 
   /** The developer wrote this to an agent that works. It shows when the agent reads it. */

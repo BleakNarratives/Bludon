@@ -39,6 +39,16 @@ const FLOW = {
   ],
   title: 'What the jobs in .udon/config.yaml do',
 } as const;
+const ROOM = {
+  lines: [
+    'They say how the lead splits the work, and what is checked.',
+    'Each check is an agent that reads what the writers do.',
+    'It uses your quota, and more checks use more.',
+    'Without them, the lead decides alone.',
+    'Udon asks again when the file changes.',
+  ],
+  title: 'What the rules in .udon/config.yaml do',
+} as const;
 const RISK = {
   isWarning: true,
   lines: [
@@ -86,6 +96,17 @@ export class RecipeQuestion implements RecipeDialog {
         signal,
       );
     }
+    if (kind === 'room') {
+      return this.#waiting.ask(
+        {
+          content: createContent(question),
+          no: 'lets the lead decide',
+          title: isFirst ? 'Work by the rules of this project?' : 'The rules changed. Use them?',
+          yes: 'uses them',
+        },
+        signal,
+      );
+    }
     return this.#waiting.ask(
       {
         content: createContent(question),
@@ -124,6 +145,7 @@ function createContent({ changes, isFirst, kind, recipe, secrets }: Question): C
   const sections: readonly Section[] = [
     ...(kind === 'flow' ? [FLOW] : []),
     ...(kind === 'jobs' ? [WATCH] : []),
+    ...(kind === 'room' ? [ROOM] : []),
     ...(kind === 'recipe' && isFirst ? [WHY] : []),
     ...(secrets.length > 0 ? [{ lines: wanted, title: 'Secrets it asks for' }, RISK] : []),
   ];

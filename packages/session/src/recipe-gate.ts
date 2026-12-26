@@ -13,9 +13,9 @@ const NOT_ALLOWED =
 export interface RecipeQuestion {
   /**
    * `jobs` asks about the agents that the project describes, and not about its recipe. `flow` asks
-   * the same when the developer wants them to do the work.
+   * the same when the developer wants them to do the work, and `room` when many agents do it.
    */
-  readonly kind: 'flow' | 'jobs' | 'recipe';
+  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room';
   readonly recipe: string;
   /** Without a yes, the recipe does not run at all. Otherwise it runs, but without the secrets. */
   readonly isFirst: boolean;
