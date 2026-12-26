@@ -1,15 +1,4 @@
 #!/bin/sh
-# The container tests take most of the time. So a commit runs them only when it touches what they
-# test: the places, the sandboxes, the sync and the dependencies. A push always runs all.
-NEEDS_CONTAINERS='^(packages/(command-runner|environment|provider-api|provider-tests|workspace)/|providers/sandbox/|patches/|scripts/|bun\.lock$|(packages/session|apps/cli)/src/[^/]*(place|recipe|sandbox|container|environment|saved-state|forward|endpoint|commands|machine|move|setup|secret|hide|check\.|clean|own-f|programs|shared-files))'
-# These match the list, and no container test looks at them. The first two are the light tests: a name
-# that ends with "er" can be a container test, so it stays in.
-NOT_THESE='([^r]|[^e]r)\.test\.ts$|/room-setup\.ts$|provider-api/src/model\.ts$|workspace/src/(checks|decisions|flows|record|record-tables|session-notes|side-notes)\.ts$'
-changed=$(git diff --cached --name-only --no-renames) || exit 1
 # Git tells a hook which repository it works on. The tests have repositories of their own.
 unset $(git rev-parse --local-env-vars)
-if printf '%s\n' "$changed" | grep -Ev "$NOT_THESE" | grep -Eq "$NEEDS_CONTAINERS"; then
-  exec bun run verify
-fi
-echo "No container tests: this commit does not touch what they test. A push runs them."
 exec bun run verify:quick
