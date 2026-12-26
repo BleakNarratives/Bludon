@@ -1,6 +1,4 @@
-import path from 'node:path';
-
-import { JOBS_FILE, writeRoomRules } from '@udon/config';
+import { findJobsFile, JOBS_FILE, writeRoomRules } from '@udon/config';
 import type { NewRoomRules } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
@@ -30,7 +28,7 @@ export class ProjectFile {
 
   /** Empty when there is no file. */
   public async read(): Promise<string> {
-    const file = Bun.file(path.join(this.#project, JOBS_FILE));
+    const file = Bun.file(await findJobsFile(this.#project));
     return (await file.exists()) ? file.text() : '';
   }
 
@@ -57,7 +55,7 @@ export class ProjectFile {
     if ((await this.read()) !== before) {
       throw new Error(`Nothing is saved, because ${JOBS_FILE} changed in between. Try it again.`);
     }
-    await Bun.write(path.join(this.#project, JOBS_FILE), text);
+    await Bun.write(await findJobsFile(this.#project), text);
     // The yes was for the rules, so it does not count for jobs that nobody has allowed yet.
     if (before === '' || record.trustedJobs(this.#project) === before) {
       record.trustJobs(this.#project, text);

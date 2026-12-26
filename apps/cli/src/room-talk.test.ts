@@ -7,6 +7,7 @@ setDefaultTimeout(120_000);
 
 const DOWN = '\u001B[B';
 const UP = '\u001B[A';
+const HIGH = 120;
 const ENTER = '\r';
 const ESCAPE = '\u001B';
 /** Long enough to do something in the middle. */
@@ -80,8 +81,9 @@ test('gives one agent what the developer says to it, and tells the lead', async 
   await expect(screen.waitFor('not read yet')).resolves.toContain('paint it red');
   await expect(screen.waitUntilGone('not read yet')).resolves.toContain('paint it red');
   await screen.press(ESCAPE);
-  // The lead repeats what it heard at the end.
-  await expect(screen.waitFor('straight to these writers')).resolves.toContain('paint it red');
+  // The lead repeats what it heard, which is more than a small window shows.
+  screen.resize(HIGH);
+  await expect(screen.waitFor('</report_of_shade')).resolves.toContain('paint it red');
 });
 
 test('answers the question of an agent without the lead', async () => {

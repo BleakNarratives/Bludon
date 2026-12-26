@@ -2,17 +2,26 @@ import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { RoomCheckRule, RoomRules } from '@udon/config';
 import type { RoomCheck, RoomFinding } from '@udon/events';
+import pLimit from 'p-limit';
 
 import type { AgentStream } from './agent-stream.ts';
+import { reviewPart } from './part-review.ts';
 import { readCheck } from './room-sections.ts';
 import { StreamWatcher } from './stream-watcher.ts';
+import { WHOLE_CHECK, WholeReview } from './whole-review.ts';
 
 /** Each check reads each of its parts, so more of them cost much. */
 const MAX_OWN = 4;
+/** With some providers, each question is a process of its own. */
+const MAX_QUESTIONS = 6;
+/** A reader of the stream waits so long between two looks. */
+const PAUSE_MS = 45_000;
 const NO_ANSWER = 'its model gave no answer, so it did not read all';
 const NO_PART = 'no part has the name that it should read';
 
 export interface RoomChecksOptions {
+  /** Gives a part what the reader of the whole found. Gives false when the lead has to decide. */
+  readonly onWholeNotes: (part: string, notes: readonly string[]) => boolean;
   readonly findModel: (models: readonly string[]) => Promise<Model<Api> | undefined>;
   /** Something is new for the lead or for the screen. */
   readonly onChange: () => void;
@@ -23,7 +32,16 @@ export interface RoomChecksOptions {
 interface Written {
   readonly part: string;
   readonly plan: string;
+  readonly request: string;
   readonly stream: AgentStream;
+}
+
+/** A part that its writer ended. */
+export interface FinishedPart {
+  readonly files: Promise<string>;
+  readonly part: string;
+  readonly plan: string;
+  readonly request: string;
 }
 
 interface OpenCheck extends RoomCheckRule {
@@ -39,11 +57,16 @@ interface OpenCheck extends RoomCheckRule {
  * They are cheap and often wrong, so only the lead hears what they find.
  */
 export class RoomChecks {
+  /** Reads all parts together at the end. */
+  public readonly whole: WholeReview;
   readonly #options: RoomChecksOptions;
   readonly #checks = new Map<string, OpenCheck>();
   readonly #written: Written[] = [];
   /** By the check and the part. */
   readonly #watchers = new Map<string, Promise<StreamWatcher | undefined>>();
+  readonly #closing = new AbortController();
+  readonly #limit = pLimit(MAX_QUESTIONS);
+  readonly #reviews: Promise<void>[] = [];
   #findings: readonly RoomFinding[] = [];
   /** What the lead reads in its turn now. */
   #shown: readonly number[] = [];
@@ -51,6 +74,12 @@ export class RoomChecks {
 
   public constructor(options: RoomChecksOptions) {
     this.#options = options;
+    this.whole = new WholeReview(options.pi, options.rules.mayAdd, (part, notes) => {
+      const state = options.onWholeNotes(part, notes) ? 'sent' : 'new';
+      for (const text of notes) {
+        this.#keep({ check: WHOLE_CHECK, part, state, text });
+      }
+    });
     for (const rule of options.rules.checks) {
       this.#add(rule, []);
     }
@@ -67,10 +96,6 @@ export class RoomChecks {
 
   public get findings(): readonly RoomFinding[] {
     return this.#findings;
-  }
-
-  public get hasNews(): boolean {
-    return this.#findings.some(({ state }) => state === 'new');
   }
 
   /**
@@ -98,6 +123,15 @@ export class RoomChecks {
     this.#connect();
   }
 
+  /** A part is ready, so each of its checks reads the files as they are now. */
+  public review(finished: FinishedPart): void {
+    for (const check of this.#checks.values()) {
+      if (isFor(check, finished.part)) {
+        this.#reviews.push(this.#review(check, finished));
+      }
+    }
+  }
+
   /** All parts are written. Gives the checks that did not read all, so nobody takes them for a yes. */
   public listUnread(): readonly RoomCheck[] {
     for (const check of this.#checks.values()) {
@@ -115,6 +149,19 @@ export class RoomChecks {
     return news;
   }
 
+  /**
+   * The lead is through. What a cheap check finds after that is not worth another turn, in which the
+   * developer waits. Gives true when somebody strong found something.
+   */
+  public dropLate(): boolean {
+    this.#findings = this.#findings.map((finding) =>
+      finding.state === 'new' && finding.check !== WHOLE_CHECK
+        ? { ...finding, state: 'dropped' }
+        : finding,
+    );
+    return this.#findings.some(({ state }) => state === 'new');
+  }
+
   /** The lead has read them, and these go to their writers. */
   public decide(isSent: (finding: RoomFinding) => boolean): void {
     this.#findings = this.#findings.map((finding) =>
@@ -128,11 +175,13 @@ export class RoomChecks {
   /** Waits until all is read that the writers wrote. */
   public async settle(): Promise<void> {
     const watchers = await Promise.all(this.#watchers.values());
-    await Promise.all(watchers.map(async (watcher) => watcher?.settle()));
+    await Promise.all([...this.#reviews, ...watchers.map(async (watcher) => watcher?.settle())]);
   }
 
   public async close(): Promise<void> {
     this.#isClosed = true;
+    this.#closing.abort();
+    this.whole.close();
     const watchers = await Promise.all(this.#watchers.values());
     for (const watcher of watchers) {
       watcher?.close();
@@ -161,7 +210,7 @@ export class RoomChecks {
 
   async #watch(
     check: OpenCheck,
-    { part, plan, stream }: Written,
+    { part, plan, request, stream }: Written,
   ): Promise<StreamWatcher | undefined> {
     const { lookFor, models, name } = check;
     const [found] = await Promise.allSettled([check.model]);
@@ -181,25 +230,59 @@ export class RoomChecks {
             on: ['message', 'thinking', 'tool-call'],
             watches: [],
           },
+          limit: async (ask) => this.#limit(ask),
           model,
           onFailure: () => {
             check.unread.add(part);
             this.#options.onChange();
           },
           onFinding: ({ text }) => {
-            const id = this.#findings.length + 1;
-            this.#findings = [...this.#findings, { check: name, id, part, state: 'new', text }];
-            this.#options.onChange();
+            this.#addFinding(name, part, text);
           },
           onRecovery: () => {
             check.unread.delete(part);
             this.#options.onChange();
           },
+          pauseMs: PAUSE_MS,
           pi: this.#options.pi,
-          plan,
+          plan: { request, text: plan },
           readsAll: true,
           stream,
         });
+  }
+
+  async #review(check: OpenCheck, { files, part, plan, request }: FinishedPart): Promise<void> {
+    const [found] = await Promise.allSettled([check.model]);
+    const model = found.status === 'fulfilled' ? found.value : undefined;
+    const text = await files;
+    // Without a model, the reader of the stream says so already.
+    if (model === undefined || text === '') {
+      return;
+    }
+    const { lookFor, name } = check;
+    const { signal } = this.#closing;
+    const task = { files: text, lookFor, plan, request, signal };
+    const notes = await this.#limit(async () => reviewPart(this.#options.pi, model, task));
+    if (signal.aborted) {
+      return;
+    }
+    if (notes === undefined) {
+      // The reader of the stream can recover, and this one stays unread.
+      check.unread.add(`the files of ${part}`);
+      this.#options.onChange();
+    }
+    for (const note of notes ?? []) {
+      this.#addFinding(name, part, note);
+    }
+  }
+
+  #addFinding(check: string, part: string, text: string): void {
+    this.#keep({ check, part, state: 'new', text });
+  }
+
+  #keep(finding: Omit<RoomFinding, 'id'>): void {
+    this.#findings = [...this.#findings, { ...finding, id: this.#findings.length + 1 }];
+    this.#options.onChange();
   }
 
   #fail(check: OpenCheck, problem: string): void {

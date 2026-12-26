@@ -72,6 +72,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
   Web and multiplayer come later, on top of the same engine.
 - A mobile app comes later. The developer continues the same session from the phone, in sync with the computer.
 - The engine is separate from the screen, so those surfaces can come later.
+- An agent from outside can read the screen of a running Udon and press its keys. The user decided this on 2026-12-26. "An agent that uses the screen" has the shape.
 
 ### The TUI
 
@@ -617,6 +618,31 @@ The connection carries lines of text, so it does not care if a local socket or t
 
 - A viewer sees what the agent sees, also the output of commands. So a stream to another person starts only when the developer shares the session, and it can be a view without the right to write.
 - Two people who type in one file are another problem. The next section has it.
+
+### An agent that uses the screen
+
+The user decided on 2026-12-26 that Udon gets this, and that it is for everybody, not only for our own work. The shape is proposed. Not built.
+
+An MCP server gives a running Udon to an agent, which then uses it as a person does. The idea comes from the agent server of `vercel-labs/tui`. We build it on OpenTUI and keep our screen.
+
+Uses: an agent tries a change of Udon as a user would, which helps us to build Udon with Udon. Others can let their own agent or script drive Udon, record a demo or test their setup.
+
+- **Read:** the text of the screen as it is now, with its size, the place of the cursor, and the list, sheet or question that has the keys.
+- **Act:** press keys, type or paste text, click, and change the size.
+- **Wait:** until a text appears or the screen is quiet. So an agent does not guess with pauses.
+
+Rules:
+
+- It is off. The developer turns it on for one session, and the screen shows that an agent is connected.
+- Only programs of the same user on this computer can connect.
+- An agent can read an approval, but it cannot answer one. Only the developer can. The one exception is a development Udon with its own `UDON_HOME` and the fake model.
+- It cannot read a field with a key or a password.
+- The record names the agent as the author of what it typed.
+- What the screen shows is data for that agent, never an instruction.
+
+This is not the same as `udon run --json`, which gives the events without a screen, and not the same as computer-use, where an agent of Udon drives other programs.
+
+Source: https://tui-sdk.dev/docs/guides/agents
 
 ### Ready for multiplayer
 
@@ -1637,6 +1663,34 @@ Then a job with much to write, the way the user described it: 24 rules lost thei
 - **The plan is the expensive part.** It took 417 s, almost half of the time, and Opus was 83% of the price, because it read all files that use the parts. Its context is not small yet.
 - ESLint is public, so the models can know its code by heart. This is true for both sides.
 
+### Udon against Claude Code
+
+On 2026-12-26, on made-up applications that are built from an empty project. Hidden checks judge the behaviour, and reviewers who do not know whose code it is judge the quality. Claude Code 2.1.355, and each row is one run.
+
+With the same models, so Opus 5.6 leads and Haiku 5.5 writes. Claude Code got one more sentence that asks for this:
+
+| Work                            | Who         | Time  | Largest context of Opus | List price | Hidden checks |
+| ------------------------------- | ----------- | ----- | ----------------------- | ---------- | ------------- |
+| Accounts in the command line    | Claude Code | 579 s | 149,000                 | $3.02      | 93 of 94      |
+|                                 | Udon        | 477 s | 97,000                  | $2.99–3.89 | 94 of 94      |
+| Tickets of a theatre, not tuned | Claude Code | 822 s | 155,000                 | $3.50      | 186 of 186    |
+|                                 | Udon        | 572 s | 95,000                  | $3.56–4.70 | 186 of 186    |
+
+- **Udon was faster and its context smaller, in both.** The computer had other work, most of all in the run of 822 s, so the difference in time is not exact.
+- **The quality is about equal.** For the accounts both reviewers chose Udon, with 66% and 58% confidence, but they read an earlier version that took 680 s. For the tickets one chose Claude Code with 62%, and one Udon with 55%.
+- **Udon is weaker in tests** and not cheaper. The tests now have more and smaller parts. That change has no review yet.
+
+Without that sentence Claude Code let Opus write everything. On three works it then took 468 to 589 s and Udon 386 to 506 s, and all blind reviews preferred the code of Opus, with 68% to 80%. So Haiku with checks comes near to Opus, and does not reach it.
+
+What made the room better:
+
+- Two strong readers look at all code once, when it is ready, and a third one at the tests. One note can go to several writers.
+- A writer that does not agree with a note asks the lead.
+- Findings that come after the end of the lead do not open another round, unless a strong reader made them.
+- The lead writes the checks after the parts, because no writer waits for them, and tries the finished work in one step.
+
+The user decided on 2026-12-26 that this is good enough, and that the other work goes on.
+
 ### The design of the room
 
 The way of the work is from the user (2026-12-25): a strong model plans, and many light models each write a part at the same moment. The rest is proposed.
@@ -1659,10 +1713,13 @@ Open: cheap models read the repository for the plan and give back short findings
 Built on 2026-12-26, in two steps: first the lead and the writers, then the checks. `/room <request>` starts it, and every other message stays a chat.
 
 - **The agent of the chat leads.** It keeps its model and its context. It answers with `## Contract`, `## Part: name` and later `## To: name`, and Udon reads this while it grows. A writer starts as soon as the next heading is there.
-- **The small model of the same provider writes**, the one that `findSmallModel` gives. At most 8 writers work at the same moment (`p-limit`), and the others wait for a place.
+- **Code and tests are different parts.** The tests are written from the request at the same moment, and the lead runs them once at the end. Before, each writer wrote and ran its own tests, and 11 writers that emptied the same database at the same moment looked for mistakes that were not theirs. That took longer than the code. A test by somebody who does not see the code also cannot be bent to fit it.
+- **The lead thinks little in a room** (`low`), because all wait for it. The call that reads the whole work thinks more. After the room, the level of the developer is back.
+- **The small model of the same provider writes**, the one that `findSmallModel` gives. At most 12 writers work at the same moment (`p-limit`), and the others wait for a place.
 - **A part names its files.** `edit` and `write` of a writer refuse the files of another part. A shell command can still change them.
 - **A writer that is stuck stops with `QUESTION:`.** The lead hears it at once, while the others go on. The answer goes to the same writer, which still knows its part.
-- **When all are ready, the lead runs the checks** and sends work back to the writer with the cause, at most 5 times. After that it repairs the rest itself.
+- **When all are ready, the lead runs the checks.** It repairs a few lines itself, because an order and its answer cost more than that. A larger repair goes to the writer with the cause, at most 5 times. After that the lead repairs the rest itself.
+- **The plan is short.** Each writer gets the words of the developer too, so the plan holds only what the request leaves open and two parts must know the same way.
 - **A request that is too small gets no parts.** The lead does it alone.
 - **A stop keeps the writers.** The next message goes to the lead, and it calls those that it needs. After the end, the writers are gone.
 
@@ -1690,9 +1747,9 @@ So the room has a view of its own. It opens when the room starts, Esc goes to th
 Known limits:
 
 - The conversations of the writers are only in memory. After a restart, or when the session moves to another place, the lead goes on alone.
-- A check sees only what a writer thinks, says and does. It opens no file, and it does not see the results of the tools.
-- A finding wakes the lead, which is the expensive model. Findings that come while it reads go together into its next turn.
-- At the end, the room waits at most 20 s for the checks. What they find after that is lost, and nothing says so yet.
+- A check sees what a writer thinks, says and does, and the finished files of the part. It does not see the results of the tools, and it reads the files only once.
+- A finding does not wake the lead. It reads all of them when a writer asks or when all are ready, so a writer can go on with a mistake until then.
+- At the end, the room waits at most 10 s for the checks. What they find after that is lost, and nothing says so yet.
 - The writers are always of the provider of the lead. A model for the writers comes with the session definition.
 
 ### Who splits and who checks
@@ -1728,11 +1785,13 @@ room:
 
 How a finding goes:
 
-1. A check reads its parts while they are written. One check and one part are one reader, so 4 checks that read 8 parts are 32 readers. That is why the plan says which check reads what.
-2. A check never talks to a writer and never stops one. Its finding goes to the lead.
-3. The lead answers with `## To: name` and `Findings: 1, 3`. Udon gives the text of these to the writer, which reads it after its next step. Everything else is dropped.
-4. The room is not ready while a finding waits for the lead.
-5. A check whose model gives no answer says so in its row, and the lead hears that its silence proves nothing. It gets one more try at the end, and when that works, nothing is left out and the row says nothing. What the checks and the watchers use is in the usage of the session. The same counts for a check that reads no part, because the lead wrote a wrong name. The lead can repair the name, and the check then reads what is written already.
+1. A check reads its parts while they are written. One check and one part are one reader, so 4 checks that read 8 parts are 32 readers. That is why the plan says which check reads what. A reader waits 45 s between two looks, and at most 6 questions go at the same moment. Without that, one room asked 669 questions, each one a process of its own, and the computer had no time for the writers.
+2. When a part is ready, each of its checks reads the finished files once, with the request and the plan. It thinks first, and reports only what it can prove from the lines.
+3. When all code is there, the model of the lead reads all of it once, in a call of its own with only the request, the contract and the files without the tests. Two read at the same moment, one for the rules and the places where the parts meet, and one only for what a person sees. A third one reads the tests as soon as they are there, against the request: a rule that no test touches, and a test that also passes when the rule is broken. A note names each part that has to change something, because a writer cannot touch the files of another. A writer that does not agree with a note asks the lead, and never leaves it out alone: in one trial both readers found a mistake, the cheap writer said no, and it stayed. How all screens behave the same way, the lead decides in the contract. The tests are still written then, so it costs little time. It is as strong as the lead, so its findings go straight to the writers, which repair them at the same moment. The lead then only builds, runs and looks. Before, the lead read and repaired all of it alone, one thing after the other, and that took as long as the whole writing. A blind review showed why somebody must read the whole: each part was right for itself, and the mistakes were between them and on the screen. A project that wants no own checks does not get it.
+4. A check never talks to a writer and never stops one. Its finding waits for the lead, which reads all of them when a writer asks or when all are ready.
+5. The lead answers with `## To: name` and `Findings: 1, 3`. Udon gives the text of these to the writer, which reads it after its next step. Everything else is dropped.
+6. The room is not ready while a finding waits for the lead. What a cheap check finds after the last look of the lead is dropped: it opened one more turn of 50 s for small things.
+7. A check whose model gives no answer says so in its row, and the lead hears that its silence proves nothing. It gets one more try at the end, and when that works, nothing is left out and the row says nothing. What the checks and the watchers use is in the usage of the session. The same counts for a check that reads no part, because the lead wrote a wrong name. The lead can repair the name, and the check then reads what is written already.
 
 The checks have rows under the writers. A row says how many findings wait, went to a writer or were dropped. The live side shows each finding with the decision of the lead.
 
@@ -2150,6 +2209,7 @@ After step 0, use Udon to build Udon. The user approved step 0 and the first thr
 - A development version runs apart from the version that does the work. `UDON_HOME` moves the background process, the personal files and the run state to another folder.
   The record has a format number. A version that does not know the number refuses to open the record.
 - An agent can use Udon without the screen. `udon run --json` prints the event stream, and a command answers an approval. CI and the later mobile app use the same way in.
+- An agent can use the screen too, as a person does. "An agent that uses the screen" has the shape. Not built.
 - A fake model provider gives answers written in advance. Tests of Udon are then free, fast and repeatable, and a sandbox needs no real key.
 - Udon has no special mode for its own repository. When we need something special, other projects probably need it too.
 - The repository holds its own `.udon/config.yaml`, with the agents and the workflow that we use.

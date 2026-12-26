@@ -4,21 +4,22 @@ import type { RoomFinding, RoomPart, UdonEvent, Usage } from '@udon/events';
 import pLimit from 'p-limit';
 
 import type { WriterOptions } from './open-writer.ts';
+import { isTestPart, readPart, readParts } from './part-review.ts';
 import { RoomChecks } from './room-checks.ts';
 import type { RoomChecksOptions } from './room-checks.ts';
 import { readFiles, readOrderText } from './room-sections.ts';
 import type { Section } from './room-sections.ts';
-import { writeOrder, writePart, writeTask } from './room-text.ts';
+import { writeOrder, writePart, writeRepair, writeTask } from './room-text.ts';
 import type { LeadNews, WriterNews } from './room-text.ts';
 import { RoomWriter } from './room-writer.ts';
 
 /** More at once would only wait for the provider and for the computer. */
-const MAX_WRITERS = 8;
+const MAX_WRITERS = 12;
 /** So long the end waits for the checks. */
-const SETTLE_MS = 20_000;
+const SETTLE_MS = 10_000;
 
 export interface TeamOptions extends WriterOptions {
-  readonly checks: Omit<RoomChecksOptions, 'onChange'>;
+  readonly checks: Omit<RoomChecksOptions, 'onChange' | 'onWholeNotes'>;
   readonly onChange: () => void;
   readonly onEvent: (event: UdonEvent) => void;
   readonly request: string;
@@ -32,6 +33,10 @@ export class RoomTeam {
   readonly #writers = new Map<string, RoomWriter>();
   /** The parts whose question the lead knows. */
   readonly #asked = new Set<string>();
+  /** The parts whose files the checks have read. */
+  readonly #reviewed = new Set<string>();
+  /** The lead wrote its whole plan. */
+  #isPlanned = false;
   readonly #unknown: string[] = [];
   /** What the developer said to a writer since the last news. */
   readonly #told: WriterNews[] = [];
@@ -45,11 +50,15 @@ export class RoomTeam {
 
   public constructor(options: TeamOptions) {
     this.#options = options;
-    this.#checks = new RoomChecks({ ...options.checks, onChange: this.#change });
+    this.#checks = new RoomChecks({
+      ...options.checks,
+      onChange: this.#change,
+      onWholeNotes: this.#repair,
+    });
   }
 
   /** What the agents see that read along. */
-  public get checks(): Pick<RoomChecks, 'checks' | 'findings' | 'hasNews'> {
+  public get checks(): Pick<RoomChecks, 'checks' | 'dropLate' | 'findings' | 'whole'> {
     return this.#checks;
   }
 
@@ -101,9 +110,12 @@ export class RoomTeam {
     }
   }
 
-  /** Waits until the lead has something to decide. */
+  /**
+   * Waits until the lead has something to decide. A finding waits until all parts are ready, because
+   * each turn of the lead is expensive, and most findings are wrong or the writer repairs them itself.
+   */
   public async waitForNews(): Promise<void> {
-    while (this.#listOpenQuestions().length === 0 && !this.#checks.hasNews) {
+    while (this.#listOpenQuestions().length === 0) {
       const wake = this.#wake.promise;
       const goesOn = await (this.isReady ? Promise.race([wake, this.#settle()]) : wake);
       if (!goesOn) {
@@ -117,6 +129,8 @@ export class RoomTeam {
     this.#checks.decide(({ id, part }) => this.#sent.has(id) || this.#ordered.has(part));
     this.#sent.clear();
     this.#ordered.clear();
+    this.#isPlanned = true;
+    this.#reviewWhole();
   }
 
   /** The developer has something to say, so nobody waits any more. */
@@ -174,10 +188,12 @@ export class RoomTeam {
   };
 
   /** Gives false when there is nothing more to wait for. */
-  async #settle(): Promise<false> {
+  async #settle(): Promise<boolean> {
     // The time must not keep the process alive when the work is over.
-    await Promise.race([this.#checks.settle(), setTimeout(SETTLE_MS, undefined, { ref: false })]);
-    return false;
+    const limit = setTimeout(SETTLE_MS, undefined, { ref: false });
+    await Promise.all([Promise.race([this.#checks.settle(), limit]), this.#checks.whole.settle()]);
+    // What the reader of the whole found can give the writers new work.
+    return !this.isReady;
   }
 
   #listOpenQuestions(): readonly RoomWriter[] {
@@ -200,10 +216,14 @@ export class RoomTeam {
       { files, name },
       {
         limit: this.#limit,
-        onChange: this.#change,
+        onChange: () => {
+          this.#review(name, writePart(contract, task));
+          this.#reviewWhole();
+          this.#change();
+        },
         onEvent,
         onStart: (stream) => {
-          this.#checks.follow({ part: name, plan: writePart(contract, task), stream });
+          this.#checks.follow({ part: name, plan: writePart(contract, task), request, stream });
         },
       },
     );
@@ -211,6 +231,44 @@ export class RoomTeam {
     this.#orders += 1;
     writer.tell(writeTask({ contract, files, name, request, task }), task);
   }
+
+  /** Once, at the first end of a part. After that, the lead looks at what it orders itself. */
+  #review(name: string, plan: string): void {
+    const part = this.#writers.get(name)?.part;
+    if (part?.state === 'done' && !this.#reviewed.has(name)) {
+      this.#reviewed.add(name);
+      const { place, request } = this.#options;
+      const files = readPart(place, part.files);
+      this.#checks.review({ files, part: name, plan, request });
+    }
+  }
+
+  /** The code and the tests, each as soon as it is there. Nobody waits for the other. */
+  #reviewWhole(): void {
+    const { place, request } = this.#options;
+    const { code = [], tests = [] } = Object.groupBy(this.parts, (part) =>
+      isTestPart(part) ? 'tests' : 'code',
+    );
+    if (!this.#isPlanned || code.length <= 1) {
+      return;
+    }
+    for (const [kind, parts] of [['code', code] as const, ['tests', tests] as const]) {
+      if (parts.length > 0 && parts.every(({ state }) => state === 'done')) {
+        const read = async (): Promise<string> => readParts(place, parts);
+        this.#checks.whole.start(kind, read, { plan: this.#contract, request });
+      }
+    }
+  }
+
+  /** It is as strong as the lead, so its notes go straight to the writers, all at the same moment. */
+  readonly #repair = (name: string, notes: readonly string[]): boolean => {
+    const writer = this.#writers.get(name);
+    if (writer !== undefined) {
+      this.#orders += 1;
+      writer.tell(writeRepair(notes), notes.map((note) => `- ${note}`).join('\n'));
+    }
+    return writer !== undefined;
+  };
 
   #order(name: string, text: string): void {
     this.#orders += 1;

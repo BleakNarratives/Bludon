@@ -81,6 +81,27 @@ test('gives a finding to the writer when the lead agrees', async () => {
   expect(said?.text).toContain('- Blue is cold.');
 });
 
+test('reads the files of a part when it is ready', async () => {
+  const desk = await createDesk();
+  await desk.file('src/lamp.ts').write('cold blue');
+  const { events } = await desk.run(
+    ['/room make a lamp'],
+    [
+      { text: PLAN },
+      // No word of the writer names the color, so only the file shows it.
+      { does: { text: 'Ready.' }, part: 'lamp' },
+      { does: { text: 'Ready.' }, part: 'shade' },
+      { asks: 'warm one', sees: 'cold blue', watch: 'note: Blue is cold.\nnote: It is dark.' },
+      { text: 'Blue is what they want.' },
+    ],
+  );
+
+  expect(readRoom(events)?.findings).toMatchObject([
+    { check: 'colors', part: 'lamp', text: 'Blue is cold.' },
+    { check: 'colors', part: 'lamp', text: 'It is dark.' },
+  ]);
+});
+
 test('drops a finding that the lead does not agree with', async () => {
   const desk = await createDesk();
   const { events, text } = await desk.run(
@@ -200,11 +221,12 @@ test('works by the rules of the project after a yes', async () => {
     { text: PLAN },
     { does: write('src/lamp.ts', 'password = 1234'), part: 'lamp' },
     { does: { text: 'Ready.' }, part: 'lamp' },
-    // The others still work when the finding comes.
+    // A room that is over in a moment never shows its screen.
     {
-      does: { ...write('src/shade.ts', 'const shade = 1;\n'.repeat(400)), tokensPerSecond: 60 },
+      does: { ...write('src/shade.ts', 'const shade = 1;\n'.repeat(60)), tokensPerSecond: 60 },
       part: 'shade',
     },
+    { does: { text: 'Ready.' }, part: 'shade' },
     { asks: 'No password', sees: '1234', watch: 'note: A password is in the code.' },
     { text: 'It is only an example.' },
     { text: 'All is there.' },
@@ -214,10 +236,10 @@ test('works by the rules of the project after a yes', async () => {
   await screen.waitFor('Work by the rules of this project?');
   await screen.press(CONTROL_R);
 
+  await screen.waitFor('◇ secrets');
   const shown = await screen.waitFor('1 dropped');
-  expect(shown).toContain('secrets');
   // The project wants no check that the lead adds.
-  expect(shown).not.toContain('colors');
+  expect(shown).not.toContain('◇ colors');
 });
 
 test('shows no control characters of a model', async () => {

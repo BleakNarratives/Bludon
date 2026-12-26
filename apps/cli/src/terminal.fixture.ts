@@ -16,6 +16,8 @@ export interface UdonScreen extends AsyncDisposable {
   readonly readGround: () => string;
   /** All bytes that Udon sent to the terminal. */
   readonly readOutput: () => string;
+  /** Makes the window as high as this, as a person does with the mouse. */
+  readonly resize: (rows: number) => void;
 }
 
 export function openTerminal(
@@ -68,6 +70,10 @@ export function openTerminal(
     readGround: () =>
       String(emulator.buffer.active.getLine(0)?.getCell(0)?.getBgColor().toString(16)),
     readOutput: () => output,
+    resize: (rows) => {
+      emulator.resize(SIZE.cols, rows);
+      udon.terminal?.resize(SIZE.cols, rows);
+    },
     waitFor: async (text, times = 1) =>
       waitUntil((shown) => shown.split(text).length > times, `"${text}"`),
     waitUntilGone: async (text) =>

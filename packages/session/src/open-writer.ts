@@ -27,6 +27,8 @@ export async function openWriter(
     onEvent: () => {
       // The lead tells the limits.
     },
+    // The lead has thought already, and all wait for the slowest writer.
+    thinking: 'low',
     tools: keepToFiles(tools, folder, files),
   });
   return pi;

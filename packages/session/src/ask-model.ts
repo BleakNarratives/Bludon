@@ -7,6 +7,8 @@ import { addUsage, readText, toUsage } from './translate.ts';
 export interface ModelQuestion {
   readonly systemPrompt: string;
   readonly content: string;
+  /** How much the model thinks first. Missing for a quick answer. */
+  readonly reasoning?: 'medium';
   readonly signal: AbortSignal;
   readonly timeoutMs: number;
 }
@@ -31,7 +33,7 @@ function readBeside(pi: AgentSession): readonly Usage[] {
 export async function askModel(
   pi: AgentSession,
   model: Model<Api>,
-  { content, signal, systemPrompt, timeoutMs }: ModelQuestion,
+  { content, reasoning, signal, systemPrompt, timeoutMs }: ModelQuestion,
 ): Promise<string | undefined> {
   try {
     const answer = await pi.modelRuntime.completeSimple(
@@ -40,6 +42,7 @@ export async function askModel(
       // Without a cache, the Claude bridge keeps this call out of the conversation.
       {
         cacheRetention: 'none',
+        ...(reasoning !== undefined && { reasoning }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
       },
     );

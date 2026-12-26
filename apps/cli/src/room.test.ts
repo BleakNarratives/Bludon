@@ -251,8 +251,8 @@ test('shows an earlier session with the words of the developer', async () => {
 
 test('lets the lead call an agent again that was stopped before it started', async () => {
   const desk = await createDesk();
-  // Only eight write at the same moment, so the last one waits.
-  const names = Array.from({ length: 9 }, (...[, index]) => `part-${index + 1}`);
+  // Only twelve write at the same moment, so the last one waits.
+  const names = Array.from({ length: 13 }, (...[, index]) => `part-${index + 1}`);
   await using screen = await desk.open([
     {
       text: names.map((name) => `## Part: ${name}\nFiles: src/${name}.ts\nMakes it.\n`).join('\n'),
@@ -261,20 +261,20 @@ test('lets the lead call an agent again that was stopped before it started', asy
       does: { ...write(`src/${part}.ts`, LONG), tokensPerSecond: 60 },
       part,
     })),
-    { text: '## To: part-9\nMake it after all.\n' },
+    { text: '## To: part-13\nMake it after all.\n' },
   ]);
   await screen.waitFor('What should we make?');
   await screen.press(`/room make a lamp${ENTER}`);
-  await screen.waitFor('8 at work · 1 waiting');
+  await screen.waitFor('12 at work · 1 waiting');
   await screen.waitFor('ctrl+x stops part-1');
   // From the first agent, up goes to the lead and then to the last one.
   await screen.press(UP);
   await screen.press(UP);
-  await screen.waitFor('ctrl+x stops part-9');
+  await screen.waitFor('ctrl+x stops part-13');
   await screen.press(CONTROL_X);
   await screen.waitFor('1 stopped');
 
-  await screen.press(`I want part 9${ENTER}`);
+  await screen.press(`I want part 13${ENTER}`);
 
   await expect(screen.waitFor('1 waiting')).resolves.not.toContain('1 stopped');
 });

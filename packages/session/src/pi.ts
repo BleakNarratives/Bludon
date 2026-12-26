@@ -36,6 +36,8 @@ export interface PiOptions {
   /** They take the place of Pi's tools with the same name. */
   readonly tools: readonly ReturnType<typeof defineTool>[];
   readonly onEvent: (event: UdonEvent) => void;
+  /** How much the model thinks. Missing for what the settings say. */
+  readonly thinking?: 'low';
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
   /** Other models that the session needs later, for the jobs of a flow. */
   readonly later?: readonly string[];
@@ -88,7 +90,8 @@ async function startPi(
   // It reads the settings again, so all that Udon changes in them comes after it.
   const resourceLoader = await loadResources(plugins, settingsManager, { ...options, piHome });
   // Pi has no model yet at its start, and without this it would keep the thoughts off for good.
-  const defaultThinkingLevel = settingsManager.getDefaultThinkingLevel() ?? THINKING_LEVEL;
+  const defaultThinkingLevel =
+    options.thinking ?? settingsManager.getDefaultThinkingLevel() ?? THINKING_LEVEL;
   // Each change of the way counts as one more try.
   const { maxRetries } = settingsManager.getRetrySettings();
   settingsManager.applyOverrides({

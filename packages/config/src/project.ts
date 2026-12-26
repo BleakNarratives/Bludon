@@ -1,3 +1,4 @@
+import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { z } from 'zod';
@@ -28,8 +29,23 @@ interface Read {
   readonly data: z.infer<typeof definition>;
 }
 
+/**
+ * A project can come from anybody. With a link in place of the file, a model would read a file from
+ * outside of the project, and new rules would be written over it.
+ */
+export async function findJobsFile(project: string): Promise<string> {
+  const file = path.join(project, JOBS_FILE);
+  for (const one of [path.dirname(file), file]) {
+    const [found] = await Promise.allSettled([lstat(one)]);
+    if (found.status === 'fulfilled' && found.value.isSymbolicLink()) {
+      throw new Error(`${path.relative(project, one)} is a link, so Udon does not use it.`);
+    }
+  }
+  return file;
+}
+
 async function readFile(project: string): Promise<Read | undefined> {
-  const file = Bun.file(path.join(project, JOBS_FILE));
+  const file = Bun.file(await findJobsFile(project));
   if (!(await file.exists())) {
     return undefined;
   }

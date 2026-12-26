@@ -1,4 +1,6 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
+import { mkdir, symlink } from 'node:fs/promises';
+import path from 'node:path';
 
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
@@ -94,4 +96,19 @@ test('does not allow the jobs of a project together with the rules', async () =>
   await screen.press(`/flow make a lamp${ENTER}`);
 
   await expect(screen.waitFor('Let these agents do the work?')).resolves.toContain('build');
+});
+
+test('does not follow a link in place of the file', async () => {
+  const desk = await createDesk();
+  const secret = path.join(desk.home, 'private.txt');
+  await Bun.write(secret, 'the key of the house');
+  await mkdir(path.join(desk.repo, '.udon'));
+  await symlink(secret, path.join(desk.repo, FILE));
+
+  await using screen = await desk.open([{ repeat: 'messages' }]);
+  await screen.waitFor('What should we make?');
+  await screen.press(`/room setup${ENTER}`);
+
+  const shown = await screen.waitFor('.udon/config.yaml is a link');
+  expect(shown).not.toContain('the key of the house');
 });

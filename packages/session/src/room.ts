@@ -154,6 +154,9 @@ export class Room {
     this.#isRunning = true;
     this.#isStopped = false;
     const { pi } = this.#options;
+    // All wait for the lead, and another call with fresh eyes reads the whole work at the end.
+    const { thinkingLevel } = pi;
+    pi.setThinkingLevel('low');
     const stopListening = pi.subscribe((event) => {
       if (event.type === 'message_update') {
         const update = event.assistantMessageEvent;
@@ -173,6 +176,7 @@ export class Room {
       return result;
     } finally {
       stopListening();
+      pi.setThinkingLevel(thinkingLevel);
       this.#isRunning = false;
       this.#show({ endedAt: Date.now() });
     }
@@ -189,8 +193,11 @@ export class Room {
         return { outcome: 'aborted' };
       }
       const isQuiet = this.#endTurn(result, before);
-      const isGood = step.hasReports && (this.#round > MAX_ROUNDS || isQuiet);
-      if (result.outcome !== 'done' || this.#team?.isEmpty !== false || isGood) {
+      const isLast = step.hasReports && this.#round > MAX_ROUNDS;
+      if (result.outcome !== 'done' || this.#team?.isEmpty !== false || isLast) {
+        return result;
+      }
+      if (step.hasReports && isQuiet && (await this.#isGood(this.#team))) {
         return result;
       }
       this.#round += step.hasReports ? 1 : 0;
@@ -205,13 +212,24 @@ export class Room {
     }
   }
 
-  /** Gives true when the lead gave no work, and there is nothing new for it. */
+  /** Nothing is left for the lead. The one that reads all parts can still find something. */
+  async #isGood(team: RoomTeam): Promise<boolean> {
+    const { orders } = team;
+    if (team.checks.whole.isReading) {
+      this.#show({ stage: 'waits' });
+      await team.waitForNews();
+    }
+    // After a repair, the lead has to try the work again.
+    return this.#held.length === 0 && team.orders === orders && !team.checks.dropLate();
+  }
+
+  /** Gives true when the lead gave no work. */
   #endTurn({ outcome }: TurnResult, before: number | undefined): boolean {
     if (outcome === 'done') {
       this.#team?.endTurn();
       this.#show({});
     }
-    return this.#team?.orders === before && this.#team?.checks.hasNews !== true;
+    return this.#team?.orders === before;
   }
 
   #hasStopped(): boolean {

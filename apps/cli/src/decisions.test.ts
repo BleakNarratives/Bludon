@@ -235,3 +235,19 @@ test('shows in the changes what a command wrote, and what the developer had befo
   expect(shown).toContain('+1 made');
   expect(shown).not.toContain('old.txt');
 });
+
+test('lets no changed file write codes to the terminal', async () => {
+  const desk = await createDesk();
+  const command = String.raw`printf 'safe \033]52;c;c3RvbGVu\007text\n' > new.txt`;
+  await using screen = await desk.open(
+    [{ args: { command }, tool: 'bash' }, DONE],
+    ['--sandbox', 'local:folder'],
+  );
+  await screen.waitFor('What should we make?');
+  await screen.press(`write it${ENTER}`);
+  await screen.waitFor('The import is ready.');
+
+  await screen.press(`/changes${ENTER}`);
+
+  await expect(screen.waitFor('new.txt  new  +1 -0')).resolves.toContain('+1 safe text');
+});

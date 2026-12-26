@@ -1,3 +1,5 @@
+import { setTimeout } from 'node:timers/promises';
+
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { WatchJob } from '@udon/config';
@@ -18,7 +20,7 @@ const MAX_SAID = 20;
 const MAX_FAILURES = 2;
 
 const PLAN =
-  'The agent writes only the part in <plan>. Other agents write the rest at this moment, so it is no problem that their files are missing.';
+  '<request> is what the developer wants. The agent writes only the part in <plan>. Other agents write the rest at this moment, so it is no problem that their files are missing.';
 
 export interface Finding {
   /** The step that it is about still runs, and has to stop. */
@@ -30,8 +32,12 @@ export interface StreamWatcherOptions {
   readonly job: WatchJob;
   readonly model: Model<Api>;
   /** What the agent has to do, for a watcher that does not see it in the stream. */
-  readonly plan?: string;
+  readonly plan?: { readonly request: string; readonly text: string };
   readonly pi: AgentSession;
+  /** The questions that wait for each other. Without it, all of them go at once. */
+  readonly limit?: <Answer>(ask: () => Promise<Answer>) => Promise<Answer>;
+  /** So long it waits between two looks, and then reads all that came. `settle` ends the wait. */
+  readonly pauseMs?: number;
   /** It reads all that the stream has already, and not only what comes now. */
   readonly readsAll?: boolean;
   readonly stream: AgentStream;
@@ -57,6 +63,8 @@ export class StreamWatcher {
   #start = 0;
   #failures = 0;
   #looking: Promise<void> | undefined;
+  readonly #hurry = Promise.withResolvers<boolean>();
+  #isHurried = false;
 
   public constructor(options: StreamWatcherOptions) {
     this.#options = options;
@@ -87,6 +95,8 @@ export class StreamWatcher {
 
   /** Waits until it has read all that there is. What got no answer before gets one more try. */
   public async settle(): Promise<void> {
+    this.#isHurried = true;
+    this.#hurry.resolve(true);
     await this.#looking;
     if (this.#failures >= MAX_FAILURES && !this.#closing.signal.aborted) {
       this.#hasNews = true;
@@ -98,6 +108,7 @@ export class StreamWatcher {
   public close(): void {
     this.#hasNews = false;
     this.#closing.abort();
+    this.#hurry.resolve(true);
   }
 
   #isWorthALook(part: StreamPart): boolean {
@@ -117,6 +128,7 @@ export class StreamWatcher {
     // The parts that end in the same moment go into one look.
     await Promise.resolve();
     while (this.#hasNews) {
+      await this.#pause();
       this.#hasNews = false;
       const place = this.#place;
       const isRead = await this.#read(signal);
@@ -134,13 +146,28 @@ export class StreamWatcher {
     this.#looking = undefined;
   }
 
+  /** Many readers at the same moment are too much for the computer, and each look costs quota. */
+  async #pause(): Promise<void> {
+    const { pauseMs = 0 } = this.#options;
+    if (pauseMs > 0 && !this.#isHurried) {
+      await Promise.race([setTimeout(pauseMs, undefined, { ref: false }), this.#hurry.promise]);
+    }
+  }
+
   /** Gives false when a part got no answer. */
   async #read(signal: AbortSignal): Promise<boolean> {
-    const { model, onFinding, pi, stream } = this.#options;
+    const { limit = askNow, model, onFinding, pi, stream } = this.#options;
     const { step } = stream;
     const answers = await Promise.all(
       this.#writeQuestions().map(async (content) =>
-        askModel(pi, model, { content, signal, systemPrompt: WATCH_PROMPT, timeoutMs: TIMEOUT_MS }),
+        limit(async () =>
+          askModel(pi, model, {
+            content,
+            signal,
+            systemPrompt: WATCH_PROMPT,
+            timeoutMs: TIMEOUT_MS,
+          }),
+        ),
       ),
     );
     const verdicts = answers.map((answer) => readVerdict(answer ?? ''));
@@ -176,7 +203,9 @@ export class StreamWatcher {
       const wrap = createWrapper();
       return [
         wrap('look_for', job.lookFor),
-        ...(plan === undefined ? [] : [wrap('plan', plan), PLAN]),
+        ...(plan === undefined
+          ? []
+          : [wrap('request', plan.request), wrap('plan', plan.text), PLAN]),
         wrap('earlier', earlier),
         wrap('new', news),
         wrap('said', this.#said.slice(-MAX_SAID).join('\n')),
@@ -185,6 +214,10 @@ export class StreamWatcher {
       ].join('\n\n');
     });
   }
+}
+
+async function askNow<Answer>(ask: () => Promise<Answer>): Promise<Answer> {
+  return ask();
 }
 
 /** The pieces overlap, so a line on an edge is whole in one of them. */
