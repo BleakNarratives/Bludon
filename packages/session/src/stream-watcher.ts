@@ -38,6 +38,8 @@ export interface StreamWatcherOptions {
   readonly onFinding: (finding: Finding) => void;
   /** The model gave no answer two times, so nobody has read the last part. */
   readonly onFailure: () => void;
+  /** It read what it could not read before, so nothing is left out. */
+  readonly onRecovery?: () => void;
 }
 
 /** Reads the stream of an agent beside it, and says when something is wrong. */
@@ -83,9 +85,14 @@ export class StreamWatcher {
     this.#isOn = isOn;
   }
 
-  /** Waits until it has read all that there is. */
+  /** Waits until it has read all that there is. What got no answer before gets one more try. */
   public async settle(): Promise<void> {
     await this.#looking;
+    if (this.#failures >= MAX_FAILURES && !this.#closing.signal.aborted) {
+      this.#hasNews = true;
+      this.#looking ??= this.#look();
+      await this.#looking;
+    }
   }
 
   public close(): void {
@@ -146,6 +153,9 @@ export class StreamWatcher {
     }
     if (verdicts.includes(undefined)) {
       return false;
+    }
+    if (this.#failures >= MAX_FAILURES) {
+      this.#options.onRecovery?.();
     }
     this.#failures = 0;
     return true;

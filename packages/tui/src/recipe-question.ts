@@ -71,13 +71,14 @@ export class RecipeQuestion implements RecipeDialog {
   }
 
   public readonly allow: RecipeDialog['allow'] = async (question, signal) => {
-    const { isFirst, kind } = question;
+    const { holds = [], isFirst, kind } = question;
+    const alsoWatches = holds.includes('jobs');
     if (kind === 'flow') {
       return this.#waiting.ask(
         {
           content: createContent(question),
           no: 'starts nothing',
-          title: isFirst ? 'Let these agents do the work?' : 'The jobs changed. Start them?',
+          title: nameFlow(isFirst, alsoWatches),
           yes: 'starts them',
         },
         signal,
@@ -96,13 +97,24 @@ export class RecipeQuestion implements RecipeDialog {
         signal,
       );
     }
+    if (kind === 'room-rules') {
+      return this.#waiting.ask(
+        {
+          content: createContent(question),
+          no: 'changes nothing',
+          title: 'Write these rules into .udon/config.yaml?',
+          yes: 'writes them',
+        },
+        signal,
+      );
+    }
     if (kind === 'room') {
       return this.#waiting.ask(
         {
           content: createContent(question),
           no: 'lets the lead decide',
-          title: isFirst ? 'Work by the rules of this project?' : 'The rules changed. Use them?',
-          yes: 'uses them',
+          title: nameRoom(isFirst, alsoWatches),
+          yes: alsoWatches ? 'allows both' : 'uses them',
         },
         signal,
       );
@@ -140,12 +152,28 @@ export class RecipeQuestion implements RecipeDialog {
   };
 }
 
-function createContent({ changes, isFirst, kind, recipe, secrets }: Question): Content {
+/** A yes to the whole file also starts the agents that watch, so the title says it. */
+function nameFlow(isFirst: boolean, alsoWatches: boolean): string {
+  if (alsoWatches) {
+    return 'Let these agents do the work, and watch it?';
+  }
+  return isFirst ? 'Let these agents do the work?' : 'The jobs changed. Start them?';
+}
+
+function nameRoom(isFirst: boolean, alsoWatches: boolean): string {
+  if (alsoWatches) {
+    return 'Use these rules, and let agents watch?';
+  }
+  return isFirst ? 'Work by the rules of this project?' : 'The rules changed. Use them?';
+}
+
+function createContent({ changes, holds = [], isFirst, kind, recipe, secrets }: Question): Content {
+  const allowed = new Set<string>([kind, ...holds]);
   const wanted = secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`);
   const sections: readonly Section[] = [
-    ...(kind === 'flow' ? [FLOW] : []),
-    ...(kind === 'jobs' ? [WATCH] : []),
-    ...(kind === 'room' ? [ROOM] : []),
+    ...(allowed.has('flow') ? [FLOW] : []),
+    ...(allowed.has('jobs') ? [WATCH] : []),
+    ...(allowed.has('room') || allowed.has('room-rules') ? [ROOM] : []),
     ...(kind === 'recipe' && isFirst ? [WHY] : []),
     ...(secrets.length > 0 ? [{ lines: wanted, title: 'Secrets it asks for' }, RISK] : []),
   ];

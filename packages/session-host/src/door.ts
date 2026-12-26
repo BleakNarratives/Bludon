@@ -126,6 +126,11 @@ export class Door extends RpcTarget {
     return session.prepareDelivery();
   }
 
+  public async listChanges(): ReturnType<UdonSession['listChanges']> {
+    const session = await this.#live.use();
+    return session.listChanges();
+  }
+
   public async describePlace(): Promise<Place> {
     const session = await this.#live.use();
     return session.describePlace();

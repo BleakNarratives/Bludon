@@ -2,6 +2,7 @@ import { BoxRenderable, MarkdownRenderable, SyntaxStyle, TextRenderable } from '
 import type { Renderable, RenderContext } from '@opentui/core';
 
 import { describeAction, kindOf, readDiff } from './actions.ts';
+import { createCommandBlock, createFence, needsBlock } from './command-block.ts';
 import { createCard } from './create-card.ts';
 import { createNote } from './note-view.ts';
 import { toStyledText } from './text.ts';
@@ -24,6 +25,8 @@ export interface ItemOptions {
 const TINT = { aside: 0.12, bar: 0.8, changed: 0.16, detail: 0.05, message: 0.08 } as const;
 const VERB_WIDTH = 8;
 const DETAIL_LINES = 40;
+/** A closed command shows its start. */
+const COMMAND_LINES = 3;
 /** The reason of a failure is usually at the end. */
 const FAILURE_LINES = 12;
 const INDENT = 2;
@@ -123,6 +126,7 @@ function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Rende
     content: text,
     fg: inkOf(theme),
     flexShrink: 0,
+    renderBlock: (block) => (block.kind === 'code' ? createFence(block, options) : undefined),
     streaming: !isComplete,
     syntaxStyle: syntax,
     width: '100%',
@@ -135,11 +139,13 @@ function createAction(action: Action, options: ItemOptions): Renderable {
   const lines = isOpen || hasFailed ? readDetail(action) : [];
   const box = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
   const { more, target, verb } = describeAction(action);
+  const command = action.calls.length === 1 ? (action.calls[0]?.target ?? '') : '';
+  const hasBlock = needsBlock(action.tool, command);
   const quiet = inkOf(theme, STRENGTH.faint);
   const spans: Span[] = [
     { color: quiet, text: lines.length > 0 ? '▾ ' : '▸ ' },
-    { color: quiet, text: verb.padEnd(VERB_WIDTH) },
-    { color: inkOf(theme), text: target },
+    { color: quiet, text: hasBlock ? verb : verb.padEnd(VERB_WIDTH) },
+    { color: inkOf(theme), text: hasBlock ? '' : target },
     {
       color: hasFailed ? inkOf(theme, STRENGTH.full, 'asks') : quiet,
       isBold: hasFailed,
@@ -161,6 +167,9 @@ function createAction(action: Action, options: ItemOptions): Renderable {
       wrapMode: 'none',
     }),
   );
+  if (hasBlock) {
+    box.add(createCommandBlock(command, isOpen ? DETAIL_LINES : COMMAND_LINES, options));
+  }
   if (lines.length > 0) {
     box.add(createDetail(lines, options));
   }
@@ -227,6 +236,8 @@ export function createSyntax(context: RenderContext, theme: Theme): SyntaxStyle 
       'markup.raw': { ...ok },
       'markup.strong': { bold: true, fg: ink },
       number: { ...works },
+      operator: quiet,
+      property: { ...works },
       punctuation: quiet,
       string: { ...ok },
       type: { ...info },

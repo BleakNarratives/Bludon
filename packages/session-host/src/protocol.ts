@@ -61,8 +61,10 @@ export interface Closing {
 type Delivery = NonNullable<Awaited<ReturnType<UdonSession['prepareDelivery']>>>;
 
 /** The differences stay with the process until somebody asks for them. */
+export interface HostedFile extends Omit<Delivery['files'][number], 'readDifference'> {
+  readonly readDifference: () => Promise<readonly string[]>;
+}
+
 export interface HostedDelivery extends Omit<Delivery, 'files'> {
-  readonly files: readonly (Omit<Delivery['files'][number], 'readDifference'> & {
-    readonly readDifference: () => Promise<readonly string[]>;
-  })[];
+  readonly files: readonly HostedFile[];
 }

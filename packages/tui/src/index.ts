@@ -3,6 +3,7 @@ import { createCliRenderer } from '@opentui/core';
 import type { ScreenOptions } from './backend.ts';
 import type { LeftSession } from './end-talk.ts';
 import { Screen } from './screen.ts';
+import { addShellGrammar } from './shell-grammar.ts';
 
 export type {
   Backend,
@@ -28,9 +29,12 @@ export async function openScreen(options: ScreenOptions): Promise<LeftSession> {
     consoleMode: 'disabled',
     enableMouseMovement: true,
     exitOnCtrlC: false,
+    // It would cover the session, and only a developer of Udon can read it.
+    openConsoleOnError: false,
     screenMode: 'alternate-screen',
     useMouse: true,
   });
+  addShellGrammar();
   try {
     return await new Screen(renderer, options).run();
   } finally {

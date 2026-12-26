@@ -92,6 +92,8 @@ all = "error"
 "import/no-internal-modules" = [
   "error",
   { allow = [
+    "tree-sitter-bash/queries/highlights.scm", # the package has no other way to its grammar
+    "tree-sitter-bash/tree-sitter-bash.wasm",
     "@earendil-works/pi-ai/bedrock-provider",
     "@earendil-works/pi-ai/bun-oauth",
     "@earendil-works/pi-ai/compat",

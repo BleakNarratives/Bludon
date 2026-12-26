@@ -6,6 +6,7 @@ import type { Trust } from '@udon/workspace';
 import { Crew } from './crew.ts';
 import type { CrewOptions } from './crew.ts';
 import { readRule } from './open-ways.ts';
+import type { ProjectFile } from './project-file.ts';
 import type { RecipeDialog, RecipeQuestion } from './recipe-gate.ts';
 import type { RoomChecksOptions } from './room-checks.ts';
 import { findWatchModel } from './watch-model.ts';
@@ -29,10 +30,12 @@ jobs:
     needs: plan`;
 
 export type { Crew } from './crew.ts';
+export { ProjectFile } from './project-file.ts';
 
 export interface JobsOptions extends Omit<CrewOptions, 'mayUse'> {
   /** Without it, the answer is no. */
   readonly dialog: RecipeDialog | undefined;
+  readonly file: ProjectFile;
   readonly home: string;
   readonly record: Trust;
   /** The folder where the developer started the session. The agent can work in a copy. */
@@ -45,6 +48,7 @@ export interface JobsOptions extends Omit<CrewOptions, 'mayUse'> {
  */
 export class ProjectWork {
   public readonly crew: Crew;
+  public readonly file: ProjectFile;
   readonly #options: JobsOptions;
   readonly #mayUse: WatchModels['mayUse'];
   readonly #project: string;
@@ -53,6 +57,7 @@ export class ProjectWork {
 
   private constructor(options: CrewOptions & JobsOptions, project: string) {
     this.crew = new Crew(options);
+    this.file = options.file;
     this.#mayUse = options.mayUse;
     this.#options = options;
     this.#project = project;
@@ -132,7 +137,11 @@ export class ProjectWork {
     await this.crew.start(watchers);
   }
 
-  async #allow({ text }: ProjectJobs, kind: RecipeQuestion['kind']): Promise<boolean> {
+  /** The yes is for the whole text, so the question names all that the text can start. */
+  async #allow(
+    { room, text, watchers, workers }: ProjectJobs,
+    kind: RecipeQuestion['kind'],
+  ): Promise<boolean> {
     const { dialog, record } = this.#options;
     const before = record.trustedJobs(this.#project);
     if (before === text) {
@@ -140,6 +149,11 @@ export class ProjectWork {
     }
     const question = {
       ...(hasText(before) && { changes: compareTexts(before, text) }),
+      holds: [
+        ...(workers.length > 0 ? (['flow'] as const) : []),
+        ...(watchers.length > 0 ? (['jobs'] as const) : []),
+        ...(room === undefined ? [] : (['room'] as const)),
+      ],
       isFirst: !hasText(before),
       kind,
       recipe: text,

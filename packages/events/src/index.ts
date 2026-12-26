@@ -16,7 +16,7 @@ export type { PartNews, Piece, Room, RoomCheck, RoomFinding, RoomPart } from './
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 15;
+export const STREAM_VERSION = 16;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({

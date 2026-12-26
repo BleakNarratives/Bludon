@@ -9,7 +9,7 @@ import { Findings } from './findings.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { openPi } from './pi.ts';
 import type { OpenedPi } from './pi.ts';
-import { listJobModels, ProjectWork } from './project-jobs.ts';
+import { listJobModels, ProjectFile, ProjectWork } from './project-jobs.ts';
 import type { Workplace } from './workplace.ts';
 
 export interface AgentParts {
@@ -45,6 +45,7 @@ export async function openAgent(
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
   const work = { place, record, sessionId: row.id };
+  const file = await ProjectFile.open(row.repo, { dialog: onRecipe, record });
   const { pi, route } = await openPi({
     conversation,
     folder: place.folder,
@@ -56,7 +57,11 @@ export async function openAgent(
     project: row.repo,
     providers,
     repo: place.ownFolder,
-    tools: createAgentTools(work, decisions, findings),
+    tools: createAgentTools(work, {
+      decisions,
+      findings,
+      saveRoom: async (rules, signal) => file.saveRoom(rules, signal),
+    }),
   });
   const options = {
     ...work,
@@ -67,6 +72,7 @@ export async function openAgent(
   };
   const jobs = await ProjectWork.open({
     dialog: onRecipe,
+    file,
     home,
     onEvent,
     pi,

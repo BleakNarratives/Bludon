@@ -1,0 +1,91 @@
+import type { Outcome } from '@udon/events';
+import type { UdonSession } from '@udon/session';
+import type { RpcStub } from 'capnweb';
+
+import type { Door } from './door.ts';
+import type { HostedDelivery, HostedFile, OpenedSession } from './protocol.ts';
+
+export interface HostedSession
+  extends
+    OpenedSession,
+    Pick<
+      UdonSession,
+      | 'abort'
+      | 'changeDecision'
+      | 'check'
+      | 'closePort'
+      | 'describePlace'
+      | 'openPort'
+      | 'runFlow'
+      | 'send'
+      | 'settleFile'
+      | 'stopPart'
+      | 'suggest'
+    > {
+  readonly tellPart: (name: string, message: string) => Promise<boolean>;
+  readonly keepDecisions: (ids: readonly string[]) => Promise<void>;
+  readonly keepServers: () => Promise<void>;
+  readonly stopDecision: () => Promise<void>;
+  readonly listChanges: () => Promise<readonly HostedFile[] | undefined>;
+  readonly prepareDelivery: () => Promise<HostedDelivery | undefined>;
+  readonly readSideNote: () => Promise<void>;
+  readonly steer: (message: string) => Promise<boolean>;
+  readonly takeUnread: () => Promise<readonly string[]>;
+  readonly waitForTurn: () => Promise<Outcome>;
+  /** Settles when the process of the session has gone. */
+  readonly ended: Promise<void>;
+  /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */
+  readonly leave: () => Promise<boolean>;
+  /** Sends a message and leaves at once. */
+  readonly sendAway: (message: string) => Promise<void>;
+  /** Stops the work and closes the session. */
+  readonly close: () => Promise<void>;
+}
+
+/** What a screen can ask of a session that is open. */
+export function createCalls(
+  door: RpcStub<Door>,
+): Omit<HostedSession, keyof OpenedSession | 'close' | 'ended' | 'leave' | 'sendAway'> {
+  return {
+    abort: async () => {
+      await askWhenThere(door.abort());
+    },
+    changeDecision: async (id, way) => door.changeDecision(id, way),
+    check: async (order) => door.check(order),
+    closePort: async (port) => door.closePort(port),
+    describePlace: async () => door.describePlace(),
+    keepDecisions: async (ids) => {
+      await askWhenThere(door.keepDecisions(ids));
+    },
+    keepServers: async () => door.keepServers(),
+    listChanges: async () => door.listChanges(),
+    openPort: async (port) => door.openPort(port),
+    prepareDelivery: async () => door.prepareDelivery(),
+    readSideNote: async () => {
+      await askWhenThere(door.readSideNote());
+    },
+    runFlow: async (order) => door.runFlow(order),
+    send: async (message) => door.send(message),
+    settleFile: async (file, choice) => door.settleFile(file, choice),
+    steer: async (message) => door.steer(message),
+    stopDecision: async () => {
+      await askWhenThere(door.stopDecision());
+    },
+    stopPart: async (name) => door.stopPart(name),
+    suggest: async () => askWhenThere(door.suggest()),
+    takeUnread: async () => (await askWhenThere(door.takeUnread())) ?? [],
+    tellPart: async (name, message) => door.tellPart(name, message),
+    waitForTurn: async () => door.waitForTurn(),
+  };
+}
+
+/** A process that has gone does nothing any more, and that is what these calls want to know. */
+export async function askWhenThere<Answer>(
+  asked: PromiseLike<Answer>,
+): Promise<Answer | undefined> {
+  try {
+    return await asked;
+  } catch {
+    return undefined;
+  }
+}

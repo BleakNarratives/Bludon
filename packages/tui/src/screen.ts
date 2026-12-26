@@ -33,7 +33,7 @@ export class Screen implements CommandHost {
   /** The session can still send news, and nothing can draw it any more. */
   #hasLeft = false;
 
-  public constructor(renderer: CliRenderer, { backend, earlier, model }: ScreenOptions) {
+  public constructor(renderer: CliRenderer, { backend, earlier, model, problem }: ScreenOptions) {
     this.#earlier = earlier;
     this.#renderer = renderer;
     this.context = renderer.root.ctx;
@@ -58,6 +58,10 @@ export class Screen implements CommandHost {
     this.#fit();
     this.#showTitle();
     this.view.composer.focus();
+    if (problem !== undefined) {
+      this.#talk.transcript.note(problem, true);
+      this.view.chat.update();
+    }
   }
 
   public get theme(): Stage['theme'] {

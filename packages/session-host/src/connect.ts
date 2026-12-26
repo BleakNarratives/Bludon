@@ -3,15 +3,15 @@ import { connect } from 'node:net';
 import type { Socket } from 'node:net';
 
 import { WorkLeftError } from '@udon/events';
-import type { Outcome } from '@udon/events';
-import type { UdonSession } from '@udon/session';
 import { RpcSession } from 'capnweb';
 import type { RpcStub } from 'capnweb';
 
 import { findAddress } from './address.ts';
 import type { Address } from './address.ts';
 import type { Door } from './door.ts';
-import type { HostedDelivery, OpenedSession, SessionStatus, WantedSession } from './protocol.ts';
+import { askWhenThere, createCalls } from './hosted-session.ts';
+import type { HostedSession } from './hosted-session.ts';
+import type { SessionStatus, WantedSession } from './protocol.ts';
 import { Screen } from './screen.ts';
 import type { ScreenDialogs } from './screen.ts';
 import { createWire, ProcessEndedError } from './wire.ts';
@@ -19,42 +19,6 @@ import { createWire, ProcessEndedError } from './wire.ts';
 const RETRY_MS = 10;
 /** A sandbox can take some time to stop. */
 const CLOSING_MS = 20_000;
-
-export interface HostedSession
-  extends
-    OpenedSession,
-    Pick<
-      UdonSession,
-      | 'abort'
-      | 'changeDecision'
-      | 'check'
-      | 'closePort'
-      | 'describePlace'
-      | 'openPort'
-      | 'runFlow'
-      | 'send'
-      | 'settleFile'
-      | 'stopPart'
-      | 'suggest'
-    > {
-  readonly tellPart: (name: string, message: string) => Promise<boolean>;
-  readonly keepDecisions: (ids: readonly string[]) => Promise<void>;
-  readonly keepServers: () => Promise<void>;
-  readonly stopDecision: () => Promise<void>;
-  readonly prepareDelivery: () => Promise<HostedDelivery | undefined>;
-  readonly readSideNote: () => Promise<void>;
-  readonly steer: (message: string) => Promise<boolean>;
-  readonly takeUnread: () => Promise<readonly string[]>;
-  readonly waitForTurn: () => Promise<Outcome>;
-  /** Settles when the process of the session has gone. */
-  readonly ended: Promise<void>;
-  /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */
-  readonly leave: () => Promise<boolean>;
-  /** Sends a message and leaves at once. */
-  readonly sendAway: (message: string) => Promise<void>;
-  /** Stops the work and closes the session. */
-  readonly close: () => Promise<void>;
-}
 
 export interface ConnectOptions extends ScreenDialogs {
   readonly home: string;
@@ -181,41 +145,6 @@ async function closeOnSignal(
   signal.removeEventListener('abort', close);
 }
 
-function createCalls(
-  door: RpcStub<Door>,
-): Omit<HostedSession, keyof OpenedSession | 'close' | 'ended' | 'leave' | 'sendAway'> {
-  return {
-    abort: async () => {
-      await askWhenThere(door.abort());
-    },
-    changeDecision: async (id, way) => door.changeDecision(id, way),
-    check: async (order) => door.check(order),
-    closePort: async (port) => door.closePort(port),
-    describePlace: async () => door.describePlace(),
-    keepDecisions: async (ids) => {
-      await askWhenThere(door.keepDecisions(ids));
-    },
-    keepServers: async () => door.keepServers(),
-    openPort: async (port) => door.openPort(port),
-    prepareDelivery: async () => door.prepareDelivery(),
-    readSideNote: async () => {
-      await askWhenThere(door.readSideNote());
-    },
-    runFlow: async (order) => door.runFlow(order),
-    send: async (message) => door.send(message),
-    settleFile: async (file, choice) => door.settleFile(file, choice),
-    steer: async (message) => door.steer(message),
-    stopDecision: async () => {
-      await askWhenThere(door.stopDecision());
-    },
-    stopPart: async (name) => door.stopPart(name),
-    suggest: async () => askWhenThere(door.suggest()),
-    takeUnread: async () => (await askWhenThere(door.takeUnread())) ?? [],
-    tellPart: async (name, message) => door.tellPart(name, message),
-    waitForTurn: async () => door.waitForTurn(),
-  };
-}
-
 function createEnds(
   door: RpcStub<Door>,
   socket: Socket,
@@ -239,15 +168,6 @@ function createEnds(
       await ended;
     },
   };
-}
-
-/** A process that has gone does nothing any more, and that is what these calls want to know. */
-async function askWhenThere<Answer>(asked: PromiseLike<Answer>): Promise<Answer | undefined> {
-  try {
-    return await asked;
-  } catch {
-    return undefined;
-  }
 }
 
 async function start(

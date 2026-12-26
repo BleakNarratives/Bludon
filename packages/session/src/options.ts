@@ -1,6 +1,6 @@
 import type { Outcome, UdonEvent } from '@udon/events';
 import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
-import type { Delivery } from '@udon/workspace';
+import type { ChangedFile, Delivery } from '@udon/workspace';
 
 import type { CheckOrder } from './checks.ts';
 import type { Place } from './describe-place.ts';
@@ -134,6 +134,11 @@ export interface UdonSession extends AsyncDisposable {
    * Gives nothing when it works in the project itself.
    */
   readonly prepareDelivery: () => Promise<Delivery | undefined>;
+  /**
+   * Every file that is different since the session started, no matter who changed it and how.
+   * Gives nothing when no record of the files exists, because there is no sandbox.
+   */
+  readonly listChanges: () => Promise<readonly ChangedFile[] | undefined>;
   /** Asks the machine where the session works, so each answer is new. */
   readonly describePlace: () => Promise<Place>;
   /** Opens a server of the sandbox on this computer. Gives nothing when that is not possible. */

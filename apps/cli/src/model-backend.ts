@@ -25,10 +25,7 @@ export function createModelBackend(
     },
     listModels: async () => {
       const access = await open();
-      const [names, models] = await Promise.all([
-        readModelNames(home, await findProject(repo)),
-        access.models(),
-      ]);
+      const [names, models] = await Promise.all([readOwnNames(home, repo), access.models()]);
       const own = Object.entries(names).map(([name, list]) => ({
         id: name,
         name: `${name} (${list.join(', then ')})`,
@@ -62,6 +59,26 @@ async function listPlugins(home: string): Promise<readonly ModelSource[]> {
       return { id: name, isConnected, name: title, ways: ['oauth'] };
     }),
   );
+}
+
+/** A file with a mistake gives no names. The session says what is wrong with it. */
+async function readOwnNames(home: string, repo: string): ReturnType<typeof readModelNames> {
+  try {
+    return await readModelNames(home, await findProject(repo));
+  } catch {
+    return {};
+  }
+}
+
+/** Says what a model still needs, so that the developer hears it before the first message. */
+export async function findModelProblem(home: string, model: string): Promise<string | undefined> {
+  try {
+    await PLUGINS.find(({ name }) => model.startsWith(`${name}/`))?.load(home);
+    return undefined;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return `${reason}\n\nOr choose another model with /model.`;
+  }
 }
 
 async function canLoad(load: (home: string) => Promise<unknown>, home: string): Promise<boolean> {

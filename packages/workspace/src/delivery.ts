@@ -8,14 +8,16 @@ import type { Edits, FileChange, Trees } from './trees.ts';
 
 const START = 1;
 
+export interface ChangedFile {
+  readonly path: string;
+  readonly kind: 'changed' | 'deleted' | 'new';
+  /** Gives lines with a sign and a number, for example `+12 text`. */
+  readonly readDifference: () => readonly string[];
+}
+
 /** What a session in a copy did, and the project does not have yet. */
 export interface Delivery {
-  readonly files: readonly {
-    readonly path: string;
-    readonly kind: 'changed' | 'deleted' | 'new';
-    /** Gives lines with a sign and a number, for example `+12 text`. */
-    readonly readDifference: () => readonly string[];
-  }[];
+  readonly files: readonly ChangedFile[];
   /** Both sides changed these in the same place. The project keeps its own text. */
   readonly apart: readonly string[];
   /**
@@ -61,12 +63,19 @@ async function compareWithProject(options: DeliveryOptions): Promise<Delivery> {
         await remember(known, trees, { base, copy, open: [...apart, ...left] });
         return left;
       }),
-    files: changes.map((change) => ({
-      kind: describeKind(change),
-      path: change.path,
-      readDifference: () => describeDifference(trees, change),
-    })),
+    files: describeChanges(trees, changes),
   };
+}
+
+export function describeChanges(
+  trees: Trees,
+  changes: readonly FileChange[],
+): readonly ChangedFile[] {
+  return changes.map((change) => ({
+    kind: describeKind(change),
+    path: change.path,
+    readDifference: () => describeDifference(trees, change),
+  }));
 }
 
 /** A file that did not arrive must come again the next time. */
@@ -137,4 +146,13 @@ function describeKind({ after, before }: FileChange): 'changed' | 'deleted' | 'n
     return 'new';
   }
   return after === null ? 'deleted' : 'changed';
+}
+
+/** The files at the start of the job. A session that opens again keeps it. */
+export function findStart(trees: Trees, now: string): string {
+  const line = trees.openLine('refs/udon/start');
+  if (line.tree === undefined) {
+    line.add(now, 'start');
+  }
+  return line.tree ?? now;
 }

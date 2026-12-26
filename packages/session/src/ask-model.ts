@@ -1,7 +1,8 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { Usage } from '@udon/events';
 
-import { readText } from './translate.ts';
+import { addUsage, readText, toUsage } from './translate.ts';
 
 export interface ModelQuestion {
   readonly systemPrompt: string;
@@ -10,17 +11,30 @@ export interface ModelQuestion {
   readonly timeoutMs: number;
 }
 
+/** Pi counts only what is in the conversation. */
+const spent = new WeakMap<AgentSession, Usage>();
+
+/** What the session and these others used, with all questions beside the conversation, for example those of the watchers. */
+export function readSpent(pi: AgentSession, others: readonly Usage[]): Usage {
+  return addUsage([toUsage(pi.getSessionStats()), ...readBeside(pi), ...others]);
+}
+
+function readBeside(pi: AgentSession): readonly Usage[] {
+  const used = spent.get(pi);
+  return used === undefined ? [] : [used];
+}
+
 /**
  * Asks a model something about the session. The conversation does not get it.
  * Gives nothing after a failure, because the developer can work without this answer.
  */
 export async function askModel(
-  { modelRuntime }: AgentSession,
+  pi: AgentSession,
   model: Model<Api>,
   { content, signal, systemPrompt, timeoutMs }: ModelQuestion,
 ): Promise<string | undefined> {
   try {
-    const answer = await modelRuntime.completeSimple(
+    const answer = await pi.modelRuntime.completeSimple(
       model,
       { messages: [{ content, role: 'user', timestamp: Date.now() }], systemPrompt },
       // Without a cache, the Claude bridge keeps this call out of the conversation.
@@ -29,6 +43,14 @@ export async function askModel(
         signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
       },
     );
+    const { cacheRead, cacheWrite, cost, input, output } = answer.usage;
+    const used = {
+      cachedTokens: cacheRead,
+      dollars: cost.total,
+      inputTokens: input + cacheWrite,
+      outputTokens: output,
+    };
+    spent.set(pi, addUsage([...readBeside(pi), used]));
     return answer.stopReason === 'stop' ? readText(answer) : undefined;
   } catch {
     return undefined;

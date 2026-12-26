@@ -139,24 +139,31 @@ function toCells(line: string): string {
 
 /** The lead works in the chat, so its last things are there. */
 export function readLead(items: readonly Item[]): readonly Piece[] {
-  return items.slice(-LEAD_ITEMS).flatMap((item): readonly Piece[] => {
-    if (item.kind === 'message') {
-      const { isWaiting, quickAnswer, text } = item;
-      const message: Piece = { isOpen: isWaiting, kind: 'developer', text };
-      return quickAnswer === undefined
-        ? [message]
-        : [message, { isOpen: false, kind: 'message', text: quickAnswer }];
-    }
-    if (item.kind === 'answer') {
-      return [{ isOpen: !item.isComplete, kind: 'message', text: item.text }];
-    }
-    if (item.kind === 'action') {
-      return item.calls.map(({ target }) => ({
-        isOpen: false,
-        kind: 'tool-call',
-        text: `${item.tool}\npath: ${target}`,
-      }));
-    }
-    return [];
-  });
+  // What was said before the room does not belong to it.
+  const start = items.findLastIndex(
+    (item) => item.kind === 'message' && item.text.startsWith('/room '),
+  );
+  return items
+    .slice(Math.max(0, start))
+    .slice(-LEAD_ITEMS)
+    .flatMap((item): readonly Piece[] => {
+      if (item.kind === 'message') {
+        const { isWaiting, quickAnswer, text } = item;
+        const message: Piece = { isOpen: isWaiting, kind: 'developer', text };
+        return quickAnswer === undefined
+          ? [message]
+          : [message, { isOpen: false, kind: 'message', text: quickAnswer }];
+      }
+      if (item.kind === 'answer') {
+        return [{ isOpen: !item.isComplete, kind: 'message', text: item.text }];
+      }
+      if (item.kind === 'action') {
+        return item.calls.map(({ target }) => ({
+          isOpen: false,
+          kind: 'tool-call',
+          text: `${item.tool}\npath: ${target}`,
+        }));
+      }
+      return [];
+    });
 }

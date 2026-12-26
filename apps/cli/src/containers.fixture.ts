@@ -74,3 +74,8 @@ export async function linkPrograms(...names: readonly string[]): Promise<string>
   );
   return programs;
 }
+
+export function findFreePort(): number {
+  using server = Bun.serve({ fetch: () => new Response(), port: 0 });
+  return Number(server.port);
+}

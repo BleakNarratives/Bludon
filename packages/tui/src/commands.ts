@@ -4,7 +4,10 @@ export const COMMANDS = [
   { hint: 'what Udon changed', name: 'changes' },
   { hint: 'test the project in a clean sandbox, and see the result', name: 'check' },
   { hint: 'the jobs of the project do a request: /flow <request>', name: 'flow' },
-  { hint: 'many agents do a request at the same moment: /room <request>', name: 'room' },
+  {
+    hint: 'many agents do a request at the same moment: /room <request>, or /room setup',
+    name: 'room',
+  },
   { hint: 'bring the work of a copy to your project', name: 'apply' },
   { hint: 'choose where Udon works, and see its machine', name: 'sandbox' },
   { hint: 'the servers of the sandbox, on your computer', name: 'ports' },

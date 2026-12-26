@@ -20,7 +20,7 @@ export class RoomOpener {
 
 export function openRoom(host: CommandHost): void {
   if (host.talk.transcript.facts.room === undefined) {
-    host.view.tell('write /room and what you want');
+    host.view.tell('write /room and what you want, or /room setup for its rules');
     return;
   }
   host.open(new RoomPanel(host));

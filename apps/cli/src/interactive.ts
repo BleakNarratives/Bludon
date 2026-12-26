@@ -15,7 +15,7 @@ import {
   readSettings,
   shorten,
 } from './home.ts';
-import { createModelBackend } from './model-backend.ts';
+import { createModelBackend, findModelProblem } from './model-backend.ts';
 import { createSessionBackend, createStarter } from './session-backend.ts';
 
 export interface ShowOptions {
@@ -60,6 +60,7 @@ async function showProject(
     sandboxes: listSandboxes(home),
     signal: leaving.signal,
   });
+  const chosen = await chooseModel(home, model);
   const left = await openScreen({
     backend: {
       ...DESKTOP,
@@ -83,7 +84,9 @@ async function showProject(
       version: manifest.version,
     },
     earlier,
-    model: await chooseModel(home, model),
+    model: chosen,
+    // An earlier session has a model of its own.
+    problem: earlier === undefined ? await findModelProblem(home, chosen) : undefined,
   });
   leaving.abort();
   return left;

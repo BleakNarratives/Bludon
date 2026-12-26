@@ -4,16 +4,27 @@ import { addDecisions } from './decision-tool.ts';
 import type { Decisions } from './decisions.ts';
 import type { Findings } from './findings.ts';
 import type { PiOptions } from './pi.ts';
+import { createRoomRulesTool } from './room-setup.ts';
+import type { SaveRoom } from './room-setup.ts';
 
 /** What an agent needs that writes a part of a room. */
 export type WriterWork = Pick<PiOptions, 'home' | 'mayGoOn' | 'project' | 'providers' | 'repo'> &
   ToolOptions;
 
-/** The tools of the place of a session, and the one for the decisions of its agent. */
+export interface AgentDesk {
+  readonly decisions: Decisions;
+  readonly findings: Findings;
+  readonly saveRoom: SaveRoom;
+}
+
+/** The tools of the place of a session, and those with which its agent talks to the developer. */
 export function createAgentTools(
   work: ToolOptions,
-  decisions: Decisions,
-  findings: Findings,
+  { decisions, findings, saveRoom }: AgentDesk,
 ): ReturnType<typeof addDecisions> {
-  return [...addDecisions(createTools(work), decisions, work.place), findings.tool];
+  return [
+    ...addDecisions(createTools(work), decisions, work.place),
+    findings.tool,
+    createRoomRulesTool(saveRoom),
+  ];
 }

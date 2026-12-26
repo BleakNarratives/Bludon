@@ -5,6 +5,7 @@ import type { FileQuestion, UdonEvent } from '@udon/events';
 import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api';
 import { openSharedFiles } from '@udon/workspace';
 import type {
+  ChangedFile,
   Delivery,
   JobPlace,
   JobRecord,
@@ -55,6 +56,8 @@ export interface Workplace extends AsyncDisposable {
   readonly files?: AgentFiles;
   /** Missing too, because then no file ever waits. */
   readonly settle?: (file: string, choice: FileChoice) => Promise<void>;
+  /** What is different since the session started. Missing where nothing keeps a record of the files. */
+  readonly listChanges?: () => Promise<readonly ChangedFile[]>;
   /** Missing when the session works in the project itself, because then it has all files. */
   readonly prepareDelivery?: () => Promise<Delivery>;
   /** The sandbox provider. Null in the folder of the developer. */
@@ -127,6 +130,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     hide: options.gate.hider.hide,
     isCopy: folder !== project,
     keep,
+    listChanges: files.listChanges,
     ownFolder: folder,
     ...environment?.calls,
     ...(folder !== project && {

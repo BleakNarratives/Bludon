@@ -1,6 +1,6 @@
 import { describe, expect, it, setDefaultTimeout } from 'bun:test';
 
-import { removeSandboxes } from './containers.fixture.ts';
+import { findFreePort, removeSandboxes } from './containers.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
@@ -79,6 +79,27 @@ describe.skipIf(Bun.which('docker') === null)('the programs of a recipe', () => 
     await removeSandboxes(desk);
 
     expect(text).toContain('rows: seedmore');
+  });
+
+  it('are on the computer of the developer again, before the agent works', async () => {
+    const desk = await openDesk();
+    const port = findFreePort();
+    await writeRecipe(
+      desk,
+      `servers: { web: { run: python3 -m http.server ${port}, port: ${port} } }`,
+    );
+    await desk.tell(['environment', ...DOCKER], '');
+    const { events } = await desk.run(['run', ...DOCKER, 'work'], [{ text: 'Ok' }]);
+    const opened = events.find((event) => event.type === 'session_opened');
+
+    await using screen = await desk.open([], ['--resume', String(opened?.sessionId)]);
+    await screen.waitFor(`:${port}`);
+    const response = await fetch(`http://localhost:${port}/README.md`);
+    await screen.press('\u0003');
+    await screen.exited;
+    await removeSandboxes(desk);
+
+    expect(response.status).toBe(200);
   });
 
   it('start again when their part of the recipe changed', async () => {

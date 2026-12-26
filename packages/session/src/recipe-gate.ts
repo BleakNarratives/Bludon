@@ -14,9 +14,12 @@ export interface RecipeQuestion {
   /**
    * `jobs` asks about the agents that the project describes, and not about its recipe. `flow` asks
    * the same when the developer wants them to do the work, and `room` when many agents do it.
+   * `room-rules` asks before Udon writes the file of the project.
    */
-  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room';
+  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-rules' | 'room';
   readonly recipe: string;
+  /** What a yes allows. Missing when it is only what `kind` says. */
+  readonly holds?: readonly ('flow' | 'jobs' | 'room')[];
   /** Without a yes, the recipe does not run at all. Otherwise it runs, but without the secrets. */
   readonly isFirst: boolean;
   /**

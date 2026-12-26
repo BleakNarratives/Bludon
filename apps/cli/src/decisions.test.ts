@@ -211,5 +211,27 @@ test('shows the text of a new file in the changes', async () => {
 
   await screen.press(`/changes${ENTER}`);
 
-  await expect(screen.waitFor('import.toml  +1 -0')).resolves.toContain('+1 skip = true');
+  await expect(screen.waitFor('+1 skip = true')).resolves.toContain('import.toml  +1 -0');
+});
+
+test('shows in the changes what a command wrote, and what the developer had before', async () => {
+  const desk = await createDesk();
+  await desk.file('old.txt').write('from before\n');
+  await using screen = await desk.open(
+    [
+      { args: { command: 'echo made > new.txt; echo more >> README.md' }, tool: 'bash' },
+      { text: 'All is written.' },
+    ],
+    ['--sandbox', 'local:folder'],
+  );
+  await screen.waitFor('What should we make?');
+  await screen.press(`write it${ENTER}`);
+  await screen.waitFor('All is written.');
+
+  await screen.press(`/changes${ENTER}`);
+
+  const shown = await screen.waitFor('new.txt  new  +1 -0');
+  expect(shown).toContain('README.md  changed  +1 -0');
+  expect(shown).toContain('+1 made');
+  expect(shown).not.toContain('old.txt');
 });

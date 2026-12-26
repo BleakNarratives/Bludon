@@ -36,13 +36,15 @@ export interface Place {
 }
 
 /** What a session in a copy did, and the project does not have yet. */
+export interface ChangedFile {
+  readonly path: string;
+  readonly kind: 'changed' | 'deleted' | 'new';
+  /** Gives lines with a sign and a number, for example `+12 text`. */
+  readonly readDifference: () => Promise<readonly string[]>;
+}
+
 export interface Delivery {
-  readonly files: readonly {
-    readonly path: string;
-    readonly kind: 'changed' | 'deleted' | 'new';
-    /** Gives lines with a sign and a number, for example `+12 text`. */
-    readonly readDifference: () => Promise<readonly string[]>;
-  }[];
+  readonly files: readonly ChangedFile[];
   /** Both sides changed these. The project keeps its own text. */
   readonly apart: readonly string[];
   /** Writes the files into the project. Gives those that it left out. */
@@ -90,6 +92,7 @@ export interface Conversation {
   /** Says which text a file gets that waits for the developer. */
   readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
   /** Gives nothing when the session works in the project itself. */
+  readonly listChanges: () => Promise<readonly ChangedFile[] | undefined>;
   readonly prepareDelivery: () => Promise<Delivery | undefined>;
   readonly describePlace: () => Promise<Place>;
   /** Opens a server of the sandbox on this computer. Gives nothing when that is not possible. */
@@ -145,9 +148,12 @@ export interface KnownPlace {
 }
 
 export interface RecipeQuestion {
-  /** `jobs` asks about the agents that watch, and `flow` and `room` about those that do the work. */
-  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room';
+  /** `jobs` asks about the agents that watch, and `flow` and `room` about those that do the work.
+   * `room-rules` asks before Udon writes the file. */
+  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-rules' | 'room';
   readonly recipe: string;
+  /** What a yes allows. Missing when it is only what `kind` says. */
+  readonly holds?: readonly ('flow' | 'jobs' | 'room')[];
   /** Without a yes, the recipe does not run at all. Otherwise it only gets no secrets. */
   readonly isFirst: boolean;
   /** What is new since the last yes, as lines like `+12 text`. */
@@ -286,6 +292,8 @@ export interface ScreenOptions {
   readonly backend: Backend;
   /** `<provider>/<model>` */
   readonly model: string;
+  /** What the developer must know before the first message. */
+  readonly problem?: string | undefined;
   /** The session to open first, or `true` for the list of them, or the list of the agents. It keeps its own model without one. */
   readonly earlier?:
     'agents' | true | { readonly id: string; readonly model: string | undefined } | undefined;

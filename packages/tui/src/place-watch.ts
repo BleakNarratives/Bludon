@@ -1,6 +1,9 @@
 import { setTimeout as wait } from 'node:timers/promises';
 
+import type { UdonEvent } from '@udon/events';
+
 import type { Conversation, Place } from './backend.ts';
+import type { Connection } from './connection.ts';
 
 const LOOK_MS = 5000;
 /** The graph has no space for more. */
@@ -30,6 +33,19 @@ export class PlaceWatch {
       this.#history = [...this.#history, cpuPercent].slice(-MAX_HISTORY);
     }
     return place;
+  }
+
+  /** The recipe starts servers also when no agent works, and only a look opens their ports. */
+  public async hear(event: UdonEvent, connection: Connection, isWorking: boolean): Promise<void> {
+    if (event.type === 'environment' && event.state === 'ready') {
+      await this.glance(connection, isWorking);
+    }
+  }
+
+  /** Looks once. While an agent works, Udon looks anyway. */
+  public async glance(connection: Connection, isWorking: boolean): Promise<void> {
+    const conversation = isWorking ? undefined : await connection.findCurrent();
+    await Promise.allSettled(conversation === undefined ? [] : [this.look(conversation)]);
   }
 
   /**

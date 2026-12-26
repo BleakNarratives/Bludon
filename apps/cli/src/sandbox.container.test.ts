@@ -2,7 +2,12 @@ import { Database } from 'bun:sqlite';
 import { describe, expect, it, setDefaultTimeout, test } from 'bun:test';
 import path from 'node:path';
 
-import { linkPrograms, readSandboxes, removeSandboxes } from './containers.fixture.ts';
+import {
+  findFreePort,
+  linkPrograms,
+  readSandboxes,
+  removeSandboxes,
+} from './containers.fixture.ts';
 import { createDesk, finish, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
@@ -189,11 +194,6 @@ async function leave(screen: UdonScreen): Promise<void> {
 
 function describeServer(port: number): string {
   return `{ run: python3 -m http.server ${port}, port: ${port} }`;
-}
-
-function findFreePort(): number {
-  using server = Bun.serve({ fetch: () => new Response(), port: 0 });
-  return Number(server.port);
 }
 
 /** Reads a file of the project through a port of this computer. */

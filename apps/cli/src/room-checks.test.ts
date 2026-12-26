@@ -126,14 +126,36 @@ test('tells the lead when a check could not read the work', async () => {
       { text: PLAN },
       { does: { text: 'I use cold blue.' }, part: 'lamp' },
       { does: { text: 'Ready.' }, part: 'shade' },
-      { sees: 'cold blue', watch: null },
-      { sees: 'cold blue', watch: null },
+      // It tries again until the end, and never gets an answer.
+      ...Array.from({ length: 9 }, () => ({ sees: 'cold blue', watch: null })),
       { repeat: 'messages' },
     ],
   );
 
   expect(readRoom(events)?.checks[0]?.problem).toContain('gave no answer');
   expect(text).toContain('These checks did not read all');
+});
+
+test('reads again what a check could not read, and then nothing is left out', async () => {
+  const desk = await createDesk();
+  const { events } = await desk.run(
+    ['/room make a lamp'],
+    [
+      { text: PLAN },
+      { does: { text: 'I use cold blue.' }, part: 'lamp' },
+      { does: { text: 'Ready.' }, part: 'shade' },
+      { sees: 'cold blue', watch: null },
+      { sees: 'cold blue', watch: null },
+      { sees: 'cold blue', watch: 'note: Blue is cold.' },
+      { text: 'All is there.' },
+      { text: 'All is there.' },
+    ],
+  );
+
+  expect(readRoom(events)).toMatchObject({
+    checks: [{ name: 'colors', problem: '' }],
+    findings: [{ text: 'Blue is cold.' }],
+  });
 });
 
 test('tells the lead when a check reads no part', async () => {
@@ -221,4 +243,22 @@ test('goes without the rules of the project when nobody allowed them', async () 
   expect(text).not.toContain('Each lamp is one part.');
   const told = events.find((event) => event.type === 'watchers');
   expect(told?.problem).toContain('The lead decides alone');
+});
+
+test('says that a yes to the rules also starts the agents that watch', async () => {
+  const desk = await createDesk();
+  await desk.file('.udon/config.yaml').write(`${RULES}jobs:
+  build:
+  safety:
+    watch: build
+    look-for: No password.
+`);
+  await using screen = await desk.open([{ text: PLAN }]);
+  await screen.waitFor('What should we make?');
+  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.waitFor('Let these agents watch the work?');
+  await screen.press('\u001B');
+
+  const shown = await screen.waitFor('Use these rules, and let agents watch?');
+  expect(shown).toContain('They read all that the agent thinks');
 });

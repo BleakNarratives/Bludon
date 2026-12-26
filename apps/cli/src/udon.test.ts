@@ -38,6 +38,27 @@ test('changes a file and reports each step', async () => {
   ]);
 });
 
+test('does what an answer asks for in its order', async () => {
+  const desk = await createDesk();
+
+  const { text } = await desk.run(
+    ['run', 'write it'],
+    [
+      {
+        also: [
+          { args: { content: 'written', path: 'new.txt' }, tool: 'write' },
+          { args: { command: 'cat new.txt' }, tool: 'bash' },
+        ],
+        args: { command: 'sleep 1; cat new.txt || echo not yet' },
+        tool: 'bash',
+      },
+      { repeat: 'results' },
+    ],
+  );
+
+  expect(text).toMatch(/not yet[^]*\nwritten$/u);
+});
+
 test('goes on with the same conversation after a restart', async () => {
   const desk = await createDesk();
   await desk.run(['run', 'the word is noodle'], [{ text: 'Noted.' }]);

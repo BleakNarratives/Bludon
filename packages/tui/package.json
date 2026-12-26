@@ -10,6 +10,7 @@
   "dependencies": {
     "@opentui/core": "0.9.19",
     "@udon/events": "workspace:*",
+    "tree-sitter-bash": "0.25.1",
     "web-tree-sitter": "0.25.10",
     "zod": "catalog:"
   },

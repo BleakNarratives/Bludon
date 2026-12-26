@@ -20,6 +20,11 @@ import type { AgentFiles } from './workplace.ts';
 // What the results say comes from Oppi (Apache-2.0), https://github.com/huggingface/oppi.
 
 const MAX_DIFF_CHARS = 3000;
+/**
+ * An agent can write a file and use it with a command in the same answer. Pi starts all calls of an
+ * answer at the same moment, and then the command would not see the file.
+ */
+const IN_ORDER = 'sequential';
 
 /** The file tools of Pi, with results that save the agent a second look. */
 export function createFileTools(
@@ -112,6 +117,7 @@ function createEditTool(repo: string, operations?: Operations): ReturnType<typeo
         content: [{ text: `Edited ${input.path}. Changed lines:\n${shown}`, type: 'text' }],
       };
     },
+    executionMode: IN_ORDER,
   });
 }
 
@@ -127,5 +133,6 @@ function createWriteTool(repo: string, operations?: Operations): ReturnType<type
         content: [{ text: `Wrote ${input.path} (${size} bytes).`, type: 'text' }],
       };
     },
+    executionMode: IN_ORDER,
   });
 }

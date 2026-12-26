@@ -5,4 +5,7 @@ export { parseProjectJobs, readProjectJobs } from './project.ts';
 export type { WatchJob, WorkJob } from './jobs.ts';
 export type { ProjectJobs } from './project.ts';
 export type { RoomCheckRule, RoomRules } from './room-rules.ts';
+export { writeRoomRules } from './write-room-rules.ts';
+export type { NewRoomRules } from './write-room-rules.ts';
 export type { Config } from './personal.ts';
+export { JOBS_FILE } from './jobs.ts';

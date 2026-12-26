@@ -117,8 +117,18 @@ export class Turns {
     }
   }
 
+  /** No agent got the messages when nothing opens. They go with the next one. */
+  async #open(messages: readonly string[]): Promise<Conversation> {
+    try {
+      return await this.#connection.open();
+    } catch (error) {
+      this.#unread.unshift(...messages);
+      throw error;
+    }
+  }
+
   async #send(messages: readonly string[]): Promise<string> {
-    const conversation = await this.#connection.open();
+    const conversation = await this.#open(messages);
     this.#connection.sessionId = conversation.id;
     return conversation.send(messages.join('\n\n'));
   }

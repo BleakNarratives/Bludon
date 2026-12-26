@@ -89,12 +89,19 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
+- A command with several lines, or a long one, stands as a block of code with its lines and its colours. The user asked for this on 2026-12-26.
+  While it runs, the block shows its first 10 lines, and the seconds and "esc stops" stand above it. After that it shows 3 lines, and a click shows all. The code in an answer has the same ground and the same colours.
+  The colours of a shell come from `tree-sitter-bash` (MIT), because OpenTUI brings only those of TypeScript, JavaScript, Markdown and Zig.
+- `/changes` shows each file that is different since the session started, no matter how it changed: a tool, a command, another way for a decision, or the developer. The record of the files gives this. Without a sandbox there is no record, so it shows only what the tools of the agent wrote.
+- A session that goes on opens the servers of its recipe on the computer at once, before the agent works.
+- When the chosen model still needs something, such as its plugin, the chat says so before the first message. A message that no agent got goes with the next one.
 - The developer can write while Udon works. Udon reads the message after the step that runs now.
   Esc stops the running step. When a message waits, Udon reads it at once and goes on with it. When none waits, all work stops. So a second Esc always stops everything.
   Ctrl+C stops all work and puts a waiting message back into the box. When nothing runs, it leaves.
 - Udon also answers such a message at once, and the work does not stop. The answer is one to three sentences under the message.
   The message and the answer stand in one card with a bar and a colour of its own. The card waits below the running step and never cuts a text in two. When the agent reads the message, the card takes its place in the chat.
   A small model writes it from the task, the last steps and the step that runs now. It has no tools.
+  It knows for how long the step runs, and never says that a step does not hang, because it cannot see that.
   The working agent still gets the message, with a note that holds the answer, so it does not say the same again. When the agent reads the message first, it answers itself and the small model stops.
   The Claude Code desktop app has the same behaviour since December 2026. We watched it from outside and wrote our own code.
 - A small agent, the next-prompt agent, reads the last message of each turn and writes the most logical next message of the developer.
@@ -119,6 +126,7 @@ The look:
   Udon asks the terminal what it supports. An effect that is not supported does not appear, and a coloured bar on the left shows the state.
 - Well-known themes, such as Kanagawa and Rosé Pine, in a list with search. The screen shows each one at once.
   The themes come from `tinted-theming/schemes` (MIT). Text that is hard to read gets more contrast.
+  The light is never so bright that white text on it has less contrast than 6.5. Some terminals, such as Rex, paint text black where the contrast is low, and then words turned black while the light moved.
 - A new panel follows the same look.
 - A terminal can change the colour of text, as Rex does with "Force theme colors". So a colour with a meaning is a background, or a word says the same.
 
@@ -1685,7 +1693,6 @@ Known limits:
 - A check sees only what a writer thinks, says and does. It opens no file, and it does not see the results of the tools.
 - A finding wakes the lead, which is the expensive model. Findings that come while it reads go together into its next turn.
 - At the end, the room waits at most 20 s for the checks. What they find after that is lost, and nothing says so yet.
-- The quota of the checks is not in the usage that Udon shows.
 - The writers are always of the provider of the lead. A model for the writers comes with the session definition.
 
 ### Who splits and who checks
@@ -1697,7 +1704,7 @@ Decided by the user on 2026-12-26:
 - Nobody has to write that file by hand. A skill lets the developer talk with an agent, which writes the file.
 - There is also `auto`: the lead decides itself. Both ways exist together.
 
-Built on 2026-12-26, without the skill:
+Built on 2026-12-26:
 
 ```yaml
 # .udon/config.yaml
@@ -1717,6 +1724,7 @@ room:
 - What the file says counts. The lead cannot remove or change a check of the file, and it says only which parts such a check reads. With `auto`, which is on when the file does not say otherwise, it adds at most 4 checks of its own for this request.
 - Without the file, the lead chooses how to split and what to check. It writes `## Check: name` into the plan, with the parts and what to look for.
 - Udon asks before it uses the rules of a file, and again when the file changes. Without a yes, the lead decides alone, and the chat says so.
+- A yes is for the whole file. So the question names all that the file can start: agents that watch, jobs that work, and the rules of a room.
 
 How a finding goes:
 
@@ -1724,16 +1732,23 @@ How a finding goes:
 2. A check never talks to a writer and never stops one. Its finding goes to the lead.
 3. The lead answers with `## To: name` and `Findings: 1, 3`. Udon gives the text of these to the writer, which reads it after its next step. Everything else is dropped.
 4. The room is not ready while a finding waits for the lead.
-5. A check whose model gives no answer says so in its row, and the lead hears that its silence proves nothing. The same counts for a check that reads no part, because the lead wrote a wrong name. The lead can repair the name, and the check then reads what is written already.
+5. A check whose model gives no answer says so in its row, and the lead hears that its silence proves nothing. It gets one more try at the end, and when that works, nothing is left out and the row says nothing. What the checks and the watchers use is in the usage of the session. The same counts for a check that reads no part, because the lead wrote a wrong name. The lead can repair the name, and the check then reads what is written already.
 
 The checks have rows under the writers. A row says how many findings wait, went to a writer or were dropped. The live side shows each finding with the decision of the lead.
+
+`/room setup` is the skill that writes the file:
+
+- The agent of the chat looks at the project, proposes a split and 2 to 5 checks, and asks at most 3 questions. Its instructions come with this message, so they cost nothing in other sessions. Only the tool `save_room_rules` is always there.
+- The agent never writes the file. Udon checks the rules, shows the developer the file and what changes in it, and writes it after a yes. This works from a sandbox and a copy too, because Udon writes into the project itself.
+- Only the `room` part changes. The rest stays as it is, letter by letter. Comments inside of the old `room` part are lost.
+- The yes counts for the next room too. It does not count for jobs in the same file that nobody has allowed yet.
+- The `yaml` package (ISC) finds where the `room` part stands. Bun reads YAML, but it does not tell places.
 
 Tried only with the fake model until now. How good the findings of a cheap model are, and how often the lead drops them, is not known.
 
 Next:
 
-- The skill with which the developer talks, and which writes this file.
-- When a check of `auto` was useful, Udon asks whether it should go into the file.
+- When a check of `auto` was useful, Udon asks by itself whether it should go into the file. Until then, `/room setup` looks at the last room of the conversation.
 
 ### A small context
 
@@ -1867,7 +1882,6 @@ Tried with a Claude subscription on 2026-12-25, a few short jobs:
 Known limits:
 
 - A watcher sees only the stream. It does not open files, so it cannot judge code that the agent did not show, or what a script does that the agent starts.
-- The quota that the watchers use is not in the usage that Udon shows for a turn.
 - When the developer wants something that the rules forbid, the watcher sometimes says it a second time. This was the case in 9 of 16 runs of two made-up cases.
 - A note that comes after the end of a turn only shows in the chat. The agent does not hear it with the next message.
 
@@ -2149,6 +2163,7 @@ At each step, give the same job to one agent alone and compare time, cost and qu
 
 Built: `udon run` and `udon resume`, the event stream (`--json`), the job record with a format number, the local sandbox, the fake model, the Claude subscription, all model providers of Pi, and `UDON_HOME`.
 
+- When an answer writes or edits a file, all calls of that answer run in their order. Pi starts them at the same moment, and then a command did not see the file that the call before it wrote. Answers without such a call stay as fast as before.
 - The bash tool starts each command behind a gate. The record knows the process group before the command starts, so a crash cannot hide a command.
 - At the next start, Udon stops the commands that are still running and tells the agent.
 - A lock allows one Udon per session. The system frees it when the process dies.

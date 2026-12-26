@@ -2,9 +2,10 @@ import type { RoomRules } from '@udon/config';
 import type { RoomCheck, RoomFinding } from '@udon/events';
 
 import { dropNotices } from './drop-notices.ts';
+import { SETUP } from './room-setup.ts';
 import { createWrapper } from './wrapper.ts';
 
-const START = /^\[Udon room (?<id>[\da-f-]+)\] (?<kind>Plan|News)\n/u;
+const START = /^\[Udon room (?<id>[\da-f-]+)\] (?<kind>Plan|News|Setup)\n/u;
 const QUESTION = /^\W*QUESTION\b\W*/u;
 
 const PLAN = `You lead this work. You plan and decide, and many cheap and fast agents write the code at the same moment, in the same folder.
@@ -12,7 +13,7 @@ const PLAN = `You lead this work. You plan and decide, and many cheap and fast a
 First read what you need to decide how the parts work together: most of all the files that use them. Read no more than that. Write no code and change no file. Then answer in this form. The headings start with "## ", and nothing else in your answer does.
 
 ## Contract
-What every writer must know, short: the goal, the shared rules, what is forbidden, and the interface of each file that another part uses: what it exports, the names and arguments, and the fields that others read. The writers cannot see each other's code, so an interface that is not here will not fit.
+What every writer must know, short: the goal, the shared rules, what is forbidden, and the interface of each file that another part uses: what it exports, the names and arguments, and the fields that others read. The writers cannot see each other's code, so an interface that is not here will not fit. Name the command that checks one part, as it runs here, so nobody has to look for it.
 
 ## Part: a-short-name
 Files: path/one.ts, path/one.test.ts
@@ -210,7 +211,15 @@ export function readRoomMessage(message: string): string | undefined {
   const mark = writeMark(id);
   const at = text.indexOf(mark);
   const said = at === -1 ? '' : text.slice(at + mark.length);
-  return kind === 'Plan' ? `/room ${said}` : said;
+  return kind === 'News' ? said : `/room ${said}`;
+}
+
+/** What the agent gets when the developer wants to talk about the rules. `file` is the config file. */
+export function writeSetupHead(file: string): string {
+  const id = Bun.randomUUIDv7();
+  const wrap = createWrapper();
+  const now = file === '' ? 'The file does not exist yet.' : wrap('config', file);
+  return `[Udon room ${id}] Setup\n${[SETUP, now, writeMark(id)].join('\n\n')}`;
 }
 
 function writeMark(id: string): string {

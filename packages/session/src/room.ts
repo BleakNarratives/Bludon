@@ -8,7 +8,7 @@ import { SectionReader } from './room-sections.ts';
 import type { Section } from './room-sections.ts';
 import { RoomTeam } from './room-team.ts';
 import type { TeamOptions } from './room-team.ts';
-import { writeNews, writePlanHead } from './room-text.ts';
+import { writeNews, writePlanHead, writeSetupHead } from './room-text.ts';
 import type { TurnResult } from './run-turn.ts';
 import { findSmallModel } from './small-model.ts';
 
@@ -133,6 +133,12 @@ export class Room {
       this.#team?.hurry();
     }
     await this.#team?.stop(part);
+  }
+
+  /** The agent of the chat talks with the developer about the rules. `file` is the config file. */
+  public async setUp(file: string): Promise<TurnResult> {
+    await this.close();
+    return this.#options.turn('setup', writeSetupHead(file));
   }
 
   public async close(): Promise<void> {

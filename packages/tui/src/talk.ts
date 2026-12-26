@@ -41,6 +41,7 @@ export class Talk {
     this.#connection = new Connection(backend, model, {
       onEvent: (event) => {
         this.transcript.apply(event);
+        void this.#watch.hear(event, this.#connection, this.isWorking);
         onChange();
       },
       onRecipe,
@@ -96,8 +97,7 @@ export class Talk {
 
   /** What opens this session again. Missing until the agent got a message. */
   public get sessionId(): string | undefined {
-    const isEmpty = this.isNew && this.#resuming === undefined;
-    return isEmpty ? undefined : this.#connection.sessionId;
+    return this.isNew && this.#resuming === undefined ? undefined : this.#connection.sessionId;
   }
 
   /** Opens an earlier session and shows what was said. It keeps its own model without `model`. */
@@ -223,11 +223,11 @@ export class Talk {
    */
   public async move(place: KnownPlace, dropsWork: boolean): Promise<WorkLeftError | undefined> {
     try {
-      const conversation = await this.#connection.move(place, dropsWork);
+      await this.#connection.move(place, dropsWork);
       this.transcript.note(`This session works in ${place.name} now. Your files are there.`);
       this.#watch = new PlaceWatch();
       // The move is done, also when the new machine is too busy to answer.
-      await Promise.allSettled([this.#watch.look(conversation)]);
+      await this.#watch.glance(this.#connection, false);
       return undefined;
     } catch (error) {
       if (error instanceof WorkLeftError) {
@@ -270,6 +270,7 @@ export class Talk {
       if (conversation.isWorking) {
         this.#join(conversation);
       }
+      void this.#watch.glance(this.#connection, conversation.isWorking);
     } catch (error) {
       this.#fail(error);
     }

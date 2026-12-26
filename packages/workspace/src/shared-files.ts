@@ -2,8 +2,8 @@ import path from 'node:path';
 
 import type { CommandRunner, Sandbox } from '@udon/provider-api';
 
-import { prepareDelivery } from './delivery.ts';
-import type { Delivery } from './delivery.ts';
+import { describeChanges, findStart, prepareDelivery } from './delivery.ts';
+import type { ChangedFile, Delivery } from './delivery.ts';
 import { openEngine } from './engine.ts';
 import type { FileVersions } from './engine.ts';
 import { News } from './news.ts';
@@ -42,6 +42,8 @@ export interface SharedFiles extends AsyncDisposable {
   readonly waiting: () => Waiting;
   /** Gives the id of the content of each file, with each save that was made until now. */
   readonly list: () => Promise<ReadonlyMap<string, string>>;
+  /** What is different since the job started, no matter who changed it and how. */
+  readonly listChanges: () => Promise<readonly ChangedFile[]>;
   /** Finds what the folder has and the project, that it is a copy of, does not. */
   readonly prepareDelivery: (project: string) => Promise<Delivery>;
   readonly read: (question: Question) => Promise<FileVersions>;
@@ -66,6 +68,7 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
   const syncFolder = async (): Promise<void> => engine.sync([own]);
   const syncAll = async (): Promise<void> => engine.sync([own, remote]);
   await syncAll();
+  const start = findStart(files.trees, own.history.tree());
   const watcher = new FolderWatcher(syncFolder, onError).start(folder);
   return {
     answer: async (question, content) => {
@@ -78,6 +81,10 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
       await syncFolder();
       const entries = await files.trees.list(own.history.tree());
       return new Map([...entries].map(([name, { content }]) => [name, content]));
+    },
+    listChanges: async () => {
+      await syncAll();
+      return describeChanges(files.trees, await files.trees.compare(start, own.history.tree()));
     },
     prepareDelivery: async (project) => {
       await syncAll();

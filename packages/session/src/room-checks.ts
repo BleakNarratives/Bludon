@@ -9,6 +9,7 @@ import { StreamWatcher } from './stream-watcher.ts';
 
 /** Each check reads each of its parts, so more of them cost much. */
 const MAX_OWN = 4;
+const NO_ANSWER = 'its model gave no answer, so it did not read all';
 const NO_PART = 'no part has the name that it should read';
 
 export interface RoomChecksOptions {
@@ -29,6 +30,8 @@ interface OpenCheck extends RoomCheckRule {
   readonly model: Promise<Model<Api> | undefined>;
   parts: readonly string[];
   problem: string;
+  /** The parts that its model did not read to the end. */
+  readonly unread: Set<string>;
 }
 
 /**
@@ -54,11 +57,11 @@ export class RoomChecks {
   }
 
   public get checks(): readonly RoomCheck[] {
-    return [...this.#checks.values()].map(({ lookFor, name, parts, problem }) => ({
+    return [...this.#checks.values()].map(({ lookFor, name, parts, problem, unread }) => ({
       lookFor,
       name,
       parts: [...parts],
-      problem,
+      problem: problem === '' && unread.size > 0 ? NO_ANSWER : problem,
     }));
   }
 
@@ -138,7 +141,7 @@ export class RoomChecks {
 
   #add(rule: RoomCheckRule, parts: readonly string[]): void {
     const model = this.#options.findModel(rule.models);
-    this.#checks.set(rule.name, { ...rule, model, parts, problem: '' });
+    this.#checks.set(rule.name, { ...rule, model, parts, problem: '', unread: new Set() });
     this.#connect();
   }
 
@@ -180,11 +183,16 @@ export class RoomChecks {
           },
           model,
           onFailure: () => {
-            this.#fail(check, 'its model gave no answer, so it did not read all');
+            check.unread.add(part);
+            this.#options.onChange();
           },
           onFinding: ({ text }) => {
             const id = this.#findings.length + 1;
             this.#findings = [...this.#findings, { check: name, id, part, state: 'new', text }];
+            this.#options.onChange();
+          },
+          onRecovery: () => {
+            check.unread.delete(part);
             this.#options.onChange();
           },
           pi: this.#options.pi,

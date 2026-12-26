@@ -13,6 +13,8 @@ import { accounts, refuse, refuseStep } from './limit.ts';
 import { createWatcher, watchStep } from './watcher.ts';
 import { createWriters } from './writers.ts';
 
+const call = z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() });
+
 const answerStep = z.union([
   /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
   z.strictObject({
@@ -23,6 +25,8 @@ const answerStep = z.union([
   /** Answers with every message or every tool result so far, so a test sees what reached the model. */
   z.strictObject({ repeat: z.enum(['account', 'messages', 'results']) }),
   z.strictObject({
+    /** More calls in the same answer. */
+    also: z.array(call).optional(),
     args: z.record(z.string(), z.json()),
     thinking: z.string().optional(),
     tokensPerSecond: z.number().optional(),
@@ -133,8 +137,8 @@ function answer(step: z.infer<typeof answerStep>, messages: readonly Message[]):
   const thoughts =
     'thinking' in step && step.thinking !== undefined ? [fauxThinking(step.thinking)] : [];
   if ('tool' in step) {
-    const call = fauxToolCall(step.tool, step.args);
-    return fauxAssistantMessage([...thoughts, call], { stopReason: 'toolUse' });
+    const calls = [step, ...(step.also ?? [])].map(({ args, tool }) => fauxToolCall(tool, args));
+    return fauxAssistantMessage([...thoughts, ...calls], { stopReason: 'toolUse' });
   }
   const text = 'text' in step ? step.text : repeat(messages, step.repeat);
   return fauxAssistantMessage([...thoughts, fauxText(text)]);

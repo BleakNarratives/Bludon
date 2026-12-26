@@ -1,26 +1,16 @@
-import {
-  BoxRenderable,
-  MarkdownRenderable,
-  ScrollBoxRenderable,
-  TextRenderable,
-} from '@opentui/core';
+import { BoxRenderable, MarkdownRenderable, ScrollBoxRenderable } from '@opentui/core';
 import type { Renderable, RenderContext, SyntaxStyle } from '@opentui/core';
 
-import { describeLive, describeOpening } from './actions.ts';
+import { describeOpening } from './actions.ts';
 import type { Opening } from './connection.ts';
 import { drawSmallFace, FACE_HEIGHT } from './face.ts';
 import type { Feeling } from './face.ts';
 import { createItemView, createSyntax } from './item-view.ts';
+import { LiveLine } from './live-line.ts';
 import { Logo } from './logo.ts';
 import type { Point } from './text.ts';
-import { drawSpinner, toStyledText } from './text.ts';
-import { inkOf, STRENGTH } from './theme.ts';
 import type { Theme } from './theme.ts';
 import type { Item, Transcript } from './transcript.ts';
-
-const TICKS_IN_SECOND = 8;
-/** Before that, the seconds say nothing. */
-const SLOW_SECONDS = 3;
 
 export interface Title {
   readonly version: string;
@@ -40,7 +30,7 @@ export class ChatView {
   readonly #context: RenderContext;
   readonly #logo: Logo;
   readonly #list: BoxRenderable;
-  readonly #live: TextRenderable;
+  readonly #live: LiveLine;
   /** The messages that the agent has not read. They stand after the step that runs now. */
   readonly #waiting: BoxRenderable;
   readonly #shown: Shown[] = [];
@@ -49,8 +39,6 @@ export class ChatView {
   #theme: Theme;
   #syntax: SyntaxStyle;
   #areAllOpen = false;
-  #liveText = '';
-  #liveTicks = 0;
 
   public constructor(context: RenderContext, theme: Theme, transcript: Transcript) {
     this.#context = context;
@@ -71,15 +59,10 @@ export class ChatView {
     this.#logo = new Logo(context, theme);
     this.#list = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
     this.#waiting = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
-    this.#live = new TextRenderable(context, {
-      height: 1,
-      marginTop: 1,
-      visible: false,
-      width: '100%',
-    });
+    this.#live = new LiveLine(context);
     this.root.add(this.#logo.root);
     this.root.add(this.#list);
-    this.root.add(this.#live);
+    this.root.add(this.#live.root);
     this.root.add(this.#waiting);
   }
 
@@ -113,6 +96,7 @@ export class ChatView {
     const old = this.#syntax;
     this.#syntax = createSyntax(this.#context, theme);
     this.#rebuild();
+    this.#live.repaint();
     old.destroy();
   }
 
@@ -157,29 +141,19 @@ export class ChatView {
     const { step: recipe } = this.#transcript;
     const setup = isWorking || recipe === undefined ? undefined : `sets up the sandbox: ${recipe}`;
     const step = (opening && describeOpening(opening)) ?? setup;
-    this.#live.visible = isWorking || step !== undefined;
-    if (!this.#live.visible) {
-      this.#liveTicks = 0;
+    if (!isWorking && step === undefined) {
+      this.#live.hide();
       return;
     }
-    const text = step ?? describeLive(this.#transcript.live);
-    // Nothing stops a place that opens.
-    const esc = this.#transcript.hasWaiting ? 'esc reads your message now' : 'esc stops';
-    this.#liveTicks = text === this.#liveText ? this.#liveTicks + 1 : 0;
-    this.#liveText = text;
-    const seconds = Math.floor(this.#liveTicks / TICKS_IN_SECOND);
-    this.#live.content = toStyledText([
+    this.#live.tick(
       {
-        color: inkOf(this.#theme, STRENGTH.full, 'works'),
-        isBold: true,
-        text: `${drawSpinner(now)} `,
+        call: this.#transcript.live,
+        esc: this.#transcript.hasWaiting ? 'esc reads your message now' : 'esc stops',
+        now,
+        step,
       },
-      { color: inkOf(this.#theme), text },
-      {
-        color: inkOf(this.#theme, STRENGTH.faint),
-        text: `${seconds < SLOW_SECONDS ? '' : `  ${seconds}s`}${step === undefined ? `  ${esc}` : ''}`,
-      },
-    ]);
+      { context: this.#context, syntax: this.#syntax, theme: this.#theme },
+    );
   }
 
   #show(index: number, item: Item, isOpen: boolean): void {

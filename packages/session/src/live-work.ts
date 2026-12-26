@@ -1,6 +1,7 @@
 import type { Outcome, UdonEvent } from '@udon/events';
 import type { JobRecord } from '@udon/workspace';
 
+import { readSpent } from './ask-model.ts';
 import { Flow } from './flow.ts';
 import type { Helpers } from './helpers.ts';
 import type { OpenedAgent } from './open-agent.ts';
@@ -8,7 +9,6 @@ import type { UdonSession } from './options.ts';
 import { readOrder } from './orders.ts';
 import { Room } from './room.ts';
 import type { TurnResult } from './run-turn.ts';
-import { addUsage, toUsage } from './translate.ts';
 
 const GO_ON = 'Udon was stopped and started again. Go on with the work from where you were.';
 
@@ -113,6 +113,10 @@ export class LiveWork {
       await this.#flow.leave();
       return this.#room.start(order.request);
     }
+    if (order?.kind === 'setup') {
+      await this.#flow.leave();
+      return this.#room.setUp(await this.#options.jobs.file.read());
+    }
     if (order?.kind === 'flow') {
       await this.#room.close();
       return this.#flow.start(order.request);
@@ -127,7 +131,7 @@ export class LiveWork {
     this.#isWorking = true;
     const { outcome, reason } = await runSafely(run);
     this.#isWorking = false;
-    const usage = addUsage([toUsage(pi.getSessionStats()), ...this.#room.usage]);
+    const usage = readSpent(pi, this.#room.usage);
     onEvent({ outcome, reason, type: 'turn_ended', usage });
     helpers.endTurn(outcome);
     return outcome;

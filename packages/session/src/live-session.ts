@@ -81,7 +81,13 @@ function createDeskCalls(
 
 type PlaceCalls = Pick<
   UdonSession,
-  'closePort' | 'describePlace' | 'leaveProject' | 'openPort' | 'prepareDelivery' | 'settleFile'
+  | 'closePort'
+  | 'describePlace'
+  | 'leaveProject'
+  | 'listChanges'
+  | 'openPort'
+  | 'prepareDelivery'
+  | 'settleFile'
 >;
 
 /** What a screen can do with the place where the session works. */
@@ -90,6 +96,7 @@ function createPlaceCalls(place: Workplace): PlaceCalls {
     closePort: async (port) => place.closePort?.(port),
     describePlace: async () => place.describe(),
     leaveProject: place.leaveProject,
+    listChanges: async () => place.listChanges?.(),
     openPort: async (port) => place.openPort?.(port),
     prepareDelivery: async () => place.prepareDelivery?.(),
     settleFile: async (file, choice) => {

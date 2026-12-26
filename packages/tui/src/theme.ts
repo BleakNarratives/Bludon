@@ -27,6 +27,11 @@ const WHITE: Rgb = parseColor('#ffffff');
 /** WCAG AAA. */
 const INK_CONTRAST = 7;
 const CONTRAST_STEP = 0.05;
+/**
+ * Between the light and the best ink. WCAG AA wants 4.5, and some terminals paint text black or
+ * white below that. The rest is for the thin layers that lie over the light.
+ */
+const LIGHT_CONTRAST = 6.5;
 /** Between a dark and a light ground. */
 const LIGHT_GROUND = 0.18;
 /** How much of its color the light has. On a light ground, less is enough. */
@@ -34,7 +39,7 @@ const DARK_THEME_LIGHT = { middle: 0.3, near: 0.68 } as const;
 const LIGHT_THEME_LIGHT = { middle: 0.22, near: 0.55 } as const;
 
 /** Udon's own colors. Each state has a ground of its own. */
-const OWN: Theme = {
+const OWN: Theme = dimLights({
   colors: {
     accent: parseColor('#fbeecb'),
     asks: parseColor('#ff8a66'),
@@ -51,7 +56,7 @@ const OWN: Theme = {
     works: [parseColor('#150f0a'), parseColor('#5a3413'), parseColor('#d9923b')],
   },
   name: 'Udon',
-};
+});
 
 /** Udon's own colors, then the best-known themes, then the rest by name. */
 export function listThemes(): readonly Theme[] {
@@ -65,7 +70,11 @@ function createTheme(source: Source): Theme {
     accent: parseColor(source.accent),
     asks: parseColor(source.asks),
     info: parseColor(source.info),
-    ink: makeReadable(parseColor(source.ink), ground, isLight ? BLACK : WHITE),
+    ink: moveAway(parseColor(source.ink), {
+      end: isLight ? BLACK : WHITE,
+      from: ground,
+      wanted: INK_CONTRAST,
+    }),
     ok: parseColor(source.ok),
     works: parseColor(source.works),
   };
@@ -75,20 +84,36 @@ function createTheme(source: Source): Theme {
     mix(ground, color, middle),
     mix(ground, color, near),
   ];
-  return {
+  return dimLights({
     colors,
     ground,
     isLight,
     lights: { asks: shine(colors.asks), calm: shine(colors.ok), works: shine(colors.works) },
     name: source.name,
-  };
+  });
 }
 
-/** Some themes have text that is hard to read. It moves away from the ground until it is not. */
-function makeReadable(color: Rgb, ground: Rgb, end: Rgb): Rgb {
+/** Text stands on the light too, so it is never too close to the color of the text. */
+function dimLights(theme: Theme): Theme {
+  const [ink, dark] = theme.isLight ? [BLACK, WHITE] : [WHITE, BLACK];
+  const dim = (color: Rgb): Rgb =>
+    moveAway(color, { end: dark, from: ink, wanted: LIGHT_CONTRAST });
+  const dimAll = ([far, middle, near]: Light): Light => [dim(far), dim(middle), dim(near)];
+  const { asks, calm, works } = theme.lights;
+  return { ...theme, lights: { asks: dimAll(asks), calm: dimAll(calm), works: dimAll(works) } };
+}
+
+interface Distance {
+  readonly end: Rgb;
+  readonly from: Rgb;
+  readonly wanted: number;
+}
+
+/** Some themes have text that is hard to read. A color moves to an end until it is not. */
+function moveAway(color: Rgb, { end, from, wanted }: Distance): Rgb {
   let readable = color;
   for (let amount = CONTRAST_STEP; amount <= 1; amount += CONTRAST_STEP) {
-    if (contrast(readable, ground) >= INK_CONTRAST) {
+    if (contrast(readable, from) >= wanted) {
       break;
     }
     readable = mix(color, end, amount);

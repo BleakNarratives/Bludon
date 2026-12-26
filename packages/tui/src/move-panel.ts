@@ -139,6 +139,10 @@ async function saveUsual(host: CommandHost, place: string | null): Promise<void>
 }
 
 function askToMove(host: CommandHost, place: KnownPlace, onBack: () => void): void {
+  const after = [
+    ...(place.hasWall ? ['The recipe sets up the new sandbox.'] : []),
+    ...(host.talk.machine.place?.sandbox === undefined ? [] : ['Udon deletes the old sandbox.']),
+  ];
   const sections: readonly Section[] = [
     ...(place.hasWall
       ? []
@@ -154,13 +158,7 @@ function askToMove(host: CommandHost, place: KnownPlace, onBack: () => void): vo
       lines: ['programs that run', 'data in a database', 'packages', 'files that git ignores'],
       title: 'Stays behind',
     },
-    {
-      lines: [
-        ...(place.hasWall ? ['The recipe sets up the new sandbox.'] : []),
-        'Udon deletes the old sandbox.',
-      ],
-      title: 'After the move',
-    },
+    ...(after.length === 0 ? [] : [{ lines: after, title: 'After the move' }]),
   ];
   host.open(
     new TextPanel(host.context, host.theme, {

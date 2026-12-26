@@ -4,7 +4,13 @@
 base="${TMPDIR:-/tmp}"
 folder="${base%/}/u-$$"
 mkdir -m 700 "$folder" || exit 1
-trap 'rm -rf "$folder"' EXIT
+# A test can leave a session that goes on in the background, as it does for a developer.
+stop_sessions() {
+  ps eww -Ao pid=,command= | grep -F "main.ts host " | grep -F "/u-$$/" | while read -r id _; do
+    kill "$id" 2>/dev/null
+  done
+}
+trap 'stop_sessions; rm -rf "$folder"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 TMPDIR="$folder" bun test "$@"
