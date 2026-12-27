@@ -117,7 +117,7 @@ program
 program
   .command('login')
   .description(
-    'connect a model provider with a subscription or a key, or another company with a key, such as Sail or Exa',
+    'connect a model provider with a subscription or a key, or another company with a key, such as Sail or a web search',
   )
   .argument('[provider]', 'Udon shows a list when it is missing')
   .option('--name <account>', 'connect one more account, with your name for it')

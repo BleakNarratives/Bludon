@@ -304,19 +304,33 @@ udon/
     events/                   the event stream that every screen reads
     provider-api/             one contract per provider kind
     command-runner/           runs and stops commands in a Linux machine, for each sandbox provider
+    cloud-sandbox/            what the companies that rent machines share: key, commands, ports and sleep
+    local-programs/           runs and installs programs on this computer, for the providers that need them
+    search-service/           asks a web search with the key of the developer, for each search provider
     provider-tests/           what each provider of a kind must do, as tests that the provider runs
   providers/
     sandbox/
       local/
       sail/
+      e2b/
+      daytona/
+      modal/
+      vercel/
     session-host/
       local/
     search/
       exa/
+      tavily/
+      brave/
+      firecrawl/
+      parallel/
+      perplexity/
+      serper/
     browser/
-      local/                  agent-browser and Ardia
+      local/                  agent-browser, Playwright, Ardia, and the hosted browsers that agent-browser drives
     computer/
       cua-driver/
+      agent-desktop/
     code-host/
       github/
     security/
@@ -341,7 +355,7 @@ udon/
 - `providers/<kind>/<name>` is one package. The kind folder holds no code and no `package.json`.
   The workspace pattern is `providers/*/*`. The package name is `@udon/<kind>-<name>`, for example `@udon/sandbox-sail`.
   `provider-api` has one contract file per kind, with the same name as the kind folder.
-- Providers import only `provider-api` and `command-runner`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
+- Providers import only `provider-api`, `command-runner`, `cloud-sandbox`, `local-programs` and `search-service`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
 - Each package has one public entry file. Other packages never import its inner files.
 - Packages export TypeScript source, so no package needs its own build step.
 - Do not add a `core`, `shared`, `common` or `utils` package. Put a helper in the package that owns its topic.
@@ -599,6 +613,22 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Tried by hand on real machines: file sync, a session that sleeps and wakes, moves between Sail, the folder and Docker, and a recipe with a saved state. All of it cost less than one cent.
 - Not tried: a large project, and a connection that breaks.
 
+**More companies.** Built on 2026-12-27: E2B, Daytona, Modal and Vercel. The rules are those of Sail: `udon login <name>` saves the key, the files of a project leave only after a yes, and no port is public. None of them was tried with a real account yet.
+
+- `packages/cloud-sandbox` has what they share. An adapter has only the account, the programs and the machine calls.
+- Each connection of a forward is a Python program in the machine, so a database works too.
+- Udon opens a machine again only when it has the mark `app: udon`.
+- A name can lead to something of a stranger. When an account of E2B does not have a template, its name can find a public one. So Udon asks with `getInfo`, which knows only the templates of the account, and starts by id.
+- A session machine sleeps after about 10 minutes without work and stays until it is deleted, so its storage can cost money. A temporary machine ends by itself.
+- E2B and Daytona keep the memory when a machine sleeps. Modal and Vercel keep only the files, so programs end.
+- Longest run: E2B 1 hour (Hobby) or 24 hours (Pro), Daytona 24 hours (Starter), Modal 24 hours, Vercel 45 minutes (Hobby) or 24 hours (Pro).
+- E2B and Vercel make text of the output, so bytes that are no text change.
+- The sleep of Modal uses a part of its API that Modal calls experimental.
+- A token of Vercel uses the usual team of the developer, and this team pays. `<token> team_...` names another one.
+- There is no saved state for a faster start. Copies at E2B and Daytona do not end by themselves, so they could cost money for ever.
+- The tests run only when `UDON_TEST_E2B`, `UDON_TEST_DAYTONA`, `UDON_TEST_MODAL` or `UDON_TEST_VERCEL` names a folder with a key.
+- Cloudflare is not built. Its package runs only inside a Worker, so Udon would have to put a Worker into the account of the developer, and keep it up to date.
+
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
 
 | Value          | Where                                                        |
@@ -610,6 +640,10 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 | `local:folder` | A plain folder. It is no protection                          |
 | `none`         | The folder of the developer itself, without a sandbox        |
 | `sail`         | A virtual machine of Sail, on another computer               |
+| `e2b`          | A virtual machine of E2B, on another computer                |
+| `daytona`      | A virtual machine of Daytona, on another computer            |
+| `modal`        | A machine of Modal, on another computer                      |
+| `vercel`       | A virtual machine of Vercel, on another computer             |
 
 - `local` looks in this order. macOS: Docker, Podman, Apple. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
   Apple has the strongest wall. It comes last until it finds names on the network, because without them no package can be installed. The user approved this on 2026-12-23.
@@ -779,19 +813,31 @@ Built on 2026-12-27. The developer chooses in the wizard or in the personal file
 
 ```yaml
 # ~/.config/udon/config.yaml
-search: exa
-browser: agent-browser # or ardia
-computer: cua-driver # or none
+search: exa # or tavily, brave, firecrawl, parallel, perplexity, serper
+browser: agent-browser # or playwright, ardia, browserbase, browser-use, steel
+computer: cua-driver # or agent-desktop, none
 ```
 
 - Only the agent of the session has these tools, and not the writers of a fleet or the agents that watch.
-- **`web`** makes several searches and reads several pages in one call. The words go to Exa. The key is in `exa.key` in the home of Udon, and only the developer can read it. `udon login exa` saves one too.
-  The package `exa-js` is not in use: its types bring those of a browser into all of Udon. Two calls with `fetch` do the same.
+- **`web`** makes several searches and reads several pages in one call. The words go to the service that the developer chose: Exa, Tavily, Brave, Firecrawl, Parallel, Perplexity or Serper, which asks Google. The key is in `<name>.key` in the home of Udon, and only the developer can read it. `udon login <name>` saves one too. The wizard suggests the first one that has a key.
+  - Brave cannot read a page. The agent then gets a `web` tool that only searches. Udon does not load the page itself, because the computer of the developer can reach addresses that nobody outside should.
+  - No package of a service is in use: two calls with `fetch` do the same, those of Tavily and Firecrawl bring a second HTTP client, and the types of `exa-js` bring those of a browser.
+  - A service that points to another address does not get the key there, and an error never shows the key.
+  - `udon login` tries the key. This costs nothing with Tavily and Firecrawl, and by its documentation also nothing with Perplexity. With the others it is one small search.
+  - Serper has no public reference of its API. Its calls come from its playground, so they are the first to look at when something breaks.
+  - Built on 2026-12-27 from the documentation, and tested with a server on this computer. No real key was tried yet, except a wrong one for Exa.
 - **`browser`** does typed steps: open, look, read, click, fill, select, press, scroll, wait, back and screenshot. It can run no code in a page, read no file and load nothing up or down. The text of an agent can never become an option of the program.
   - `agent-browser` (Apache-2.0) is a clean Chrome out of sight. Udon can install it with `bun add`, without Node.
   - Ardia is the browser of the developer. It has their logins, so it is never the usual answer. Udon can install it with Homebrew on a Mac. The developer then turns on its command in the settings of Ardia.
+  - Playwright (Apache-2.0) is a second clean browser on this computer. Udon calls it as a library and installs it into `tools/`.
+  - Browserbase, Browser Use and Steel run a clean Chrome on their computers. They see each page, and they bill the time. agent-browser drives all three, so there is one engine and not four. `udon login browserbase` saves a key, and only the developer can read its file.
+  - A hosted browser ends with the session, or after 10 minutes without a step. It cannot open `localhost` or an address of the network of the developer, and Udon says so.
+  - A browser on this computer gets no key of the developer, only the variables that it needs. Playwright never starts without the sandbox of Chromium. agent-browser leaves the sandbox out for root and in a container, and Udon cannot change that.
+  - The hosted ones were tried only with a wrong key on 2026-12-27, because we had no account.
   - Each session has its own pages, and Udon closes only those.
-- **`computer_look`** and **`computer`** use Cua Driver (MIT) in the background. The agent gets a short list of its actions. The clipboard, scripts and the end of programs are not on it.
+- **`computer_look`** and **`computer`** use Cua Driver (MIT) or agent-desktop (Apache-2.0) in the background. The agent gets a short list of actions. The clipboard, notifications, scripts and the end of programs are not on it.
+  - agent-desktop reads what a program tells a screen reader, on macOS, Windows and Linux. Udon talks to it over MCP, so no text of an agent is a word of a command. On macOS the terminal needs the permissions. No click was tried yet.
+  - Looked at and left out on 2026-12-27: Peekaboo (only macOS), Windows-MCP (only Windows, needs Python), Terminator (Windows, quiet since June), UI-TARS Desktop (archived).
 - What comes back is marked as information from outside, because a page can hold orders for the agent.
 - **In a sandbox:** there is no computer use, because an agent could leave the sandbox through any program. The browser runs on the computer of the developer, so it opens no address of their network. `localhost` means the sandbox, and it works when the port is open in `/ports`.
   A public name that leads to such an address does not open either. This stops only the direct way: a link, a redirect or a name that changes its address afterwards can still lead there.
@@ -2427,6 +2473,12 @@ Checked in the npm registry on 2026-12-22:
 | `pi-lsp-adapter`                  | 0.2.1   | MIT        |
 | `pi-mcp-adapter`                  | 7.0.1   | MIT        |
 | `@sailresearch/sdk`               | 0.26.0  | Apache-2.0 |
+| `e2b`                             | 2.68.0  | MIT        |
+| `@daytona/sdk`                    | 2.19.0  | Apache-2.0 |
+| `modal`                           | 0.12.1  | Apache-2.0 |
+| `@vercel/sandbox`                 | 3.9.1   | Apache-2.0 |
+
+The four SDKs after Sail make the program 34.5 MB larger. `@vercel/sandbox` 4.0.0 and newer do not load under Bun 1.5.0, because the `undici` of Bun has no `Dispatcher1Wrapper`.
 
 Read in the Pi 1.11.0 docs:
 
@@ -2512,9 +2564,9 @@ At each step, give the same job to one agent alone and compare time, cost and qu
 
 The user decided on 2026-12-27 that all of this gets built, and that the video comes after it:
 
-1. What a public release needs: a program to download, a new look at the terms of the Claude subscription, a trial with real accounts of Linear and Notion, and the README.
+1. What a public release needs: a program to download, a way to install tools without Bun, because the executable has no command line of Bun, a new look at the terms of the Claude subscription, a trial with real accounts of Linear and Notion, and the README.
 2. The adapters for sandboxes, web search, browsers and computer use. The user wants all of the best-known ones, and not one of each kind. "Every provider we could add" has the sandboxes.
-   Proposed, not confirmed, for the first round: E2B, Daytona, Modal, Vercel and Cloudflare for sandboxes; Tavily, Brave, Firecrawl, Parallel, Perplexity and Serper for search; Playwright, Browserbase, Browser Use and Steel for browsers. The ones for computer use still need a search.
+   The first round is built for all four kinds. It needs a trial with real accounts. Cloudflare is left out: see "More companies".
    Each one passes the same tests of its kind, and we read its source, license and age first.
 3. The small open parts that this file names, such as the work in the background, `udon setup` on the screen, and the list of memories.
 4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.

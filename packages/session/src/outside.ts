@@ -39,9 +39,12 @@ export class Outside implements AsyncDisposable {
       ...(browser === undefined
         ? []
         : [
-            createBrowserTool(place, async (steps, signal) => {
-              isOpen = true;
-              return browser.run(session, steps, signal);
+            createBrowserTool(place, {
+              isHosted: browser.isHosted ?? false,
+              run: async (steps, signal) => {
+                isOpen = true;
+                return browser.run(session, steps, signal);
+              },
             }),
           ]),
       // With the screen of the developer, an agent could leave its sandbox through any program.

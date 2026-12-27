@@ -17,6 +17,8 @@ const {
 } = Type;
 
 const MAX_STEPS = 20;
+const HOSTED =
+  '\nThis browser runs at a service on the internet. It cannot open localhost or an address of the network of the developer.';
 const LOCAL = /^(?:localhost|127\.0\.0\.1|::1)$/u;
 
 const NAMES = [
@@ -43,23 +45,28 @@ const STEP = object({
 
 type Run = (steps: readonly BrowserStep[], signal?: AbortSignal) => Promise<AbilityAnswer>;
 
-/** Lets the agent use pages in a browser on the computer of the developer. */
+interface Browser {
+  readonly isHosted: boolean;
+  readonly run: Run;
+}
+
+/** Lets the agent use pages in a browser that the developer chose. */
 export function createBrowserTool(
   place: Pick<Workplace, 'describe' | 'sandbox'>,
-  run: Run,
+  { isHosted, run }: Browser,
 ): ReturnType<typeof defineTool> {
+  const find = async (url: string): Promise<string> =>
+    isHosted ? checkPublic(url) : findAddress(url, place);
   return defineTool({
     description: `Uses a web page in a real browser, for example to try what you built. One call does several steps and stops at the first that fails. The page stays open between calls.
 The steps: {"do":"open","url"}, {"do":"look"} lists the elements with names such as e5, {"do":"read"} gives the text, {"do":"click","on":"e5"}, {"do":"fill","on":"e5","text"}, {"do":"select","on":"e5","text"}, {"do":"press","key":"Enter"}, {"do":"scroll","to":"down"}, {"do":"wait","text"} waits until the page shows this text, {"do":"back"}, {"do":"screenshot"}.
-Look before you use an element, and again after the page changed. A look costs much less than a screenshot, so take a screenshot only to judge how it looks. The browser can have the logins of the developer: send, buy, delete or publish nothing there that they did not ask for.`,
+Look before you use an element, and again after the page changed. A look costs much less than a screenshot, so take a screenshot only to judge how it looks. The browser can have the logins of the developer: send, buy, delete or publish nothing there that they did not ask for.${isHosted ? HOSTED : ''}`,
     execute: async (...call) => {
       const [, input, signal] = call;
       const { steps } = browserCall.parse(input);
       const allowed: BrowserStep[] = [];
       for (const step of steps) {
-        allowed.push(
-          step.do === 'open' ? { ...step, url: await findAddress(step.url, place) } : step,
-        );
+        allowed.push(step.do === 'open' ? { ...step, url: await find(step.url) } : step);
       }
       return answerFromOutside(await run(allowed, signal));
     },
@@ -83,10 +90,7 @@ async function findAddress(
   if (sandbox === null) {
     return text;
   }
-  const url = URL.parse(text);
-  if (url === null || (url.protocol !== 'http:' && url.protocol !== 'https:')) {
-    throw new Error(`"${text}" is no address of a web page. It starts with http:// or https://`);
-  }
+  const url = readUrl(text);
   if (!(await isInOwnNetwork(url.hostname))) {
     return url.href;
   }
@@ -105,4 +109,23 @@ async function findAddress(
   }
   url.port = String(localPort);
   return url.href;
+}
+
+/** A hosted browser would open its own localhost, and the agent would judge a wrong page. */
+async function checkPublic(text: string): Promise<string> {
+  const url = readUrl(text);
+  if (await isInOwnNetwork(url.hostname)) {
+    throw new Error(
+      `${url.hostname} is only on this computer or in its network, and this browser runs at a service on the internet. The developer can choose a browser on this computer with: udon init`,
+    );
+  }
+  return url.href;
+}
+
+function readUrl(text: string): URL {
+  const url = URL.parse(text);
+  if (url === null || (url.protocol !== 'http:' && url.protocol !== 'https:')) {
+    throw new Error(`"${text}" is no address of a web page. It starts with http:// or https://`);
+  }
+  return url;
 }
