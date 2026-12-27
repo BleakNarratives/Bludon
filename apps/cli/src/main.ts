@@ -25,7 +25,7 @@ program
   .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
   .option(
     '--sandbox <name>',
-    'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail or e2b for a machine of that company, or none for this folder (default: local when the project has a recipe, else none)',
+    'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail, e2b or daytona for a machine of that company, or none for this folder (default: local when the project has a recipe, else none)',
   )
   .addOption(
     new Option('-c, --continue', 'go on with the last session of this folder').conflicts([

@@ -18,6 +18,7 @@
     "@udon/model-claude-subscription": "workspace:*",
     "@udon/model-fake": "workspace:*",
     "@udon/provider-api": "workspace:*",
+    "@udon/sandbox-daytona": "workspace:*",
     "@udon/sandbox-e2b": "workspace:*",
     "@udon/sandbox-local": "workspace:*",
     "@udon/sandbox-sail": "workspace:*",

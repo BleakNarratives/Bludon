@@ -94,6 +94,7 @@ all = "error"
   { allow = [
     "tree-sitter-bash/queries/highlights.scm", # the package has no other way to its grammar
     "tree-sitter-bash/tree-sitter-bash.wasm",
+    "@daytona/sdk/v2", # its public file for the errors and types of the new Daytona
     "@earendil-works/pi-ai/bedrock-provider",
     "@earendil-works/pi-ai/bun-oauth",
     "@earendil-works/pi-ai/compat",
