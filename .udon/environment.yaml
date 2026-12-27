@@ -5,3 +5,7 @@ install:
   run: bun install --frozen-lockfile
   when-changed: [bun.lock, package.json, '**/package.json', 'patches/**']
 check: bun run verify
+# CI skips these jobs when they passed here: bun run udon proof --publish
+proof:
+  checks:
+    code: bun run --parallel verify:fmt verify:lint verify:types

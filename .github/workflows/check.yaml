@@ -9,8 +9,49 @@ on:
 permissions: {}
 
 jobs:
-  verify:
-    name: Verify
+  proof:
+    name: Read the proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      proven: ${{ steps.proof.outputs.proven }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # The merge, its base and its head.
+          persist-credentials: false
+      - uses: ./.github/actions/proof
+        id: proof
+        with:
+          # The same commands as in .udon/environment.yaml and in the jobs below.
+          checks: |
+            code: bun run --parallel verify:fmt verify:lint verify:types
+
+  code:
+    name: Format, lint and types
+    needs: proof
+    # A skipped job counts as passed. So only a proof can skip it, and no failure of the job before it.
+    if: ${{ always() && !contains(fromJSON(needs.proof.outputs.proven || '[]'), 'code') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - run: bun install --frozen-lockfile
+      - run: bun run --parallel verify:fmt verify:lint verify:types
+
+  # Some tests need Docker, and a sandbox has none. So they never have a proof.
+  tests:
+    name: Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -25,4 +66,4 @@ jobs:
       # Udon finds the servers of a session with it, and so do its tests.
       - run: sudo apt-get update && sudo apt-get install --yes lsof
       - run: bun install --frozen-lockfile
-      - run: bun run verify
+      - run: bun run test
