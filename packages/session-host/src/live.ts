@@ -9,7 +9,8 @@ import type { BackgroundLimits } from './background.ts';
 import { closeSession } from './close-session.ts';
 import { LiveWork } from './live-work.ts';
 import { createOnceCalls } from './once.ts';
-import type { Hooks, OnNotice, OpenHosted } from './open-hosted.ts';
+import { createHooks } from './open-hosted.ts';
+import type { OnNotice, OpenHosted } from './open-hosted.ts';
 import type {
   Closing,
   Mark,
@@ -47,24 +48,34 @@ export class LiveSession {
     });
     this.#audience = new Audience({
       isWorking: () => this.work.isWorking,
-      onEmpty: () => {
+      onEmpty: async () => {
         this.#leaving = this.work.goOnAlone();
+        return this.#leaving;
       },
       readMode: () => this.asking.mode,
     });
-    this.asking = new Asking({
-      background: this.#background,
+    const state = {
       findScreen: () => this.#audience.screen,
       mayGoOn: async () => this.work.mayGoOn(),
+    };
+    this.asking = new Asking({ ...state, background: this.#background });
+    const hooks = createHooks({
+      ...state,
+      asking: this.asking,
+      isMoving: () => this.work.moving !== undefined,
+      story: this.#story,
+      tell: (event) => {
+        this.#audience.tell(event);
+      },
     });
     this.work = new LiveWork({
       asking: this.asking,
       audience: this.#audience,
       background: this.#background,
       close: async () => this.close(),
-      createHooks: () => this.#createHooks(),
+      end: this.#end,
       isClosing: () => this.#closing !== undefined,
-      open,
+      open: async (wanted) => open(wanted, hooks),
       story: this.#story,
     });
   }
@@ -213,24 +224,6 @@ export class LiveSession {
 
   #describe(id: string): Omit<OpenedSession, 'history' | 'startsOver' | 'stopReason'> {
     return { id, isWorking: this.work.isWorking, waiting: this.#story.waiting };
-  }
-
-  #createHooks(): Hooks {
-    return {
-      ...this.asking.createHooks(),
-      mayGoOn: async () => this.work.mayGoOn(),
-      onEvent: (event: UdonEvent) => {
-        if (this.work.moving !== undefined && event.type === 'turn_ended') {
-          // The work goes on in another folder, so it did not end.
-          return;
-        }
-        this.#story.add(event);
-        this.#audience.tell(event);
-      },
-      onStep: (step) => {
-        this.#audience.screen?.onStep(step);
-      },
-    };
   }
 }
 

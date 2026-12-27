@@ -199,7 +199,10 @@ export async function readProcess(desk: Desk): Promise<number> {
 
 /** Waits until the process of the session has gone. */
 export async function waitForEnd(desk: Desk): Promise<string> {
-  const id = await readProcess(desk);
+  return waitUntilGone(await readProcess(desk));
+}
+
+export async function waitUntilGone(id: number): Promise<string> {
   const deadline = performance.now() + 20_000;
   while (performance.now() < deadline) {
     try {

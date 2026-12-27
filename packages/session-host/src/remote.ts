@@ -19,6 +19,8 @@ export interface RemoteServer<Desk> {
   readonly ask: <Answer>(
     work: (gate: Line<Desk>['gate']) => PromiseLike<Answer>,
   ) => Promise<Answer>;
+  /** The same, but a lost connection is an error, because the call would do something twice. */
+  readonly tryOnce: RemoteServer<Desk>['ask'];
   readonly open: (options: RemoteOptions) => Promise<HostedSession>;
   /** The sessions that a guest can see. */
   readonly listShared: () => Promise<readonly SharedSession[]>;
@@ -43,6 +45,7 @@ export async function connectServer<Desk extends object>(
     folder: place.folder,
     listShared: async () => server.ask(async ({ gate }) => gate.listSessions()),
     open: async (options) => openRemote(server, options),
+    tryOnce: async (work) => server.tryOnce(async ({ gate }) => work(gate)),
     watch: async (sessionId, events) => watchRemote(server, sessionId, events),
   };
 }

@@ -51,7 +51,7 @@ export function createRemoteBackend(server: Server, state: DeskState, own: OwnPa
 
 type DeskCalls = Pick<Backend, Exclude<keyof ServerDesk, 'describe' | 'findSession'>>;
 
-function createDeskCalls({ ask }: Server, folder: string): DeskCalls {
+function createDeskCalls({ ask, tryOnce }: Server, folder: string): DeskCalls {
   return {
     answerAway: async (id, question, isYes) =>
       ask(async (gate) => gate.desk(folder).answerAway(id, question, isYes)),
@@ -74,7 +74,7 @@ function createDeskCalls({ ask }: Server, folder: string): DeskCalls {
       ask(async (gate) => gate.desk(folder).renameSession(id, name)),
     saveUsualPlace: async (place) => ask(async (gate) => gate.desk(folder).saveUsualPlace(place)),
     startAway: async (task, choice) =>
-      ask(async (gate) => gate.desk(folder).startAway(task, choice)),
+      tryOnce(async (gate) => gate.desk(folder).startAway(task, choice)),
     stopAway: async (id) => ask(async (gate) => gate.desk(folder).stopAway(id)),
     takeSetupHint: async () => ask(async (gate) => gate.desk(folder).takeSetupHint()),
   };

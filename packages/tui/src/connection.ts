@@ -131,6 +131,21 @@ export class Connection {
     await this.#closing;
   }
 
+  /** The session goes on with this model. One without a message has nothing to keep, so it closes. */
+  public async changeModel(model: string, isNew: boolean): Promise<void> {
+    this.model = model;
+    try {
+      const conversation = isNew ? undefined : await this.#conversation;
+      if (conversation !== undefined) {
+        await conversation.changeModel(model);
+        return;
+      }
+    } catch {
+      // It broke. The next message opens it again, with the new model.
+    }
+    await this.close();
+  }
+
   /** Leaves the session. Gives true when it goes on without a screen. */
   public async leave(): Promise<boolean> {
     try {
@@ -187,7 +202,10 @@ export class Connection {
             onRemote(place, AbortSignal.any([signal, asking.signal])),
           onServer,
           onStep: (step) => {
-            this.#opening = { ...target, step };
+            // After a change of the model, the session opens again and nobody waits for a step.
+            if (this.#isStarting) {
+              this.#opening = { ...target, step };
+            }
           },
           session: this.sessionId,
         },

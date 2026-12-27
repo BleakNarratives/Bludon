@@ -16,6 +16,8 @@ const FIRST_WAIT_MS = 500;
 const LONGEST_WAIT_MS = 10_000;
 const GROWTH = 2;
 const MAX_PROBLEM = 2000;
+/** SSH is there, and does not let this person in, or it is not the server of before. */
+const NO_ENTRY = /Permission denied|Host key verification failed|Too many authentication failures/u;
 
 /**
  * What a server has for the developer, and for a guest. `enter` says who this is, and the server
@@ -76,6 +78,16 @@ export class ServerLink<Desk> {
           throw error;
         }
       }
+    }
+  }
+
+  /** For what must not happen twice, when nobody can say if it happened. */
+  public async tryOnce<Answer>(work: (line: Line<Desk>) => PromiseLike<Answer>): Promise<Answer> {
+    const line = await this.line;
+    try {
+      return await work(line);
+    } catch (error) {
+      throw line.wire.isLost() ? new LostError() : error;
     }
   }
 
@@ -148,7 +160,11 @@ async function startLine<Desk>(command: readonly string[]): Promise<Line<Desk>> 
   } catch (error) {
     program.kill();
     const reason = await problem;
-    throw error instanceof RefusedError || reason === '' ? error : new Error(reason);
+    if (error instanceof RefusedError || reason === '') {
+      throw error;
+    }
+    // Each try more looks like an attack to the server, and could lock the developer out.
+    throw NO_ENTRY.test(reason) ? new RefusedError(reason) : new Error(reason);
   }
   const wire = createLineWire({
     close: () => {

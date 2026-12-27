@@ -34,7 +34,7 @@ export interface AudienceState {
   readonly isWorking: () => boolean;
   readonly readMode: () => Mode;
   /** The last screen of the developer has gone for good. */
-  readonly onEmpty: () => void;
+  readonly onEmpty: () => Promise<unknown>;
 }
 
 /**
@@ -188,10 +188,16 @@ export class Audience {
       return;
     }
     this.#screen = undefined;
-    for (const question of this.#questions.values()) {
+    void this.#leaveAlone();
+  }
+
+  /** The session gets ready to work alone, and then its questions find out that nobody is there. */
+  async #leaveAlone(): Promise<void> {
+    const questions = [...this.#questions.values()];
+    await this.#state.onEmpty();
+    for (const question of questions) {
       question.giveUp();
     }
-    this.#state.onEmpty();
   }
 
   #findLinks(): readonly ScreenLink[] {

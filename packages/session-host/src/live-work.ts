@@ -5,9 +5,9 @@ import type { Asking } from './asking.ts';
 import type { Audience } from './audience.ts';
 import { describeLimit, noteEnd } from './background.ts';
 import type { Background } from './background.ts';
+import { openAgain } from './close-session.ts';
 import { moveToCopy, noteNoCopy } from './go-on-in-copy.ts';
 import { askWhenThere } from './hosted-session.ts';
-import type { Hooks, OpenHosted } from './open-hosted.ts';
 import type { WantedSession } from './protocol.ts';
 import type { Story } from './story.ts';
 
@@ -16,9 +16,10 @@ export interface WorkParts {
   readonly audience: Audience;
   readonly background: Background;
   readonly close: () => Promise<void>;
-  readonly createHooks: () => Hooks;
+  /** Settles when the session has closed. */
+  readonly end: PromiseWithResolvers<boolean>;
   readonly isClosing: () => boolean;
-  readonly open: OpenHosted;
+  readonly open: (wanted: WantedSession) => Promise<UdonSession>;
   readonly story: Story;
 }
 
@@ -54,7 +55,8 @@ export class LiveWork {
 
   public async open(wanted: WantedSession): Promise<UdonSession> {
     this.#model = wanted.model;
-    return this.#open(wanted);
+    this.#opening = this.#parts.open(wanted);
+    return this.#opening;
   }
 
   /** The session, for all that needs no more than the engine. */
@@ -118,6 +120,23 @@ export class LiveWork {
     return this.#moving === undefined;
   }
 
+  // Another process could open it too, but when the screen goes before that, no servers stop.
+  /** Opens the session again with another model. Waits only until the old one has closed. */
+  public async changeModel(model: string): Promise<void> {
+    if (this.#opening === undefined || this.#parts.isClosing()) {
+      return;
+    }
+    this.#model = model;
+    const { closed, opening } = openAgain({
+      before: this.#opening,
+      end: this.#parts.end,
+      open: async (resume) => this.#openEarlier(resume),
+      turn: this.#turn,
+    });
+    this.#opening = opening;
+    await closed;
+  }
+
   /** The last screen has gone. Gives true when the work goes on. */
   public async goOnAlone(): Promise<boolean> {
     if (!this.isWorking || this.#parts.isClosing()) {
@@ -131,11 +150,6 @@ export class LiveWork {
     const session = await this.use();
     session.noteStop(describeLimit(minutes));
     await this.#parts.close();
-  }
-
-  async #open(wanted: WantedSession): Promise<UdonSession> {
-    this.#opening = this.#parts.open(wanted, this.#parts.createHooks());
-    return this.#opening;
   }
 
   async #start(session: UdonSession, message: string, from?: string): Promise<Outcome> {
@@ -174,24 +188,27 @@ export class LiveWork {
 
   /** Nobody looks at the work, so it must not happen in the folder of the developer. */
   async #leaveProject(session: UdonSession, copy: () => Promise<string>): Promise<void> {
-    const { asking, close, story } = this.#parts;
-    let problem = '';
     try {
       const { next, work } = await moveToCopy(session, copy, {
-        open: async (resume) => this.#open({ mode: asking.mode, model: this.#model, resume }),
-        story,
+        open: async (resume) => {
+          this.#opening = this.#openEarlier(resume);
+          return this.#opening;
+        },
+        story: this.#parts.story,
         waitForTurn: async () => this.#turn,
       });
       void this.#run(next, work);
+      this.#moving = undefined;
     } catch (error) {
-      problem = error instanceof Error ? error.message : String(error);
-    }
-    this.#moving = undefined;
-    if (problem !== '') {
-      await noteNoCopy(this.#opening, problem);
+      this.#moving = undefined;
+      await noteNoCopy(this.#opening, error);
       // Somebody can close it already, and that waits for the end of this move.
-      void close();
+      void this.#parts.close();
     }
+  }
+
+  async #openEarlier(resume: string): Promise<UdonSession> {
+    return this.#parts.open({ mode: this.#parts.asking.mode, model: this.#model, resume });
   }
 
   /** Without a screen, nobody else gives the agent the messages that it has not read. */

@@ -21,11 +21,11 @@ export function createRemoteDoor(ask: Ask): DoorCalls {
     abort: async () => ask(async (door) => door.abort()),
     changeDecision: async (id, way) =>
       once(async (door, call) => door.changeDecision(id, way, call)),
+    changeModel: async (model) => once(async (door, call) => door.changeModel(model, call)),
     check: async (order) => ask(async (door) => door.check(order)),
     closePort: noPort,
     describePlace: async () => ask(async (door) => door.describePlace()),
     keepDecisions: async (ids) => ask(async (door) => door.keepDecisions(ids)),
-    keepServers: async () => ask(async (door) => door.keepServers()),
     listChanges: async () => ask(async (door) => door.listChanges()),
     openPort: noPort,
     prepareDelivery: async () => ask(async (door) => door.prepareDelivery()),

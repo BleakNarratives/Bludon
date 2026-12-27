@@ -98,11 +98,11 @@ function createGuestCalls(send: HostedSession['send']): ReturnType<typeof create
     // Esc only stops the work of the developer.
     abort: ignore,
     changeDecision: refuse,
+    changeModel: refuse,
     check: refuse,
     closePort: refuse,
     describePlace: refuse,
     keepDecisions: refuse,
-    keepServers: ignore,
     listChanges: refuse,
     openPort: refuse,
     prepareDelivery: refuse,

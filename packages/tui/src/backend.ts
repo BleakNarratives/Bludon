@@ -117,8 +117,8 @@ export interface Conversation {
   /** Closes it on this computer. The server goes on in the sandbox. */
   readonly closePort: (port: number) => Promise<void>;
   readonly abort: () => Promise<void>;
-  /** Leaves the servers of the agent alone at `close`, because the session opens again at once. */
-  readonly keepServers: () => Promise<void>;
+  /** Goes on with another model. The servers of the agent go on too. */
+  readonly changeModel: (model: string) => Promise<void>;
   /** Stops the work. */
   readonly close: () => Promise<void>;
   /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */

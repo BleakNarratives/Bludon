@@ -194,9 +194,8 @@ export class Door extends RpcTarget {
     await session.closePort(port);
   }
 
-  public async keepServers(): Promise<void> {
-    const session = await this.#live.work.use();
-    session.keepServers();
+  public async changeModel(model: string, callId?: string): Promise<void> {
+    await this.#live.once.told.run(callId, async () => this.#live.work.changeModel(model));
   }
 
   /** Gives false when this question does not wait any more. */

@@ -4,7 +4,7 @@ export class LostError extends Error {
   public override readonly name = 'LostError';
 
   public constructor() {
-    super('The connection to the other computer is lost.');
+    super('The connection to the server is lost. Look if this happened before you try again.');
   }
 }
 

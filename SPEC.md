@@ -760,6 +760,7 @@ How it works for a person:
 - `udon join me@server:shop` shows the usual screen here, and all else happens there: the project, the engine, the sandbox and the logins. The folder counts from the home folder, as with `scp`. `--resume` works as for `udon`.
 - A closed laptop stops nothing. The next `udon join`, also from another computer, shows the whole session.
 - When the network breaks, the chat says so. Udon connects again on its own, first after half a second and then at most every 10 seconds.
+  This needs an SSH key, because nobody can type a password in the middle of the screen. When SSH lets nobody in, Udon stops trying, so that the server does not lock the developer out.
 
 #### The way over the network
 
@@ -828,6 +829,7 @@ For `udon join`, and later for the phone. Each message is one line of JSON.
 - **After a lost connection**, the client sends its last mark as `seen`. It gets only what it missed. When the count is another one, or more than 5,000 events are missing, it gets the whole story, and `startsOver` tells it to forget what it shows.
 - **Questions:** the server calls `allowCall`, `allowRecipe`, `allowRemote` or `askValue` of the link, with a number. `takeBack` with this number closes the question. After a lost connection the open ones come again.
 - **Calls that must happen once** have a `callId`, a random UUID. The client can repeat such a call when no answer came. The server keeps the last 200 answers.
+  `startAway` of the desk has none, so the client does not repeat it, and says that the connection was lost.
 - **The event `present`** says who is here, the mode, and if the agent works.
 - **Changes:** a new call or event needs no new version. A viewer skips events that it does not know. A new version comes when an old program would misunderstand something, and then a server speaks both for some time.
 
