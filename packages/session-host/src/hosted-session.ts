@@ -27,7 +27,8 @@ export interface HostedSession
   readonly setMode: (mode: Mode) => Promise<void>;
   readonly tellPart: (name: string, message: string) => Promise<boolean>;
   readonly keepDecisions: (ids: readonly string[]) => Promise<void>;
-  readonly keepServers: () => Promise<void>;
+  /** Goes on with another model. The servers of the agent go on too. */
+  readonly changeModel: (model: string) => Promise<void>;
   readonly stopDecision: () => Promise<void>;
   readonly listChanges: () => Promise<readonly HostedFile[] | undefined>;
   readonly prepareDelivery: () => Promise<HostedDelivery | undefined>;
@@ -54,13 +55,13 @@ export function createCalls(
       await askWhenThere(door.abort());
     },
     changeDecision: async (id, way) => door.changeDecision(id, way),
+    changeModel: async (model) => door.changeModel(model),
     check: async (order) => door.check(order),
     closePort: async (port) => door.closePort(port),
     describePlace: async () => door.describePlace(),
     keepDecisions: async (ids) => {
       await askWhenThere(door.keepDecisions(ids));
     },
-    keepServers: async () => door.keepServers(),
     listChanges: async () => door.listChanges(),
     openPort: async (port) => door.openPort(port),
     prepareDelivery: async () => door.prepareDelivery(),

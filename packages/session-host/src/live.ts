@@ -1,12 +1,13 @@
-import type { Outcome, UdonEvent } from '@udon/events';
+import type { Outcome } from '@udon/events';
 import type { FlowOrder, UdonSession } from '@udon/session';
 
 import { Asking } from './asking.ts';
 import { Background, describeLimit, noteEnd } from './background.ts';
 import type { BackgroundLimits } from './background.ts';
-import { closeSession } from './close-session.ts';
+import { closeSession, openAgain } from './close-session.ts';
 import { moveToCopy, noteNoCopy } from './go-on-in-copy.ts';
-import type { Hooks, OnNotice, OpenHosted } from './open-hosted.ts';
+import { createHooks } from './open-hosted.ts';
+import type { OnNotice, OpenHosted } from './open-hosted.ts';
 import type {
   Closing,
   OpenedSession,
@@ -22,7 +23,7 @@ import { Story } from './story.ts';
  */
 export class LiveSession {
   public readonly asking: Asking;
-  readonly #open: OpenHosted;
+  readonly #open: (wanted: WantedSession) => Promise<UdonSession>;
   readonly #background: Background;
   readonly #story = new Story();
   readonly #end = Promise.withResolvers<boolean>();
@@ -35,7 +36,6 @@ export class LiveSession {
   #model: string | undefined;
 
   public constructor(open: OpenHosted, limits: BackgroundLimits, onNotice: OnNotice) {
-    this.#open = open;
     this.#background = new Background(limits, {
       onLimit: () => {
         void this.#stopAtLimit(limits.minutes);
@@ -44,11 +44,14 @@ export class LiveSession {
         onNotice(state, this.#story.title);
       },
     });
-    this.asking = new Asking({
-      background: this.#background,
+    const state = {
       findScreen: () => this.#screen,
+      isMoving: () => this.#moving !== undefined,
       mayGoOn: async () => this.#mayGoOn(),
-    });
+    };
+    this.asking = new Asking({ ...state, background: this.#background });
+    const hooks = createHooks({ ...state, asking: this.asking, story: this.#story });
+    this.#open = async (wanted) => open(wanted, hooks);
   }
 
   /** Settles when the session has closed. */
@@ -92,7 +95,7 @@ export class LiveSession {
       return this.#join(screen);
     }
     this.#model = wanted.model;
-    this.#opening = this.#open(wanted, this.#createHooks());
+    this.#opening = this.#open(wanted);
     try {
       const { history, id, stopReason } = await this.#opening;
       this.#story.add(...history);
@@ -144,6 +147,23 @@ export class LiveSession {
     const session = await this.use();
     this.#story.forgetWaiting();
     return session.takeUnread();
+  }
+
+  // Another process could open it too, but when the screen goes before that, no servers stop.
+  /** Opens the session again with another model. Waits only until the old one has closed. */
+  public async changeModel(model: string): Promise<void> {
+    if (this.#opening === undefined || this.#closing !== undefined) {
+      return;
+    }
+    this.#model = model;
+    const { closed, opening } = openAgain({
+      before: this.#opening,
+      end: this.#end,
+      open: async (resume) => this.#openEarlier(resume),
+      turn: this.#turn,
+    });
+    this.#opening = opening;
+    await closed;
   }
 
   /** The screen went, or its terminal was closed. Gives true when the work goes on. */
@@ -214,24 +234,20 @@ export class LiveSession {
 
   /** Nobody looks at the work, so it must not happen in the folder of the developer. */
   async #leaveProject(session: UdonSession, copy: () => Promise<string>): Promise<void> {
-    let problem = '';
     try {
       const { next, work } = await moveToCopy(session, copy, {
         open: async (resume) => {
-          const wanted = { mode: this.asking.mode, model: this.#model, resume };
-          this.#opening = this.#open(wanted, this.#createHooks());
+          this.#opening = this.#openEarlier(resume);
           return this.#opening;
         },
         story: this.#story,
         waitForTurn: async () => this.#turn,
       });
       void this.#run(next, work);
+      this.#moving = undefined;
     } catch (error) {
-      problem = error instanceof Error ? error.message : String(error);
-    }
-    this.#moving = undefined;
-    if (problem !== '') {
-      await noteNoCopy(this.#opening, problem);
+      this.#moving = undefined;
+      await noteNoCopy(this.#opening, error);
       // Somebody can close it already, and that waits for the end of this move.
       void this.close();
     }
@@ -277,21 +293,7 @@ export class LiveSession {
     return this.#closing === undefined;
   }
 
-  #createHooks(): Hooks {
-    return {
-      ...this.asking.createHooks(),
-      mayGoOn: async () => this.#mayGoOn(),
-      onEvent: (event: UdonEvent) => {
-        if (this.#moving !== undefined && event.type === 'turn_ended') {
-          // The work goes on in another folder, so it did not end.
-          return;
-        }
-        this.#story.add(event);
-        this.#screen?.onEvents([event]);
-      },
-      onStep: (step) => {
-        this.#screen?.onStep(step);
-      },
-    };
+  async #openEarlier(resume: string): Promise<UdonSession> {
+    return this.#open({ mode: this.asking.mode, model: this.#model, resume });
   }
 }

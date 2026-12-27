@@ -1,0 +1,220 @@
+# A tag such as v0.1.0 makes a draft of a release. A person reads the draft and publishes it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  secrets:
+    name: Look for the secrets of Apple
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release
+    steps:
+      - name: Stop when one is missing
+        env:
+          # This job learns only if they are there.
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE != '' }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY != '' }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID != '' }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER != '' }}
+        run: |
+          missing=0
+          for name in MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            if [ "${!name}" != true ]; then
+              echo "::error::The secret $name is missing in the environment 'release', so macOS cannot trust Udon. There is no release without it."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+  check:
+    name: Check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yaml
+
+  build:
+    name: Build for ${{ matrix.system }}
+    needs: [check, secrets]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        # "bun compile" builds only for the system that it runs on.
+        include:
+          - { system: darwin-arm64, runner: macos-15 }
+          - { system: darwin-x64, runner: macos-15-intel }
+          - { system: linux-arm64, runner: ubuntu-24.04-arm }
+          - { system: linux-x64, runner: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - name: Compare the tag with the version of Udon
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version apps/cli/package.json)"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run release:try
+      - run: bun run release:licenses
+      - name: Pack
+        env:
+          # Only the job "sign" makes a file for macOS that the release takes.
+          FILE: ${{ runner.os == 'macOS' && 'unsigned' || 'udon' }}-${{ matrix.system }}.tar.gz
+        run: |
+          cp LICENSE dist/
+          tar -czf "$FILE" -C dist udon LICENSE THIRD-PARTY-LICENSES.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ runner.os == 'macOS' && 'unsigned' || 'udon' }}-${{ matrix.system }}
+          path: ${{ runner.os == 'macOS' && 'unsigned' || 'udon' }}-${{ matrix.system }}.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  # A job of its own, so the code of the many packages in the build never runs next to a secret.
+  sign:
+    name: Sign for ${{ matrix.system }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { system: darwin-arm64, runner: macos-15 }
+          - { system: darwin-x64, runner: macos-15-intel }
+    env:
+      IDENTITY: 'Developer ID Application: Reyz Inc. (24UQQNNV3U)'
+      TEAM: 24UQQNNV3U
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-${{ matrix.system }}
+      - name: Unpack
+        run: |
+          mkdir dist
+          tar -xzf "unsigned-${{ matrix.system }}.tar.gz" -C dist
+      - name: Sign
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          umask 077
+          keychain="$RUNNER_TEMP/sign.keychain-db"
+          file="$RUNNER_TEMP/certificate.p12"
+          remove() {
+            rm -f "$file"
+            security delete-keychain "$keychain" || true
+          }
+          trap remove EXIT
+          password="$(openssl rand -hex 32)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 1800 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf %s "$CERTIFICATE" | base64 --decode > "$file"
+          security import "$file" -k "$keychain" -f pkcs12 -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$file"
+          # Without this, macOS shows a dialog, and nobody is there to answer.
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain"
+          codesign --force --options runtime --timestamp --entitlements scripts/macos-entitlements.plist \
+            --keychain "$keychain" --sign "$IDENTITY" dist/udon
+      - name: Verify the signature
+        run: |
+          codesign --verify --strict --verbose=2 \
+            -R="anchor apple generic and certificate leaf[subject.OU] = \"$TEAM\"" dist/udon
+          shown="$(codesign --display --verbose=2 dist/udon 2>&1)"
+          echo "$shown"
+          grep -q 'flags=.*runtime' <<< "$shown"
+          grep -q '^Timestamp=' <<< "$shown"
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Try the signed program
+        run: |
+          # Without this protection, macOS runs the program also when an entitlement is missing.
+          grep -q enabled <<< "$(csrutil status)" ||
+            echo "::warning::This runner does not enforce entitlements. Try the draft on a Mac before you publish it."
+          bun run release:try
+      - name: Let Apple check it
+        env:
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/key.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$API_KEY" > "$key"
+          account=(--key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER")
+          ditto -c -k dist/udon "$RUNNER_TEMP/udon.zip"
+          # It can end without an error although Apple said no, so only the status counts.
+          xcrun notarytool submit "$RUNNER_TEMP/udon.zip" "${account[@]}" \
+            --wait --timeout 40m --output-format json > "$RUNNER_TEMP/answer.json" || true
+          status="$(jq -r .status "$RUNNER_TEMP/answer.json" || true)"
+          if [ "$status" != Accepted ]; then
+            echo "::error::Apple did not accept the program. Status: ${status:-none}"
+            id="$(jq -r '.id // empty' "$RUNNER_TEMP/answer.json" || true)"
+            [ -z "$id" ] || xcrun notarytool log "$id" "${account[@]}"
+            exit 1
+          fi
+      - name: Pack
+        run: tar -czf "udon-${{ matrix.system }}.tar.gz" -C dist udon LICENSE THIRD-PARTY-LICENSES.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: udon-${{ matrix.system }}
+          path: udon-${{ matrix.system }}.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  draft:
+    name: Draft the release
+    needs: [build, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # To make the release. No other job can write.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          # The programs without a signature stay behind.
+          pattern: udon-*
+          merge-multiple: true
+      - name: Look for all four programs
+        run: |
+          for system in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
+            test -f "release/udon-$system.tar.gz" || { echo "::error::There is no program for $system."; exit 1; }
+          done
+      - name: Write the address of this release into the install script
+        run: |
+          downloads="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          sed "s|@DOWNLOADS@|$downloads|" scripts/install.sh > release/install.sh
+      - name: Write the checksums
+        working-directory: release
+        run: sha256sum -- * > SHA256SUMS
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" release/*
+          --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes

@@ -206,15 +206,9 @@ export class Talk {
 
   /** Goes on with another model. The conversation stays. */
   public async use(model: ModelChoice): Promise<void> {
-    this.#connection.model = model.id;
     this.transcript.setModel(model);
-    try {
-      const conversation = await this.#connection.findCurrent();
-      await conversation?.keepServers();
-    } catch {
-      // It never opened, so it has no servers.
-    }
-    await this.close();
+    await this.#connection.changeModel(model.id, this.isNew);
+    this.transcript.stopSteps();
   }
 
   /**
