@@ -19,6 +19,8 @@ export async function callService(
 ): Promise<unknown> {
   const response = await fetch(`${address}${path}`, {
     headers: { 'content-type': 'application/json', [keyHeader]: key },
+    // Another address must not get the key.
+    redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT_MS),
     ...(body !== undefined && { body: JSON.stringify(body), method: 'POST' }),
   });
