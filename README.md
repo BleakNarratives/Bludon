@@ -91,6 +91,51 @@ Udon installs the local ones after your yes. For the others, `udon login <name>`
 > [!NOTE]
 > Many of these are new, and we have not tried all of them with a real account yet. Does one not work? Please open an issue.
 
+### Checks that run once
+
+`/check` tests your project in a clean sandbox. With `udon proof`, CI trusts what passed there and does not run it again. Name the jobs in `.udon/environment.yaml`:
+
+```yaml
+proof:
+  checks:
+    lint: bun run lint
+```
+
+Commit your work, and prove it **before** you push the branch. Udon writes the result with [`gh`](https://cli.github.com):
+
+```sh
+udon proof --publish
+git push
+```
+
+Copy [`.github/actions/proof`](.github/actions/proof) into your project. One small job reads the proof, and the others ask it:
+
+```yaml
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, statuses: read }
+    outputs:
+      proven: ${{ steps.proof.outputs.proven }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - uses: ./.github/actions/proof
+        id: proof
+        with:
+          checks: |
+            lint: bun run lint
+  lint:
+    needs: proof
+    if: ${{ always() && !contains(fromJSON(needs.proof.outputs.proven || '[]'), 'lint') }}
+    # Your steps, as before.
+```
+
+CI runs everything for a fork, a changed workflow, a base branch that moved, a test that did not run, and each time that it is not sure.
+
+> [!IMPORTANT]
+> Who can write to your repository can also write a false proof. Use this in a team that trusts its members. We have not tried it on GitHub yet.
+
 ### Also included
 
 - **Sessions that go on.** Leave with `/background`, and come back with `udon --resume`. A crash or a restart loses no conversation.

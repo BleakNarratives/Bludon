@@ -298,7 +298,7 @@ udon/
     narrator/                 current work and the decision list
     agents/                   main agent, masters, fleets, agent types, budget
     workspace/                the job record, folder sync, branches, merge, undo
-    checks/                   picks the checks to run, runs them, records the proof
+    checks/                   picks the checks to run. Until then, `session` runs them and records the proof
     memory/                   project and personal memory
     rules/                    inform, warn, block, waivers
     environment/              the recipe of a sandbox and its steps
@@ -334,7 +334,7 @@ udon/
       cua-driver/
       agent-desktop/
     code-host/
-      github/
+      github/                 tells GitHub which checks passed
     security/
       local-scanners/
     model/
@@ -1087,6 +1087,7 @@ servers:
   web: { run: bun run dev, port: 3000, ready: curl -fs localhost:3000/health }
 secrets: [DATABASE_URL, STRIPE_TEST_KEY]
 check: bun run verify
+proof: { checks: { lint: bun run lint } } # see "Do not run a passed check again"
 ```
 
 1. **Detect.** The first job in a project without a recipe starts the setup agent. It reads what exists before it guesses: `Dockerfile`, Compose file, `devcontainer.json`, CI workflow, version files, lockfiles, `README`.
@@ -1701,32 +1702,74 @@ It knows the words of the usual tools, for example `20 skip`. A tool with other 
 
 Not there yet:
 
-- The commit in the evidence. It needs the steps of a pull request, see below.
+- The commit in the evidence. `udon proof` has it, see below.
 - A file that the agent forgot to add to a commit does not count as missing, because the check gets the files as the sync sends them. A file that git ignores is not there, so the check finds work that needs it.
 
-Proposed for later, not confirmed by the user: a check with tests that did not run is no proof for these tests. CI runs them, or Udon runs them in a place that has what they need.
-
-The rest of this section is proposed, not confirmed by the user.
+A check with tests that did not run is no proof for CI, see the next part.
 
 ### Do not run a passed check again
 
-1. The work is finished and committed. Udon updates the branch with the base branch.
-2. Udon makes a clean checkout of that commit in a fresh sandbox, as `/check` does with the files of a session. It runs the checks there itself and reads the exit codes.
-   A result that an agent reports is never proof.
-3. Udon records the proof: commit, base commit, command, sandbox image, result, log.
-4. Udon pushes the commit and reports each check to the code host as a commit status for that commit.
-5. CI starts with one small job that reads the proof. A check with a valid proof is skipped. Every other check runs.
+Built on 2026-12-27 as `udon proof`. The design was here before. The user has not confirmed the choices of the agent below.
 
-- A new commit makes the proof invalid. So does a base branch that moved, unless the config accepts the old proof.
-- Skip a job with a job condition, never with a workflow path filter. GitHub counts a skipped job as success.
-  A skipped workflow leaves its required checks pending and blocks the merge.
-- CI always runs the checks when the pull request comes from a fork, when no proof exists, or when the proof cannot be read.
-- A check that needs another system, such as macOS or Windows, always runs in CI. So does a deploy build.
-- On GitHub, any person with write access can set a commit status. That is fine for a team that trusts its members.
-  A stricter project needs a GitHub App as the only accepted source. That is a later step.
-- `gh-signoff` (basecamp, MIT) does the status part for local CI. Read it before we write ours.
+```yaml
+# .udon/environment.yaml
+proof:
+  checks:
+    lint: bun run lint # the name of a job in CI, and the command that it runs
+  accepts-old-base: false # the default
+```
+
+1. The work is finished and committed. `udon proof` asks the remote for the base branch. When that branch has commits that the work does not have, Udon stops and says how to bring them in.
+2. Udon makes a clean checkout of the commit, and a new sandbox for each check. There it runs the recipe and then the command, and reads the exit code itself.
+   A result that an agent reports is never proof. No tool of an agent writes one.
+3. Udon keeps what it saw in its record: commit, base commit, command, place, exit code, number of tests that did not run, time and output. The same commit does not run a passed check again.
+4. `udon proof --publish` writes a commit status `udon/<name>` for each check with a proof, with the program `gh`. So Udon needs no key of GitHub.
+   The text of the status is `base:<commit> command:<SHA-256>`. The output and the command stay on the computer of the developer.
+5. CI starts with one small job, `.github/actions/proof`. It needs only programs that each runner has, and gives the names of the jobs that CI can skip. Every other job runs.
+
+**What makes a proof invalid.** CI looks at each point itself. When it cannot read something, everything runs:
+
+| What                              | How CI sees it                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new commit                      | A status belongs to one commit                                                                                                                  |
+| A base branch that moved          | The status names another base, or the merge of GitHub has other files than the commit                                                           |
+| Another definition of the check   | `.udon/environment.yaml` or `.github` is different in the pull request and its base. Or the status is for another command than the job runs now |
+| A pull request from a fork        | The repository of its commit is another one                                                                                                     |
+| A second run of the same workflow | Its number. So a person gets a full run when they start CI again                                                                                |
+| A status of a workflow or an app  | GitHub names the writer and its type. Only a person counts                                                                                      |
+
+`accepts-old-base: true` turns off only the point about the base branch.
+
+Decisions of 2026-12-27, chosen by the agent. Where this file left something open, CI runs the check:
+
+- **The checks for CI have names of their own.** `check` alone proves nothing, because Udon cannot know which job runs the same.
+- **A commit status holds the proof, not a file or a git note.** GitHub knows who wrote a status, and only somebody who can write to the repository can. A file in the commit would change the commit.
+  A signature with a key of the developer would need a list of keys, and would not stop a person who can also change the workflow.
+- **Each check gets an empty sandbox.** The saved image of the project is faster, but the steps of another commit ran in it.
+- **Uncommitted work does not matter.** The checkout has only the commit. Udon says that there is more in the folder. Before the recipe starts, Udon looks if the sandbox has exactly the files of the commit. When one is missing, there is no proof. So a project with submodules gets none.
+- **Tests that did not run are no proof.** Udon looks for their number in the whole output.
+- **No secret, no proof.** A test can leave itself out without its key and still pass.
+- **A sandbox without a wall gives no proof.** A recipe that the developer did not allow does not run.
+- **Udon does not merge the base branch itself,** because this can need a person.
+- **Udon does not push the branch.** A push starts CI, and the status must be there before. GitHub takes no status for a commit that it does not have, so Udon first pushes the commit to `refs/udon/proof`, which starts no workflow. Then the developer pushes the branch.
+- **A job that waits for the proof has `always()` in its condition.** Without it, GitHub skips the job when the small job fails, and a skipped job counts as passed.
+
+**Who can cheat.** A person with write access can write a false status, and the pull request does not show it as a changed line. The small job names the person in its summary. The same person can also change the tests or the workflow, so this is fine for a team that trusts its members.
+An agent without a sandbox has the rights of the developer, so it can do the same. In a sandbox it cannot, as long as it gets no token of GitHub that can write a status.
+A stricter project needs a GitHub App as the only accepted source. That is a later step.
+
+More to know:
+
+- Skip a job with a job condition, never with a workflow path filter. GitHub counts a skipped job as success. A skipped workflow leaves its required checks pending and blocks the merge.
+- A check that needs another system, such as macOS or Windows, always runs in CI. So does a deploy build. Do not put one into `proof`. The sandbox on a Mac is Linux on arm64, and most runners are x64.
+- A push to the main branch has no proof, so everything runs there.
+- `gh-signoff` (basecamp, MIT) writes a status too, read on 2026-12-27. It says that a person has signed off, and runs nothing itself. Udon uses the same call of `gh`.
+
+Not there yet: a trial with a real repository on GitHub, the screen, and other hosts than GitHub.
 
 ### Run only what the change affects
+
+Proposed, not confirmed by the user.
 
 - Udon does not build its own dependency graph. It uses the tool that the project has:
   Turborepo `--affected`, Nx `affected`, `bun test --changed`, or the equal option of another test runner.
@@ -2577,7 +2620,7 @@ The user decided on 2026-12-27 that all of this gets built, and that the video c
    The first round is built for all four kinds. It needs a trial with real accounts. Cloudflare is left out: see "More companies".
    Each one passes the same tests of its kind, and we read its source, license and age first.
 3. The small open parts that this file names. Built on 2026-12-27: stop and answer agents from their list, messages of the computer, `/setup`, and `/memories`.
-4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.
+4. The large ones: CI proof (built on 2026-12-27, without a trial on GitHub), a session on a server with several viewers, the mobile app, and the memory of a company.
 
 ## Step 0, state on 2026-12-22
 
