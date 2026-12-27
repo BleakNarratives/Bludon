@@ -13,6 +13,7 @@ export {
 export type { EarlierSession } from './earlier.ts';
 export { createCleaner } from './old-work.ts';
 export type { Cleaner, OldWork } from './old-work.ts';
+export { proveCommit } from './prove-commit.ts';
 export { proveEnvironment } from './prove.ts';
 export {
   changeProjectFile,

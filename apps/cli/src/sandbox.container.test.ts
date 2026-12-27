@@ -144,16 +144,12 @@ test('opens a session from when a local sandbox was a plain folder', async () =>
   await desk.run(['run', '--sandbox', 'local:folder', 'hi'], [{ text: 'Hello.' }]);
   using record = new Database(path.join(desk.home, 'state/record.db'));
   record.run("UPDATE jobs SET provider = 'local'");
-  record.run('DROP TABLE trusted_ports');
-  record.run('DROP TABLE trusted_projects');
-  record.run('DROP TABLE given_secrets');
-  record.run('DROP TABLE project_places');
-  record.run('DROP TABLE recipe_projects');
-  record.run('DROP TABLE remote_places');
-  record.run('DROP TABLE read_notes');
-  record.run('DROP TABLE trusted_jobs');
-  record.run('DROP TABLE session_names');
-  record.run('DROP TABLE refused_checks');
+  const places = 'trusted_ports trusted_projects project_places recipe_projects remote_places';
+  const others =
+    'given_secrets read_notes trusted_jobs session_names refused_checks setup_hints proofs';
+  for (const table of [places, others].join(' ').split(' ')) {
+    record.run(`DROP TABLE ${table}`);
+  }
   for (const column of ['stop_reason', 'away', 'side_note', 'decisions', 'last_check', 'flow']) {
     record.run(`ALTER TABLE sessions DROP COLUMN ${column}`);
   }

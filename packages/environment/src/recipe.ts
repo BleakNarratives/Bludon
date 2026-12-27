@@ -20,6 +20,16 @@ const work = z.strictObject({
   'when-changed': z.array(z.string().min(1)).default([]),
 });
 
+/** The jobs of CI that can trust a check of Udon. Each one has its own fresh sandbox. */
+const proof = z.strictObject({
+  /** The proof stays good when the base branch moves. Usually it does not. */
+  'accepts-old-base': z.boolean().default(false),
+  /** The name of the job, and the command that it runs. */
+  checks: z
+    .record(programName, z.string().regex(/^\S(?:.*\S)?$/u, 'This is no command in one line'))
+    .refine((checks) => Object.keys(checks).length > 0, { error: 'There is no check' }),
+});
+
 const recipe = z
   .strictObject({
     /** Proves that the project works. `udon environment` runs it. */
@@ -27,6 +37,8 @@ const recipe = z
     install: work.optional(),
     /** Fills the services with data. It can run a second time on top of its old result. */
     prepare: work.optional(),
+    /** What `udon proof` runs. */
+    proof: proof.optional(),
     /** Names of variables. The values are never here, because this file is in git. */
     secrets: z
       .array(z.string().regex(/^[A-Z_][A-Z\d_]*$/iu, 'This is no name of a variable'))

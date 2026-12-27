@@ -3,7 +3,7 @@ import { clean } from '@udon/events';
 
 import manifest from '../package.json' with { type: 'json' };
 import { showAgents } from './agents.ts';
-import { showEnvironment } from './environment.ts';
+import { showEnvironment, showProof } from './environment.ts';
 import { DEFAULT_MODEL, takeResumeToken } from './home.ts';
 import { host, serveScreens } from './host.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
@@ -99,6 +99,18 @@ program
   .option('--sandbox <name>', 'where to try it (default: local)')
   .action(async ({ sandbox }) => {
     process.exitCode = await showEnvironment(sandbox);
+  });
+
+program
+  .command('proof')
+  .description(
+    'run the checks of the newest commit in clean sandboxes, so that CI does not run them again',
+  )
+  .option('--base <branch>', 'where the work wants to go (default: the usual branch of origin)')
+  .option('--publish', 'tell GitHub which checks passed; do this before you push the branch', false)
+  .option('--sandbox <name>', 'where to check it (default: local)')
+  .action(async (options) => {
+    process.exitCode = await showProof(options);
   });
 
 program

@@ -1,5 +1,5 @@
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-export const RECORD_FORMAT = 20;
+export const RECORD_FORMAT = 21;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -118,6 +118,18 @@ const REFUSED_CHECKS = `
 /** The projects whose developer knows by now that `/setup` writes a recipe. */
 const SETUP_HINTS = 'CREATE TABLE setup_hints (folder TEXT PRIMARY KEY) STRICT';
 
+/** What a check said about a commit in a clean sandbox. */
+const PROOFS = `
+  CREATE TABLE proofs (
+    folder TEXT NOT NULL,
+    commit_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    proof TEXT NOT NULL,
+    made_at INTEGER NOT NULL,
+    PRIMARY KEY (folder, commit_id, name)
+  ) STRICT;
+`;
+
 export const STEPS = [
   TABLES,
   JOBS,
@@ -139,4 +151,5 @@ export const STEPS = [
   NAMES,
   REFUSED_CHECKS,
   SETUP_HINTS,
+  PROOFS,
 ] as const;

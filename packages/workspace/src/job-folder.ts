@@ -9,6 +9,9 @@ import type { Git } from './git.ts';
 import { Privacy } from './privacy.ts';
 import { openFileRecord, openOwnGit } from './record-of-files.ts';
 
+export { findCommit } from './work-commit.ts';
+export type { WorkCommit } from './work-commit.ts';
+
 const NO_REPOSITORY = 128;
 
 /** Gives the folder of the whole repository, or the folder itself when it is in none. */
