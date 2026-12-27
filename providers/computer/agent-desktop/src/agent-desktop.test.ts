@@ -19,9 +19,12 @@ describe('what the agent cannot do', () => {
     ['press', { combo: 'cmd+q', force: true }],
     ['snapshot', { surface: 'notification-center' }],
     ['screenshot', {}],
+    ['screenshot', { app: null }],
+    ['screenshot', { app: ' ' }],
+    ['snapshot', { app: null }],
   ])('refuses %s with %j', async (action, input) => {
     await expect(computer.run(action, input)).rejects.toThrow(
-      /^(?:There is no|"\w+" does not take|The "surface" is|A picture is of one window)/u,
+      /^(?:There is no|"\w+" does not take|The "surface" is|A picture is of one window|The "\w+" cannot be empty)/u,
     );
   });
 });

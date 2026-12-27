@@ -9,9 +9,11 @@
   },
   "dependencies": {
     "@udon/provider-api": "workspace:*",
+    "@udon/search-service": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "catalog:"
+    "@types/bun": "catalog:",
+    "@udon/provider-tests": "workspace:*"
   }
 }

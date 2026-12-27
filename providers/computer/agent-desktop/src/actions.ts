@@ -113,8 +113,17 @@ export function checkCall(action: string, input: Readonly<Record<string, unknown
   if ('surface' in input && !SURFACES.includes(input['surface'])) {
     throw new Error(`The "surface" is one of these: ${SURFACES.join(', ')}`);
   }
+  // The program reads an empty one as if it was not there, and then it means the whole screen.
+  const empty = TARGET.find((field) => field in input && !isGiven(input[field]));
+  if (empty !== undefined) {
+    throw new Error(`The "${empty}" cannot be empty.`);
+  }
   if (action === 'screenshot' && !TARGET.some((field) => field in input)) {
     // Without one, it is a picture of the whole screen.
     throw new Error('A picture is of one window. Give its "app" or its "window_id".');
   }
+}
+
+function isGiven(value: unknown): boolean {
+  return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
 }
