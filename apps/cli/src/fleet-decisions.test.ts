@@ -1,7 +1,9 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 
 import type { Decision, UdonEvent } from '@udon/events';
+import type { FakeStep } from '@udon/model-fake';
 
+import { createCompany } from './company.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
@@ -27,6 +29,17 @@ Instead: yen; ask first
 Why: The developer said that they want euros.
 Files: src/menu.ts
 `;
+
+const READY: readonly FakeStep[] = [
+  { does: { text: 'Ready.' }, part: 'menu' },
+  { does: { text: 'Ready.' }, part: 'hours' },
+  { text: 'The shop is there.' },
+];
+
+function remember(scope: string): FakeStep {
+  const args = { fact: `Bowls of the ${scope} are blue.`, name: `${scope}-bowls`, scope };
+  return { args, tool: 'remember' };
+}
 
 function readDecisions(events: readonly UdonEvent[]): readonly Decision[] {
   return events.findLast((event) => event.type === 'decisions')?.decisions ?? [];
@@ -122,4 +135,85 @@ test('changes a decision of the plan after the fleet has ended', async () => {
 
   await expect(screen.waitFor('your way: yen')).resolves.toContain('src/menu.ts');
   await expect(desk.file('src/menu.ts').text()).resolves.toBe('yen\n');
+});
+
+test('keeps a memory that waits for a yes apart from a decision with the same title', async () => {
+  const company = await createCompany();
+  const desk = await company.hire('Ada');
+  const scopes = ['project', 'personal', 'company'];
+  const titles = scopes.map((scope) => `May I remember: Bowls of the ${scope} are blue.`);
+  // The second way of a memory is the yes, so no other words may stand there.
+  const sections = titles.map((title) => `\n## Decision: ${title}\nWay: red\nInstead: green\n`);
+  const { events } = await desk.run(
+    ['/fleet make a noodle shop'],
+    [...scopes.map((scope) => remember(scope)), { text: PLAN + sections.join('') }, ...READY],
+  );
+
+  const decisions = readDecisions(events);
+  expect(decisions.map(({ title }) => title)).toStrictEqual([...titles, ...titles]);
+  expect(decisions.slice(0, 3)).toMatchObject(
+    scopes.map((scope) => ({
+      lines: [`+1 Bowls of the ${scope} are blue.`],
+      memory: { scope },
+      ways: ['do not remember it', 'remember it'],
+    })),
+  );
+  expect(decisions.slice(3).filter(({ memory }) => memory !== undefined)).toStrictEqual([]);
+});
+
+test('lets no decision of a fleet take the place of what Udon found, or of one from the chat', async () => {
+  const desk = await createDesk();
+  await desk.file('a.test.ts').write("test('adds', () => {});\n");
+  const { events } = await desk.run(
+    ['/fleet make a noodle shop'],
+    [
+      {
+        args: { edits: [{ newText: 'test.skip(', oldText: 'test(' }], path: 'a.test.ts' },
+        tool: 'edit',
+      },
+      {
+        args: { otherWays: ['yen'], reason: 'It is near.', title: 'The currency', way: 'euros' },
+        tool: 'decision',
+      },
+      {
+        text: `${PLAN}
+## Decision: A test is skipped now
+Way: all tests run
+Instead: skip one
+
+## Decision: The currency
+Way: yen
+Instead: euros
+`,
+      },
+      ...READY,
+    ],
+  );
+
+  expect(readDecisions(events)).toMatchObject([
+    { basis: 'unsaid', title: 'A test is skipped now', ways: ['skip the test', expect.anything()] },
+    { title: 'The currency', ways: ['euros', 'yen'] },
+    { basis: 'guess', title: 'A test is skipped now', ways: ['all tests run', 'skip one'] },
+    { title: 'The currency', ways: ['yen', 'euros'] },
+  ]);
+});
+
+test('takes signs that control the terminal out of a path before it looks where the path goes', async () => {
+  const desk = await createDesk();
+  const files =
+    'Files: src/me\u001B[31mnu.ts, src/.\u001B[0m./.\u001B[0m./out.ts, src/\u0007bell.ts';
+  const { events } = await desk.run(
+    ['/fleet make a noodle shop'],
+    [
+      {
+        text: `${PLAN.replace('Files: src/menu.ts', files)}\n## Decision: The prices\nWay: low\nInstead: high\n${files}\n`,
+      },
+      ...READY,
+    ],
+  );
+
+  const wanted = ['src/menu.ts', 'src/bell.ts'];
+  const fleet = events.findLast((event) => event.type === 'fleet')?.fleet;
+  expect(readDecisions(events)).toMatchObject([{ files: wanted }]);
+  expect(fleet?.parts[0]?.files).toStrictEqual(wanted);
 });

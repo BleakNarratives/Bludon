@@ -36,6 +36,8 @@ export class Decisions {
   #shown: number;
   /** The files that changed in this turn. */
   #changed: ReadonlySet<string> = new Set();
+  /** The ids of those that a fleet named. No other one ever gives way to words of a fleet. */
+  readonly #ofFleets = new Set<string>();
 
   public constructor(options: DecisionsOptions) {
     this.#options = options;
@@ -90,13 +92,16 @@ export class Decisions {
   }
 
   /**
-   * The same title is the same decision, also when an agent says it again. The last word about it
-   * counts, but an answer of the developer stays.
+   * A fleet names a decision. The same title is the same decision, and the last word about it
+   * counts, but an answer of the developer stays. It never touches a decision from somewhere else:
+   * the yes to a memory must save what the screen shows, and nobody may talk away what Udon found.
    */
-  public addOnce(decision: NewDecision): void {
-    const before = this.#all.findLast(({ title }) => toKey(title) === toKey(decision.title));
+  public addOfFleet(decision: NewDecision): void {
+    const before = this.#all.findLast(
+      ({ id, title }) => this.#ofFleets.has(id) && toKey(title) === toKey(decision.title),
+    );
     if (before === undefined) {
-      this.add(decision);
+      this.#ofFleets.add(this.add(decision));
       return;
     }
     if (toKey(before.ways[before.at] ?? '') === toKey(decision.ways[0] ?? '')) {
@@ -107,7 +112,7 @@ export class Decisions {
       this.#update([before.id], (one) => ({ ...one, lines: [], ...decision, at: 0, files }));
       this.#tell();
     } else {
-      this.add(decision);
+      this.#ofFleets.add(this.add(decision));
     }
   }
 

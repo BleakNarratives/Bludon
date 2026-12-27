@@ -1,4 +1,5 @@
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import { clean } from '@udon/events';
 
 import type { NewDecision } from './decisions.ts';
 import { toPlainLine } from './work.ts';
@@ -172,9 +173,10 @@ function readLine(line: RegExp, text: string): string {
   return toPlainLine(line.exec(text)?.groups?.['value'] ?? '');
 }
 
+/** A model wrote it and a screen shows it, so it is clean before anybody looks at a path in it. */
 function readList(line: RegExp, text: string): readonly string[] {
   const list = line.exec(text)?.groups?.['list'] ?? '';
-  return list
+  return clean(list)
     .split(',')
     .map((one) => one.replaceAll(/[`*"\s]/gu, ''))
     .filter((one) => one !== '');
