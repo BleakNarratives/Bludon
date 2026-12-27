@@ -1,0 +1,31 @@
+name: Read the proof of Udon
+description: Finds the checks that already passed for this commit in a clean sandbox of Udon.
+
+inputs:
+  checks:
+    description: One line for each job, as "name of the job", a colon, a space, and the command that it runs.
+    required: true
+
+outputs:
+  proven:
+    description: The names of the jobs that CI can skip, as a JSON list.
+    value: ${{ steps.read.outputs.proven }}
+
+runs:
+  using: composite
+  steps:
+    - name: Load what GitHub knows about the commit
+      shell: sh
+      env:
+        COMMIT: ${{ github.event.pull_request.head.sha }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # Without an answer, there is no proof.
+        gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$COMMIT/statuses?per_page=100" \
+          > "$RUNNER_TEMP/statuses.json" || echo '[]' > "$RUNNER_TEMP/statuses.json"
+    - name: Read the proof
+      id: read
+      shell: sh
+      env:
+        CHECKS: ${{ inputs.checks }}
+      run: STATUSES="$RUNNER_TEMP/statuses.json" sh "$GITHUB_ACTION_PATH/read.sh"
