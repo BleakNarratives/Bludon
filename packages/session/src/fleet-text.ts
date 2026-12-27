@@ -2,12 +2,14 @@ import type { FleetRules } from '@udon/config';
 import type { FleetCheck, FleetFinding } from '@udon/events';
 
 import { dropNotices } from './drop-notices.ts';
+import { DECISIONS, JUDGE_CHOICES, TELL_CHOICES } from './fleet-decision.ts';
 import { SETUP } from './fleet-setup.ts';
 import { createWrapper } from './wrapper.ts';
 
 // It was called a room until 2026-12-27, and old sessions have that name.
 const START = /^\[Udon (?<name>fleet|room) (?<id>[\da-f-]+)\] (?<kind>Plan|News|Setup)\n/u;
 const QUESTION = /^\W*QUESTION\b\W*/u;
+const CHOICE = /^\W*CHOSE\b[\s:*]*(?<choice>.*)$/gmu;
 
 const PLAN = `You lead this work. You plan and decide, and many cheap and fast agents write the code at the same moment, in the same folder.
 
@@ -33,7 +35,9 @@ Cheap agents also read each part while it is written, and its files when it is r
 Parts: the names of the parts that it reads, or all
 What it looks for, in one or two sentences.
 
-After the checks, go on in the same turn only when the request has something to look at, such as a screen: write a short script in a temporary folder that opens the finished work as its user does, also on a phone, and tries the main ways through it. Look at no file of the writers for it. Then end with one short line.
+${DECISIONS}
+
+After that, go on in the same turn only when the request has something to look at, such as a screen: write a short script in a temporary folder that opens the finished work as its user does, also on a phone, and tries the main ways through it. Look at no file of the writers for it. Then end with one short line.
 
 When the request is small, or when it cannot be split, there is nothing to win. Then write no part, do it yourself and answer as always.
 
@@ -100,7 +104,7 @@ export interface LeadNews {
 }
 
 const QUESTIONS =
-  'These writers stopped with a question. Decide, and answer each one with "## To: name". Look into a file only when you cannot decide without it.';
+  'These writers stopped with a question. Decide, and answer each one with "## To: name". When your answer is a choice that the developer would want to know, add a "## Decision: title" too, in the form of the plan. Look into a file only when you cannot decide without it.';
 const REPORTS = `All writers are ready, and the developer waits only for you now. Another call of your model has read all code with fresh eyes, and the writers have repaired what it found. So do not read the code again and do not polish it. In one step, run the build, the types and the tests of the project, and the script that you wrote before. When something fails or is plainly wrong on the screen, find the cause and repair it: what takes a few lines yourself, all of it in one step, and the rest with "## To: name", several writers at the same moment. Run the same step once more after a repair. Each step of yours costs the developer time, so try no single things one after the other: put all that you still want to see into that one step, and look at all pictures at the same moment. When it passes, write no order, and tell the developer in a short summary what is there now and what you checked.`;
 const FINDINGS =
   'These agents read along and found this. They are cheap and often wrong, so you decide. Look at the place when you are not sure. When one is right and worth it, write "## To: name" to the writer of its part, with the line "Findings: " and its numbers. The writer then gets their text, so add only what it must know too. Udon drops the rest, and you do not have to say anything about it.';
@@ -137,6 +141,7 @@ export function writeNews(news: LeadNews): string {
       : [
           isLast ? LAST : REPORTS,
           ...reports.map(({ name, text }) => wrap(`report_of_${name}`, text)),
+          ...(reports.some(({ text }) => readChoices(text).length > 0) ? [JUDGE_CHOICES] : []),
         ]),
     ...(reports === undefined
       ? ['The other writers still work, and Udon tells you when all are ready.']
@@ -194,7 +199,7 @@ export function writeTask({ contract, files, name, request, task }: WriterTask):
 - When the contract leaves something open that another part must know too, or when it is wrong, stop. Answer with a text that starts with "QUESTION:". The lead decides, and you go on.
 - Build what the request says, and nothing beside it. Write little code: what a colleague reads once and understands.
 - Write tests only when your part is the tests. Then take them from the request: one for each rule, with the limits on both sides; when rules have an order, one where two of them are broken at once; two calls at the same moment for what can run out or happen only once; what stays after a restart; and one for each way through a screen, also with a refused form. Go through the public entry, let each test make its own data, and put cases of the same kind in one table. You cannot run them yet, so read them again once instead.
-- Make no commit. End with one or two sentences: what is there now, and what is open.
+- Make no commit. End with one or two sentences: what is there now, and what is open. ${TELL_CHOICES}
 
 ${wrap('request_of_the_developer', request)}
 
@@ -221,6 +226,14 @@ export function writeWord(text: string): string {
 /** What a writer asks. Nothing when it ended its part. */
 export function readQuestion(answer: string): string | undefined {
   return QUESTION.test(answer) ? answer.replace(QUESTION, '').trim() : undefined;
+}
+
+/** The choices that a writer names in its answer, as it wrote them. */
+export function readChoices(answer: string): readonly string[] {
+  return [...answer.matchAll(CHOICE)]
+    .map(({ groups }) => (groups?.['choice'] ?? '').trim())
+    .filter((choice) => choice !== '')
+    .map((choice) => `CHOSE: ${choice}`);
 }
 
 /** What the developer wrote in a message to the lead. Nothing for any other message. */

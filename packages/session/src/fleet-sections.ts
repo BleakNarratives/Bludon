@@ -1,24 +1,32 @@
+import type { AgentSession } from '@earendil-works/pi-coding-agent';
+
+import type { NewDecision } from './decisions.ts';
+import { toPlainLine } from './work.ts';
+
 /** One part of what the lead wrote for the others. */
 export interface Section {
-  readonly kind: 'check' | 'contract' | 'part' | 'to';
-  /** The name of a part or a check. Empty for the contract. */
+  readonly kind: 'check' | 'contract' | 'decision' | 'part' | 'to';
+  /** The name of a part or a check, or the title of a decision. Empty for the contract. */
   readonly name: string;
   readonly text: string;
 }
 
 const HEADING = /^#{1,2}\s/u;
-const KNOWN = /^##\s+(?<kind>check|contract|part|to)\b[\s:]*(?<name>.*)$/iu;
-const KINDS = ['check', 'contract', 'part', 'to'] as const;
+const KNOWN = /^##\s+(?<kind>check|contract|decision|part|to)\b[\s:]*(?<name>.*)$/iu;
+const KINDS = ['check', 'contract', 'decision', 'part', 'to'] as const;
 const FENCE = /^\s*(?:```|~~~)/u;
 const FILES = /^\W*files\W*:(?<list>.*)$/imu;
 const PARTS = /^\W*parts\W*:(?<list>.*)$/imu;
+const WAY = /^\W*way\W*:(?<value>.*)$/imu;
+const OTHER_WAYS = /^\W*instead\W*:(?<value>.*)$/imu;
+const REASON = /^\W*why\W*:(?<value>.*)$/imu;
 const FINDINGS = /^\W*findings\W*:(?<list>.*)$/imu;
 
 /**
  * Reads the answer of the lead while it grows. A part is ready as soon as the next heading is
  * there, so nobody waits for the end of the plan.
  */
-export class SectionReader {
+class SectionReader {
   #text = '';
   /** How many the others have already. */
   #given = 0;
@@ -52,6 +60,26 @@ export class SectionReader {
   }
 }
 
+/** Tells the sections that the lead writes, each as soon as it is ready. Gives the function that stops it. */
+export function followSections(
+  pi: AgentSession,
+  onSections: (sections: readonly Section[]) => void,
+): () => void {
+  const reader = new SectionReader();
+  return pi.subscribe((event) => {
+    if (event.type === 'message_update') {
+      const update = event.assistantMessageEvent;
+      if (update.type === 'text_delta') {
+        onSections(reader.add(update.delta));
+      } else if (update.type === 'text_end') {
+        onSections(reader.end());
+      }
+    } else if (event.type === 'message_start') {
+      reader.reset();
+    }
+  });
+}
+
 /** Without the last one, because it can still grow. */
 function readSections(text: string): readonly Section[] {
   const sections: Section[] = [];
@@ -68,7 +96,11 @@ function readSections(text: string): readonly Section[] {
     }
     const { kind = '', name = '' } = KNOWN.exec(line)?.groups ?? {};
     const known = readKind(kind.toLowerCase());
-    open = known && { kind: known, lines: [], name: toName(name) };
+    open = known && {
+      kind: known,
+      lines: [],
+      name: known === 'decision' ? name.trim() : toName(name),
+    };
   }
   return sections;
 }
@@ -116,6 +148,28 @@ export function readOrderText(text: string): {
       : undefined,
     text: text.replace(FINDINGS, '').trim(),
   };
+}
+
+/**
+ * A choice that the lead made without the developer. It is always a guess, because nobody showed a
+ * line or a result, and an agent that says "the developer wants it" is no proof.
+ */
+export function readDecision({ name, text }: Pick<Section, 'name' | 'text'>): NewDecision {
+  const title = toPlainLine(name);
+  const others = readLine(OTHER_WAYS, text).split(';');
+  const ways = [readLine(WAY, text) || title, ...others].map((way) => way.trim());
+  return {
+    basis: 'guess',
+    files: [...readFiles(text)],
+    proof: '',
+    reason: readLine(REASON, text),
+    title,
+    ways: [...new Set(ways)].filter((way) => way !== ''),
+  };
+}
+
+function readLine(line: RegExp, text: string): string {
+  return toPlainLine(line.exec(text)?.groups?.['value'] ?? '');
 }
 
 function readList(line: RegExp, text: string): readonly string[] {
