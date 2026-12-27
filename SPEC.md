@@ -1967,10 +1967,11 @@ jobs:
 - Such a check comes after all jobs without `use`, and sends the work back to the one of them that runs last. `needs` and `sends-back` change that.
 - The review follows the rubric of `pi-review` (MIT), the review of the team behind Pi, which comes from Codex (Apache-2.0). The audit follows `claude-code-security-review` of Anthropic (MIT). We changed both texts: shorter, and with the verdict of Udon in place of their output. `packages/config/src/ready-licenses.md` has the notices.
 - `pi-review` itself does not fit: it is a command with a screen and a branch of the conversation of its own, and it knows no jobs.
-- A false finding costs a whole round of work, so both texts say first what is no finding. Only what is worth holding the change back goes into the verdict and sends the work back. The rest is in the report.
+- A false finding costs a whole round of work, so both texts say first what is no finding. Only what is worth holding the change back goes into the verdict and sends the work back. The rest is in the report, and the screen says how many such notes there are: `Found no problem. 2 notes in the report.` They send nothing back, but a person should read them.
 - Tried on 2026-12-27 with the real Haiku 5.5 on two tiny projects. With four planted mistakes, the review found them, the work was repaired, and all three jobs took 108 s. The same clean change passed three times without a finding, in 48 to 86 s. Before we tightened the texts, clean code went back up to twice for doubts about later callers and the proxy in front. We tightened them on these same examples.
 - Tried on the same day on three real commits of Udon, with Haiku 5.5. The review took 149 to 239 s for each and sent back two problems, both real and both in the newest commit. The audit took 35 to 113 s and sent back nothing. No finding was false. Three commits are few, and nobody knows what both missed.
   Their reports named two more small faults that were real: which job gets the work back when the file has another order, and a suggested message that could start with `!`.
+- The count of the notes, tried on the same day with Haiku 5.5 on two tiny projects. Where the new code used an old query with an SQL hole, the review and the audit both sent nothing back and showed one note. On the clean project both showed none.
 
 ### Agents that watch
 

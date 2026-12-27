@@ -108,7 +108,7 @@ function describeNews(
     return dim(describeWatchers(event));
   }
   if (event.type === 'verdict') {
-    const line = describeVerdict(event.problems);
+    const line = describeVerdict(event);
     return event.problems.length === 0 ? dim(line) : red(line);
   }
   if (event.type === 'sync_failed') {

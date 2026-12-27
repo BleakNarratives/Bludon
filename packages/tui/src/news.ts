@@ -46,7 +46,7 @@ export function describeNews(event: Exclude<News, { type: 'environment' }>): str
       return 'The conversation got long, so the agent has a short form of its older part now. It can look up the rest.';
     }
     case 'verdict': {
-      return describeVerdict(event.problems);
+      return describeVerdict(event);
     }
     case 'watchers': {
       return describeWatchers(event);

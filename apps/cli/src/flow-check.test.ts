@@ -23,7 +23,7 @@ test('sends the work back until the check finds nothing', async () => {
       { args: { problems: ['lamp.ts:3 never turns on'] }, tool: 'verdict' },
       { text: 'It is broken.' },
       { repeat: 'messages' },
-      { args: { problems: [] }, tool: 'verdict' },
+      { args: { notes: 2, problems: [] }, tool: 'verdict' },
       { text: 'Now it works.' },
     ],
     CHECKED,
@@ -33,7 +33,7 @@ test('sends the work back until the check finds nothing', async () => {
   expect(shown).toContain('This is round 2 of your job.');
   // The agent that built it hears what is wrong.
   expect(shown).toMatch(/<problems_from_review\S*>\s+- lamp\.ts:3 never turns on/u);
-  expect(shown).toContain('Found no problem.');
+  expect(shown).toContain('Found no problem. 2 notes in the report.');
   expect(shown).not.toContain('still there');
 });
 

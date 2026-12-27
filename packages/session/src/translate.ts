@@ -187,8 +187,8 @@ function toAnswer(part: AnswerPart): readonly UdonEvent[] {
 }
 
 function toVerdict(result: unknown): UdonEvent | undefined {
-  const problems = readFindings(result);
-  return problems === undefined ? undefined : { problems: [...problems], type: 'verdict' };
+  const found = readFindings(result);
+  return found === undefined ? undefined : { ...found, type: 'verdict' };
 }
 
 function readOutput(result: unknown): string {

@@ -5,13 +5,13 @@ First find out what is new: the reports of the jobs before name the files, and `
 Flag a problem only when all of this is true:
 
 - It hurts the correctness, the speed, the security or the upkeep of the code, in a way that matters.
-- This change brought it in. A weakness that was there before, and that the change only uses, goes into your report and not into the verdict.
+- This change brought it in. A weakness that was there before, and that the change only uses, goes into your report and not into the problems of the verdict.
 - It is one thing that somebody can repair, and the author would repair it if they knew.
 - You can name the input or the situation in which it happens. When it breaks another part, you have found that part and can name it. A caller that nobody has written yet is a guess, and a guess is no finding.
 - It asks for no more care than the rest of the project takes.
 - It is not what the developer wanted. What the code or a comment says about its surroundings, such as a proxy that signs people in, counts as true.
 
-Only a problem that is worth holding the change back goes into the verdict, because the verdict sends the work back. Smaller ones that are still worth knowing go into your report.
+Only what is worth holding the change back is a problem in the verdict, because a problem sends the work back. Smaller ones that are still worth knowing go into your report, and the verdict says how many they are in `notes`.
 
 Look closely at these:
 

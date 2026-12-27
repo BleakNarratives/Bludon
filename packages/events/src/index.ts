@@ -20,7 +20,7 @@ export type { PartNews, Piece, Room, RoomCheck, RoomFinding, RoomPart } from './
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 17;
+export const STREAM_VERSION = 18;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -151,8 +151,8 @@ const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({ room, type: z.literal('room') }),
   /** What one agent of the room does now. */
   z.strictObject({ news: partNews, type: z.literal('part_news') }),
-  /** What a job found that checks the work of others. Empty when all is well. */
-  z.strictObject({ problems: z.array(z.string()), type: z.literal('verdict') }),
+  /** What a check found. `notes` counts the smaller things in its report, which send nothing back. */
+  z.strictObject({ notes: z.int(), problems: z.array(z.string()), type: z.literal('verdict') }),
   /** All choices that the agent made without the developer. They take the place of those before. */
   z.strictObject({ decisions: z.array(decision), type: z.literal('decisions') }),
   /** A check in a clean sandbox. It comes again with the same id when something about it is new. */
@@ -238,10 +238,14 @@ export function describeEnvironment({
 }
 
 /** Says for a person what a check found. */
-export function describeVerdict(problems: readonly string[]): string {
+export function describeVerdict({
+  notes,
+  problems,
+}: Extract<UdonEvent, { type: 'verdict' }>): string {
+  const more = notes === 0 ? '' : `${notes} ${notes === 1 ? 'note' : 'notes'} in the report.`;
   return problems.length === 0
-    ? 'Found no problem.'
-    : ['Found problems:', ...problems.map((one) => `- ${one}`)].join('\n');
+    ? `Found no problem. ${more}`.trimEnd()
+    : ['Found problems:', ...problems.map((one) => `- ${one}`), more].join('\n').trimEnd();
 }
 
 /** Says for a person who watches the work. */

@@ -15,7 +15,7 @@ Look for these:
 
 These are no findings:
 
-- What was there before this change, also when the change uses it. Name it in your report, and leave it out of the verdict.
+- What was there before this change, also when the change uses it. When it is a real weakness, name it in your report and count it in the `notes` of the verdict, not in its problems.
 - What is only in tests or in documents.
 - A way in that nobody has written yet, such as a later caller that forgets a check.
 - A doubt about the surroundings. What the code or a comment says about its surroundings, such as a proxy that signs people in, counts as true.
