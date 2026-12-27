@@ -1,12 +1,11 @@
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { install, runProgram } from '@udon/local-programs';
 import type { BrowserProvider, Readiness } from '@udon/provider-api';
 
 import { createCalls } from './calls.ts';
 import type { Program } from './calls.ts';
-import { runProgram } from './program.ts';
-import { install } from './tools.ts';
 
 const CHECK_MS = 10_000;
 

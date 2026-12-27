@@ -20,6 +20,7 @@
         "@commander-js/extra-typings": "15.1.0",
         "@modelcontextprotocol/sdk": "1.32.3",
         "@udon/browser-local": "workspace:*",
+        "@udon/computer-agent-desktop": "workspace:*",
         "@udon/computer-cua-driver": "workspace:*",
         "@udon/config": "workspace:*",
         "@udon/events": "workspace:*",
@@ -84,6 +85,13 @@
       "dependencies": {
         "zod": "catalog:",
       },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
+    "packages/local-programs": {
+      "name": "@udon/local-programs",
+      "version": "0.0.0",
       "devDependencies": {
         "@types/bun": "catalog:",
       },
@@ -186,6 +194,7 @@
       "name": "@udon/browser-local",
       "version": "0.0.0",
       "dependencies": {
+        "@udon/local-programs": "workspace:*",
         "@udon/provider-api": "workspace:*",
         "zod": "catalog:",
       },
@@ -193,6 +202,19 @@
         "@types/bun": "catalog:",
         "@udon/provider-tests": "workspace:*",
         "playwright-core": "1.66.1",
+      },
+    },
+    "providers/computer/agent-desktop": {
+      "name": "@udon/computer-agent-desktop",
+      "version": "0.0.0",
+      "dependencies": {
+        "@modelcontextprotocol/sdk": "1.32.3",
+        "@udon/local-programs": "workspace:*",
+        "@udon/provider-api": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
       },
     },
     "providers/computer/cua-driver": {
@@ -464,6 +486,8 @@
 
     "@udon/command-runner": ["@udon/command-runner@workspace:packages/command-runner"],
 
+    "@udon/computer-agent-desktop": ["@udon/computer-agent-desktop@workspace:providers/computer/agent-desktop"],
+
     "@udon/computer-cua-driver": ["@udon/computer-cua-driver@workspace:providers/computer/cua-driver"],
 
     "@udon/config": ["@udon/config@workspace:packages/config"],
@@ -471,6 +495,8 @@
     "@udon/environment": ["@udon/environment@workspace:packages/environment"],
 
     "@udon/events": ["@udon/events@workspace:packages/events"],
+
+    "@udon/local-programs": ["@udon/local-programs@workspace:packages/local-programs"],
 
     "@udon/memory": ["@udon/memory@workspace:packages/memory"],
 

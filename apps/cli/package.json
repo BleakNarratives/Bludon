@@ -12,6 +12,7 @@
     "@commander-js/extra-typings": "15.1.0",
     "@modelcontextprotocol/sdk": "1.32.3",
     "@udon/browser-local": "workspace:*",
+    "@udon/computer-agent-desktop": "workspace:*",
     "@udon/computer-cua-driver": "workspace:*",
     "@udon/config": "workspace:*",
     "@udon/events": "workspace:*",

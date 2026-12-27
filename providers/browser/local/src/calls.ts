@@ -2,9 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { runProgram } from '@udon/local-programs';
 import type { AbilityImage, BrowserProvider } from '@udon/provider-api';
 
-import { runProgram } from './program.ts';
 import { writeStep } from './steps.ts';
 
 export const MAX_CHARS = 12_000;

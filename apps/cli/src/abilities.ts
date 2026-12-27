@@ -1,4 +1,5 @@
 import { createBrowsers } from '@udon/browser-local';
+import { createAgentDesktop } from '@udon/computer-agent-desktop';
 import { createCuaDriver } from '@udon/computer-cua-driver';
 import { NONE } from '@udon/config';
 import type { Config } from '@udon/config';
@@ -21,7 +22,7 @@ export interface KnownAbilities {
 export function listAbilities(home: string): KnownAbilities {
   return {
     browser: createBrowsers(home),
-    computer: [createCuaDriver()],
+    computer: [createCuaDriver(), createAgentDesktop(home)],
     search: [createExaSearch(home)],
   };
 }

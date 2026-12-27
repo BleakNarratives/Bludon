@@ -1,12 +1,11 @@
 import path from 'node:path';
 
+import { createTools, pickVariables } from '@udon/local-programs';
 import type { AbilityImage, BrowserProvider, BrowserStep } from '@udon/provider-api';
 import type { Browser, BrowserContext, chromium, Locator, Page } from 'playwright-core';
 
 import { MAX_CHARS } from './calls.ts';
 import { readKey, readRef, readUrl, SCROLL } from './steps.ts';
-import { createTools } from './tools.ts';
-import { pickVariables } from './variables.ts';
 
 const NAME = 'playwright-core';
 const VERSION = '1.66.1';

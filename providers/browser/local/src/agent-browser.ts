@@ -1,8 +1,8 @@
+import { createTools, install } from '@udon/local-programs';
 import type { BrowserProvider } from '@udon/provider-api';
 
 import { createCalls } from './calls.ts';
 import type { Program } from './calls.ts';
-import { createTools, install } from './tools.ts';
 
 const SPEC = 'agent-browser@0.45.1';
 
