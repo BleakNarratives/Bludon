@@ -1,35 +1,66 @@
 import { openStores, readMemory } from '@udon/memory';
 import type { MemoryText } from '@udon/memory';
-import type { MemoryStore } from '@udon/provider-api';
+import type { MemoryStore, SharedMemory, SharedMemoryStore } from '@udon/provider-api';
 import { findProject } from '@udon/workspace';
 
 /** One thing that Udon remembers. */
-export interface KnownMemory extends MemoryText {
+export interface KnownMemory
+  extends MemoryText, Partial<Pick<SharedMemory, 'author' | 'state' | 'writtenAt'>> {
   readonly name: string;
-  /** `personal` is about the developer, in every project. */
-  readonly scope: 'personal' | 'project';
+  /** `personal` is about the developer, in every project. A team shares `company`. */
+  readonly scope: 'company' | 'personal' | 'project';
   /** The whole file. */
   readonly text: string;
 }
 
-/** All memories that a session in this folder gets. */
-export async function listMemories(home: string, repo: string): Promise<readonly KnownMemory[]> {
-  const stores = openStores(home, await findProject(repo));
+/** All memories that count in this folder. This does not ask the store of the company for news. */
+export async function listMemories(
+  home: string,
+  repo: string,
+  company?: SharedMemoryStore,
+): Promise<readonly KnownMemory[]> {
+  const stores = openStores(home, await findProject(repo), company);
   const found = await Promise.all([
     listStore(stores.project, 'project'),
     listStore(stores.personal, 'personal'),
+    stores.company === undefined ? [] : listCompany(stores.company),
   ]);
   return found.flat();
 }
 
-/** Gives false when the memory changed since the developer read it, and then it stays. */
+/**
+ * Gives false when the memory changed since the developer read it, and then it stays. A change that
+ * the others do not have only leaves this computer.
+ */
 export async function forgetMemory(
   home: string,
   repo: string,
-  { name, scope, text }: Pick<KnownMemory, 'name' | 'scope' | 'text'>,
+  {
+    company,
+    memory: { name, scope, state, text },
+  }: {
+    readonly company?: SharedMemoryStore | undefined;
+    readonly memory: Pick<KnownMemory, 'name' | 'scope' | 'text'> & {
+      readonly state?: KnownMemory['state'] | undefined;
+    };
+  },
 ): Promise<boolean> {
-  const stores = openStores(home, await findProject(repo));
-  return stores[scope].replace(name, { before: text, next: '' });
+  const store = openStores(home, await findProject(repo), company)[scope];
+  if (store === undefined) {
+    return false;
+  }
+  return state === 'late' || state === 'waits'
+    ? (company?.takeBack(name, text) ?? false)
+    : store.replace(name, { before: text, next: '' });
+}
+
+/** With the changes of this person that the others do not have. */
+export async function listCompany(store: SharedMemoryStore): Promise<readonly KnownMemory[]> {
+  const all = await store.listAll();
+  return all.map(({ author, name, state, text, writtenAt }) => {
+    const { details, fact } = readMemory(text);
+    return { author, details, fact, name, scope: 'company', state, text, writtenAt };
+  });
 }
 
 export async function listStore(

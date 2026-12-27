@@ -16,6 +16,7 @@
     "@udon/computer-cua-driver": "workspace:*",
     "@udon/config": "workspace:*",
     "@udon/events": "workspace:*",
+    "@udon/memory-git": "workspace:*",
     "@udon/model-claude-subscription": "workspace:*",
     "@udon/model-fake": "workspace:*",
     "@udon/provider-api": "workspace:*",

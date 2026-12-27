@@ -1,8 +1,6 @@
 import {
   findUsualPlace,
-  forgetMemory,
   listAway,
-  listMemories,
   listSessions,
   readHistory,
   readSessionName,
@@ -19,6 +17,7 @@ import type {
 } from '@udon/session-host';
 import type { Backend, EarlierSession } from '@udon/tui';
 
+import { createMemoryBackend } from './company-memory.ts';
 import { createDropReader } from './dropped-files.ts';
 import { chooseSandbox, shorten } from './home.ts';
 import { nameHostCommand } from './host.ts';
@@ -53,9 +52,7 @@ export function createSessionBackend(
   Backend,
   | 'answerAway'
   | 'connectPlace'
-  | 'forgetMemory'
   | 'listAway'
-  | 'listMemories'
   | 'listPlaces'
   | 'listSessions'
   | 'open'
@@ -67,21 +64,21 @@ export function createSessionBackend(
   | 'saveUsualPlace'
   | 'stopAway'
 > &
+  ReturnType<typeof createMemoryBackend> &
   ReturnType<typeof createSetupBackend> {
   const firsts = new Map<string, string>();
   const connect = createConnect(home, repo, sandbox);
   return {
+    ...createMemoryBackend(home, repo),
     ...createPlaceBackend(home),
     ...createSetupBackend(home, repo, sandbox),
     answerAway: async (id, questionId, isYes) => answerSession(home, id, { isYes, questionId }),
-    forgetMemory: async (memory) => forgetMemory(home, repo, memory),
     listAway: async () => {
       const found = await listAway(home, firsts);
       const sessions = await Promise.all(found.map(async (session) => describe(home, session)));
       // Somebody looks at the others now.
       return sessions.filter(({ state }) => state !== 'elsewhere' && state !== 'closed');
     },
-    listMemories: async () => listMemories(home, repo),
     listSessions: async () => {
       const sessions = await listSessions(home, repo);
       return Promise.all(sessions.map(async (session) => describe(home, session)));

@@ -1,5 +1,10 @@
 import type { Outcome, UdonEvent } from '@udon/events';
-import type { CommandRunner, ModelProvider, SandboxProvider } from '@udon/provider-api';
+import type {
+  CommandRunner,
+  ModelProvider,
+  SandboxProvider,
+  SharedMemoryStore,
+} from '@udon/provider-api';
 import type { ChangedFile, Delivery } from '@udon/workspace';
 
 import type { Permission } from './call-guard.ts';
@@ -90,6 +95,8 @@ export interface OpenSessionOptions {
   readonly permission?: Permission | undefined;
   /** What the agent can reach outside of the project. Without it, only the project. */
   readonly abilities?: Abilities | undefined;
+  /** The memory that a team shares. Missing when the developer named none. */
+  readonly company?: SharedMemoryStore | undefined;
   /**
    * What Udon may do with memories: keep the words of the developer at once, always ask, or
    * nothing. `auto` when it is missing.
