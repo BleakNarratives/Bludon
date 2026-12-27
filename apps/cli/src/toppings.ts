@@ -117,6 +117,13 @@ export function createToppings(
         name: 'Own check',
       }),
       createSwitch({
+        about: 'when you look elsewhere and the work ends or needs you',
+        group: WORK,
+        id: 'notifications',
+        isOn: config.notifications,
+        name: 'Notifications',
+      }),
+      createSwitch({
         about: 'a second look. It uses your quota',
         group: WORK,
         id: 'side-notes',
@@ -137,12 +144,14 @@ export function readPersonalAnswers(
   const check = answers['check-after-turn'];
   const memory = MEMORY.find(({ id }) => id === answers['memory'])?.id;
   const notes = answers['side-notes'];
+  const { notifications } = answers;
   const fleet = FLEETS.find(({ id }) => id === whoStarts)?.id;
   return {
     ...(browser !== undefined && { browser }),
     ...(check !== undefined && { 'check-after-turn': check === ON }),
     ...(computer !== undefined && { computer }),
     ...(memory !== undefined && { memory }),
+    ...(notifications !== undefined && { notifications: notifications === ON }),
     ...(search !== undefined && { search }),
     ...(notes !== undefined && { 'side-notes': notes === ON }),
     ...(fleet !== undefined && { 'start-fleet': fleet }),

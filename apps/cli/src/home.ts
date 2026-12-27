@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { readConfig } from '@udon/config';
 import { claudeSubscription } from '@udon/model-claude-subscription';
 import { fakeModel } from '@udon/model-fake';
 import type { SandboxProvider } from '@udon/provider-api';
@@ -76,6 +77,17 @@ export async function chooseSandbox(
 /** The settings of the screen. */
 export function findSettings(home: string): Bun.BunFile {
   return Bun.file(path.join(home, 'state', 'screen.json'));
+}
+
+/** The screen calls the developer back. Nobody looks at the screen of an agent. */
+export async function readNotifies(home: string): Promise<boolean> {
+  try {
+    const { notifications } = await readConfig(home);
+    return notifications && Bun.env[FOR_AGENT] !== '1';
+  } catch {
+    // The screen opens, and the first message says what is wrong in the file.
+    return false;
+  }
 }
 
 /** A file that is missing or broken is no reason to stay closed. */

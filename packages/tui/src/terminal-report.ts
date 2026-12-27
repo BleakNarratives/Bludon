@@ -1,5 +1,6 @@
 import type { CliRenderer, ProgramStatus } from '@opentui/core';
 
+import { Notices } from './notices.ts';
 import type { Panel } from './panel.ts';
 import type { Talk } from './talk.ts';
 import { TextPanel } from './text-panel.ts';
@@ -15,6 +16,7 @@ const ENDS = { aborted: 'idle', done: 'done', failed: 'error' } as const;
  * https://www.superlogical.com/rex/docs/build/program-resume.md (OSC 7577).
  */
 export class TerminalReport {
+  readonly #notices: Notices;
   readonly #renderer: CliRenderer;
   /** The session that worked on this screen. The end of older work is no news. */
   #worked: Talk | undefined;
@@ -24,13 +26,19 @@ export class TerminalReport {
 
   public constructor(renderer: CliRenderer) {
     this.#renderer = renderer;
+    this.#notices = new Notices(renderer);
   }
 
   /** Reports only what is new. What the terminal did not take yet goes with the next tick. */
-  public tick(talk: Talk, panel: Panel | undefined): void {
-    this.#reportStatus(this.#describe(talk, panel));
+  public tick(talk: Talk, panel: Panel | undefined, notifies: boolean): void {
+    const status = this.#describe(talk, panel);
+    const name = nameTalk(talk);
+    this.#reportStatus(status);
     this.#reportSession(talk.sessionId);
-    this.#showTitle(nameTalk(talk));
+    this.#showTitle(name);
+    if (notifies) {
+      this.#notices.tick(status, name);
+    }
   }
 
   /**
@@ -51,6 +59,9 @@ export class TerminalReport {
     }
     if (talk.isWorking || talk.opening !== undefined) {
       return { app: APP, state: 'working' };
+    }
+    if (talk.transcript.isFlowPaused) {
+      return { app: APP, kind: 'permission', state: 'blocked' };
     }
     const { lastOutcome } = talk.transcript;
     const isNews = this.#worked === talk && lastOutcome !== undefined;

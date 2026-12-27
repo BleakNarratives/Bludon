@@ -127,7 +127,7 @@ test('the toppings go into the files of the developer and of the team', async ()
   await screen.waitFor('Code review on');
   await screen.press(`${UP}${ENTER}`);
   await screen.waitFor('Side notes  off');
-  await screen.press(`${UP.repeat(7)}${ENTER}`);
+  await screen.press(`${UP.repeat(8)}${ENTER}`);
   await screen.waitFor(SPICE);
   await screen.press(ENTER);
   await screen.waitFor('Light the fire');

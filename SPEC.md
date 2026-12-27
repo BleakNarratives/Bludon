@@ -162,14 +162,27 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
   | Mode, only when there is no sandbox | the mode of now                    | with the screen |
   | A check of our own after each turn  | on                                 | personal file   |
   | Memory: auto, asks first or off     | auto                               | personal file   |
+  | Notifications                       | on                                 | personal file   |
   | Side notes                          | on                                 | personal file   |
   | Code review and security audit      | off. A yes adds them to the file   | the team's file |
 
 - When the program of an answer is missing, the wizard shows the exact command that installs it, and runs it only after a yes. When a key is missing, it asks for the key.
 - When a project has a config, a teammate chooses only the models, the sandbox and their own toppings.
-- Next, also from the user on 2026-12-27: notifications when the work is done or waits for a yes, a spending limit, and company tools (Linear, Notion, Slack) over MCP.
+- Next, also from the user on 2026-12-27: a spending limit, and company tools (Linear, Notion, Slack) over MCP.
 - The spice asks what matters to the developer, in one text that can stay empty. Udon sends it as the first message, `/care <text>`, so the wizard does not wait for a model. "What the developer cares about" says what comes next.
 - It has no template for a workflow: `/fleet setup` and `udon setup` do that work, and the file names them.
+
+### Notifications
+
+Built on 2026-12-27. Udon calls the developer back who looks at another window or another tab.
+
+- It does so when the work is done, when it stopped with a problem, and when it waits: for an answer, a permission, or the yes that a flow needs.
+- It is quiet while the developer looks at the screen. The terminal says when they go away and come back. A state counts after one second, so the change from one message to the next in the row is no news.
+- OpenTUI sends the notification in the way that the terminal knows. A terminal that knows none gets the bell, which most of them show at the tab.
+- The text is one of three sentences and the name of the session. Nothing from an answer is in it, because a notification can stand on a locked screen.
+- `notifications: false` in the personal file turns them off, and the wizard asks for it. The Udon of an agent never sends one.
+- The status for Rex says now that a flow waits, and not that it is done.
+- Not built yet: a session that goes on without a screen has no terminal, so it calls nobody.
 
 ### What the developer cares about
 

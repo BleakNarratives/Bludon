@@ -207,6 +207,8 @@ export interface Endpoint {
 export interface Backend extends DropBackend, SharingBackend {
   /** Whether the terminal can draw the icons of a Nerd Font. */
   readonly hasIcons: boolean;
+  /** Udon calls the developer back when the work ends or needs them. */
+  readonly notifies: boolean;
   readonly version: string;
   readonly folder: string;
   /** The sandbox of a new session. Missing when it works in the folder itself. */

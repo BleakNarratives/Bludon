@@ -13,6 +13,7 @@ import {
   findSettings,
   FOR_AGENT,
   listSandboxes,
+  readNotifies,
   readSettings,
   shorten,
   takeResumeToken,
@@ -114,6 +115,7 @@ async function prepareScreen(
       folder: shorten(repo),
       hasIcons: await hasIconFont(),
       isForAgent: isForAgent(),
+      notifies: await readNotifies(home),
       readBranch: async () => readBranch(repo),
       sandbox: await chooseSandbox(sandbox, repo),
       saveSettings: async (next) => {

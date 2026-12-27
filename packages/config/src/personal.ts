@@ -54,6 +54,8 @@ const config = z.strictObject({
   memory: z.enum(['auto', 'ask', NONE]).default('auto'),
   /** Names for models, for example `best`. */
   models: modelNames.default({}),
+  /** The terminal calls the developer back when the work ends or needs them. */
+  notifications: z.boolean().default(true),
   /**
    * What is different in one project. Its accounts replace the usual ones, so no other one gets its
    * work. The list is necessary, because a rule without one would look like a limit and be none.

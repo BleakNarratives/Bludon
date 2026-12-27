@@ -35,6 +35,11 @@ export class Transcript {
     return this.#items;
   }
 
+  /** A flow stands still, until the developer says yes. */
+  public get isFlowPaused(): boolean {
+    return this.#flow.isPaused;
+  }
+
   public get facts(): Facts {
     return this.#facts;
   }

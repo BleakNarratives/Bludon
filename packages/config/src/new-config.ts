@@ -18,7 +18,14 @@ export const NEW_PROJECT_CONFIG = `# How Udon works in this project. The file be
 export type PersonalChoices = Partial<
   Pick<
     Config,
-    'browser' | 'check-after-turn' | 'computer' | 'memory' | 'search' | 'side-notes' | 'start-fleet'
+    | 'browser'
+    | 'check-after-turn'
+    | 'computer'
+    | 'memory'
+    | 'notifications'
+    | 'search'
+    | 'side-notes'
+    | 'start-fleet'
   >
 >;
 
