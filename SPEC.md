@@ -1765,6 +1765,8 @@ More to know:
 - A push to the main branch has no proof, so everything runs there.
 - `gh-signoff` (basecamp, MIT) writes a status too, read on 2026-12-27. It says that a person has signed off, and runs nothing itself. Udon uses the same call of `gh`.
 
+Udon itself has a proof only for format, lint and types, because its tests need Docker. Tried on 2026-12-27 on a clone: 96 s from an empty sandbox, and 5 s of them for the checks. So the gain is small here. It is large for a project with slow tests that run in a sandbox.
+
 Not there yet: a trial with a real repository on GitHub, the screen, and other hosts than GitHub.
 
 ### Run only what the change affects
