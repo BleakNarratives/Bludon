@@ -24,7 +24,7 @@ export function createCloudSandboxes(service: CloudService, home: string): Sandb
         if (wanted === '') {
           throw new Error('The key is empty.');
         }
-        const connected = service.connect(wanted);
+        const connected = connectTo(service, wanted);
         await connected;
         await key.save(wanted);
         open = async () => connected;
@@ -60,11 +60,22 @@ export function createCloudSandboxes(service: CloudService, home: string): Sandb
   };
 }
 
-async function openCloud({ connect, name, title }: CloudService, key: KeyFile): Promise<Cloud> {
+async function openCloud(service: CloudService, key: KeyFile): Promise<Cloud> {
+  const { name, title } = service;
   if (!(await key.exists())) {
     throw new Error(`Udon has no key for ${title}. Save one: udon login ${name}`);
   }
-  return connect(await key.read());
+  return connectTo(service, await key.read());
+}
+
+/** Some companies say only "unauthorized", so the message names the company. */
+async function connectTo({ connect, title }: CloudService, key: string): Promise<Cloud> {
+  try {
+    return await connect(key);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Udon could not connect to ${title}: ${reason}`, { cause: error });
+  }
 }
 
 function openMachine(place: Place): Sandbox {

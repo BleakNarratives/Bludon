@@ -23,6 +23,7 @@
     "@udon/sandbox-local": "workspace:*",
     "@udon/sandbox-modal": "workspace:*",
     "@udon/sandbox-sail": "workspace:*",
+    "@udon/sandbox-vercel": "workspace:*",
     "@udon/search-exa": "workspace:*",
     "@udon/session": "workspace:*",
     "@udon/session-host": "workspace:*",
