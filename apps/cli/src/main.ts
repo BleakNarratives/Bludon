@@ -4,7 +4,7 @@ import { clean } from '@udon/events';
 import manifest from '../package.json' with { type: 'json' };
 import { showAgents } from './agents.ts';
 import { showEnvironment } from './environment.ts';
-import { DEFAULT_MODEL } from './home.ts';
+import { DEFAULT_MODEL, takeResumeToken } from './home.ts';
 import { host, serveScreens } from './host.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
@@ -157,6 +157,8 @@ function refuseUnknown([word = '', ...others]: readonly string[]): void {
   }
 }
 
+// Before anything else starts, because a program gets the variables of Udon.
+takeResumeToken();
 try {
   await program.parseAsync();
 } catch (error) {

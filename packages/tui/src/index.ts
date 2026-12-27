@@ -25,13 +25,19 @@ export type { Levels, WizardBackend, WizardChoices } from './wizard-backend.ts';
 export type { LeftSession } from './end-talk.ts';
 export type { ScreenOptions } from './backend.ts';
 
+export interface OpenScreenOptions {
+  /** What the terminal gave Udon, so that it may say how to open the session again. Empty for none. */
+  readonly resumeToken: string;
+  readonly wizard?: WizardBackend | undefined;
+}
+
 /**
  * Opens the screen until the developer leaves. Gives the session that was open last, or nothing
  * when they left before there was one. With a wizard, that comes first, and `load` starts after it.
  */
 export async function openScreen(
   load: () => Promise<ScreenOptions>,
-  wizard?: WizardBackend,
+  { resumeToken, wizard }: OpenScreenOptions,
 ): Promise<LeftSession | undefined> {
   // A problem before the screen opens is for the terminal.
   const early = wizard === undefined ? await load() : undefined;
@@ -46,6 +52,7 @@ export async function openScreen(
     screenMode: 'alternate-screen',
     useMouse: true,
   });
+  renderer.setProgramResumeToken(resumeToken);
   addShellGrammar();
   try {
     const stage = new Stage(renderer, wizard?.settings ?? early?.backend.settings);

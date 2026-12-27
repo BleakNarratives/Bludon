@@ -15,6 +15,7 @@ import {
   listSandboxes,
   readSettings,
   shorten,
+  takeResumeToken,
 } from './home.ts';
 import { createModelBackend, findModelProblem } from './model-backend.ts';
 import { createSessionBackend, createStarter } from './session-backend.ts';
@@ -78,10 +79,10 @@ async function showProject(
   const leaving = new AbortController();
   // Only the screen needs its native library, so the other commands do not load it.
   const { openScreen } = await import('@udon/tui');
-  const left = await openScreen(
-    async () => prepareScreen(options, findStart, leaving.signal),
+  const left = await openScreen(async () => prepareScreen(options, findStart, leaving.signal), {
+    resumeToken: takeResumeToken(),
     wizard,
-  );
+  });
   leaving.abort();
   return left;
 }

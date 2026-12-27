@@ -19,6 +19,20 @@ const savedModel = z.object({ model: z.string() });
 
 export const DEFAULT_MODEL = 'claude-subscription/claude-opus-5-6';
 
+const RESUME_TOKEN = 'OSC7577_TOKEN';
+let resumeToken: string | undefined;
+
+/**
+ * With this, a program tells the terminal how to open it again. Whoever has it can name a command
+ * that the terminal runs later. So Udon takes it out, and nothing that it starts gets it. Empty
+ * when the terminal gave none.
+ */
+export function takeResumeToken(): string {
+  resumeToken ??= Bun.env[RESUME_TOKEN] ?? '';
+  Reflect.deleteProperty(Bun.env, RESUME_TOKEN);
+  return resumeToken;
+}
+
 /** The command that starts this Udon again. */
 export function nameUdon(): readonly string[] {
   return [process.execPath, ...(Bun.isStandaloneExecutable ? [] : [Bun.main])];

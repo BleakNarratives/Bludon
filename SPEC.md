@@ -644,6 +644,32 @@ The connection carries lines of text, so it does not care if a local socket or t
 - A viewer sees what the agent sees, also the output of commands. So a stream to another person starts only when the developer shares the session, and it can be a view without the right to write.
 - Two people who type in one file are another problem. The next section has it.
 
+### Udon in Rex and other terminals
+
+The user asked for this on 2026-12-27: Rex treats Udon like the agents that it knows. Built on the same day in `packages/tui/src/terminal-report.ts`. OpenTUI writes all of it, so we have no code for the sequences. There is nothing in Udon that only Rex understands.
+
+- **The title:** the tab has the name of the session, else its first message, else `Udon`, with 🍜 in front. This is the same name as in the list of the sessions, so `/rename` also renames the tab. A name that the developer gave the tab in Rex is stronger.
+- **The state** (Program Status Protocol, OSC 7501): `working`, `blocked` when a question waits, and `idle`. After work that ran on this screen it is `done` or `error`, so Rex can show that there is something to look at. After a stop it is `idle`. An old session that opens is no news, so it is `idle` too. `blocked` says if Udon needs a yes, an answer or a secret.
+  Udon sends this only when the terminal answers that it knows the protocol. It clears the state when the developer leaves.
+- **The command that opens the session again** (Program Resume Protocol, OSC 7577): `udon --resume <id>`. Udon reports it when the session has its first message, and again after a change of the session. It takes it back when the developer leaves, also when the agent works on in the background. It does not take it back when the terminal closes or something stops Udon, because then the terminal needs it.
+  The terminal gives a token for this in `OSC7577_TOKEN`. Without the token, Udon sends nothing.
+- **The token is a secret.** Whoever has it can name a command that the terminal runs later, outside of each sandbox. So Udon takes it out of its variables at the start, and no command, agent or other program that it starts gets it.
+- Rex runs only commands that a rule allows, and it has no rule for Udon. The developer adds this to `~/.config/rex/init.lua`. `UDON_HOME` is there for those who keep the files of Udon in another place:
+
+```lua
+rex.set("resume.trust.udon", {
+  command = { "udon", "--resume", rex.match.uuid },
+  env = { UDON_HOME = "keep" },
+})
+```
+
+- The rule is only for the executable `udon`. For `bun run udon`, the program is `bun`, and Rex does not start it again.
+- **The agent in Udon** needs no hook. It reads the Rex skill from `~/.agents/skills`, and its commands have `REX_BLOCK`. In a sandbox they do not have it, and they cannot reach Rex.
+  Known limit: the process of a session keeps the variables of the terminal that started it. An agent that works on in the background, and that the developer opens in another pane, still names the old pane.
+- **The icon:** Rex chooses it from a list inside its app, by the name of the program, and no program can send one. So Udon has the icon of a terminal, and the 🍜 in the title tells it apart. The Rex team takes requests in the channel `#icon-requests` of its Discord. When Rex has an icon for `udon`, the 🍜 can go. Udon does not report the name of another program to get its icon.
+
+Tried in Rex 1.1.0-preview.2 with the fake model: Rex showed the name, the three dots and "Done", and its records had the right states and the right command. With the rule, it trusts the command. The start after a restart of the Rex server is not tried.
+
 ### An agent that uses the screen
 
 The user decided on 2026-12-26 that Udon gets this, and that it is for everybody, not only for our own work. Built on the same day, in both ways that the user asked for.

@@ -5,6 +5,7 @@ import { applyEffects } from './effects.ts';
 import { Grain } from './grain.ts';
 import { parseLook, strengthOf } from './look.ts';
 import type { EffectName, Look } from './look.ts';
+import { TerminalReport } from './terminal-report.ts';
 import { listThemes } from './theme.ts';
 import type { Mood, Theme } from './theme.ts';
 
@@ -12,6 +13,7 @@ import type { Mood, Theme } from './theme.ts';
 export class Stage {
   public readonly themes = listThemes();
   public readonly renderer: CliRenderer;
+  public readonly report: TerminalReport;
   readonly #backdrop: Backdrop;
   readonly #grain: Grain;
   #onTheme: ((theme: Theme) => void) | undefined;
@@ -20,6 +22,7 @@ export class Stage {
 
   public constructor(renderer: CliRenderer, savedLook: unknown) {
     this.renderer = renderer;
+    this.report = new TerminalReport(renderer);
     this.#look = parseLook(savedLook);
     this.#theme = this.#findTheme();
     this.#backdrop = new Backdrop(renderer.root.ctx, this.#theme, !this.#hasColors);
@@ -86,6 +89,7 @@ export class Stage {
 
   public leave(): void {
     this.#grain.remove();
+    this.report.clear();
   }
 
   #showGrain(): void {
