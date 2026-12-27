@@ -114,7 +114,7 @@ export class Clone {
     if (!isOk) {
       return problem;
     }
-    const [hash = ''] = output.toString().split('\t');
+    const hash = findBranch(output.toString());
     if (hash !== '' && !(await this.#has(hash))) {
       const quiet = [
         '--no-auto-gc',
@@ -226,6 +226,16 @@ export class Clone {
     const output = await askGit(this.#folder, args, { env, input });
     return output.toString().trimEnd();
   }
+}
+
+/**
+ * Git also lists refs that only end with the name, for example a branch `a/refs/heads/udon-memory`.
+ * Gives an empty text when the branch itself is not there.
+ */
+function findBranch(listed: string): string {
+  const refs = listed.split('\n').map((line) => line.split('\t'));
+  const [hash = ''] = refs.find(([, ref]) => ref === BRANCH) ?? [];
+  return hash;
 }
 
 function nameWriter({ email, name }: Person): Record<string, string> {
