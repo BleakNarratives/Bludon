@@ -1,5 +1,5 @@
 import type { Listener } from '@udon/command-runner';
-import type { NewSandbox, StateName } from '@udon/provider-api';
+import type { NewSandbox } from '@udon/provider-api';
 
 /** The folder of the project in each machine. */
 export const FOLDER = '/workspace';
@@ -30,8 +30,6 @@ export interface CloudMachine {
   readonly sleep: () => Promise<void>;
   /** Deletes the machine. Does nothing when it is gone already. */
   readonly destroy: () => Promise<void>;
-  /** Missing when the company cannot save the files, or cannot forget them by itself. */
-  readonly save?: (name: StateName, signal?: AbortSignal) => Promise<void>;
   /**
    * Starts the time until the machine sleeps again. Missing when the company knows by itself that a
    * command runs.
@@ -41,7 +39,7 @@ export interface CloudMachine {
 
 /** The machines of one account. */
 export interface Cloud {
-  readonly create: (wanted: NewSandbox) => Promise<CloudMachine>;
+  readonly create: (wanted: Pick<NewSandbox, 'isTemporary'>) => Promise<CloudMachine>;
   /** Gives undefined for a machine that is gone, or that Udon did not make. */
   readonly find: (id: string) => Promise<CloudMachine | undefined>;
 }

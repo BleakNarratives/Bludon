@@ -69,7 +69,7 @@ async function openCloud({ connect, name, title }: CloudService, key: KeyFile): 
 
 function openMachine(place: Place): Sandbox {
   const { machine } = place;
-  const { destroy, id, readFile, save, sleep, writeFile } = machine;
+  const { destroy, id, readFile, sleep, writeFile } = machine;
   return {
     ...createMachineRunner(place),
     destroy,
@@ -78,7 +78,6 @@ function openMachine(place: Place): Sandbox {
     id,
     isOnSharedMachine: false,
     readFile: async (file) => readFile(locate(file)),
-    ...(save !== undefined && { save }),
     suspend: sleep,
     writeFile: async (file, content) => writeFile(locate(file), content),
   };
