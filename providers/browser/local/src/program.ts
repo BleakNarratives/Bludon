@@ -1,3 +1,5 @@
+/** A developer can have settings for their own use, for example a browser with their logins. */
+const SETTINGS = /^(?:AGENT_BROWSER|BROWSERBASE|BROWSER_USE|STEEL)_/u;
 /** A page can load for a long time, and a step waits for a text. */
 const TIMEOUT_MS = 90_000;
 
@@ -46,9 +48,6 @@ export async function runProgram(
   };
 }
 
-/** The developer can have settings for their own use, for example a browser with their logins. */
 function withoutSettings(): Record<string, string | undefined> {
-  return Object.fromEntries(
-    Object.entries(Bun.env).filter(([name]) => !name.startsWith('AGENT_BROWSER_')),
-  );
+  return Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !SETTINGS.test(name)));
 }

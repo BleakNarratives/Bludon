@@ -8,9 +8,12 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@udon/provider-api": "workspace:*"
+    "@udon/provider-api": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "catalog:"
+    "@types/bun": "catalog:",
+    "@udon/provider-tests": "workspace:*",
+    "playwright-core": "1.66.1"
   }
 }
