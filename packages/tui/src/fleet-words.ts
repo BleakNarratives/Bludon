@@ -1,10 +1,10 @@
 import { clean } from '@udon/events';
-import type { Piece, Room, RoomCheck, RoomFinding, RoomPart } from '@udon/events';
+import type { Fleet, FleetCheck, FleetFinding, FleetPart, Piece } from '@udon/events';
 
 import { describeLive, nameLive } from './actions.ts';
-import { readCall } from './room-pieces.ts';
-import { LEAD } from './room-watch.ts';
-import type { RoomWatch } from './room-watch.ts';
+import { readCall } from './fleet-pieces.ts';
+import { LEAD } from './fleet-watch.ts';
+import type { FleetWatch } from './fleet-watch.ts';
 import { toLine } from './text.ts';
 import type { Role } from './theme.ts';
 import type { LiveCall } from './transcript.ts';
@@ -24,7 +24,7 @@ const LOOKS = {
   stopped: { role: 'asks', sign: '■', word: 'stopped' },
   works: { role: 'works', sign: '●', word: 'works' },
 } as const satisfies Record<
-  RoomPart['state'],
+  FleetPart['state'],
   { readonly role: Role; readonly sign: string; readonly word: string }
 >;
 
@@ -32,13 +32,13 @@ const STAGES = {
   joins: 'looks at the parts together',
   plans: 'plans the parts',
   waits: 'waits for the others',
-} as const satisfies Record<Room['stage'], string>;
+} as const satisfies Record<Fleet['stage'], string>;
 
-/** One agent of a room, as the screen shows it. */
-export interface RoomRow {
+/** One agent of a fleet, as the screen shows it. */
+export interface FleetRow {
   readonly id: string;
   readonly name: string;
-  readonly state: RoomPart['state'];
+  readonly state: FleetPart['state'];
   readonly role: Role;
   readonly sign: string;
   /** What it does now, or how it ended. */
@@ -47,26 +47,26 @@ export interface RoomRow {
   readonly hint: string;
 }
 
-export interface RoomSight {
+export interface FleetSight {
   /** What the lead calls now. */
   readonly live: LiveCall | undefined;
   readonly now: number;
-  readonly room: Room;
-  readonly watch: RoomWatch;
+  readonly fleet: Fleet;
+  readonly watch: FleetWatch;
 }
 
 /** The lead first, then the parts in the order of the plan, and then the checks. */
-export function createRoomRows(sight: RoomSight): readonly RoomRow[] {
-  const { room } = sight;
+export function createFleetRows(sight: FleetSight): readonly FleetRow[] {
+  const { fleet } = sight;
   return [
     createLead(sight),
-    ...room.parts.map((part) => createRow(part, sight)),
-    ...room.checks.map((check) => createCheckRow(check, room)),
+    ...fleet.parts.map((part) => createRow(part, sight)),
+    ...fleet.checks.map((check) => createCheckRow(check, fleet)),
   ];
 }
 
 /** No part has such a name. */
-export function nameCheck({ name }: Pick<RoomCheck, 'name'>): string {
+export function nameCheck({ name }: Pick<FleetCheck, 'name'>): string {
   return `check ${name}`;
 }
 
@@ -74,10 +74,10 @@ const VERDICTS = {
   dropped: 'the lead did not agree',
   new: 'the lead has not read it yet',
   sent: 'the lead gave it to the writer',
-} as const satisfies Record<RoomFinding['state'], string>;
+} as const satisfies Record<FleetFinding['state'], string>;
 
 /** What a check looks for, and all that it found. */
-export function describeCheck(check: RoomCheck, { findings }: Room): readonly Piece[] {
+export function describeCheck(check: FleetCheck, { findings }: Fleet): readonly Piece[] {
   const own = findings.filter((finding) => finding.check === check.name);
   return [
     { isOpen: false, kind: 'message', text: `Looks for: ${check.lookFor}` },
@@ -89,10 +89,10 @@ export function describeCheck(check: RoomCheck, { findings }: Room): readonly Pi
   ];
 }
 
-function createCheckRow(check: RoomCheck, { endedAt, findings, parts }: Room): RoomRow {
+function createCheckRow(check: FleetCheck, { endedAt, findings, parts }: Fleet): FleetRow {
   const { lookFor, name, problem } = check;
   const own = findings.filter((finding) => finding.check === name);
-  const count = (state: RoomFinding['state'], word: string): readonly string[] => {
+  const count = (state: FleetFinding['state'], word: string): readonly string[] => {
     const { length } = own.filter((finding) => finding.state === state);
     return length === 0 ? [] : [`${length} ${word}`];
   };
@@ -120,9 +120,9 @@ function createCheckRow(check: RoomCheck, { endedAt, findings, parts }: Room): R
   };
 }
 
-function createLead({ live, now, room }: RoomSight): RoomRow {
-  const { endedAt, stage, startedAt } = room;
-  const state = readLeadState(room);
+function createLead({ live, now, fleet }: FleetSight): FleetRow {
+  const { endedAt, stage, startedAt } = fleet;
+  const state = readLeadState(fleet);
   const word = live === undefined ? STAGES[stage] : describeLive(live);
   const { role, sign } = LOOKS[state];
   return {
@@ -136,14 +136,14 @@ function createLead({ live, now, room }: RoomSight): RoomRow {
   };
 }
 
-function readLeadState({ endedAt, parts }: Room): RoomPart['state'] {
+function readLeadState({ endedAt, parts }: Fleet): FleetPart['state'] {
   if (endedAt === null) {
     return 'works';
   }
   return parts.every(({ state }) => state === 'done') ? 'done' : 'stopped';
 }
 
-function createRow(part: RoomPart, { now, watch }: RoomSight): RoomRow {
+function createRow(part: FleetPart, { now, watch }: FleetSight): FleetRow {
   const { endedAt, name, outputTokens, problem, startedAt, state } = part;
   const { role, sign, word } = LOOKS[state];
   const pieces = watch.read(name);
@@ -177,8 +177,8 @@ function describeWork(piece: Piece | undefined): string {
 }
 
 /** How the agents stand, for example `3 work · 1 asks · 2 ready`. */
-export function countParts({ parts }: Room): string {
-  const count = (states: readonly RoomPart['state'][], word: string): readonly string[] => {
+export function countParts({ parts }: Fleet): string {
+  const count = (states: readonly FleetPart['state'][], word: string): readonly string[] => {
     const { length } = parts.filter(({ state }) => states.includes(state));
     return length === 0 ? [] : [`${length} ${word}`];
   };
@@ -193,14 +193,14 @@ export function countParts({ parts }: Room): string {
 }
 
 /** The text of the label under the message box. */
-export function nameRoom(
-  room: Room | undefined,
+export function nameFleet(
+  fleet: Fleet | undefined,
 ): { readonly role: Role; readonly text: string } | undefined {
-  if (room?.endedAt !== null) {
+  if (fleet?.endedAt !== null) {
     return undefined;
   }
-  const { length } = room.parts.filter(({ state }) => state === 'done');
-  return { role: 'works', text: `≈ room ${length}/${room.parts.length}` };
+  const { length } = fleet.parts.filter(({ state }) => state === 'done');
+  return { role: 'works', text: `≈ fleet ${length}/${fleet.parts.length}` };
 }
 
 /** For example `1:05`. */

@@ -1,5 +1,5 @@
 import { clean } from '@udon/events';
-import type { Room, UdonEvent } from '@udon/events';
+import type { Fleet, UdonEvent } from '@udon/events';
 
 import { showCheck } from './check-items.ts';
 import { showDecisions } from './decision-items.ts';
@@ -10,8 +10,8 @@ export function showCards(items: Item[], event: UdonEvent, last: number): void {
   if (event.type === 'check') {
     showCheck(items, event.check, last);
   }
-  if (event.type === 'room') {
-    showRoom(items, event.room, last);
+  if (event.type === 'fleet') {
+    showFleet(items, event.fleet, last);
   }
   if (event.type === 'watch_note') {
     const { isStop, job, text } = event;
@@ -30,16 +30,16 @@ export function showCards(items: Item[], event: UdonEvent, last: number): void {
   }
 }
 
-/** One card for each room. It stays where the room started, and comes to the end with the result. */
-function showRoom(items: Item[], room: Room, last: number): void {
-  const card = { kind: 'room', room } as const;
+/** One card for each fleet. It stays where the fleet started, and comes to the end with the result. */
+function showFleet(items: Item[], fleet: Fleet, last: number): void {
+  const card = { fleet, kind: 'fleet' } as const;
   const index = items.findLastIndex(
-    (item) => item.kind === 'room' && item.room.startedAt === room.startedAt,
+    (item) => item.kind === 'fleet' && item.fleet.startedAt === fleet.startedAt,
   );
   const old = items[index];
-  if (old?.kind !== 'room') {
+  if (old?.kind !== 'fleet') {
     items.splice(last + 1, 0, card);
-  } else if (old.room.endedAt === null && room.endedAt !== null) {
+  } else if (old.fleet.endedAt === null && fleet.endedAt !== null) {
     items.splice(index, 1);
     items.splice(last, 0, card);
   } else {

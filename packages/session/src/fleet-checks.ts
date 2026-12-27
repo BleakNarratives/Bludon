@@ -1,12 +1,12 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
-import type { RoomCheckRule, RoomRules } from '@udon/config';
-import type { RoomCheck, RoomFinding } from '@udon/events';
+import type { FleetCheckRule, FleetRules } from '@udon/config';
+import type { FleetCheck, FleetFinding } from '@udon/events';
 import pLimit from 'p-limit';
 
 import type { AgentStream } from './agent-stream.ts';
+import { readCheck } from './fleet-sections.ts';
 import { reviewPart } from './part-review.ts';
-import { readCheck } from './room-sections.ts';
 import { StreamWatcher } from './stream-watcher.ts';
 import { WHOLE_CHECK, WholeReview } from './whole-review.ts';
 
@@ -19,14 +19,14 @@ const PAUSE_MS = 45_000;
 const NO_ANSWER = 'its model gave no answer, so it did not read all';
 const NO_PART = 'no part has the name that it should read';
 
-export interface RoomChecksOptions {
+export interface FleetChecksOptions {
   /** Gives a part what the reader of the whole found. Gives false when the lead has to decide. */
   readonly onWholeNotes: (part: string, notes: readonly string[]) => boolean;
   readonly findModel: (models: readonly string[]) => Promise<Model<Api> | undefined>;
   /** Something is new for the lead or for the screen. */
   readonly onChange: () => void;
   readonly pi: AgentSession;
-  readonly rules: RoomRules;
+  readonly rules: FleetRules;
 }
 
 interface Written {
@@ -44,7 +44,7 @@ export interface FinishedPart {
   readonly request: string;
 }
 
-interface OpenCheck extends RoomCheckRule {
+interface OpenCheck extends FleetCheckRule {
   readonly model: Promise<Model<Api> | undefined>;
   parts: readonly string[];
   problem: string;
@@ -56,10 +56,10 @@ interface OpenCheck extends RoomCheckRule {
  * The agents that read the parts while they are written. Each one has one small responsibility.
  * They are cheap and often wrong, so only the lead hears what they find.
  */
-export class RoomChecks {
+export class FleetChecks {
   /** Reads all parts together at the end. */
   public readonly whole: WholeReview;
-  readonly #options: RoomChecksOptions;
+  readonly #options: FleetChecksOptions;
   readonly #checks = new Map<string, OpenCheck>();
   readonly #written: Written[] = [];
   /** By the check and the part. */
@@ -67,12 +67,12 @@ export class RoomChecks {
   readonly #closing = new AbortController();
   readonly #limit = pLimit(MAX_QUESTIONS);
   readonly #reviews: Promise<void>[] = [];
-  #findings: readonly RoomFinding[] = [];
+  #findings: readonly FleetFinding[] = [];
   /** What the lead reads in its turn now. */
   #shown: readonly number[] = [];
   #isClosed = false;
 
-  public constructor(options: RoomChecksOptions) {
+  public constructor(options: FleetChecksOptions) {
     this.#options = options;
     this.whole = new WholeReview(options.pi, options.rules.mayAdd, (part, notes) => {
       const state = options.onWholeNotes(part, notes) ? 'sent' : 'new';
@@ -85,7 +85,7 @@ export class RoomChecks {
     }
   }
 
-  public get checks(): readonly RoomCheck[] {
+  public get checks(): readonly FleetCheck[] {
     return [...this.#checks.values()].map(({ lookFor, name, parts, problem, unread }) => ({
       lookFor,
       name,
@@ -94,7 +94,7 @@ export class RoomChecks {
     }));
   }
 
-  public get findings(): readonly RoomFinding[] {
+  public get findings(): readonly FleetFinding[] {
     return this.#findings;
   }
 
@@ -133,7 +133,7 @@ export class RoomChecks {
   }
 
   /** All parts are written. Gives the checks that did not read all, so nobody takes them for a yes. */
-  public listUnread(): readonly RoomCheck[] {
+  public listUnread(): readonly FleetCheck[] {
     for (const check of this.#checks.values()) {
       if (!this.#written.some(({ part }) => isFor(check, part))) {
         check.problem ||= NO_PART;
@@ -143,7 +143,7 @@ export class RoomChecks {
   }
 
   /** Gives the lead what is new. */
-  public show(): readonly RoomFinding[] {
+  public show(): readonly FleetFinding[] {
     const news = this.#findings.filter(({ state }) => state === 'new');
     this.#shown = news.map(({ id }) => id);
     return news;
@@ -163,7 +163,7 @@ export class RoomChecks {
   }
 
   /** The lead has read them, and these go to their writers. */
-  public decide(isSent: (finding: RoomFinding) => boolean): void {
+  public decide(isSent: (finding: FleetFinding) => boolean): void {
     this.#findings = this.#findings.map((finding) =>
       this.#shown.includes(finding.id)
         ? { ...finding, state: isSent(finding) ? 'sent' : 'dropped' }
@@ -188,7 +188,7 @@ export class RoomChecks {
     }
   }
 
-  #add(rule: RoomCheckRule, parts: readonly string[]): void {
+  #add(rule: FleetCheckRule, parts: readonly string[]): void {
     const model = this.#options.findModel(rule.models);
     this.#checks.set(rule.name, { ...rule, model, parts, problem: '', unread: new Set() });
     this.#connect();
@@ -280,7 +280,7 @@ export class RoomChecks {
     this.#keep({ check, part, state: 'new', text });
   }
 
-  #keep(finding: Omit<RoomFinding, 'id'>): void {
+  #keep(finding: Omit<FleetFinding, 'id'>): void {
     this.#findings = [...this.#findings, { ...finding, id: this.#findings.length + 1 }];
     this.#options.onChange();
   }

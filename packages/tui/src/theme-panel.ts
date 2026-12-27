@@ -65,7 +65,10 @@ export class ThemePanel implements Panel {
     this.#frame.body.add(this.#finder.root);
     this.#frame.body.add(this.#heading);
     this.#frame.body.add(this.#sliders);
-    this.#finder.show(options.themes.map(toRow), options.look.theme);
+    this.#finder.show(
+      options.themes.map((one) => createThemeRow(one)),
+      options.look.theme,
+    );
     this.repaint(theme);
   }
 
@@ -114,7 +117,8 @@ export class ThemePanel implements Panel {
   }
 }
 
-function toRow({ colors, ground, name }: Theme): Row {
+/** One theme with its colors, as a list shows it. */
+export function createThemeRow({ colors, ground, name }: Theme): Row {
   return {
     colors: [ground, colors.asks, colors.works, colors.ok, colors.info],
     id: name,

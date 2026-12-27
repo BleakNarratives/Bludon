@@ -1,7 +1,7 @@
 import { NONE, READY_NAMES } from '@udon/config';
 import type { Config, PersonalChoices, ReadyName } from '@udon/config';
 import type { Ability } from '@udon/provider-api';
-import type { Choice, Topping, WizardBackend } from '@udon/tui';
+import type { Choice, Topping, WizardBackend, WizardChoices } from '@udon/tui';
 
 import { listAbilities } from './abilities.ts';
 import type { KnownAbilities } from './abilities.ts';
@@ -25,6 +25,26 @@ const MODES = [
     about: 'You say yes to each command and each change.',
     id: 'manual',
     name: 'manual',
+    state: 'ready',
+  },
+] as const;
+const FLEETS = [
+  {
+    about: 'The agent starts one by itself when the work is large enough.',
+    id: 'auto',
+    name: 'The agent decides',
+    state: 'ready',
+  },
+  {
+    about: 'The agent says when the work is large enough, and waits for your yes.',
+    id: 'ask',
+    name: 'The agent asks me first',
+    state: 'ready',
+  },
+  {
+    about: 'One agent does the work, until you write /fleet before a request.',
+    id: NONE,
+    name: 'Only me, with /fleet',
     state: 'ready',
   },
 ] as const;
@@ -71,7 +91,7 @@ export interface ToppingsOptions {
 export function createToppings(
   home: string,
   { checks, config, isOpen, mode }: ToppingsOptions,
-): Pick<WizardBackend, 'connectChoice' | 'installChoice' | 'listToppings'> {
+): Pick<WizardBackend, 'connectChoice' | 'fleet' | 'installChoice' | 'listToppings'> {
   const known = listAbilities(home);
   const find = (topping: string, choice: string): Ability | undefined => {
     const kind = KINDS.find(({ id }) => id === topping)?.id;
@@ -81,6 +101,7 @@ export function createToppings(
     connectChoice: async (topping, choice, key) => {
       await find(topping, choice)?.account?.connect(key);
     },
+    fleet: { choices: FLEETS, chosen: config['start-fleet'] },
     installChoice: async (topping, choice) => {
       await find(topping, choice)?.install?.run();
     },
@@ -108,11 +129,15 @@ export function createToppings(
 }
 
 /** What the answers change in the personal file. What nobody answered stays as it is. */
-export function readPersonalAnswers(answers: Answers): PersonalChoices {
+export function readPersonalAnswers(
+  answers: Answers,
+  whoStarts: WizardChoices['fleet'],
+): PersonalChoices {
   const { browser, computer, search } = answers;
   const check = answers['check-after-turn'];
   const memory = MEMORY.find(({ id }) => id === answers['memory'])?.id;
   const notes = answers['side-notes'];
+  const fleet = FLEETS.find(({ id }) => id === whoStarts)?.id;
   return {
     ...(browser !== undefined && { browser }),
     ...(check !== undefined && { 'check-after-turn': check === ON }),
@@ -120,6 +145,7 @@ export function readPersonalAnswers(answers: Answers): PersonalChoices {
     ...(memory !== undefined && { memory }),
     ...(search !== undefined && { search }),
     ...(notes !== undefined && { 'side-notes': notes === ON }),
+    ...(fleet !== undefined && { 'start-fleet': fleet }),
   };
 }
 

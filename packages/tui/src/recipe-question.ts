@@ -39,7 +39,7 @@ const FLOW = {
   ],
   title: 'What the jobs in .udon/config.yaml do',
 } as const;
-const ROOM = {
+const FLEET = {
   lines: [
     'They say how the lead splits the work, and what is checked.',
     'Each check is an agent that reads what the writers do.',
@@ -99,6 +99,21 @@ function describeChoice(question: Question): Omit<WaitingChoice, 'content'> {
   const { check, holds = [], isFirst, kind } = question;
   const alsoWatches = holds.includes('jobs');
   const choices: Readonly<Record<Question['kind'], Omit<WaitingChoice, 'content'>>> = {
+    fleet: {
+      no: 'lets the lead decide',
+      title: nameFleet(isFirst, alsoWatches),
+      yes: alsoWatches ? 'allows both' : 'uses them',
+    },
+    'fleet-check': {
+      no: 'never asks again',
+      title: `Use the check "${clean(check?.name ?? '')}" in each fleet?`,
+      yes: 'keeps it',
+    },
+    'fleet-rules': {
+      no: 'changes nothing',
+      title: 'Write these rules into .udon/config.yaml?',
+      yes: 'writes them',
+    },
     flow: {
       no: 'starts nothing',
       title: nameFlow(isFirst, alsoWatches),
@@ -114,21 +129,6 @@ function describeChoice(question: Question): Omit<WaitingChoice, 'content'> {
       title: isFirst ? 'Run the recipe of this project?' : 'Give the recipe your secrets?',
       yes: isFirst ? 'runs it' : 'gives them',
     },
-    room: {
-      no: 'lets the lead decide',
-      title: nameRoom(isFirst, alsoWatches),
-      yes: alsoWatches ? 'allows both' : 'uses them',
-    },
-    'room-check': {
-      no: 'never asks again',
-      title: `Use the check "${clean(check?.name ?? '')}" in each room?`,
-      yes: 'keeps it',
-    },
-    'room-rules': {
-      no: 'changes nothing',
-      title: 'Write these rules into .udon/config.yaml?',
-      yes: 'writes them',
-    },
   };
   return choices[kind];
 }
@@ -141,7 +141,7 @@ function nameFlow(isFirst: boolean, alsoWatches: boolean): string {
   return isFirst ? 'Let these agents do the work?' : 'The jobs changed. Start them?';
 }
 
-function nameRoom(isFirst: boolean, alsoWatches: boolean): string {
+function nameFleet(isFirst: boolean, alsoWatches: boolean): string {
   if (alsoWatches) {
     return 'Use these rules, and let agents watch?';
   }
@@ -153,20 +153,20 @@ function listCheck({ check }: Question): readonly Section[] {
     ? []
     : [
         { lines: [clean(check.lookFor)], title: 'What it looks for' },
-        { lines: check.found.map((text) => clean(text)), title: 'What it found in this room' },
+        { lines: check.found.map((text) => clean(text)), title: 'What it found in this fleet' },
       ];
 }
 
 function createContent(question: Question): Content {
   const { changes, holds = [], isFirst, kind, recipe, secrets } = question;
-  const isWritten = kind === 'room-check' || kind === 'room-rules';
+  const isWritten = kind === 'fleet-check' || kind === 'fleet-rules';
   const allowed = new Set<string>([kind, ...holds]);
   const wanted = secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`);
   const sections: readonly Section[] = [
     ...listCheck(question),
     ...(allowed.has('flow') ? [FLOW] : []),
     ...(allowed.has('jobs') ? [WATCH] : []),
-    ...(allowed.has('room') || allowed.has('room-rules') ? [ROOM] : []),
+    ...(allowed.has('fleet') || allowed.has('fleet-rules') ? [FLEET] : []),
     ...(kind === 'recipe' && isFirst ? [WHY] : []),
     ...(secrets.length > 0 ? [{ lines: wanted, title: 'Secrets it asks for' }, RISK] : []),
   ];

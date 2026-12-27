@@ -3,20 +3,20 @@ import type { ToolOptions } from './commands.ts';
 import { addDecisions } from './decision-tool.ts';
 import type { Decisions } from './decisions.ts';
 import type { Findings } from './findings.ts';
+import { openFleetTools } from './fleet-tools.ts';
+import type { FleetDesk, FleetTools } from './fleet-tools.ts';
 import { openMemories } from './memory-tools.ts';
 import type { MemoryMode, OpenedMemories } from './memory-tools.ts';
 import { Outside } from './outside.ts';
 import type { Abilities } from './outside.ts';
 import type { PiOptions } from './pi.ts';
 import { Readers } from './readers.ts';
-import { createRoomRulesTool } from './room-setup.ts';
-import type { SaveRoom } from './room-setup.ts';
 import { createSearchTool } from './search-tool.ts';
 
 /** The agent of a session keeps what it reads, so it gets less at once than a reader. */
 const MAX_SEARCH_CHARS = 24_000;
 
-/** What an agent needs that writes a part of a room. */
+/** What an agent needs that writes a part of a fleet. */
 export type WriterWork = Pick<
   PiOptions,
   'home' | 'mayGoOn' | 'permission' | 'project' | 'providers' | 'repo'
@@ -28,10 +28,10 @@ export interface AgentDesk {
   readonly decisions: Decisions;
   readonly findings: Findings;
   readonly memory: MemoryMode | undefined;
-  readonly saveRoom: SaveRoom;
+  readonly fleet: FleetDesk;
 }
 
-export interface AgentTools extends Pick<OpenedMemories, 'memories'> {
+export interface AgentTools extends Pick<OpenedMemories, 'memories'>, Pick<FleetTools, 'door'> {
   /** The web, a browser and the computer. It closes what the agent opened there. */
   readonly outside: Outside;
   /** The cheap agents that look something up for the agent. */
@@ -42,9 +42,10 @@ export interface AgentTools extends Pick<OpenedMemories, 'memories'> {
 /** The tools of the place of a session, and those with which its agent talks to the developer. */
 export function createAgentTools(
   work: WriterWork,
-  { abilities, decisions, findings, memory = 'auto', saveRoom }: AgentDesk,
+  { abilities, decisions, findings, memory = 'auto', fleet }: AgentDesk,
 ): AgentTools {
   const { memories, tools: memoryTools } = openMemories({ ...work, decisions, mode: memory });
+  const { door, tools: fleetTools } = openFleetTools(fleet);
   const outside = new Outside(work, abilities);
   const readers = new Readers(work);
   const tools = [
@@ -52,9 +53,9 @@ export function createAgentTools(
     findings.tool,
     readers.tool,
     createSearchTool(work.place, MAX_SEARCH_CHARS),
-    createRoomRulesTool(saveRoom),
+    ...fleetTools,
     ...memoryTools,
     ...outside.tools,
   ];
-  return { memories, outside, readers, tools };
+  return { door, memories, outside, readers, tools };
 }

@@ -1,6 +1,6 @@
+import type { Stage } from './stage.ts';
 import type { Span } from './text.ts';
 import { inkOf } from './theme.ts';
-import type { Theme } from './theme.ts';
 import type { Choice, Topping, WizardBackend } from './wizard-backend.ts';
 import type { WizardDialogs } from './wizard-dialogs.ts';
 import { BACK, GO, KEYS, STATES, writeProblem } from './wizard-pages.ts';
@@ -10,7 +10,7 @@ export interface WizardToppingsOptions {
   readonly backend: Pick<WizardBackend, 'connectChoice' | 'installChoice' | 'listToppings'>;
   readonly dialogs: Pick<WizardDialogs, 'askKey'>;
   readonly show: (page: Page) => void;
-  readonly theme: Theme;
+  readonly stage: Pick<Stage, 'theme'>;
 }
 
 /** An answer that needs something first. */
@@ -195,7 +195,7 @@ export class WizardToppings {
   }
 
   #createQuestion({ choices, name }: Topping, chosen: string, problem = ''): Page {
-    const { theme } = this.#options;
+    const { theme } = this.#options.stage;
     return {
       body: problem === '' ? [] : writeProblem(theme, problem),
       chosen,
@@ -228,7 +228,7 @@ export class WizardToppings {
   }
 
   #writeCommand({ command = '' }: Choice): readonly Span[] {
-    return [{ color: inkOf(this.#options.theme), text: command }];
+    return [{ color: inkOf(this.#options.stage.theme), text: command }];
   }
 }
 

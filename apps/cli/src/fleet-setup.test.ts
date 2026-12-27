@@ -22,7 +22,7 @@ const RULES = {
   checks: [{ lookFor: 'No password is in the code.', name: 'secrets' }],
   split: 'Each lamp is one part.',
 };
-const PROPOSAL = { args: RULES, tool: 'save_room_rules' };
+const PROPOSAL = { args: RULES, tool: 'save_fleet_rules' };
 const QUESTION = 'Write these rules into .udon/config.yaml?';
 
 type Answers = Parameters<Desk['open']>[0];
@@ -30,7 +30,7 @@ type Answers = Parameters<Desk['open']>[0];
 async function propose(desk: Desk, answers: Answers): ReturnType<Desk['open']> {
   const screen = await desk.open([{ text: 'What hurts most?' }, PROPOSAL, ...answers]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room setup${ENTER}`);
+  await screen.press(`/fleet setup${ENTER}`);
   await screen.waitFor('What hurts most?');
   await screen.waitFor('What is next?');
   await screen.press(`passwords${ENTER}`);
@@ -44,7 +44,7 @@ test('writes the rules after a yes, and does not ask for them again', async () =
   await screen.press(CONTROL_R);
   await screen.waitFor('They are saved.');
   await screen.waitFor('What is next?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
 
   // The lead gets the rules, and no question stands in the way.
   await screen.waitFor('Each lamp is one part.');
@@ -65,14 +65,14 @@ test('keeps the rest of the file, with its comments', async () => {
 
 test('changes only its own part of the file', async () => {
   const desk = await createDesk();
-  const old = 'room: # old\n  split: By folder.\n  checks:\n    names: Short names.\n';
+  const old = 'fleet: # old\n  split: By folder.\n  checks:\n    names: Short names.\n';
   await desk.file(FILE).write(`# Top\n${old}\n${JOBS}`);
   await using screen = await propose(desk, [{ text: 'They are saved.' }]);
   await screen.press(CONTROL_R);
   await screen.waitFor('They are saved.');
 
   const text = await desk.file(FILE).text();
-  expect(text).toStartWith('# Top\nroom:\n  split: Each lamp is one part.');
+  expect(text).toStartWith('# Top\nfleet:\n  split: Each lamp is one part.');
   expect(text).toEndWith(JOBS);
   expect(text).not.toContain('Short names.');
 });
@@ -107,7 +107,7 @@ test('does not follow a link in place of the file', async () => {
 
   await using screen = await desk.open([{ repeat: 'messages' }]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room setup${ENTER}`);
+  await screen.press(`/fleet setup${ENTER}`);
 
   const shown = await screen.waitFor('.udon/config.yaml is a link');
   expect(shown).not.toContain('the key of the house');

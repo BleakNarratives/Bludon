@@ -145,9 +145,9 @@ function toCells(line: string): string {
 
 /** The lead works in the chat, so its last things are there. */
 export function readLead(items: readonly Item[]): readonly Piece[] {
-  // What was said before the room does not belong to it.
+  // What was said before the fleet does not belong to it.
   const start = items.findLastIndex(
-    (item) => item.kind === 'message' && item.text.startsWith('/room '),
+    (item) => item.kind === 'message' && item.text.startsWith('/fleet '),
   );
   return items
     .slice(Math.max(0, start))

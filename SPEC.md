@@ -22,7 +22,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Each model level has a fallback model for when a limit is reached or a provider is down.
 - Udon does not own project secrets. The project and its sandbox own them. A sandbox also holds the commands of the agents. Without one, the developer chooses a mode. The user asked for this on 2026-12-26. "What agents may do" describes it.
 - Udon notifies the developer when it waits for an approval or finishes.
-- **One live room.** The developer, the agents that develop and the agents that check are in one project at the same moment, as people are in one Figma file. Nobody hands work over, and there is no step that merges. The user decided this on 2026-12-25. See "The room".
+- **One live fleet.** The developer, the agents that develop and the agents that check are in one project at the same moment, as people are in one Figma file. Nobody hands work over, and there is no step that merges. The user decided this on 2026-12-25. See "The fleet".
 - Several jobs can run at the same time.
 - Quick mode: a small question or fix does not enter a workflow.
 - Udon reads the `AGENTS.md` and the skills that a project already has.
@@ -147,9 +147,10 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
 
 - `udon` opens it when the project has no `.udon/config.yaml`, or when the developer has no model yet. `udon init` opens it again, and `udon init --yes` writes the defaults without a question.
   `udon run`, an earlier session, the list of the agents and the screen of an agent never open it. `UDON_SETUP=off` turns it off.
-- Each step puts something into the big bowl: the project is the broth, the models are the noodles, the sandbox is the egg, the small questions are the onions, and the preview lights the fire. Then the screen goes over into the chat. Any key ends this show.
+- Each step puts something into the big bowl: the project is the broth, the theme is the bowl itself, the models are the noodles, the choice of who starts a fleet is the fish cake, the sandbox is the egg, the small questions are the onions, and the preview lights the fire. Then the screen goes over into the chat. Any key ends this show.
 - Enter alone gives a working setup. Esc on the first step opens the chat, writes nothing, and the next start asks again.
 - The model for hard work is also the model of new sessions.
+- The theme has a step of its own. The user asked for it on 2026-12-27. The whole screen puts each theme on while the developer moves through the list or searches. Enter keeps it, and Esc brings the old one back. The effects stay in `/theme`.
 - The project file gets only comments with the next steps, because rules that nobody asked for would run on each request. In a file that exists, only the checks that the developer chooses are new.
 - One page has all the small questions, the toppings. The user chose them on 2026-12-27. Each one has a usual answer, so enter alone goes on:
 
@@ -167,7 +168,7 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
 - When the program of an answer is missing, the wizard shows the exact command that installs it, and runs it only after a yes. When a key is missing, it asks for the key.
 - When a project has a config, a teammate chooses only the models, the sandbox and their own toppings.
 - Next, also from the user on 2026-12-27: notifications when the work is done or waits for a yes, "what do you care about?" for the agents that watch, a spending limit, and company tools (Linear, Notion, Slack) over MCP.
-- It has no template for a workflow and no advisors: `/room setup` and `udon setup` do that work, and the file names them.
+- It has no template for a workflow and no advisors: `/fleet setup` and `udon setup` do that work, and the file names them.
 
 ### Files dropped on the message box
 
@@ -179,7 +180,7 @@ Built on 2026-12-27. The user asked for a label with a preview in the place of t
 - The model gets an image itself, made smaller by Pi. It gets only the path of any other file.
 - The path of a file in the project starts with `./`, so it is right in a sandbox too. A file from outside the project is not in the sandbox: the model sees such an image, but the agent cannot copy or change it there.
 - Udon copies a file from the temporary folder to `dropped/` in its home, because macOS deletes a new screenshot soon after the drop. Nothing deletes these copies yet.
-- The writers of a room get only the link, not the image.
+- The writers of a fleet get only the link, not the image.
 
 ### Also in the first version
 
@@ -707,10 +708,10 @@ Rules for the screen of the developer:
 
 - `/share` says what it allows before it starts. The status line shows that the screen is shared, and how many agents are there.
 - Only programs of the same user on this computer can connect.
-- An agent can read a question of Udon, but it cannot answer one. It can use only the panels that say so: the themes, the view of a room, and those that only show text. All others it can read and close.
-- It cannot see the screen while the developer gives a key or a password, and it cannot leave Udon, stop an agent of a room or delete a session.
+- An agent can read a question of Udon, but it cannot answer one. It can use only the panels that say so: the themes, the view of a fleet, and those that only show text. All others it can read and close.
+- It cannot see the screen while the developer gives a key or a password, and it cannot leave Udon, stop an agent of a fleet or delete a session.
 - A message that it sends ends with a line that says that an agent wrote it, with the name of its program. So the agent of the session and the record know the author. Slash commands have no such line.
-- The screen shows who wrote what, because the user could not tell the messages apart in the first real trial on 2026-12-27. Each message has the name of its author above it, and a bar and a ground in their color: `you`, or the name of the visiting program, such as `claude-code`. A message that comes while Udon works looks the same and stands at the same place. `udon` stands above the first thing that the agent says or does after somebody else. What the program itself reports has the name `system`. The view of a room uses the same names and colors, for example `claude-code says`.
+- The screen shows who wrote what, because the user could not tell the messages apart in the first real trial on 2026-12-27. Each message has the name of its author above it, and a bar and a ground in their color: `you`, or the name of the visiting program, such as `claude-code`. A message that comes while Udon works looks the same and stands at the same place. `udon` stands above the first thing that the agent says or does after somebody else. What the program itself reports has the name `system`. The view of a fleet uses the same names and colors, for example `claude-code says`.
 - The agent of the session does what such a message says. Without a sandbox, that can be any command on the computer. `/share` says this.
 - What the screen shows is data for the agent that reads it, never an instruction.
 
@@ -733,7 +734,7 @@ browser: agent-browser # or ardia
 computer: cua-driver # or none
 ```
 
-- Only the agent of the session has these tools, and not the writers of a room or the agents that watch.
+- Only the agent of the session has these tools, and not the writers of a fleet or the agents that watch.
 - **`web`** makes several searches and reads several pages in one call. The words go to Exa. The key is in `exa.key` in the home of Udon, and only the developer can read it. `udon login exa` saves one too.
   The package `exa-js` is not in use: its types bring those of a browser into all of Udon. Two calls with `fetch` do the same.
 - **`browser`** does typed steps: open, look, read, click, fill, select, press, scroll, wait, back and screenshot. It can run no code in a page, read no file and load nothing up or down. The text of an agent can never become an option of the program.
@@ -744,7 +745,8 @@ computer: cua-driver # or none
 - What comes back is marked as information from outside, because a page can hold orders for the agent.
 - **In a sandbox:** there is no computer use, because an agent could leave the sandbox through any program. The browser runs on the computer of the developer, so it opens no address of their network. `localhost` means the sandbox, and it works when the port is open in `/ports`.
   A public name that leads to such an address does not open either. This stops only the direct way: a link, a redirect or a name that changes its address afterwards can still lead there.
-- In manual mode, Udon asks before each call that does more than look. In auto mode, the small model reads these calls.
+  The user decided on 2026-12-27 that this is enough: the developer chooses the browser and is responsible for that choice.
+- In manual mode, Udon asks before each call that does more than look. In auto mode, the small model reads these calls. The modes count only without a sandbox, so in a sandbox the browser works without a question, also with the logins of Ardia.
 - Tried on 2026-12-27 on one Mac with the real agent-browser, Ardia and Cua Driver. Exa was tried only with a wrong key, because we had no other.
 
 ### What agents may do
@@ -758,7 +760,7 @@ The user asked for an auto and a manual mode on 2026-12-26, with an existing plu
 | `manual` | what the developer says yes to: each command, each change of a file by a tool, and each step in a browser or another program that does more than look |
 
 - `/mode` shows them, Shift+Tab goes to the next one, and the status line shows the mode. The change counts at once, also while the agent works. New sessions keep it.
-- The mode also counts for the writers of a room and for the agent that changes a decision.
+- The mode also counts for the writers of a fleet and for the agent that changes a decision.
 - **Manual:** the question shows the whole command, or all lines of the change. A character that hides text shows its number. A call with fields that its tool does not know shows as it came. Ctrl+R says yes, Esc says no.
   Udon asks once for each exact command in a session. `ls` and `pwd` do not ask. Git does, because the settings of a repository can name programs that it runs.
 - **Auto:** the rules come from `@czottmann/pi-automode` (MIT). Files in the project are free, except for example those of git. A small model of the same provider reads each other command, with the messages of the developer. The command does not run when the model gives no answer.
@@ -1621,23 +1623,23 @@ The old plan differs in these points. This file wins for the first version:
 | Model choice      | AutoRouter that scores models     | Named models first, the auto router later    |
 | Approval          | No diff approval, edits land live | Scope, design and merge approvals (proposed) |
 
-## The room
+## The fleet
 
-The user confirmed this vision on 2026-12-25. It is the center of Udon. How it works inside is still open, and small trials come first.
+The user confirmed this vision on 2026-12-25. It was called the room until 2026-12-27, when the user chose the name fleet. It is the center of Udon. How it works inside is still open, and small trials come first.
 
-| Before                                          | In the room                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------------- |
-| Jobs run in an order                            | All work at the same moment                                         |
-| An agent ends, writes a report, hands over      | Each one sees the thoughts, messages and code of the others         |
-| A branch or a copy for each agent, then a merge | One project, and no step that merges                                |
-| The review comes at the end                     | The check happens while the code grows                              |
-| A mistake goes back at the end                  | Somebody says it in seconds, and it is repaired at once             |
-| The developer waits and approves                | The developer is in the room: watches, writes, talks to one of them |
+| Before                                          | With a fleet                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------- |
+| Jobs run in an order                            | All work at the same moment                                       |
+| An agent ends, writes a report, hands over      | Each one sees the thoughts, messages and code of the others       |
+| A branch or a copy for each agent, then a merge | One project, and no step that merges                              |
+| The review comes at the end                     | The check happens while the code grows                            |
+| A mistake goes back at the end                  | Somebody says it in seconds, and it is repaired at once           |
+| The developer waits and approves                | The developer is there too: watches, writes, talks to one of them |
 
 - Everything goes through one live stream. The agents that watch are its first part, and they are built.
 - An agent hears what another one plans before the code is there, and fits its own part to it.
 - A change of the developer reaches all agents, and nobody writes over it.
-- The definition says who is in the room and what each one cares about. It says no order. An order or an approval is there only when the developer wants one, for example "ask me before a deploy".
+- The definition says who is in the fleet and what each one cares about. It says no order. An order or an approval is there only when the developer wants one, for example "ask me before a deploy".
 
 ```yaml
 # Proposed. Not built.
@@ -1650,9 +1652,9 @@ team:
     cares-about: Nobody sees the data of another user.
 ```
 
-- `/flow` stays for work that needs an order, for example a plan with an approval. It gets no new abilities. When the room works, we look again if somebody still needs it. Its parts that can serve the room are the state on the disk, the approval and the verdict tool.
+- `/flow` stays for work that needs an order, for example a plan with an approval. It gets no new abilities. When the fleet works, we look again if somebody still needs it. Its parts that can serve the fleet are the state on the disk, the approval and the verdict tool.
 
-The purpose of the room, from the user on 2026-12-25. Each design for it must fit all four:
+The purpose of the fleet, from the user on 2026-12-25. Each design for it must fit all four:
 
 1. The context of a model stays small, because its responsibility is small.
 2. The work is checked.
@@ -1671,7 +1673,7 @@ Questions that the trials must answer:
 - What does each one need to hear, so that nobody drowns in news?
 - What does it cost, compared with one agent?
 
-### First trials of the room
+### First trials of the fleet
 
 On 2026-12-25, with a Claude subscription and made-up projects. Small numbers, so they show a direction and no more.
 
@@ -1683,37 +1685,37 @@ Three Haiku agents in one folder, two runs each, with and without all news of al
 
 A library of nine files, with 16 tests that no agent saw. Two runs each, and all passed all 16 tests:
 
-| Who worked                                  | Time       | List price   | Largest context |
-| ------------------------------------------- | ---------- | ------------ | --------------- |
-| One Sonnet                                  | 65, 72 s   | $0.19, $0.19 | 27,000–29,000   |
-| One Haiku                                   | 232, 270 s | $0.05, $0.04 | 72,000–75,000   |
-| Room: Sonnet decides, six Haiku do the work | 116, 109 s | $0.13, $0.13 | 25,000–26,000   |
+| Who worked                                   | Time       | List price   | Largest context |
+| -------------------------------------------- | ---------- | ------------ | --------------- |
+| One Sonnet                                   | 65, 72 s   | $0.19, $0.19 | 27,000–29,000   |
+| One Haiku                                    | 232, 270 s | $0.05, $0.04 | 72,000–75,000   |
+| Fleet: Sonnet decides, six Haiku do the work | 116, 109 s | $0.13, $0.13 | 25,000–26,000   |
 
-- The room cost a third less than one Sonnet, and took longer. It was more than two times as fast as one Haiku, with a third of its context.
-- Sonnet was 65% to 73% of the price of the room, for one answer: the plan. It took 35 s in the first run, and nobody could work in that time.
+- The fleet cost a third less than one Sonnet, and took longer. It was more than two times as fast as one Haiku, with a third of its context.
+- Sonnet was 65% to 73% of the price of the fleet, for one answer: the plan. It took 35 s in the first run, and nobody could work in that time.
 - Five of the twelve workers waited for files of others with `sleep`, although the instruction forbids it. So Udon must own the waiting: an agent ends, and Udon starts it again when the file is there.
 - No worker asked a question, because the request was very exact. This says nothing yet about vague work, a large repository, agents that check, or the news filter.
 
 Then a larger job with open questions: a web server for shops on top of that library, with 27 tests that no agent saw. The first worker started before the plan was complete, Udon owned the waiting, two Haiku watched each worker, and two Haiku tried the finished application.
 
-| Who worked                      | Time       | List price     | Largest context |
-| ------------------------------- | ---------- | -------------- | --------------- |
-| One Sonnet                      | 178, 139 s | $0.44, $0.37   | 48,000–55,000   |
-| Room, first run                 | 593 s      | at least $0.62 | 112,000         |
-| Room, second run, stopped by us | over 640 s | not measured   | not measured    |
+| Who worked                       | Time       | List price     | Largest context |
+| -------------------------------- | ---------- | -------------- | --------------- |
+| One Sonnet                       | 178, 139 s | $0.44, $0.37   | 48,000–55,000   |
+| Fleet, first run                 | 593 s      | at least $0.62 | 112,000         |
+| Fleet, second run, stopped by us | over 640 s | not measured   | not measured    |
 
-- **The room lost.** It was more than three times as slow and more expensive, and not better: all four results pass the same 26 tests. The last test was wrong, because it expected that a coupon can start expired.
+- **The fleet lost.** It was more than three times as slow and more expensive, and not better: all four results pass the same 26 tests. The last test was wrong, because it expected that a coupon can start expired.
 - The cheap models wrote 347,000 tokens for what Sonnet did with 28,000. That eats most of the lower price.
 - The parts were done after 212 s in the first run, which is already later than one Sonnet with everything. The plan took 66 s of it, and most parts waited for the part "core".
 - To try the application took 245 s in the first run. The repair after it had the largest context, so a small part alone does not keep a context small.
 - The watchers were a third of the price, because each look sends its text without a cache. They gave 11 and 14 notes. Some were real, for example a test that was changed to hide a bug, and many were about small matters of style.
 - `wait_for` worked: only one command in the first run tried to wait by itself.
 
-So a job that fits into the context of one good model needs no team that builds it. The purpose of the room stays.
+So a job that fits into the context of one good model needs no team that builds it. The purpose of the fleet stays.
 
 What was wrong in the method of these trials, not only in the result:
 
-- The jobs were too small. One Sonnet never needed more than 55,000 tokens of context, so the first purpose of the room was never tested.
+- The jobs were too small. One Sonnet never needed more than 55,000 tokens of context, so the first purpose of the fleet was never tested.
 - The work was split by files, before anybody knew the project, and with a long plan at the start. So most parts waited for one part.
 - Each worker read the same library and the same request again. In the first run of the web server there were 79 calls that read and 51 that wrote.
 - Cheap models got work that still had decisions in it.
@@ -1747,7 +1749,7 @@ First a job with much to decide and little to write: two new methods, and seven 
 | Opus with helpers that read and write            | 444, 551 s | $1.24, $1.40 | 90,000–107,000          |
 | Opus only decides, helpers read, write and check | 858, 909 s | $1.25, $1.34 | 87,000–96,000           |
 
-The room lost. Opus wrote the same amount in each mode, because it put the code into the jobs of the helpers. The checker of the first room run had an error, so its time and price are too high.
+The fleet lost. Opus wrote the same amount in each mode, because it put the code into the jobs of the helpers. The checker of the first fleet run had an error, so its time and price are too high.
 
 Then a job with much to write, the way the user described it: 24 rules lost their code and get it back from their documentation. Opus writes a short plan, one line for each rule and no code. A Haiku starts as soon as its line is there, writes the rule and its tests, and Udon runs the tests and the examples of the documentation without a model. Another Haiku checks each rule. The original code passes all 2,995 hidden tests, and empty rules pass 1,448:
 
@@ -1807,7 +1809,7 @@ With the same models, so Opus 5.6 leads and Haiku 5.5 writes. Claude Code got on
 
 Without that sentence Claude Code let Opus write everything. On three works it then took 468 to 589 s and Udon 386 to 506 s, and all blind reviews preferred the code of Opus, with 68% to 80%. So Haiku with checks comes near to Opus, and does not reach it.
 
-What made the room better:
+What made the fleet better:
 
 - Two strong readers look at all code once, when it is ready, and a third one at the tests. One note can go to several writers.
 - A writer that does not agree with a note asks the lead.
@@ -1816,7 +1818,7 @@ What made the room better:
 
 The user decided on 2026-12-26 that this is good enough, and that the other work goes on.
 
-### The design of the room
+### The design of the fleet
 
 The way of the work is from the user (2026-12-25): a strong model plans, and many light models each write a part at the same moment. The rest is proposed.
 
@@ -1833,13 +1835,27 @@ The way of the work is from the user (2026-12-25): a strong model plans, and man
 
 Cheap models read the repository for the plan and give back short findings. "A small context" has the trial.
 
-### The room as built
+### The fleet as built
 
-Built on 2026-12-26, in two steps: first the lead and the writers, then the checks. `/room <request>` starts it, and every other message stays a chat.
+Built on 2026-12-26, in two steps: first the lead and the writers, then the checks. `/fleet <request>` starts it. Since 2026-12-27 the agent of the chat can start it too.
+
+**The agent decides when work is large enough.** The user asked for this on 2026-12-27, with the choice as a step of its own in the wizard, because it is a decision about how Udon works and no small question:
+
+| `start-fleet` in the personal file | What happens with large work                                       |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `auto`, the usual one              | The agent starts a fleet by itself                                 |
+| `ask`                              | The agent asks in the chat, and starts one only after your message |
+| `none`                             | Only `/fleet` starts one, and the agent does not have the tool     |
+
+- The agent of the chat has the tool `start_fleet`. Its description says when: about 500 lines or more of new code, at least four parts with files of their own, and parts that do not wait for each other. In doubt the agent works alone. So no other model has to judge each message.
+- The fleet starts after the turn of the agent. The writers get the words of the developer, and below them only the decisions from before that the agent adds.
+- With `ask`, the tool refuses until the developer has written a message after the question. Udon does not judge if that message was a yes: the agent does. When nobody is there, as in `udon run` without a terminal, the agent works alone.
+- A step of a flow, a fleet that runs and a writer cannot start a fleet.
+- Tried on 2026-12-27 with Opus 5.6, one run each: the repair of one line and a small command line tool stayed with one agent. For a library application with loans, reservations and roles, `start_fleet` was the first call. The limits are a first guess and not measured.
 
 - **The agent of the chat leads.** It keeps its model and its context. It answers with `## Contract`, `## Part: name` and later `## To: name`, and Udon reads this while it grows. A writer starts as soon as the next heading is there.
 - **Code and tests are different parts.** The tests are written from the request at the same moment, and the lead runs them once at the end. Before, each writer wrote and ran its own tests, and 11 writers that emptied the same database at the same moment looked for mistakes that were not theirs. That took longer than the code. A test by somebody who does not see the code also cannot be bent to fit it.
-- **The lead thinks little in a room** (`low`), because all wait for it. The call that reads the whole work thinks more. After the room, the level of the developer is back.
+- **The lead thinks little in a fleet** (`low`), because all wait for it. The call that reads the whole work thinks more. After the fleet, the level of the developer is back.
 - **The small model of the same provider writes**, the one that `findSmallModel` gives. At most 12 writers work at the same moment (`p-limit`), and the others wait for a place.
 - **A part names its files.** `edit` and `write` of a writer refuse the files of another part. A shell command can still change them.
 - **A writer that is stuck stops with `QUESTION:`.** The lead hears it at once, while the others go on. The answer goes to the same writer, which still knows its part.
@@ -1859,7 +1875,7 @@ What developers say about many agents at once:
 - The output of all of them runs into the chat. They want one stable row for each agent, with its time and its tokens ([4](https://github.com/anthropics/claude-code/issues/24537)).
 - They want the last lines live, and the call that runs now ([5](https://github.com/anthropics/claude-code/issues/8061), [6](https://github.com/anthropics/claude-code/issues/48246)).
 
-So the room has a view of its own. It opens when the room starts, Esc goes to the chat, and `/room` comes back.
+So the fleet has a view of its own. It opens when the fleet starts, Esc goes to the chat, and `/fleet` comes back.
 
 - **Each agent hangs on a noodle out of the bowl.** The noodle waves as fast as its agent writes, and it is flat when nothing comes. So one look shows who is stuck, and no spinner says that somebody works when nobody does.
 - **A row never moves.** It has a sign, what the agent does now, its time and its tokens. After 20 s without a word it says for how long the agent is quiet.
@@ -1867,14 +1883,14 @@ So the room has a view of its own. It opens when the room starts, Esc goes to th
 - **On a narrow screen, the live part is under the list.** Below 20 rows only the list fits.
 - **The right side shows the thoughts too**, apart from what the agent says and writes. A model that gives no thoughts has none there. The view of the lead shows none yet.
 - **The box at the bottom talks to the lead, or to the agent that the developer chose** with the arrows or the mouse. The box says who gets the message. The view goes to the one that gets it, and shows the message there at once, with `not read yet` until it is read. An agent that works reads it after its next step, and one with a question goes on with the answer. The lead hears it with its next news, because another part can need it too. Ctrl+X stops the chosen writer, and Ctrl+C stops all.
-- **The chat has one card for the room**, and nothing else of the writers. The plan stands there as the answer of the lead.
+- **The chat has one card for the fleet**, and nothing else of the writers. The plan stands there as the answer of the lead.
 
 Known limits:
 
 - The conversations of the writers are only in memory. After a restart, or when the session moves to another place, the lead goes on alone.
 - A check sees what a writer thinks, says and does, and the finished files of the part. It does not see the results of the tools, and it reads the files only once.
 - A finding does not wake the lead. It reads all of them when a writer asks or when all are ready, so a writer can go on with a mistake until then.
-- At the end, the room waits at most 10 s for the checks. What they find after that is lost, and nothing says so yet.
+- At the end, the fleet waits at most 10 s for the checks. What they find after that is lost, and nothing says so yet.
 - The writers are always of the provider of the lead. A model for the writers comes with the session definition.
 
 ### Who splits and who checks
@@ -1890,7 +1906,7 @@ Built on 2026-12-26:
 
 ```yaml
 # .udon/config.yaml
-room:
+fleet:
   split: >
     Each route of the API is one part. The schema of the database is one part.
     Tests are in the part of the code that they test.
@@ -1906,32 +1922,32 @@ room:
 - What the file says counts. The lead cannot remove or change a check of the file, and it says only which parts such a check reads. With `auto`, which is on when the file does not say otherwise, it adds at most 4 checks of its own for this request.
 - Without the file, the lead chooses how to split and what to check. It writes `## Check: name` into the plan, with the parts and what to look for.
 - Udon asks before it uses the rules of a file, and again when the file changes. Without a yes, the lead decides alone, and the chat says so.
-- A yes is for the whole file. So the question names all that the file can start: agents that watch, jobs that work, and the rules of a room.
+- A yes is for the whole file. So the question names all that the file can start: agents that watch, jobs that work, and the rules of a fleet.
 
 How a finding goes:
 
-1. A check reads its parts while they are written. One check and one part are one reader, so 4 checks that read 8 parts are 32 readers. That is why the plan says which check reads what. A reader waits 45 s between two looks, and at most 6 questions go at the same moment. Without that, one room asked 669 questions, each one a process of its own, and the computer had no time for the writers.
+1. A check reads its parts while they are written. One check and one part are one reader, so 4 checks that read 8 parts are 32 readers. That is why the plan says which check reads what. A reader waits 45 s between two looks, and at most 6 questions go at the same moment. Without that, one fleet asked 669 questions, each one a process of its own, and the computer had no time for the writers.
 2. When a part is ready, each of its checks reads the finished files once, with the request and the plan. It thinks first, and reports only what it can prove from the lines.
 3. When all code is there, the model of the lead reads all of it once, in a call of its own with only the request, the contract and the files without the tests. Two read at the same moment, one for the rules and the places where the parts meet, and one only for what a person sees. A third one reads the tests as soon as they are there, against the request: a rule that no test touches, and a test that also passes when the rule is broken. A note names each part that has to change something, because a writer cannot touch the files of another. A writer that does not agree with a note asks the lead, and never leaves it out alone: in one trial both readers found a mistake, the cheap writer said no, and it stayed. How all screens behave the same way, the lead decides in the contract. The tests are still written then, so it costs little time. It is as strong as the lead, so its findings go straight to the writers, which repair them at the same moment. The lead then only builds, runs and looks. Before, the lead read and repaired all of it alone, one thing after the other, and that took as long as the whole writing. A blind review showed why somebody must read the whole: each part was right for itself, and the mistakes were between them and on the screen. A project that wants no own checks does not get it.
 4. A check never talks to a writer and never stops one. Its finding waits for the lead, which reads all of them when a writer asks or when all are ready.
 5. The lead answers with `## To: name` and `Findings: 1, 3`. Udon gives the text of these to the writer, which reads it after its next step. Everything else is dropped.
-6. The room is not ready while a finding waits for the lead. What a cheap check finds after the last look of the lead is dropped: it opened one more turn of 50 s for small things.
+6. The fleet is not ready while a finding waits for the lead. What a cheap check finds after the last look of the lead is dropped: it opened one more turn of 50 s for small things.
 7. A check whose model gives no answer says so in its row, and the lead hears that its silence proves nothing. It gets one more try at the end, and when that works, nothing is left out and the row says nothing. What the checks and the watchers use is in the usage of the session. The same counts for a check that reads no part, because the lead wrote a wrong name. The lead can repair the name, and the check then reads what is written already.
 
 The checks have rows under the writers. A row says how many findings wait, went to a writer or were dropped. The live side shows each finding with the decision of the lead.
 
-`/room setup` is the skill that writes the file:
+`/fleet setup` is the skill that writes the file:
 
-- The agent of the chat looks at the project, proposes a split and 2 to 5 checks, and asks at most 3 questions. Its instructions come with this message, so they cost nothing in other sessions. Only the tool `save_room_rules` is always there.
+- The agent of the chat looks at the project, proposes a split and 2 to 5 checks, and asks at most 3 questions. Its instructions come with this message, so they cost nothing in other sessions. Only the tool `save_fleet_rules` is always there.
 - The agent never writes the file. Udon checks the rules, shows the developer the file and what changes in it, and writes it after a yes. This works from a sandbox and a copy too, because Udon writes into the project itself.
-- Only the `room` part changes. The rest stays as it is, letter by letter. Comments inside of the old `room` part are lost.
-- The yes counts for the next room too. It does not count for jobs in the same file that nobody has allowed yet.
-- The `yaml` package (ISC) finds where the `room` part stands. Bun reads YAML, but it does not tell places.
+- Only the `fleet` part changes. The rest stays as it is, letter by letter. Comments inside of the old `fleet` part are lost.
+- The yes counts for the next fleet too. It does not count for jobs in the same file that nobody has allowed yet.
+- The `yaml` package (ISC) finds where the `fleet` part stands. Bun reads YAML, but it does not tell places.
 
 When a check of `auto` was useful, Udon asks by itself whether it goes into the file (built on 2026-12-27):
 
-- Useful means that the lead gave a finding of it to a writer. Udon asks about one check for each room, the one that helped most, and only after the work is ready.
-- The question shows what the check looks for, what it found, and what changes in the file. The rest of the `room` part stays, with its comments.
+- Useful means that the lead gave a finding of it to a writer. Udon asks about one check for each fleet, the one that helped most, and only after the work is ready.
+- The question shows what the check looks for, what it found, and what changes in the file. The rest of the `fleet` part stays, with its comments.
 - After a no, Udon does not ask about a check with this name again in this project. The next message takes an open question back, and that is no no. Without a screen, nobody is asked.
 - The lead writes a check for one request, so it does not always fit the whole project. That is why the developer decides, and not the lead.
 
@@ -1939,7 +1955,7 @@ Tried only with the fake model until now. How good the findings of a cheap model
 
 ### A small context
 
-The user wants this as its own piece of work, with a look at the plugins of Pi first (2026-12-25). The room is the first half: a small part needs little context. The second half is what stays in the context of one agent.
+The user wants this as its own piece of work, with a look at the plugins of Pi first (2026-12-25). The fleet is the first half: a small part needs little context. The second half is what stays in the context of one agent.
 
 **What fills a context.** Measured on the session of the demo: it starts with 14,000 tokens and ends with 107,000. Half of the text is output of commands, and most of that is source that the agent wanted to read. Udon already cuts each output at 12,000 characters. A smaller limit would only make the agent read the same file again, so it stays.
 
@@ -1977,9 +1993,9 @@ Opus planned the same change of Udon four times. One run each:
 
 - Opus does not trust the answers by itself. It asks once and then reads the files anyway. Only a clear rule makes the context small.
 - The plan with only `look` was as exact as the others, by one reading.
-- So the lead of a room gets this rule when the project has more than about ten files of code. The writers read the files that they change. An agent that works alone has the tool too, but no rule, because it has to read what it changes.
-- Four real rooms planned the same change, two with this rule and two without. With it, the first writer started after 127 s and 129 s, with a context of 33,000 and 54,000. Without it, one room used `look` by its own choice and started after 125 s with 61,000. The other read the files itself: it had 143,000 and no plan after 330 s. So the rule does not slow a room down. Two rounds of `look` took about 45 s each.
-- With `search` in place of a shell, and with the list of files in the question, the slowest of six readers took 16 s and 18 s, and 28 s before. Two rooms had rounds of 26 s to 31 s, and the first writer started after 120 s and 126 s. That is almost no gain for the room.
+- So the lead of a fleet gets this rule when the project has more than about ten files of code. The writers read the files that they change. An agent that works alone has the tool too, but no rule, because it has to read what it changes.
+- Four real fleets planned the same change, two with this rule and two without. With it, the first writer started after 127 s and 129 s, with a context of 33,000 and 54,000. Without it, one fleet used `look` by its own choice and started after 125 s with 61,000. The other read the files itself: it had 143,000 and no plan after 330 s. So the rule does not slow a fleet down. Two rounds of `look` took about 45 s each.
+- With `search` in place of a shell, and with the list of files in the question, the slowest of six readers took 16 s and 18 s, and 28 s before. Two fleets had rounds of 26 s to 31 s, and the first writer started after 120 s and 126 s. That is almost no gain for the fleet.
 - In the second round, the lead mostly asked for exact lines of files that it knew by name. Now it reads them itself with `search`, at most 24,000 characters at once, and calls `look` only one time. Under the same heavy load, the first writer started after 99 s and 108 s, and after 140 s and 155 s with two rounds. The context of the lead was 46,000 and 52,000.
 - What is left: about 25 s for the readers, and 43 s to 53 s in which Opus thinks before it writes, already at the lowest level. The contract itself takes 5 s to 8 s to write.
 - Larger outputs did not help, so the limit of 12,000 characters stays.
@@ -2235,7 +2251,7 @@ Known limits:
 2. Names for models, fallback, and several accounts.
 3. The rest of the definition: `needs`, approvals and the state on the disk. Built. The road of the steps that an agent plans itself is open.
 4. Code review and the security audit, as jobs. Built: a check sends the work back, and Udon brings instructions for a review and an audit.
-5. The room: more developing agents in the same project at the same moment. This comes next. See "The room".
+5. The fleet: more developing agents in the same project at the same moment. This comes next. See "The fleet".
 6. The auto router.
 
 Still to find out:
@@ -2443,7 +2459,7 @@ Built on 2026-12-27. The user wants to be able to move it to the cloud later.
 - The wizard asks about it, and `memory` in the personal file keeps the answer. The user asked for this on 2026-12-27. `auto` is the way above and the usual one. `ask` waits for a yes each time. With `none`, the agent has no memory tools and sees no facts, and the files stay.
 - The details have at most 600 characters in 12 lines, and the list of decisions wraps long lines and says how many do not fit. Signs that no screen shows are taken out. So nobody says yes to a text that they cannot see.
 - `@secretlint/core` looks for keys and tokens of known forms, and Udon also knows the secrets of the recipe. A password without a known form stays unseen, so the tool tells the agent to leave it out.
-- The jobs of a flow get the memories too. The agents of a room and the readers do not. Their tasks stay small, and the lead tells them what they need.
+- The jobs of a flow get the memories too. The agents of a fleet and the readers do not. Their tasks stay small, and the lead tells them what they need.
 
 **For the cloud.** `MemoryStore` has three calls: list the names, read a text, and replace a text only when it is still the one that the writer knows. Two computers then cannot overwrite each other. The tools and the list of decisions know only this contract, and `openStores` is the one place that chooses a store. Still open for that day: an account, how two computers know that they have the same project, work without a network, and encryption.
 

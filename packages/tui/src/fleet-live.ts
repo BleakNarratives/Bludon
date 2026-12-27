@@ -3,8 +3,8 @@ import type { OptimizedBuffer, RenderContext } from '@opentui/core';
 import type { Piece } from '@udon/events';
 
 import { Brush } from './brush.ts';
-import { describePieces } from './room-pieces.ts';
-import type { RoomRow } from './room-words.ts';
+import { describePieces } from './fleet-pieces.ts';
+import type { FleetRow } from './fleet-words.ts';
 import { STRENGTH } from './theme.ts';
 import type { Theme } from './theme.ts';
 
@@ -16,24 +16,24 @@ const TICKS_IN_BLINK = 8;
 const HALF = 0.5;
 const GAP = 2;
 
-export interface RoomLiveState {
+export interface FleetLiveState {
   readonly files: readonly string[];
   readonly now: number;
   readonly pieces: readonly Piece[];
-  readonly row: RoomRow;
+  readonly row: FleetRow;
 }
 
 /** What one agent thinks, says and writes, while it does it. */
-export class RoomLive extends Renderable {
+export class FleetLive extends Renderable {
   #theme: Theme;
-  #state: RoomLiveState | undefined;
+  #state: FleetLiveState | undefined;
 
   public constructor(context: RenderContext, theme: Theme) {
     super(context, { flexGrow: 1, flexShrink: 1, height: '100%' });
     this.#theme = theme;
   }
 
-  public show(state: RoomLiveState): void {
+  public show(state: FleetLiveState): void {
     this.#state = state;
     this.requestRender();
   }
@@ -67,7 +67,7 @@ export class RoomLive extends Renderable {
   }
 }
 
-function drawHead(brush: Brush, { files, row }: RoomLiveState): void {
+function drawHead(brush: Brush, { files, row }: FleetLiveState): void {
   const { hint, name, role, sign } = row;
   const after = brush.write([0, 0], `${sign} `, { isBold: true, role });
   brush.write([after, 0], name, { isBold: true });
@@ -75,7 +75,7 @@ function drawHead(brush: Brush, { files, row }: RoomLiveState): void {
   brush.write([GAP, 1], files.join('  '), { strength: STRENGTH.faint });
 }
 
-function drawPieces(brush: Brush, { now, pieces }: RoomLiveState): void {
+function drawPieces(brush: Brush, { now, pieces }: FleetLiveState): void {
   const lines = describePieces(pieces, brush);
   const last = pieces.at(-1);
   const isWriting = last?.isOpen === true && last.kind !== 'developer';

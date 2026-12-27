@@ -6,7 +6,7 @@ import { ENTER, findScreen, findText, share, startAgent } from './share.fixture.
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
 
-const ROOM = `## Contract
+const FLEET = `## Contract
 A lamp has a color.
 
 ## Part: lamp
@@ -51,16 +51,16 @@ test.each([
   await expect(screen.waitUntilGone(shows)).resolves.toContain('What should we make?');
 });
 
-test('what an agent writes in the view of a room says who wrote it', async () => {
+test('what an agent writes in the view of a fleet says who wrote it', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([
-    { text: ROOM },
+    { text: FLEET },
     { does: { text: 'a red lamp '.repeat(300), tokensPerSecond: 60 }, part: 'lamp' },
   ]);
   await using agent = await startAgent(desk);
   await share(screen);
   const id = await findScreen(agent);
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('ctrl+x stops lamp');
 
   await agent.call('use_screen', { id, steps: [{ type: 'paint it red' }, { press: 'enter' }] });

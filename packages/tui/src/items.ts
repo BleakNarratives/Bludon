@@ -1,4 +1,4 @@
-import type { Check, Decision, Flow, Room } from '@udon/events';
+import type { Check, Decision, Fleet, Flow } from '@udon/events';
 
 export interface Call {
   readonly target: string;
@@ -77,9 +77,9 @@ export interface FlowCard {
 }
 
 /** Many agents at work on one request. */
-export interface RoomCard {
-  readonly kind: 'room';
-  readonly room: Room;
+export interface FleetCard {
+  readonly kind: 'fleet';
+  readonly fleet: Fleet;
 }
 
 export interface LiveCall {
@@ -104,11 +104,11 @@ export type Item =
   | Answer
   | CheckCard
   | DecisionCard
+  | FleetCard
   | FlowCard
   | JobLine
   | Message
   | Note
-  | RoomCard
   | WatchCard;
 
 /** A message that the agent has not read yet. */

@@ -10,7 +10,7 @@ import { createSections } from './sections.ts';
 import { TextPanel } from './text-panel.ts';
 
 /** The engine knows it only by these words. */
-const SETUP = '/room setup';
+const SETUP = '/fleet setup';
 const SECTIONS = [
   {
     lines: [

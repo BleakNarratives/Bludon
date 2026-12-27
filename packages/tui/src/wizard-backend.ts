@@ -31,8 +31,12 @@ export interface Topping {
 export interface WizardChoices {
   /** Missing when no model is connected yet. */
   readonly levels: Levels | undefined;
+  /** The id of the answer to who starts a fleet. */
+  readonly fleet: string;
   /** Null when Udon decides where a session works. */
   readonly place: string | null;
+  /** The name of the theme. Missing when it stays as it is. */
+  readonly theme?: string;
   /** The id of the answer to each topping. What is missing stays as it is. */
   readonly toppings: Readonly<Record<string, string>>;
 }
@@ -60,6 +64,8 @@ export interface WizardBackend extends Pick<
   readonly asksAboutProject: boolean;
   /** As the last session left them. */
   readonly settings: unknown;
+  /** Who starts a fleet for large work. */
+  readonly fleet: Pick<Topping, 'choices' | 'chosen'>;
   /** Where the project works now. */
   readonly place: string | null;
   /** The best guess, with this model for the hard work. Nothing when no model is connected. */

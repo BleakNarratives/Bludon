@@ -1,17 +1,17 @@
 import { setTimeout } from 'node:timers/promises';
 
-import type { RoomFinding, RoomPart, UdonEvent, Usage } from '@udon/events';
+import type { FleetFinding, FleetPart, UdonEvent, Usage } from '@udon/events';
 import pLimit from 'p-limit';
 
+import { FleetChecks } from './fleet-checks.ts';
+import type { FleetChecksOptions } from './fleet-checks.ts';
+import { readFiles, readOrderText } from './fleet-sections.ts';
+import type { Section } from './fleet-sections.ts';
+import { writeOrder, writePart, writeRepair, writeTask } from './fleet-text.ts';
+import type { LeadNews, WriterNews } from './fleet-text.ts';
+import { FleetWriter } from './fleet-writer.ts';
 import type { WriterOptions } from './open-writer.ts';
 import { isTestPart, readPart, readParts } from './part-review.ts';
-import { RoomChecks } from './room-checks.ts';
-import type { RoomChecksOptions } from './room-checks.ts';
-import { readFiles, readOrderText } from './room-sections.ts';
-import type { Section } from './room-sections.ts';
-import { writeOrder, writePart, writeRepair, writeTask } from './room-text.ts';
-import type { LeadNews, WriterNews } from './room-text.ts';
-import { RoomWriter } from './room-writer.ts';
 
 /** More at once would only wait for the provider and for the computer. */
 const MAX_WRITERS = 12;
@@ -19,18 +19,18 @@ const MAX_WRITERS = 12;
 const SETTLE_MS = 10_000;
 
 export interface TeamOptions extends WriterOptions {
-  readonly checks: Omit<RoomChecksOptions, 'onChange' | 'onWholeNotes'>;
+  readonly checks: Omit<FleetChecksOptions, 'onChange' | 'onWholeNotes'>;
   readonly onChange: () => void;
   readonly onEvent: (event: UdonEvent) => void;
   readonly request: string;
 }
 
 /** The agents that write the parts of one request at the same moment. */
-export class RoomTeam {
+export class FleetTeam {
   readonly #options: TeamOptions;
-  readonly #checks: RoomChecks;
+  readonly #checks: FleetChecks;
   readonly #limit = pLimit(MAX_WRITERS);
-  readonly #writers = new Map<string, RoomWriter>();
+  readonly #writers = new Map<string, FleetWriter>();
   /** The parts whose question the lead knows. */
   readonly #asked = new Set<string>();
   /** The parts whose files the checks have read. */
@@ -50,7 +50,7 @@ export class RoomTeam {
 
   public constructor(options: TeamOptions) {
     this.#options = options;
-    this.#checks = new RoomChecks({
+    this.#checks = new FleetChecks({
       ...options.checks,
       onChange: this.#change,
       onWholeNotes: this.#repair,
@@ -58,11 +58,11 @@ export class RoomTeam {
   }
 
   /** What the agents see that read along. */
-  public get checks(): Pick<RoomChecks, 'checks' | 'dropLate' | 'findings' | 'whole'> {
+  public get checks(): Pick<FleetChecks, 'checks' | 'dropLate' | 'findings' | 'whole'> {
     return this.#checks;
   }
 
-  public get parts(): readonly RoomPart[] {
+  public get parts(): readonly FleetPart[] {
     return [...this.#writers.values()].map(({ part }) => part);
   }
 
@@ -101,7 +101,7 @@ export class RoomTeam {
     if (kind === 'contract') {
       this.#contract = text;
     } else if (kind === 'check') {
-      // The room goes on until such a check has read it.
+      // The fleet goes on until such a check has read it.
       this.#orders += this.#checks.take(name, text) ? 1 : 0;
     } else if (kind === 'part') {
       this.#start(name, text);
@@ -196,7 +196,7 @@ export class RoomTeam {
     return !this.isReady;
   }
 
-  #listOpenQuestions(): readonly RoomWriter[] {
+  #listOpenQuestions(): readonly FleetWriter[] {
     return [...this.#writers.values()].filter(
       ({ part }) => part.state === 'asks' && !this.#asked.has(part.name),
     );
@@ -211,7 +211,7 @@ export class RoomTeam {
     }
     const contract = this.#contract;
     const { onEvent, request } = this.#options;
-    const writer = new RoomWriter(
+    const writer = new FleetWriter(
       this.#options,
       { files, name },
       {
@@ -291,7 +291,7 @@ export class RoomTeam {
     writer.tell(writeOrder(shown), shown);
   }
 
-  #findFindings(ids: readonly number[]): readonly RoomFinding[] {
+  #findFindings(ids: readonly number[]): readonly FleetFinding[] {
     return this.#checks.findings.filter(({ id }) => ids.includes(id));
   }
 }

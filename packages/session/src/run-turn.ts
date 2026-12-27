@@ -23,6 +23,8 @@ export async function runTurn(
   }
   const answer = pi.messages.findLast((message) => message.role === 'assistant');
   switch (answer?.stopReason) {
+    // A tool ended the turn.
+    case 'toolUse':
     case 'stop': {
       return { outcome: 'done' };
     }

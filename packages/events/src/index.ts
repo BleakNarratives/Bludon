@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 import { check } from './check.ts';
 import { decision } from './decision.ts';
+import { fleet, partNews } from './fleet.ts';
 import { flow } from './flow.ts';
-import { partNews, room } from './room.ts';
 
 export * from './dropped-file.ts';
 export { GUEST_MARK, isFromGuest } from './guest.ts';
@@ -17,8 +17,8 @@ export { readDecisions } from './decision.ts';
 export type { Decision } from './decision.ts';
 export { describePause, findPaused } from './flow.ts';
 export type { Flow, FlowJob } from './flow.ts';
-export { RoomStory } from './room.ts';
-export type { PartNews, Piece, Room, RoomCheck, RoomFinding, RoomPart } from './room.ts';
+export { FleetStory } from './fleet.ts';
+export type { PartNews, Piece, Fleet, FleetCheck, FleetFinding, FleetPart } from './fleet.ts';
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
@@ -149,9 +149,9 @@ const udonEvent = z.discriminatedUnion('type', [
     round: z.number(),
     type: z.literal('job_started'),
   }),
-  /** How far a room is. It takes the place of the one before with the same start. */
-  z.strictObject({ room, type: z.literal('room') }),
-  /** What one agent of the room does now. */
+  /** How far a fleet is. It takes the place of the one before with the same start. */
+  z.strictObject({ fleet, type: z.literal('fleet') }),
+  /** What one agent of the fleet does now. */
   z.strictObject({ news: partNews, type: z.literal('part_news') }),
   /** What a check found. `notes` counts the smaller things in its report, which send nothing back. */
   z.strictObject({ notes: z.int(), problems: z.array(z.string()), type: z.literal('verdict') }),

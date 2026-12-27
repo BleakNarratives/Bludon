@@ -14,8 +14,8 @@ interface Told {
   wasOpen: boolean;
 }
 
-/** Tells the screens what one agent of a room does, while it does it. */
-export class RoomTeller {
+/** Tells the screens what one agent of a fleet does, while it does it. */
+export class FleetTeller {
   readonly #name: string;
   readonly #folder: string;
   readonly #onEvent: (event: UdonEvent) => void;

@@ -1,7 +1,7 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 
-import { RoomStory } from '@udon/events';
-import type { Room, UdonEvent } from '@udon/events';
+import { FleetStory } from '@udon/events';
+import type { Fleet, UdonEvent } from '@udon/events';
 
 import { createDesk } from './desk.fixture.ts';
 
@@ -25,19 +25,19 @@ Makes the lamp.
 Files: src/shade.ts
 Makes the shade.
 `;
-const RULES = `room:
+const RULES = `fleet:
   auto: false
   split: Each lamp is one part.
   checks:
     secrets: No password is in the code.
 `;
 
-function readRoom(events: readonly UdonEvent[]): Room | undefined {
-  return events.findLast((event) => event.type === 'room')?.room;
+function readFleet(events: readonly UdonEvent[]): Fleet | undefined {
+  return events.findLast((event) => event.type === 'fleet')?.fleet;
 }
 
-function readStory(events: readonly UdonEvent[]): RoomStory {
-  const story = new RoomStory();
+function readStory(events: readonly UdonEvent[]): FleetStory {
+  const story = new FleetStory();
   for (const event of events) {
     if (event.type === 'part_news') {
       story.add(event.news);
@@ -56,7 +56,7 @@ function write(
 test('gives a finding to the writer when the lead agrees', async () => {
   const desk = await createDesk();
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: write('src/lamp.ts', 'cold blue'), part: 'lamp' },
@@ -71,7 +71,7 @@ test('gives a finding to the writer when the lead agrees', async () => {
     ],
   );
 
-  expect(readRoom(events)?.findings).toMatchObject([
+  expect(readFleet(events)?.findings).toMatchObject([
     { check: 'colors', part: 'lamp', state: 'sent', text: 'Blue is cold.' },
   ]);
   const said = readStory(events)
@@ -85,7 +85,7 @@ test('reads the files of a part when it is ready', async () => {
   const desk = await createDesk();
   await desk.file('src/lamp.ts').write('cold blue');
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       // No word of the writer names the color, so only the file shows it.
@@ -96,7 +96,7 @@ test('reads the files of a part when it is ready', async () => {
     ],
   );
 
-  expect(readRoom(events)?.findings).toMatchObject([
+  expect(readFleet(events)?.findings).toMatchObject([
     { check: 'colors', part: 'lamp', text: 'Blue is cold.' },
     { check: 'colors', part: 'lamp', text: 'It is dark.' },
   ]);
@@ -105,7 +105,7 @@ test('reads the files of a part when it is ready', async () => {
 test('drops a finding that the lead does not agree with', async () => {
   const desk = await createDesk();
   const { events, text } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: write('src/lamp.ts', 'cold blue'), part: 'lamp' },
@@ -118,14 +118,14 @@ test('drops a finding that the lead does not agree with', async () => {
   );
 
   expect(text).toContain('Blue is cold.');
-  expect(readRoom(events)?.findings).toMatchObject([{ state: 'dropped' }]);
+  expect(readFleet(events)?.findings).toMatchObject([{ state: 'dropped' }]);
   await expect(desk.file('src/lamp.ts').text()).resolves.toBe('cold blue');
 });
 
 test('lets a check read only its own parts', async () => {
   const desk = await createDesk();
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { text: 'Ready.' }, part: 'lamp' },
@@ -136,13 +136,13 @@ test('lets a check read only its own parts', async () => {
     ],
   );
 
-  expect(readRoom(events)).toMatchObject({ checks: [{ name: 'colors' }], findings: [] });
+  expect(readFleet(events)).toMatchObject({ checks: [{ name: 'colors' }], findings: [] });
 });
 
 test('tells the lead when a check could not read the work', async () => {
   const desk = await createDesk();
   const { events, text } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { text: 'I use cold blue.' }, part: 'lamp' },
@@ -153,14 +153,14 @@ test('tells the lead when a check could not read the work', async () => {
     ],
   );
 
-  expect(readRoom(events)?.checks[0]?.problem).toContain('gave no answer');
+  expect(readFleet(events)?.checks[0]?.problem).toContain('gave no answer');
   expect(text).toContain('These checks did not read all');
 });
 
 test('reads again what a check could not read, and then nothing is left out', async () => {
   const desk = await createDesk();
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { text: 'I use cold blue.' }, part: 'lamp' },
@@ -173,7 +173,7 @@ test('reads again what a check could not read, and then nothing is left out', as
     ],
   );
 
-  expect(readRoom(events)).toMatchObject({
+  expect(readFleet(events)).toMatchObject({
     checks: [{ name: 'colors', problem: '' }],
     findings: [{ text: 'Blue is cold.' }],
   });
@@ -182,7 +182,7 @@ test('reads again what a check could not read, and then nothing is left out', as
 test('tells the lead when a check reads no part', async () => {
   const desk = await createDesk();
   const { text } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN.replace('Parts: lamp', 'Parts: lantern') },
       { does: { text: 'Ready.' }, part: 'lamp' },
@@ -197,7 +197,7 @@ test('tells the lead when a check reads no part', async () => {
 test('reads a part that is written already when the lead repairs its name', async () => {
   const desk = await createDesk();
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN.replace('Parts: lamp', 'Parts: lantern') },
       { does: { text: 'I use cold blue.' }, part: 'lamp' },
@@ -208,7 +208,7 @@ test('reads a part that is written already when the lead repairs its name', asyn
     ],
   );
 
-  expect(readRoom(events)).toMatchObject({
+  expect(readFleet(events)).toMatchObject({
     checks: [{ name: 'colors', problem: '' }],
     findings: [{ part: 'lamp', text: 'Blue is cold.' }],
   });
@@ -221,7 +221,7 @@ test('works by the rules of the project after a yes', async () => {
     { text: PLAN },
     { does: write('src/lamp.ts', 'password = 1234'), part: 'lamp' },
     { does: { text: 'Ready.' }, part: 'lamp' },
-    // A room that is over in a moment never shows its screen.
+    // A fleet that is over in a moment never shows its screen.
     {
       does: { ...write('src/shade.ts', 'const shade = 1;\n'.repeat(60)), tokensPerSecond: 60 },
       part: 'shade',
@@ -232,7 +232,7 @@ test('works by the rules of the project after a yes', async () => {
     { text: 'All is there.' },
   ]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('Work by the rules of this project?');
   await screen.press(CONTROL_R);
 
@@ -251,7 +251,7 @@ test('shows no control characters of a model', async () => {
     { text: 'I think about it.' },
   ]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
 
   const shown = await screen.waitFor('asks: Which');
   expect(shown).toContain('asks: Which red?');
@@ -260,7 +260,7 @@ test('shows no control characters of a model', async () => {
 test('goes without the rules of the project when nobody allowed them', async () => {
   const desk = await createDesk();
   await desk.file('.udon/config.yaml').write(RULES);
-  const { events, text } = await desk.run(['/room make a lamp'], [{ repeat: 'messages' }]);
+  const { events, text } = await desk.run(['/fleet make a lamp'], [{ repeat: 'messages' }]);
 
   expect(text).not.toContain('Each lamp is one part.');
   const told = events.find((event) => event.type === 'watchers');
@@ -277,7 +277,7 @@ test('says that a yes to the rules also starts the agents that watch', async () 
 `);
   await using screen = await desk.open([{ text: PLAN }]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('Let these agents watch the work?');
   await screen.press('\u001B');
 

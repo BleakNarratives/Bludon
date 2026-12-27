@@ -1,14 +1,14 @@
 import { BoxRenderable, TextRenderable } from '@opentui/core';
-import type { Piece, Room } from '@udon/events';
+import type { Fleet, Piece } from '@udon/events';
 
 import type { CommandHost } from './command-host.ts';
 import { Composer } from './composer.ts';
+import { FleetList } from './fleet-list.ts';
+import type { FleetListEvents } from './fleet-list.ts';
+import { FleetLive } from './fleet-live.ts';
+import { countParts } from './fleet-words.ts';
+import type { FleetRow } from './fleet-words.ts';
 import { Logo } from './logo.ts';
-import { RoomList } from './room-list.ts';
-import type { RoomListEvents } from './room-list.ts';
-import { RoomLive } from './room-live.ts';
-import { countParts } from './room-words.ts';
-import type { RoomRow } from './room-words.ts';
 import { cut, toLine, toStyledText } from './text.ts';
 import { inkOf, STRENGTH } from './theme.ts';
 import type { Mood, Theme } from './theme.ts';
@@ -28,8 +28,8 @@ const GAP = 2;
 /** What stands next to the bowl gets this part of the screen. */
 const TITLE_PART = 0.6;
 
-export interface RoomState {
-  readonly chosen: RoomRow;
+export interface FleetState {
+  readonly chosen: FleetRow;
   readonly files: readonly string[];
   /** Who gets the next message. */
   readonly input: string;
@@ -38,16 +38,16 @@ export interface RoomState {
   readonly mood: Mood;
   readonly now: number;
   readonly pieces: readonly Piece[];
-  readonly room: Room;
-  readonly rows: readonly RoomRow[];
+  readonly fleet: Fleet;
+  readonly rows: readonly FleetRow[];
 }
 
-export interface RoomViewEvents extends RoomListEvents {
+export interface FleetViewEvents extends FleetListEvents {
   readonly onSend: (text: string) => void;
 }
 
 /** The bowl with a noodle for each agent, what one agent writes now, and a box to talk to them. */
-export class RoomView {
+export class FleetView {
   public readonly root: BoxRenderable;
   public readonly composer: Composer;
   readonly #host: CommandHost;
@@ -56,11 +56,11 @@ export class RoomView {
   readonly #title: TextRenderable;
   readonly #middle: BoxRenderable;
   readonly #left: BoxRenderable;
-  readonly #list: RoomList;
-  readonly #live: RoomLive;
+  readonly #list: FleetList;
+  readonly #live: FleetLive;
   #theme: Theme;
 
-  public constructor(host: CommandHost, { onSend, ...events }: RoomViewEvents) {
+  public constructor(host: CommandHost, { onSend, ...events }: FleetViewEvents) {
     const { context, theme } = host;
     this.#host = host;
     this.#theme = theme;
@@ -74,8 +74,8 @@ export class RoomView {
     });
     this.#logo = new Logo(context, theme);
     this.#title = new TextRenderable(context, { flexShrink: 0, marginBottom: 1, width: '100%' });
-    this.#list = new RoomList(context, theme, events);
-    this.#live = new RoomLive(context, theme);
+    this.#list = new FleetList(context, theme, events);
+    this.#live = new FleetLive(context, theme);
     this.#middle = new BoxRenderable(context, {
       columnGap: GAP,
       flexDirection: 'row',
@@ -102,13 +102,13 @@ export class RoomView {
     this.#fit(1);
   }
 
-  public show(state: RoomState): void {
-    const { chosen, files, input, keys, mood, now, pieces, room, rows } = state;
+  public show(state: FleetState): void {
+    const { chosen, files, input, keys, mood, now, pieces, fleet, rows } = state;
     this.#fit(rows.length);
     this.#list.show(rows, chosen.id, now);
     this.#live.show({ files, now, pieces, row: chosen });
-    this.#logo.face.tick(chooseFace(room), now, this.composer.caret);
-    this.#showTitle(room);
+    this.#logo.face.tick(chooseFace(fleet), now, this.composer.caret);
+    this.#showTitle(fleet);
     this.composer.tick({
       face: '',
       input,
@@ -132,11 +132,11 @@ export class RoomView {
     this.root.destroyRecursively();
   }
 
-  #showTitle(room: Room): void {
+  #showTitle(fleet: Fleet): void {
     const { width } = this.#host.context;
-    const request = cut(toLine(room.request), Math.floor(width * TITLE_PART));
-    const count = countParts(room);
-    const parts = count === '' ? '' : `${count}   written by ${room.model}`;
+    const request = cut(toLine(fleet.request), Math.floor(width * TITLE_PART));
+    const count = countParts(fleet);
+    const parts = count === '' ? '' : `${count}   written by ${fleet.model}`;
     this.#logo.setText(this.#host.backend.version, [request, parts]);
     this.#title.content = toStyledText([
       { color: inkOf(this.#theme), isBold: true, text: request },
@@ -162,7 +162,7 @@ export class RoomView {
   }
 }
 
-function chooseFace({ endedAt, parts }: Room): 'happy' | 'sad' | 'works' {
+function chooseFace({ endedAt, parts }: Fleet): 'happy' | 'sad' | 'works' {
   if (endedAt === null) {
     return 'works';
   }

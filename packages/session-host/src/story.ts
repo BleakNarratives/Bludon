@@ -1,4 +1,4 @@
-import { RoomStory, showDropped } from '@udon/events';
+import { FleetStory, showDropped } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 import type { WaitingMessage } from './protocol.ts';
@@ -8,13 +8,13 @@ export class Story {
   readonly #events: UdonEvent[] = [];
   /** The answers to messages that the agent has not read yet. */
   readonly #answers = new Map<string, UdonEvent>();
-  readonly #room = new RoomStory();
+  readonly #fleet = new FleetStory();
   #waiting: string[] = [];
 
   public get events(): readonly UdonEvent[] {
     return [
       ...this.#events,
-      ...this.#room.news.map((news) => ({ news, type: 'part_news' }) as const),
+      ...this.#fleet.news.map((news) => ({ news, type: 'part_news' }) as const),
     ];
   }
 
@@ -58,9 +58,9 @@ export class Story {
       // The new one has all of them.
       this.#events[this.#events.length - 1] = event;
     } else if (event.type === 'part_news') {
-      this.#room.add(event.news);
-    } else if (event.type === 'room') {
-      this.#addRoom(event);
+      this.#fleet.add(event.news);
+    } else if (event.type === 'fleet') {
+      this.#addFleet(event);
     } else if (event.type === 'check') {
       this.#addCheck(event);
     } else if (event.type === 'watch_note' && last?.type === 'text') {
@@ -93,16 +93,16 @@ export class Story {
     this.#events[index === -1 ? this.#events.length : index] = event;
   }
 
-  /** The same room again takes the place of the one before. At its end, it stands after the rest. */
-  #addRoom(event: Extract<UdonEvent, { type: 'room' }>): void {
-    this.#room.enter(event.room);
+  /** The same fleet again takes the place of the one before. At its end, it stands after the rest. */
+  #addFleet(event: Extract<UdonEvent, { type: 'fleet' }>): void {
+    this.#fleet.enter(event.fleet);
     const index = this.#events.findLastIndex(
-      (one) => one.type === 'room' && one.room.startedAt === event.room.startedAt,
+      (one) => one.type === 'fleet' && one.fleet.startedAt === event.fleet.startedAt,
     );
     const old = this.#events[index];
-    if (old?.type !== 'room') {
+    if (old?.type !== 'fleet') {
       this.#events.push(event);
-    } else if (old.room.endedAt === null && event.room.endedAt !== null) {
+    } else if (old.fleet.endedAt === null && event.fleet.endedAt !== null) {
       this.#events.splice(index, 1);
       this.#events.push(event);
     } else {

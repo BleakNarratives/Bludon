@@ -1,13 +1,13 @@
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
-import type { RoomPart, UdonEvent, Usage } from '@udon/events';
+import type { FleetPart, UdonEvent, Usage } from '@udon/events';
 import type { LimitFunction } from 'p-limit';
 
 import type { AgentStream } from './agent-stream.ts';
+import { FleetTeller } from './fleet-teller.ts';
+import { readQuestion, writeWord } from './fleet-text.ts';
 import { openWriter, readWriterUsage } from './open-writer.ts';
 import type { WriterOptions } from './open-writer.ts';
 import { closePi } from './pi.ts';
-import { RoomTeller } from './room-teller.ts';
-import { readQuestion, writeWord } from './room-text.ts';
 import { runTurn } from './run-turn.ts';
 import type { TurnResult } from './run-turn.ts';
 import { readText } from './translate.ts';
@@ -20,16 +20,16 @@ export interface WriterEvents {
   readonly onStart: (stream: AgentStream) => void;
 }
 
-/** One agent that writes one part. It keeps what it knows until the room closes. */
-export class RoomWriter {
+/** One agent that writes one part. It keeps what it knows until the fleet closes. */
+export class FleetWriter {
   readonly #options: WriterOptions;
   readonly #events: WriterEvents;
   readonly #limit: LimitFunction;
-  readonly #teller: RoomTeller;
+  readonly #teller: FleetTeller;
   readonly #orders: string[] = [];
   /** What it got while it works, until it reads it. */
   #unread: readonly string[] = [];
-  #part: RoomPart;
+  #part: FleetPart;
   #pi: AgentSession | undefined;
   #work: Promise<void> | undefined;
   #isStopped = false;
@@ -37,13 +37,13 @@ export class RoomWriter {
 
   public constructor(
     options: WriterOptions,
-    { files, name }: Pick<RoomPart, 'files' | 'name'>,
+    { files, name }: Pick<FleetPart, 'files' | 'name'>,
     { limit, ...events }: WriterEvents & { readonly limit: LimitFunction },
   ) {
     this.#options = options;
     this.#events = events;
     this.#limit = limit;
-    this.#teller = new RoomTeller(name, options.place.folder, events.onEvent);
+    this.#teller = new FleetTeller(name, options.place.folder, events.onEvent);
     this.#part = {
       endedAt: null,
       files,
@@ -55,7 +55,7 @@ export class RoomWriter {
     };
   }
 
-  public get part(): RoomPart {
+  public get part(): FleetPart {
     return this.#part;
   }
 
@@ -194,7 +194,7 @@ export class RoomWriter {
     return pi;
   }
 
-  #change(news: Partial<RoomPart>): void {
+  #change(news: Partial<FleetPart>): void {
     this.#part = { ...this.#part, ...news };
     this.#events.onChange();
   }

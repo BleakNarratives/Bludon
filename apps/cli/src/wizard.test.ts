@@ -11,6 +11,13 @@ const ENTER = '\r';
 const ESC = '\u001B';
 const DOWN = '\u001B[B';
 const UP = '\u001B[A';
+const BEFORE_TOPPINGS = [
+  'Pour it in',
+  'how it looks',
+  'Drop them in',
+  'one agent or a fleet',
+  'Udon decides',
+];
 const FILE = '.udon/config.yaml';
 /** The tests of the session turn the first start off. */
 const FIRST_START = { UDON_SETUP: undefined };
@@ -23,12 +30,14 @@ test('enter alone sets up a new project and leads to the first message', async (
 
   await expect(screen.waitFor('Pour it in')).resolves.toContain('bun run test');
   await screen.press(ENTER);
+  await screen.waitFor('how it looks');
+  await screen.press(ENTER);
   await expect(screen.waitFor('Drop them in')).resolves.toContain('fake/scripted');
   await screen.press(ENTER);
-  await screen.waitFor('Udon decides');
-  await screen.press(ENTER);
-  await screen.waitFor('Sprinkle them on');
-  await screen.press(ENTER);
+  for (const step of ['one agent or a fleet', 'Udon decides', 'Sprinkle them on']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
   await expect(screen.waitFor('Light the fire')).resolves.toContain(FILE);
   await screen.press(ENTER);
   await screen.waitFor('What should we make?');
@@ -43,13 +52,7 @@ test('a key ends the show before its end', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], ['init']);
 
-  for (const step of [
-    'Pour it in',
-    'Drop them in',
-    'Udon decides',
-    'Sprinkle them on',
-    'Light the fire',
-  ]) {
+  for (const step of [...BEFORE_TOPPINGS, 'Sprinkle them on', 'Light the fire']) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -79,7 +82,11 @@ test('a teammate chooses only the personal part', async () => {
   await desk.file(FILE).write('# Ours\n');
   await using screen = await desk.open([], [], { ...FIRST_START, UDON_MODEL: undefined });
 
-  await expect(screen.waitFor('your models')).resolves.not.toContain('broth');
+  const first = await screen.waitFor('how it looks');
+  await screen.press(ENTER);
+  const second = await screen.waitFor('your models');
+
+  expect(first + second).not.toContain('broth');
 });
 
 test('a project with a config and a model opens the chat at once', async () => {
@@ -108,7 +115,7 @@ test('keeps what the developer wrote into both files', async () => {
 test('the toppings go into the files of the developer and of the team', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], ['init']);
-  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+  for (const step of BEFORE_TOPPINGS) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -134,7 +141,7 @@ test('the toppings go into the files of the developer and of the team', async ()
 test('a missing program is installed only after a yes', async () => {
   const desk = await createDesk(undefined, await linkPrograms('git'));
   await using screen = await desk.open([], ['init']);
-  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+  for (const step of BEFORE_TOPPINGS) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -156,7 +163,7 @@ test('a missing program is installed only after a yes', async () => {
 test('computer use shows its choices, also when there are only two', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], ['init']);
-  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+  for (const step of BEFORE_TOPPINGS) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -172,7 +179,7 @@ test('a project with a config gets a review without a change of its other text',
   const own = '# Ours\njobs:\n  # The work\n  cook:\n    do: Cook it.\n';
   await desk.file(FILE).write(own);
   await using screen = await desk.open([], ['init']);
-  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+  for (const step of BEFORE_TOPPINGS) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -193,7 +200,7 @@ test('a project with a config gets a review without a change of its other text',
 test('memory can be off', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], ['init']);
-  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+  for (const step of BEFORE_TOPPINGS) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -211,4 +218,68 @@ test('memory can be off', async () => {
   await expect(Bun.file(path.join(desk.home, 'config.yaml')).text()).resolves.toContain(
     'memory: none',
   );
+});
+
+test('the developer chooses who starts a fleet in a step of its own', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([], ['init']);
+  for (const step of ['Pour it in', 'how it looks', 'Drop them in']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
+
+  await screen.waitFor('one agent or a fleet');
+  await screen.press(`${DOWN}${DOWN}${ENTER}`);
+  for (const step of ['Udon decides', 'Sprinkle them on', 'Light the fire']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
+  await screen.waitFor('The fire is on');
+
+  await expect(Bun.file(path.join(desk.home, 'config.yaml')).text()).resolves.toContain(
+    'start-fleet: none',
+  );
+});
+
+test('the whole screen tries a theme on, and esc takes it off', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([], ['init']);
+  await screen.waitFor('Pour it in');
+  await screen.press(ENTER);
+  await screen.waitFor('Kanagawa Wave');
+  const before = screen.readGround();
+
+  await screen.press('rose pine dawn');
+  await screen.waitUntilGone('Kanagawa Wave');
+  const tried = screen.readGround();
+  await screen.press(ESC);
+  await screen.waitFor('Pour it in');
+
+  expect(tried).not.toBe(before);
+  expect(screen.readGround()).toBe(before);
+});
+
+test('the next session has the theme of the wizard', async () => {
+  const desk = await createDesk();
+  let kept: string;
+  {
+    await using screen = await desk.open([], ['init']);
+    await screen.waitFor('Pour it in');
+    await screen.press(ENTER);
+    await screen.waitFor('Kanagawa Wave');
+    await screen.press('rose pine dawn');
+    await screen.waitUntilGone('Kanagawa Wave');
+    kept = screen.readGround();
+    await screen.press(ENTER);
+    for (const step of [...BEFORE_TOPPINGS.slice(2), 'Sprinkle them on', 'Light the fire']) {
+      await screen.waitFor(step);
+      await screen.press(ENTER);
+    }
+    await screen.waitFor('The fire is on');
+  }
+
+  await using next = await desk.open([]);
+  await next.waitFor('What should we make?');
+
+  expect(next.readGround()).toBe(kept);
 });

@@ -26,18 +26,20 @@ export interface Insert {
   readonly press: (key: KeyEvent) => boolean;
   /** Missing when it names its keys itself. */
   readonly keys?: string;
+  /** Only a step of its own has words above it. */
+  readonly words?: Pick<Page, 'intro' | 'title'>;
 }
 
 const PADDING = 2;
 const ABOUT_LINES = 2;
 const WORDS = { max: 64, side: 4 } as const;
-const INSERT = { max: 22, part: 0.7 } as const;
+const INSERT = { belowWords: 14, max: 22, part: 0.7 } as const;
 
 /** The words and the choices next to the bowl. On a narrow screen, they stand under it. */
 export class WizardView {
   public readonly root: BoxRenderable;
   readonly #context: RenderContext;
-  readonly #theme: Theme;
+  #theme: Theme;
   readonly #steps: TextRenderable;
   readonly #words: TextRenderable;
   readonly #list: List;
@@ -46,6 +48,7 @@ export class WizardView {
   readonly #keys: TextRenderable;
   readonly #place: BoxRenderable;
   #insert: Insert | undefined;
+  #keyText = '';
 
   public constructor(context: RenderContext, theme: Theme, onChoose: (row: Row) => void) {
     this.#context = context;
@@ -99,19 +102,27 @@ export class WizardView {
       : width;
     this.root.justifyContent = isWide ? 'center' : 'flex-end';
     this.root.paddingRight = isWide ? WORDS.side : PADDING;
-    this.#place.height = Math.min(INSERT.max, Math.floor(height * INSERT.part));
+    this.#place.height = Math.min(
+      this.#insert?.words === undefined ? INSERT.max : INSERT.belowWords,
+      Math.floor(height * INSERT.part),
+    );
+  }
+
+  /** Another theme, while an insert shows. The next page brings its own colors. */
+  public repaint(theme: Theme, steps: readonly Span[]): void {
+    this.#theme = theme;
+    this.#list.repaint(theme);
+    this.#steps.content = toStyledText(steps);
+    this.#showWords(this.#insert?.words);
+    this.#showKeys(this.#keyText);
   }
 
   /** `steps` stands over the title. */
   public show(page: Page, steps: readonly Span[]): void {
     this.clear();
-    const { body, chosen, intro, keys, rows, title } = page;
+    const { body, chosen, keys, rows } = page;
     this.#steps.content = toStyledText(steps);
-    this.#words.content = toStyledText([
-      { color: inkOf(this.#theme), isBold: true, text: `${title}\n` },
-      { color: inkOf(this.#theme, STRENGTH.quiet), text: intro },
-      ...(body.length > 0 ? [{ color: inkOf(this.#theme), text: '\n\n' }, ...body] : []),
-    ]);
+    this.#showWords(page, body);
     this.#list.show(rows, chosen);
     this.#list.height = countLines(rows);
     this.#about.visible = rows.some((row) => row.about !== undefined);
@@ -120,11 +131,16 @@ export class WizardView {
   }
 
   /** Shows something else in the place of the choices. */
-  public insert(insert: Insert): void {
+  public insert(insert: Insert, steps?: readonly Span[]): void {
     this.clear();
     this.#insert = insert;
     this.#place.add(insert.root);
+    this.fit();
     this.#showInsert(true);
+    this.#showWords(insert.words);
+    if (steps !== undefined) {
+      this.#steps.content = toStyledText(steps);
+    }
     this.#showKeys(insert.keys ?? '');
   }
 
@@ -158,11 +174,22 @@ export class WizardView {
       this.#about.visible = false;
     }
     this.#place.visible = isInsert;
-    this.#words.visible = !isInsert;
+    this.#words.visible = !isInsert || this.#insert?.words !== undefined;
     this.#list.visible = !isInsert;
   }
 
+  #showWords(words: Insert['words'], body: readonly Span[] = []): void {
+    if (words !== undefined) {
+      this.#words.content = toStyledText([
+        { color: inkOf(this.#theme), isBold: true, text: `${words.title}\n` },
+        { color: inkOf(this.#theme, STRENGTH.quiet), text: words.intro },
+        ...(body.length > 0 ? [{ color: inkOf(this.#theme), text: '\n\n' }, ...body] : []),
+      ]);
+    }
+  }
+
   #showKeys(text: string): void {
+    this.#keyText = text;
     this.#keys.content = toStyledText([{ color: inkOf(this.#theme, STRENGTH.faint), text }]);
   }
 }

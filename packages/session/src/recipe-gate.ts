@@ -14,15 +14,15 @@ const NOT_ALLOWED =
 export interface RecipeQuestion {
   /**
    * `jobs` asks about the agents that the project describes, and not about its recipe. `flow` asks
-   * the same when the developer wants them to do the work, and `room` when many agents do it.
-   * `room-rules` and `room-check` ask before Udon writes the file of the project.
+   * the same when the developer wants them to do the work, and `fleet` when many agents do it.
+   * `fleet-rules` and `fleet-check` ask before Udon writes the file of the project.
    */
-  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-check' | 'room-rules' | 'room';
-  /** Only with `room-check`. */
+  readonly kind: 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
+  /** Only with `fleet-check`. */
   readonly check?: UsefulCheck;
   readonly recipe: string;
   /** What a yes allows. Missing when it is only what `kind` says. */
-  readonly holds?: readonly ('flow' | 'jobs' | 'room')[];
+  readonly holds?: readonly ('fleet' | 'flow' | 'jobs')[];
   /** Without a yes, the recipe does not run at all. Otherwise it runs, but without the secrets. */
   readonly isFirst: boolean;
   /**

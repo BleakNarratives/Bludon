@@ -3,8 +3,8 @@ import type { MouseEvent, OptimizedBuffer, RenderContext } from '@opentui/core';
 
 import { Brush } from './brush.ts';
 import type { Paint } from './brush.ts';
-import { LEAD } from './room-watch.ts';
-import type { RoomRow } from './room-words.ts';
+import { LEAD } from './fleet-watch.ts';
+import type { FleetRow } from './fleet-words.ts';
 import { drawStrand } from './strand.ts';
 import { cut } from './text.ts';
 import { STRENGTH } from './theme.ts';
@@ -31,22 +31,22 @@ const FAST = 14;
 const SLOW_DOWN = 0.88;
 const TICKS_IN_BLINK = 6;
 
-export interface RoomListEvents {
+export interface FleetListEvents {
   readonly onChoose: (id: string) => void;
   /** How much an agent wrote since the last call. */
   readonly takeChars: (id: string) => number;
 }
 
-/** The agents of a room. Each one hangs on a noodle that waves as fast as it writes. */
-export class RoomList extends Renderable {
-  readonly #events: RoomListEvents;
+/** The agents of a fleet. Each one hangs on a noodle that waves as fast as it writes. */
+export class FleetList extends Renderable {
+  readonly #events: FleetListEvents;
   readonly #levels = new Map<string, number>();
   #theme: Theme;
-  #rows: readonly RoomRow[] = [];
+  #rows: readonly FleetRow[] = [];
   #chosen = LEAD;
   #now = 0;
 
-  public constructor(context: RenderContext, theme: Theme, events: RoomListEvents) {
+  public constructor(context: RenderContext, theme: Theme, events: FleetListEvents) {
     super(context, { flexGrow: 1, flexShrink: 1, height: '100%', width: '100%' });
     this.#theme = theme;
     this.#events = events;
@@ -64,7 +64,7 @@ export class RoomList extends Renderable {
     return Math.max(0, chosen - room + 1);
   }
 
-  public show(rows: readonly RoomRow[], chosen: string, now: number): void {
+  public show(rows: readonly FleetRow[], chosen: string, now: number): void {
     this.#rows = rows;
     this.#chosen = chosen;
     this.#now = now;
@@ -112,7 +112,7 @@ export class RoomList extends Renderable {
     this.#drawNoodles(brush.cut({ column: LEFT, height, row: 0, width: noodles - LEFT }), shown);
   }
 
-  #drawRow(brush: Brush, { hint, name, role, sign, state, text }: RoomRow): void {
+  #drawRow(brush: Brush, { hint, name, role, sign, state, text }: FleetRow): void {
     const isNext = state === 'next';
     // A question of an agent glows, and the others are calm.
     const isOff = state === 'works' && this.#now % TICKS_IN_BLINK === 0;
@@ -135,7 +135,7 @@ export class RoomList extends Renderable {
   }
 
   /** The first agent has the lane on the right, so no noodle crosses another. */
-  #drawNoodles(brush: Brush, rows: readonly RoomRow[]): void {
+  #drawNoodles(brush: Brush, rows: readonly FleetRow[]): void {
     const high = this.#rowHeight;
     const lanes = Math.max(1, Math.min(rows.length, brush.width - TAIL));
     const space = lanes * ACROSS <= brush.width - TAIL ? ACROSS : 1;

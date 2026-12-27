@@ -5,7 +5,7 @@ import type { modelNames } from './model-names.ts';
 
 const lookFor = z.string().trim().nonempty();
 
-export const roomRules = z.strictObject({
+export const fleetRules = z.strictObject({
   /** The lead can add checks for one request. */
   auto: z.boolean().default(true),
   /** Each one is an agent with one small responsibility. */
@@ -19,25 +19,25 @@ export const roomRules = z.strictObject({
   split: z.string().trim().nonempty().optional(),
 });
 
-export interface RoomCheckRule {
+export interface FleetCheckRule {
   readonly lookFor: string;
   /** The first one that is connected does it. Empty for a small model of the session. */
   readonly models: readonly string[];
   readonly name: string;
 }
 
-/** What the project says about the rooms of many agents. */
-export interface RoomRules {
-  readonly checks: readonly RoomCheckRule[];
+/** What the project says about the fleets of many agents. */
+export interface FleetRules {
+  readonly checks: readonly FleetCheckRule[];
   /** The lead can add checks of its own. */
   readonly mayAdd: boolean;
   readonly split: string | undefined;
 }
 
-export function readRoomRules(
-  { auto, checks, split }: z.infer<typeof roomRules>,
+export function readFleetRules(
+  { auto, checks, split }: z.infer<typeof fleetRules>,
   models: z.infer<typeof modelNames>,
-): RoomRules {
+): FleetRules {
   return {
     checks: Object.entries(checks).map(([name, rule]) => {
       const { 'look-for': text, model } =

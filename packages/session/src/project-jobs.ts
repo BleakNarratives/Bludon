@@ -1,14 +1,14 @@
 import { parseProjectJobs, readProjectJobs } from '@udon/config';
-import type { ProjectJobs, RoomRules, WorkJob } from '@udon/config';
+import type { FleetRules, ProjectJobs, WorkJob } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
 import { Crew } from './crew.ts';
 import type { CrewOptions } from './crew.ts';
+import type { FleetChecksOptions } from './fleet-checks.ts';
 import { readRule } from './open-ways.ts';
 import type { ProjectFile } from './project-file.ts';
 import type { RecipeDialog, RecipeQuestion } from './recipe-gate.ts';
-import type { RoomChecksOptions } from './room-checks.ts';
 import type { UsefulCheck } from './useful-check.ts';
 import { findWatchModel } from './watch-model.ts';
 import type { WatchModels } from './watch-model.ts';
@@ -21,7 +21,7 @@ const NOT_ALLOWED =
 const NO_RULES =
   'The lead decides alone how to split and what to check, because you did not allow the rules in .udon/config.yaml.';
 /** Without a word of the project, the lead decides itself. */
-const AUTO: RoomRules = { checks: [], mayAdd: true, split: undefined };
+const AUTO: FleetRules = { checks: [], mayAdd: true, split: undefined };
 const NO_JOBS = `This project has no jobs. Write them in .udon/config.yaml, for example:
 jobs:
   plan:
@@ -95,23 +95,23 @@ export class ProjectWork {
     return jobs.workers;
   };
 
-  /** How a room splits and checks its work. Without a yes of the developer, the lead decides. */
-  public readonly allowRoom = async (): Promise<RoomRules> => {
+  /** How a fleet splits and checks its work. Without a yes of the developer, the lead decides. */
+  public readonly allowFleet = async (): Promise<FleetRules> => {
     const jobs = await readProjectJobs(this.#project);
-    if (jobs?.room === undefined) {
+    if (jobs?.fleet === undefined) {
       return AUTO;
     }
-    if (!(await this.#allow(jobs, 'room'))) {
+    if (!(await this.#allow(jobs, 'fleet'))) {
       this.#warn(NO_RULES);
       return AUTO;
     }
     if (this.#started !== jobs.text) {
       await this.#start(jobs);
     }
-    return jobs.room;
+    return jobs.fleet;
   };
 
-  /** The room is ready, and one of its checks helped. */
+  /** The fleet is ready, and one of its checks helped. */
   public readonly offerCheck = async (check: UsefulCheck, signal: AbortSignal): Promise<void> => {
     try {
       await this.file.offerCheck(check, signal);
@@ -120,7 +120,7 @@ export class ProjectWork {
     }
   };
 
-  public readonly findModel: RoomChecksOptions['findModel'] = async (models) => {
+  public readonly findModel: FleetChecksOptions['findModel'] = async (models) => {
     const { pi, providers } = this.#options;
     return findWatchModel({ models }, { mayUse: this.#mayUse, pi, providers });
   };
@@ -149,7 +149,7 @@ export class ProjectWork {
 
   /** The yes is for the whole text, so the question names all that the text can start. */
   async #allow(
-    { room, text, watchers, workers }: ProjectJobs,
+    { fleet, text, watchers, workers }: ProjectJobs,
     kind: RecipeQuestion['kind'],
   ): Promise<boolean> {
     const { dialog, record } = this.#options;
@@ -162,7 +162,7 @@ export class ProjectWork {
       holds: [
         ...(workers.length > 0 ? (['flow'] as const) : []),
         ...(watchers.length > 0 ? (['jobs'] as const) : []),
-        ...(room === undefined ? [] : (['room'] as const)),
+        ...(fleet === undefined ? [] : (['fleet'] as const)),
       ],
       isFirst: !hasText(before),
       kind,

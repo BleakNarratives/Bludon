@@ -1,20 +1,20 @@
 import type { BoxRenderable, KeyEvent } from '@opentui/core';
-import type { Piece, Room } from '@udon/events';
+import type { Fleet, Piece } from '@udon/events';
 
 import type { CommandHost } from './command-host.ts';
 import { isForChat } from './commands.ts';
+import { readLead } from './fleet-pieces.ts';
+import { FleetView, MIN_WIDTH } from './fleet-view.ts';
+import { LEAD } from './fleet-watch.ts';
+import { createFleetRows, describeCheck, nameCheck } from './fleet-words.ts';
+import type { FleetRow } from './fleet-words.ts';
 import type { Panel } from './panel.ts';
-import { readLead } from './room-pieces.ts';
-import { MIN_WIDTH, RoomView } from './room-view.ts';
-import { LEAD } from './room-watch.ts';
-import { createRoomRows, describeCheck, nameCheck } from './room-words.ts';
-import type { RoomRow } from './room-words.ts';
 import type { Theme } from './theme.ts';
 
 const NEWS_TICKS = 24;
 
-/** All agents of a room at work, on one screen. */
-export class RoomPanel implements Panel {
+/** All agents of a fleet at work, on one screen. */
+export class FleetPanel implements Panel {
   public readonly root: BoxRenderable;
   public readonly isForGuests = true;
   public readonly ownsKeys = true;
@@ -22,7 +22,7 @@ export class RoomPanel implements Panel {
   readonly #context: CommandHost['context'];
   readonly #sharing: CommandHost['panels']['sharing'];
   readonly #talk: CommandHost['talk'];
-  readonly #view: RoomView;
+  readonly #view: FleetView;
   /** What the developer wants to see. Without it, the view follows the work. */
   #wanted: string | undefined;
   #followed = LEAD;
@@ -35,28 +35,28 @@ export class RoomPanel implements Panel {
     this.#context = host.context;
     this.#sharing = host.panels.sharing;
     this.#talk = host.talk;
-    this.#view = new RoomView(host, {
+    this.#view = new FleetView(host, {
       onChoose: (id) => {
         this.#wanted = id;
       },
       onSend: (text) => {
         this.#send(text);
       },
-      takeChars: (id) => this.#talk.transcript.room.takeChars(id),
+      takeChars: (id) => this.#talk.transcript.fleet.takeChars(id),
     });
     this.root = this.#view.root;
     this.tick();
   }
 
-  get #room(): Room | undefined {
-    return this.#talk.transcript.facts.room;
+  get #fleet(): Fleet | undefined {
+    return this.#talk.transcript.facts.fleet;
   }
 
   /** The writer that the developer chose gets the message, and else the lead. */
   get #listener(): string | undefined {
-    const room = this.#room;
-    const part = room?.parts.find(({ name }) => name === this.#wanted);
-    return room?.endedAt === null ? part?.name : undefined;
+    const fleet = this.#fleet;
+    const part = fleet?.parts.find(({ name }) => name === this.#wanted);
+    return fleet?.endedAt === null ? part?.name : undefined;
   }
 
   public focus(): void {
@@ -83,28 +83,28 @@ export class RoomPanel implements Panel {
   }
 
   public tick(): void {
-    const room = this.#room;
-    if (room === undefined) {
+    const fleet = this.#fleet;
+    if (fleet === undefined) {
       return;
     }
     this.#now += 1;
-    const rows = this.#createRows(room);
-    this.#follow(room);
+    const rows = this.#createRows(fleet);
+    this.#follow(fleet);
     const id = this.#wanted ?? this.#followed;
     const chosen = rows.find((row) => row.id === id) ?? rows[0];
     if (chosen === undefined) {
       return;
     }
-    const isWorking = room.endedAt === null;
+    const isWorking = fleet.endedAt === null;
     this.#view.show({
       chosen,
-      files: listFiles(room, chosen.id),
+      files: listFiles(fleet, chosen.id),
+      fleet,
       input: isWorking ? `Tell ${this.#listener ?? 'the lead'} something` : 'What is next?',
       keys: this.#describeKeys(chosen),
       mood: isWorking ? 'works' : 'calm',
       now: this.#now,
-      pieces: this.#read(room, chosen),
-      room,
+      pieces: this.#read(fleet, chosen),
       rows,
     });
   }
@@ -117,17 +117,17 @@ export class RoomPanel implements Panel {
     this.#view.close();
   }
 
-  #read(room: Room, row: RoomRow): readonly Piece[] {
+  #read(fleet: Fleet, row: FleetRow): readonly Piece[] {
     if (row.id === LEAD) {
       return readLead(this.#talk.transcript.items);
     }
-    const check = room.checks.find((one) => nameCheck(one) === row.id);
-    return check === undefined ? this.#readPart(row) : describeCheck(check, room);
+    const check = fleet.checks.find((one) => nameCheck(one) === row.id);
+    return check === undefined ? this.#readPart(row) : describeCheck(check, fleet);
   }
 
   /** What the agent did, and under it what it has not read yet. */
-  #readPart({ id, state }: RoomRow): readonly Piece[] {
-    const pieces = this.#talk.transcript.room.read(id);
+  #readPart({ id, state }: FleetRow): readonly Piece[] {
+    const pieces = this.#talk.transcript.fleet.read(id);
     const read = new Set(pieces.filter(({ kind }) => kind === 'developer').map(({ text }) => text));
     this.#unread = this.#unread.filter(
       ({ name, text }) => name !== id || (state === 'works' && !read.has(text)),
@@ -139,18 +139,18 @@ export class RoomPanel implements Panel {
     ];
   }
 
-  #createRows(room: Room): readonly RoomRow[] {
+  #createRows(fleet: Fleet): readonly FleetRow[] {
     const { transcript } = this.#talk;
-    return createRoomRows({
+    return createFleetRows({
+      fleet,
       live: transcript.live,
       now: Date.now(),
-      room,
-      watch: transcript.room,
+      watch: transcript.fleet,
     });
   }
 
   /** Looks at the lead while it plans or checks, and else at an agent until it is ready. */
-  #follow({ endedAt, parts, stage }: Room): void {
+  #follow({ endedAt, parts, stage }: Fleet): void {
     const isBusy = (name: string): boolean =>
       parts.some((part) => part.name === name && part.state === 'works');
     if (endedAt !== null || stage === 'joins' || (stage === 'plans' && parts.length === 0)) {
@@ -161,9 +161,9 @@ export class RoomPanel implements Panel {
   }
 
   #move(steps: number): void {
-    const room = this.#room;
-    if (room !== undefined) {
-      const ids = [LEAD, ...room.parts.map(({ name }) => name), ...room.checks.map(nameCheck)];
+    const fleet = this.#fleet;
+    if (fleet !== undefined) {
+      const ids = [LEAD, ...fleet.parts.map(({ name }) => name), ...fleet.checks.map(nameCheck)];
       const index = ids.indexOf(this.#wanted ?? this.#followed);
       this.#wanted = ids.at((index + steps) % ids.length);
     }
@@ -198,7 +198,7 @@ export class RoomPanel implements Panel {
 
   async #stop(): Promise<void> {
     const name = this.#wanted ?? this.#followed;
-    const part = this.#room?.parts.find((one) => one.name === name);
+    const part = this.#fleet?.parts.find((one) => one.name === name);
     if (part?.state === 'works' || part?.state === 'next') {
       this.#tell(`stops ${name}`);
       await this.#talk.ask(async (conversation) => conversation.stopPart(name));
@@ -209,14 +209,14 @@ export class RoomPanel implements Panel {
     this.#news = { at: this.#now, text };
   }
 
-  #describeKeys({ id, name, state }: RoomRow): string {
+  #describeKeys({ id, name, state }: FleetRow): string {
     if (this.#now - this.#news.at < NEWS_TICKS) {
       return this.#news.text;
     }
     if (this.#view.composer.text !== '') {
       return `enter tells ${this.#listener ?? 'the lead'}`;
     }
-    const isPart = this.#room?.parts.some((part) => part.name === id) === true;
+    const isPart = this.#fleet?.parts.some((part) => part.name === id) === true;
     const canStop = isPart && (state === 'works' || state === 'next');
     if (this.#context.width < MIN_WIDTH) {
       return `↑ ↓ other agent   ${canStop ? 'ctrl+x stops it   ' : ''}esc chat`;
@@ -227,7 +227,7 @@ export class RoomPanel implements Panel {
 }
 
 /** The files of a writer, or the parts that a check reads. */
-function listFiles({ checks, parts }: Room, id: string): readonly string[] {
+function listFiles({ checks, parts }: Fleet, id: string): readonly string[] {
   const check = checks.find((one) => nameCheck(one) === id);
   if (check !== undefined) {
     return check.parts.length === 0 ? ['reads all parts'] : ['reads', ...check.parts];

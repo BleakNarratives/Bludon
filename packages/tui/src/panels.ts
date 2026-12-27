@@ -1,7 +1,7 @@
 import type { CommandHost } from './command-host.ts';
 import type { Layout } from './layout.ts';
 import { findSandbox, ModeSwitch } from './mode.ts';
-import { RoomOpener } from './open-room.ts';
+import { FleetOpener } from './open-fleet.ts';
 import type { Panel, PanelHost } from './panel.ts';
 import { Questions } from './questions.ts';
 import type { SessionView } from './session-view.ts';
@@ -23,7 +23,7 @@ export class Panels {
   readonly #host: Pick<CommandHost, 'backend' | 'talk'>;
   readonly #layout: Layout;
   readonly #view: SessionView;
-  readonly #rooms = new RoomOpener();
+  readonly #fleets = new FleetOpener();
   #current: Panel | undefined;
 
   public constructor(
@@ -57,9 +57,9 @@ export class Panels {
     panel.focus?.();
   }
 
-  /** Draws the next moment. A room that starts comes by itself. */
+  /** Draws the next moment. A fleet that starts comes by itself. */
   public tick(host: CommandHost): void {
-    this.#rooms.follow(host, this.#current === undefined);
+    this.#fleets.follow(host, this.#current === undefined);
     this.#current?.tick?.();
   }
 

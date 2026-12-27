@@ -4,10 +4,10 @@ import type { Span } from './text.ts';
 import { inkOf, STRENGTH } from './theme.ts';
 import type { Theme } from './theme.ts';
 import { cutPath } from './units.ts';
-import type { Fact, FilePreview, Levels } from './wizard-backend.ts';
+import type { Fact, FilePreview, Levels, WizardBackend } from './wizard-backend.ts';
 import type { Page } from './wizard-view.ts';
 
-export type StepName = Ingredient | 'fire';
+export type StepName = Ingredient | 'bowl' | 'fire';
 
 /** The id of the first row. Enter alone goes on with it. */
 export const GO = 'go';
@@ -45,7 +45,7 @@ export function describeSteps(
       index === current ? 'works' : 'ink',
     ),
     isBold: index === current,
-    text: `${index < current ? '●' : '○'} ${name}   `,
+    text: `${index < current ? '●' : '○'} ${name} `,
   }));
 }
 
@@ -63,14 +63,11 @@ export function createProjectPage(theme: Theme, facts: readonly Fact[]): Page {
   };
 }
 
-export function createModelsPage(
-  levels: Levels | undefined,
-  { chosen, isFirst }: { readonly chosen: string | undefined; readonly isFirst: boolean },
-): Page {
+export function createModelsPage(levels: Levels | undefined, chosen: string | undefined): Page {
   const page = {
     body: [],
     chosen,
-    keys: isFirst ? KEYS.first : KEYS.next,
+    keys: KEYS.next,
     title: 'The noodles: your models',
   };
   if (levels === undefined) {
@@ -98,6 +95,18 @@ export function createModelsPage(
         text: level,
       })),
     ],
+  };
+}
+
+export function createFleetPage({ choices }: WizardBackend['fleet'], chosen: string): Page {
+  return {
+    body: [],
+    chosen,
+    intro:
+      'For large work, your strong model can lead a fleet: many cheap agents write the parts at the same moment, and others check them. Who starts it?',
+    keys: KEYS.next,
+    rows: choices.map(({ about, id, name }) => ({ about, id, text: name })),
+    title: 'The fish cake: one agent or a fleet',
   };
 }
 

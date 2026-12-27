@@ -1,6 +1,6 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 
-import type { Room, UdonEvent } from '@udon/events';
+import type { Fleet, UdonEvent } from '@udon/events';
 
 import { createDesk } from './desk.fixture.ts';
 
@@ -27,8 +27,8 @@ Files: src/shade.ts
 Makes the shade.
 `;
 
-function readRooms(events: readonly UdonEvent[]): readonly Room[] {
-  return events.filter((event) => event.type === 'room').map(({ room }) => room);
+function readFleets(events: readonly UdonEvent[]): readonly Fleet[] {
+  return events.filter((event) => event.type === 'fleet').map(({ fleet }) => fleet);
 }
 
 function write(
@@ -41,7 +41,7 @@ function write(
 test('lets a small model write each part of the plan', async () => {
   const desk = await createDesk();
   const { events, text } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: write('src/lamp.ts', 'lamp'), part: 'lamp' },
@@ -56,7 +56,7 @@ test('lets a small model write each part of the plan', async () => {
   await expect(desk.file('src/shade.ts').text()).resolves.toBe('shade');
   // The lead hears what each writer said.
   expect(text).toMatch(/The lamp is there\..*The shade is there\./su);
-  const ready = readRooms(events).find(({ stage }) => stage === 'joins');
+  const ready = readFleets(events).find(({ stage }) => stage === 'joins');
   expect(ready?.parts.map(({ name, state }) => `${name} ${state}`)).toStrictEqual([
     'lamp done',
     'shade done',
@@ -67,7 +67,7 @@ test('lets a small model write each part of the plan', async () => {
 test('starts a writer before the plan is complete', async () => {
   const desk = await createDesk();
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN + 'The shade is round. '.repeat(40), tokensPerSecond: 60 },
       { does: write('src/lamp.ts', 'lamp'), part: 'lamp' },
@@ -77,14 +77,14 @@ test('starts a writer before the plan is complete', async () => {
     ],
   );
 
-  const whilePlanning = readRooms(events).filter(({ stage }) => stage === 'plans');
+  const whilePlanning = readFleets(events).filter(({ stage }) => stage === 'plans');
   expect(whilePlanning.at(-1)?.parts[0]).toMatchObject({ name: 'lamp', state: 'done' });
 });
 
 test('brings a question to the lead, and the answer to the writer that asked', async () => {
   const desk = await createDesk();
   const { events, text } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { text: 'QUESTION: Which color?' }, part: 'lamp' },
@@ -96,7 +96,7 @@ test('brings a question to the lead, and the answer to the writer that asked', a
   );
 
   expect(
-    readRooms(events).some(({ parts }) => parts.some(({ problem }) => problem === 'Which color?')),
+    readFleets(events).some(({ parts }) => parts.some(({ problem }) => problem === 'Which color?')),
   ).toBe(true);
   expect(text).toContain('Which color?');
   // The writer still knows its task when the answer comes.
@@ -107,7 +107,7 @@ test('brings a question to the lead, and the answer to the writer that asked', a
 test('sends the work back to its writer until the lead is content', async () => {
   const desk = await createDesk();
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { text: 'Ready.' }, part: 'lamp' },
@@ -127,7 +127,7 @@ test('looks only at the path when a writer names its own file somewhere else', a
   const desk = await createDesk();
   const args = { command: 'src/lamp.ts', content: 'of the lamp', path: 'src/shade.ts' };
   await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { args, tool: 'write' }, part: 'lamp' },
@@ -143,7 +143,7 @@ test('looks only at the path when a writer names its own file somewhere else', a
 test('keeps a writer out of the files of the others', async () => {
   const desk = await createDesk();
   const { text } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: write('src/shade.ts', 'of the lamp'), part: 'lamp' },
@@ -159,10 +159,10 @@ test('keeps a writer out of the files of the others', async () => {
 
 test('lets the lead do a small request alone', async () => {
   const desk = await createDesk();
-  const { events, text } = await desk.run(['/room make a lamp'], [{ text: 'It is done.' }]);
+  const { events, text } = await desk.run(['/fleet make a lamp'], [{ text: 'It is done.' }]);
 
   expect(text).toBe('It is done.');
-  expect(readRooms(events).at(-1)?.parts).toStrictEqual([]);
+  expect(readFleets(events).at(-1)?.parts).toStrictEqual([]);
 });
 
 /** Two writers that write for a long time, and a lead that says what it heard. */
@@ -177,7 +177,7 @@ test('shows all agents at work, and the code while it is written', async () => {
   const desk = await createDesk();
   await using screen = await desk.open(SLOW);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
 
   await screen.waitFor('2 at work');
   await expect(screen.waitFor('const lamp = 1;', 3)).resolves.toMatch(/● lamp.*● shade/su);
@@ -185,14 +185,14 @@ test('shows all agents at work, and the code while it is written', async () => {
   await expect(desk.file('src/lamp.ts').exists()).resolves.toBe(false);
 
   await screen.press(ESCAPE);
-  await expect(screen.waitFor('/room shows all of them live')).resolves.toContain('room 0/2');
+  await expect(screen.waitFor('/fleet shows all of them live')).resolves.toContain('fleet 0/2');
 });
 
 test('stops one agent, and the others go on', async () => {
   const desk = await createDesk();
   await using screen = await desk.open(SLOW);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('2 at work');
   await screen.waitFor('ctrl+x stops lamp');
 
@@ -207,7 +207,7 @@ test('gives the lead what the developer says while the others write', async () =
   const desk = await createDesk();
   await using screen = await desk.open(SLOW);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('waits for the others');
 
   await screen.press(`make it red${ENTER}`);
@@ -226,7 +226,7 @@ test('goes on after a stop, with the agents that the lead calls', async () => {
     { text: 'It is small now.' },
   ]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('2 at work');
   await screen.waitFor('ctrl+x stops lamp');
   await screen.press(CONTROL_C);
@@ -241,12 +241,12 @@ test('goes on after a stop, with the agents that the lead calls', async () => {
 
 test('shows an earlier session with the words of the developer', async () => {
   const desk = await createDesk();
-  await desk.run(['/room make a lamp'], [{ text: 'It is done.' }]);
+  await desk.run(['/fleet make a lamp'], [{ text: 'It is done.' }]);
   await using screen = await desk.open([], ['--continue']);
 
   const shown = await screen.waitFor('It is done.');
-  expect(shown).toContain('/room make a lamp');
-  expect(shown).not.toContain('[Udon room');
+  expect(shown).toContain('/fleet make a lamp');
+  expect(shown).not.toContain('[Udon fleet');
 });
 
 test('lets the lead call an agent again that was stopped before it started', async () => {
@@ -264,7 +264,7 @@ test('lets the lead call an agent again that was stopped before it started', asy
     { text: '## To: part-13\nMake it after all.\n' },
   ]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('12 at work · 1 waiting');
   await screen.waitFor('ctrl+x stops part-1');
   // From the first agent, up goes to the lead and then to the last one.

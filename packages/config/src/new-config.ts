@@ -9,13 +9,16 @@ import type { ReadyName } from './ready-jobs.ts';
 /** The first text of `.udon/config.yaml`. It has no rules yet, so nobody needs to allow it. */
 const NEW_PROJECT_CONFIG = `# How Udon works in this project. The file belongs to git, so the whole team shares it.
 #
-# In the chat, "/room setup" writes rules for many agents that work at the same moment.
+# In the chat, "/fleet setup" writes rules for many agents that work at the same moment.
 # In the shell, "udon setup" lets the agent describe the sandbox of this project.
 `;
 
 /** What the wizard can change in the personal file, apart from the models. */
 export type PersonalChoices = Partial<
-  Pick<Config, 'browser' | 'check-after-turn' | 'computer' | 'memory' | 'search' | 'side-notes'>
+  Pick<
+    Config,
+    'browser' | 'check-after-turn' | 'computer' | 'memory' | 'search' | 'side-notes' | 'start-fleet'
+  >
 >;
 
 /** The checks that the jobs of this text have already. A job with the same name counts too. */

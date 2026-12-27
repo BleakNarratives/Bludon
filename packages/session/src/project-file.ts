@@ -1,5 +1,5 @@
-import { addRoomCheck, findJobsFile, JOBS_FILE, writeRoomRules } from '@udon/config';
-import type { NewRoomRules } from '@udon/config';
+import { addFleetCheck, findJobsFile, JOBS_FILE, writeFleetRules } from '@udon/config';
+import type { NewFleetRules } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
@@ -39,11 +39,11 @@ export class ProjectFile {
     return (await file.exists()) ? file.text() : '';
   }
 
-  /** Writes the rules for rooms after a yes of the developer. Rejects without it. */
-  public async saveRoom(rules: NewRoomRules, signal: AbortSignal): Promise<void> {
+  /** Writes the rules for fleets after a yes of the developer. Rejects without it. */
+  public async saveFleet(rules: NewFleetRules, signal: AbortSignal): Promise<void> {
     const before = await this.read();
-    const text = writeRoomRules(before, rules);
-    if (!(await this.#ask({ before, kind: 'room-rules', text }, signal))) {
+    const text = writeFleetRules(before, rules);
+    if (!(await this.#ask({ before, kind: 'fleet-rules', text }, signal))) {
       throw new Error(
         'Nothing is saved, because the developer did not say yes. Ask what they want to change.',
       );
@@ -52,7 +52,7 @@ export class ProjectFile {
   }
 
   /**
-   * Asks if each room of the project gets a check that helped in the last one. After a no, it does
+   * Asks if each fleet of the project gets a check that helped in the last one. After a no, it does
    * not ask about this check again.
    */
   public async offerCheck(check: UsefulCheck, signal: AbortSignal): Promise<void> {
@@ -61,11 +61,11 @@ export class ProjectFile {
       return;
     }
     const before = await this.read();
-    const text = addRoomCheck(before, check);
+    const text = addFleetCheck(before, check);
     if (text === undefined) {
       return;
     }
-    if (await this.#ask({ before, check, kind: 'room-check', text }, signal)) {
+    if (await this.#ask({ before, check, kind: 'fleet-check', text }, signal)) {
       await this.#write(before, text);
     } else if (!signal.aborted && dialog.isThere()) {
       // Without a screen, nobody said no.

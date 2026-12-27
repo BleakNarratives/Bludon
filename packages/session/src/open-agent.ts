@@ -20,12 +20,12 @@ export interface AgentParts {
 }
 
 export interface OpenedAgent
-  extends OpenedPi, Pick<AgentTools, 'memories' | 'outside' | 'readers'> {
+  extends OpenedPi, Pick<AgentTools, 'door' | 'memories' | 'outside' | 'readers'> {
   readonly desk: DecisionDesk;
   readonly findings: Findings;
   /** The agents that the project describes. */
   readonly jobs: ProjectWork;
-  /** What an agent needs that writes a part of a room. */
+  /** What an agent needs that writes a part of a fleet. */
   readonly writer: WriterWork;
 }
 
@@ -51,24 +51,28 @@ export async function openAgent(
     repo: place.ownFolder,
   };
   const writer = { ...own, place, record, sessionId: row.id };
-  const { memories, outside, readers, tools } = createAgentTools(writer, {
+  const { tools, ...opened } = createAgentTools(writer, {
     abilities,
     decisions,
     findings,
+    fleet: {
+      isThere: () => onRecipe?.isThere?.() === true,
+      mode: options.startFleet ?? 'auto',
+      save: async (rules, signal) => file.saveFleet(rules, signal),
+    },
     memory,
-    saveRoom: async (rules, signal) => file.saveRoom(rules, signal),
   });
   const { pi, route } = await openPi({
     ...own,
     conversation,
     folder: place.folder,
     later: await listJobModels(row.repo),
-    memory: await memories.describe(),
+    memory: await opened.memories.describe(),
     model,
     onEvent,
     tools,
   });
-  readers.connect(pi);
+  opened.readers.connect(pi);
   const jobs = await ProjectWork.open({
     dialog: onRecipe,
     file,
@@ -80,13 +84,11 @@ export async function openAgent(
     repo: row.repo,
   });
   return {
-    desk: new DecisionDesk(pi, decisions, { ...writer, memories, model }),
+    ...opened,
+    desk: new DecisionDesk(pi, decisions, { ...writer, memories: opened.memories, model }),
     findings,
     jobs,
-    memories,
-    outside,
     pi,
-    readers,
     route,
     writer,
   };

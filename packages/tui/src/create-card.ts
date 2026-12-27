@@ -2,9 +2,9 @@ import type { Renderable, RenderContext } from '@opentui/core';
 
 import { createCheckCard } from './check-card.ts';
 import { createDecisionCard } from './decision-card.ts';
+import { createFleetCard } from './fleet-card.ts';
 import { createFlowCard, createJobLine } from './flow-card.ts';
 import type { Item } from './items.ts';
-import { createRoomCard } from './room-card.ts';
 import type { Theme } from './theme.ts';
 import { createWatchCard } from './watch-card.ts';
 
@@ -28,8 +28,8 @@ export function createCard(
     case 'job': {
       return createJobLine(card, look);
     }
-    case 'room': {
-      return createRoomCard(card, look);
+    case 'fleet': {
+      return createFleetCard(card, look);
     }
     case 'watch': {
       return createWatchCard(card, look);

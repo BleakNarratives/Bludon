@@ -86,6 +86,11 @@ export interface OpenSessionOptions {
    * nothing. `auto` when it is missing.
    */
   readonly memory?: 'ask' | 'auto' | 'none' | undefined;
+  /**
+   * When the agent of the chat starts a fleet for large work: when it decides so, only after a yes,
+   * or never. `auto` when it is missing. `/fleet` always starts one.
+   */
+  readonly startFleet?: 'ask' | 'auto' | 'none' | undefined;
   /** Asks before the files of a project go to another computer for the first time. */
   readonly onRemote?: AskRemote | undefined;
 }
@@ -105,9 +110,9 @@ export interface UdonSession extends AsyncDisposable {
    * events show it, and the agent sees the output with its next message. `abort` stops it.
    */
   readonly runCommand: (command: string) => Promise<void>;
-  /** Stops one agent of a room. The message `/room <request>` starts a room. */
+  /** Stops one agent of a fleet. The message `/fleet <request>` starts a fleet. */
   readonly stopPart: (name: string) => Promise<void>;
-  /** Tells one agent of a room something, past the lead. Gives false when it is too late for that. */
+  /** Tells one agent of a fleet something, past the lead. Gives false when it is too late for that. */
   readonly tellPart: (name: string, message: string) => boolean;
   /** The jobs of a flow work now. */
   readonly isInFlow: () => boolean;

@@ -2,8 +2,8 @@ import { BoxRenderable, TextRenderable } from '@opentui/core';
 import type { Renderable, RenderContext } from '@opentui/core';
 import { clean } from '@udon/events';
 
-import type { RoomCard } from './items.ts';
-import { countParts, describeTime } from './room-words.ts';
+import { countParts, describeTime } from './fleet-words.ts';
+import type { FleetCard } from './items.ts';
 import { cut, toLine, toStyledText } from './text.ts';
 import type { Span } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
@@ -14,29 +14,29 @@ const INDENT = 2;
 /** The message of the developer is in the chat. */
 const REQUEST_LENGTH = 80;
 
-/** One card for all agents of a room. Nothing else of them stands in the chat. */
-export function createRoomCard(
-  { room }: RoomCard,
+/** One card for all agents of a fleet. Nothing else of them stands in the chat. */
+export function createFleetCard(
+  { fleet }: FleetCard,
   { context, theme }: { readonly context: RenderContext; readonly theme: Theme },
 ): Renderable {
-  const { endedAt, model, parts, startedAt } = room;
+  const { endedAt, model, parts, startedAt } = fleet;
   const isGood = parts.every(({ state }) => state === 'done');
   const faint = inkOf(theme, STRENGTH.faint);
   const time = endedAt === null ? '' : `   ${describeTime(endedAt - startedAt)}`;
   const lines: readonly (readonly Span[])[] = [
     [
-      { color: inkOf(theme), isBold: true, text: 'room' },
-      { color: faint, text: `  ${cut(toLine(clean(room.request)), REQUEST_LENGTH)}` },
+      { color: inkOf(theme), isBold: true, text: 'fleet' },
+      { color: faint, text: `  ${cut(toLine(clean(fleet.request)), REQUEST_LENGTH)}` },
     ],
     [
       {
         color: inkOf(theme, STRENGTH.quiet),
-        text: parts.length === 0 ? 'The lead reads and plans.' : `${countParts(room)}   ${model}`,
+        text: parts.length === 0 ? 'The lead reads and plans.' : `${countParts(fleet)}   ${model}`,
       },
       { color: faint, text: time },
     ],
     [
-      { color: inkOf(theme), isBold: true, text: '/room' },
+      { color: inkOf(theme), isBold: true, text: '/fleet' },
       { color: faint, text: endedAt === null ? ' shows all of them live' : ' shows what each did' },
     ],
   ];

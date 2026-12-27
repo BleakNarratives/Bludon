@@ -53,7 +53,7 @@ export async function init({ model, yes }: InitOptions): Promise<void> {
     wizard.listToppings(wizard.place),
   ]);
   const toppings = Object.fromEntries(questions.map(({ chosen, id }) => [id, chosen]));
-  const choices = { levels, place: wizard.place, toppings };
+  const choices = { fleet: wizard.fleet.chosen, levels, place: wizard.place, toppings };
   const files = await wizard.preview(choices);
   await wizard.save(choices);
   const lines = [

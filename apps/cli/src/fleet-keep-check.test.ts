@@ -12,7 +12,7 @@ const CONTROL_R = '\u0012';
 const ENTER = '\r';
 const ESCAPE = '\u001B';
 const FILE = '.udon/config.yaml';
-const QUESTION = 'Use the check "colors" in each room?';
+const QUESTION = 'Use the check "colors" in each fleet?';
 const PLAN = `## Check: colors
 Parts: lamp
 Each color is a warm one.
@@ -21,8 +21,8 @@ Each color is a warm one.
 Files: src/lamp.ts
 Makes the lamp.
 `;
-/** A room in which the lead gives a finding of its own check to the writer. */
-const ROOM: readonly FakeStep[] = [
+/** A fleet in which the lead gives a finding of its own check to the writer. */
+const FLEET: readonly FakeStep[] = [
   { text: PLAN },
   { does: { args: { content: 'cold blue', path: 'src/lamp.ts' }, tool: 'write' }, part: 'lamp' },
   { does: { text: 'Ready.' }, part: 'lamp' },
@@ -33,10 +33,10 @@ const ROOM: readonly FakeStep[] = [
   { text: 'All is there.' },
 ];
 
-async function finishRoom(desk: Desk, after: readonly FakeStep[]): ReturnType<Desk['open']> {
-  const screen = await desk.open([...ROOM, ...after]);
+async function finishFleet(desk: Desk, after: readonly FakeStep[]): ReturnType<Desk['open']> {
+  const screen = await desk.open([...FLEET, ...after]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   return screen;
 }
 
@@ -46,12 +46,12 @@ test('writes a check that helped into the file after a yes, and keeps the rest',
 jobs:
   build: # the only one
     do: Do it.
-room:
+fleet:
   # Our own words.
   split: Each lamp is one part.
 `;
   await desk.file(FILE).write(rules);
-  await using screen = await finishRoom(desk, []);
+  await using screen = await finishFleet(desk, []);
   await screen.waitFor('Work by the rules of this project?');
   await screen.press(CONTROL_R);
   await expect(screen.waitFor(QUESTION)).resolves.toContain('Blue is cold.');
@@ -65,7 +65,7 @@ room:
 
 test('does not ask about a check again after a no, also in a new session', async () => {
   const desk = await createDesk();
-  const first = await finishRoom(desk, []);
+  const first = await finishFleet(desk, []);
   await first.waitFor(QUESTION);
   await first.waitFor('esc never asks again');
   await first.press(ESCAPE);
@@ -73,7 +73,7 @@ test('does not ask about a check again after a no, also in a new session', async
   await first.press(`/exit${ENTER}`);
   await first.exited;
 
-  await using screen = await finishRoom(desk, [{ text: 'All is there.' }]);
+  await using screen = await finishFleet(desk, [{ text: 'All is there.' }]);
   await screen.waitFor('What is next?');
   await screen.press(`hello${ENTER}`);
 
@@ -84,10 +84,10 @@ test('does not ask about a check again after a no, also in a new session', async
 
 test('does not ask about a check whose findings the lead dropped', async () => {
   const desk = await createDesk();
-  const dropped = ROOM.slice(0, 4);
+  const dropped = FLEET.slice(0, 4);
   await using screen = await desk.open([...dropped, { text: 'Blue is right.' }, { text: 'Hi.' }]);
   await screen.waitFor('What should we make?');
-  await screen.press(`/room make a lamp${ENTER}`);
+  await screen.press(`/fleet make a lamp${ENTER}`);
   await screen.waitFor('What is next?');
   await screen.press(`hello${ENTER}`);
 

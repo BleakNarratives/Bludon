@@ -80,9 +80,9 @@ export interface Conversation {
   readonly runFlow: (order: FlowOrder) => Promise<Outcome>;
   /** Runs a command of the developer, also while the agent works. The agent sees the output later. */
   readonly runCommand: (command: string) => Promise<void>;
-  /** Stops one agent of a room. */
+  /** Stops one agent of a fleet. */
   readonly stopPart: (name: string) => Promise<void>;
-  /** Tells one agent of a room something. Gives false when it is too late for that. */
+  /** Tells one agent of a fleet something. Gives false when it is too late for that. */
   readonly tellPart: (name: string, message: string) => Promise<boolean>;
   /** A `quick_answer` event can follow. Gives false when the turn is already over. */
   readonly steer: (message: string) => Promise<boolean>;
@@ -136,10 +136,10 @@ export interface KnownPlace {
 }
 
 export interface RecipeQuestion {
-  /** `jobs` asks about the agents that watch, and `flow` and `room` about those that do the work.
-   * `room-rules` and `room-check` ask before Udon writes the file. */
-  readonly kind: 'flow' | 'jobs' | 'recipe' | 'room-check' | 'room-rules' | 'room';
-  /** A check that helped in the last room. Only with `room-check`. */
+  /** `jobs` asks about the agents that watch, and `flow` and `fleet` about those that do the work.
+   * `fleet-rules` and `fleet-check` ask before Udon writes the file. */
+  readonly kind: 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
+  /** A check that helped in the last fleet. Only with `fleet-check`. */
   readonly check?: {
     /** What the lead gave to a writer. */
     readonly found: readonly string[];
@@ -148,7 +148,7 @@ export interface RecipeQuestion {
   };
   readonly recipe: string;
   /** What a yes allows. Missing when it is only what `kind` says. */
-  readonly holds?: readonly ('flow' | 'jobs' | 'room')[];
+  readonly holds?: readonly ('fleet' | 'flow' | 'jobs')[];
   /** Without a yes, the recipe does not run at all. Otherwise it only gets no secrets. */
   readonly isFirst: boolean;
   /** What is new since the last yes, as lines like `+12 text`. */

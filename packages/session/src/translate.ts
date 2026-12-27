@@ -9,10 +9,10 @@ import { z } from 'zod';
 
 import { dropNotices } from './drop-notices.ts';
 import { FINDINGS_TOOL, readFindings } from './findings.ts';
+import { readFleetMessage } from './fleet-text.ts';
 import { dropGoOn, readJobMessage } from './flow-text.ts';
 import { GOES_ON } from './limit-problem.ts';
 import { toOwnCommand } from './own-command.ts';
-import { readRoomMessage } from './room-text.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
 /** The argument that says best what a tool call is about. */
@@ -165,7 +165,7 @@ function toMessage(content: string): readonly UdonEvent[] {
         : [];
     return [...said, { ...start, type: 'job_started' }];
   }
-  const said = readRoomMessage(content);
+  const said = readFleetMessage(content);
   if (said !== undefined) {
     return said === '' ? [] : [{ text: said, type: 'user_message' }];
   }

@@ -1,4 +1,4 @@
-import { RoomStory } from '@udon/events';
+import { FleetStory } from '@udon/events';
 import type { Piece, UdonEvent } from '@udon/events';
 
 /** The lead is the agent of the chat, so it has no part. No part has this name. */
@@ -11,14 +11,14 @@ interface Pulse {
   readonly at: number;
 }
 
-/** What the agents of a room do, and how fast each one writes. */
-export class RoomWatch {
-  readonly #story = new RoomStory();
+/** What the agents of a fleet do, and how fast each one writes. */
+export class FleetWatch {
+  readonly #story = new FleetStory();
   readonly #pulses = new Map<string, Pulse>();
 
   public follow(event: UdonEvent): void {
-    if (event.type === 'room') {
-      this.#story.enter(event.room);
+    if (event.type === 'fleet') {
+      this.#story.enter(event.fleet);
     } else if (event.type === 'part_news') {
       this.#story.add(event.news);
       this.#beat(event.news.part, event.news.text.length);

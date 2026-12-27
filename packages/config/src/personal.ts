@@ -59,6 +59,11 @@ const config = z.strictObject({
   search: z.string().optional(),
   /** A second look at the work finds what the developer may have missed. It costs model calls. */
   'side-notes': z.boolean().default(true),
+  /**
+   * Many agents at the same moment for large work: when the agent decides so, only after a yes, or
+   * with `none` only after `/fleet`.
+   */
+  'start-fleet': z.enum(['auto', 'ask', NONE]).default('auto'),
 });
 
 export type Config = Readonly<z.infer<typeof config>>;

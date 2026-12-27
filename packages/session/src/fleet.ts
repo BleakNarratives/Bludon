@@ -1,24 +1,24 @@
-import type { RoomRules } from '@udon/config';
-import type { Room as RoomView, UdonEvent, Usage } from '@udon/events';
-import type { ModelProvider } from '@udon/provider-api';
+import type { FleetRules } from '@udon/config';
+import type { Fleet as FleetView, UdonEvent, Usage } from '@udon/events';
 
 import type { WriterWork } from './agent-tools.ts';
-import { SectionReader } from './room-sections.ts';
-import type { Section } from './room-sections.ts';
-import { RoomTeam } from './room-team.ts';
-import type { TeamOptions } from './room-team.ts';
-import { writeNews, writePlanHead, writeSetupHead } from './room-text.ts';
+import { SectionReader } from './fleet-sections.ts';
+import type { Section } from './fleet-sections.ts';
+import { FleetTeam } from './fleet-team.ts';
+import type { TeamOptions } from './fleet-team.ts';
+import { writeNews, writePlanHead, writeSetupHead } from './fleet-text.ts';
+import type { Starter } from './fleet-text.ts';
 import type { TurnResult } from './run-turn.ts';
-import { findSmallModel } from './small-model.ts';
+import { findSmallModel, writeModelName } from './small-model.ts';
 import { findUseful } from './useful-check.ts';
 import type { UsefulCheck } from './useful-check.ts';
 
 /** How often the lead can send work back after all parts were ready. */
 const MAX_ROUNDS = 5;
 
-export interface RoomOptions extends Pick<TeamOptions['checks'], 'findModel' | 'pi'> {
-  /** Reads what the project says about rooms. The developer allows it first. */
-  readonly allowRoom: () => Promise<RoomRules>;
+export interface FleetOptions extends Pick<TeamOptions['checks'], 'findModel' | 'pi'> {
+  /** Reads what the project says about fleets. The developer allows it first. */
+  readonly allowFleet: () => Promise<FleetRules>;
   readonly onEvent: (event: UdonEvent) => void;
   /** Takes back the messages that the lead has not read. */
   readonly takeUnread: () => readonly string[];
@@ -38,22 +38,22 @@ interface Step {
  * Does one request with many agents at the same moment. The agent of the chat leads: it plans and
  * decides. A cheap model writes each part, and starts as soon as its part of the plan is there.
  */
-export class Room {
-  readonly #options: RoomOptions;
+export class Fleet {
+  readonly #options: FleetOptions;
   readonly #reader = new SectionReader();
   /** Messages that came while the lead waited for the others. */
   readonly #held: string[] = [];
-  /** What the writers of the rooms before used. */
+  /** What the writers of the fleets before used. */
   #spent: readonly Usage[] = [];
-  #team: RoomTeam | undefined;
-  #view: RoomView | undefined;
+  #team: FleetTeam | undefined;
+  #view: FleetView | undefined;
   #isRunning = false;
   #round = 1;
   #isStopped = false;
-  #rules: RoomRules['checks'] = [];
+  #rules: FleetRules['checks'] = [];
   #useful: UsefulCheck | undefined;
 
-  public constructor(options: RoomOptions) {
+  public constructor(options: FleetOptions) {
     this.#options = options;
   }
 
@@ -67,19 +67,20 @@ export class Room {
     return [...this.#spent, ...(this.#team?.usage ?? [])];
   }
 
-  public async start(request: string): Promise<TurnResult> {
+  /** `from` says who wants the fleet. The lead has read the request already when it wants one. */
+  public async start(request: string, from: Starter = 'developer'): Promise<TurnResult> {
     await this.close();
-    const { allowRoom, findModel, onEvent, pi, writer } = this.#options;
+    const { allowFleet, findModel, onEvent, pi, writer } = this.#options;
     const small = await findSmallModel(pi);
     if (small === undefined) {
       throw new Error('Choose a model first with /model.');
     }
-    const rules = await allowRoom();
+    const rules = await allowFleet();
     this.#rules = rules.checks;
-    this.#team = new RoomTeam({
+    this.#team = new FleetTeam({
       ...writer,
       checks: { findModel, pi, rules },
-      model: `${findName(writer.providers, small.provider)}/${small.id}`,
+      model: writeModelName(writer.providers, small),
       onChange: () => {
         this.#show({});
       },
@@ -97,7 +98,11 @@ export class Room {
       startedAt: Date.now(),
     };
     this.#show({});
-    return this.#run({ hasReports: false, head: writePlanHead(rules), said: request });
+    return this.#run({
+      hasReports: false,
+      head: writePlanHead(rules, from),
+      said: from === 'developer' ? request : undefined,
+    });
   }
 
   /** The developer goes on after a stop. */
@@ -106,7 +111,7 @@ export class Room {
     return this.#run(this.#readNews(message));
   }
 
-  /** Keeps a message for the lead, which waits for the others. Gives false when no room works. */
+  /** Keeps a message for the lead, which waits for the others. Gives false when no fleet works. */
   public hold(message: string): boolean {
     if (this.#isRunning) {
       this.#held.push(message);
@@ -226,7 +231,7 @@ export class Room {
   }
 
   /** Nothing is left for the lead. The one that reads all parts can still find something. */
-  async #isGood(team: RoomTeam): Promise<boolean> {
+  async #isGood(team: FleetTeam): Promise<boolean> {
     const { orders } = team;
     if (team.checks.whole.isReading) {
       this.#show({ stage: 'waits' });
@@ -277,7 +282,7 @@ export class Room {
     }
   }
 
-  #show(news: Partial<RoomView>): void {
+  #show(news: Partial<FleetView>): void {
     if (this.#view !== undefined) {
       const { checks, findings } = this.#team?.checks ?? this.#view;
       const parts = this.#team?.parts ?? this.#view.parts;
@@ -288,11 +293,7 @@ export class Room {
         findings: [...findings],
         parts: [...parts],
       };
-      this.#options.onEvent({ room: this.#view, type: 'room' });
+      this.#options.onEvent({ fleet: this.#view, type: 'fleet' });
     }
   }
-}
-
-function findName(providers: readonly ModelProvider[], piName: string): string {
-  return providers.find((one) => one.piName === piName)?.name ?? piName;
 }

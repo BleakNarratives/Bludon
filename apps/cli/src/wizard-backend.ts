@@ -186,17 +186,17 @@ function describeChange(
 
 async function readPersonal(
   home: string,
-  { levels, toppings }: WizardChoices,
+  { fleet, levels, toppings }: WizardChoices,
 ): Promise<{ readonly after: string; readonly before: string }> {
   const file = Bun.file(findPersonalFile(home));
   const before = (await file.exists()) ? await file.text() : '';
   const named = levels === undefined ? before : writeModelNames(before, { ...levels });
-  return { after: writeChoices(named, readPersonalAnswers(toppings)), before };
+  return { after: writeChoices(named, readPersonalAnswers(toppings, fleet)), before };
 }
 
 /** The model for hard work also leads each new session. */
 async function savePersonal(home: string, choices: WizardChoices): Promise<void> {
-  const { levels, toppings } = choices;
+  const { levels, theme, toppings } = choices;
   await mkdir(home, { mode: 0o700, recursive: true });
   const { after, before } = await readPersonal(home, choices);
   if (after !== before) {
@@ -209,6 +209,7 @@ async function savePersonal(home: string, choices: WizardChoices): Promise<void>
     ...kept,
     ...(levels !== undefined && { model: levels.hard }),
     ...(mode !== undefined && { mode }),
+    ...(theme !== undefined && { theme }),
   };
   await findSettings(home).write(`${JSON.stringify(next)}\n`);
 }

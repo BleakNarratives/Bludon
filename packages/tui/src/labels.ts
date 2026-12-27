@@ -4,8 +4,8 @@ import type { OpenPort, Place } from './backend.ts';
 import { describeCheck } from './check-words.ts';
 import { countDecisions, findOpen } from './decision-words.ts';
 import type { Facts } from './facts.ts';
+import { nameFleet } from './fleet-words.ts';
 import { nameFlow } from './flow-words.ts';
-import { nameRoom } from './room-words.ts';
 import type { Label } from './status.ts';
 import { cut } from './text.ts';
 
@@ -61,7 +61,7 @@ export function createSessionLabels({
     ...createGuests(guests),
     createLimit('context', contextPercent, 'works'),
     ...createFlow(facts),
-    ...createRoom(facts),
+    ...createFleet(facts),
     ...createDecisions(facts),
     ...createCheck(facts),
     ...(sessionPercent === undefined ? [] : [createLimit('session', sessionPercent)]),
@@ -98,10 +98,10 @@ function createFlow({ flow }: Facts): readonly Label[] {
   return label === undefined ? [] : [{ command: 'flow', ...label }];
 }
 
-/** How many parts of a room are ready. */
-function createRoom({ room }: Facts): readonly Label[] {
-  const label = nameRoom(room);
-  return label === undefined ? [] : [{ command: 'room', ...label }];
+/** How many parts of a fleet are ready. */
+function createFleet({ fleet }: Facts): readonly Label[] {
+  const label = nameFleet(fleet);
+  return label === undefined ? [] : [{ command: 'fleet', ...label }];
 }
 
 /** The last check in a clean sandbox. */

@@ -1,5 +1,6 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { ModelProvider } from '@udon/provider-api';
 
 import { askModel } from './ask-model.ts';
 import type { ModelQuestion } from './ask-model.ts';
@@ -35,6 +36,14 @@ export async function findSmallModel(pi: AgentSession): Promise<Model<Api> | und
   }
   const models = await pi.modelRuntime.getAvailable(model.provider).catch(() => []);
   return chooseSmallModel(model, models);
+}
+
+/** The name as the settings write it, with our name of the provider in front. */
+export function writeModelName(
+  providers: readonly ModelProvider[],
+  { id, provider }: Model<Api>,
+): string {
+  return `${providers.find(({ piName }) => piName === provider)?.name ?? provider}/${id}`;
 }
 
 /**

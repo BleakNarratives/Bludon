@@ -22,7 +22,7 @@ test('reads all parts together, and their writers repair what it finds', async (
   await desk.file('src/lamp.ts').write('one bulb');
   await desk.file('src/shade.ts').write('two bulbs');
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { text: 'Ready.' }, part: 'lamp' },
@@ -38,9 +38,9 @@ test('reads all parts together, and their writers repair what it finds', async (
     ],
   );
 
-  const room = events.findLast((event) => event.type === 'room')?.room;
+  const fleet = events.findLast((event) => event.type === 'fleet')?.fleet;
   // Each writer can change only its own files, so both get the note.
-  expect(room?.findings).toMatchObject([
+  expect(fleet?.findings).toMatchObject([
     { check: 'whole', part: 'lamp', state: 'sent' },
     { check: 'whole', part: 'shade', state: 'sent' },
   ]);
@@ -52,7 +52,7 @@ test('reads the tests against the request, and their writer repairs them', async
   await desk.file('src/shade.ts').write('a shade');
   await desk.file('test/lamp.test.ts').write('it is a lamp');
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: `${PLAN}\n## Part: tests\nFiles: test/lamp.test.ts\nTests the lamp.\n` },
       { does: { text: 'Ready.' }, part: 'lamp' },
@@ -64,8 +64,8 @@ test('reads the tests against the request, and their writer repairs them', async
     ],
   );
 
-  const room = events.findLast((event) => event.type === 'room')?.room;
-  expect(room?.findings).toMatchObject([
+  const fleet = events.findLast((event) => event.type === 'fleet')?.fleet;
+  expect(fleet?.findings).toMatchObject([
     { check: 'whole', part: 'tests', state: 'sent', text: 'It never lights up.' },
   ]);
 });
@@ -75,7 +75,7 @@ test('lets the lead decide when a writer does not agree with the strong reader',
   await desk.file('src/lamp.ts').write('one bulb');
   await desk.file('src/shade.ts').write('two bulbs');
   const { events } = await desk.run(
-    ['/room make a lamp'],
+    ['/fleet make a lamp'],
     [
       { text: PLAN },
       { does: { text: 'Ready.' }, part: 'lamp' },
@@ -88,9 +88,9 @@ test('lets the lead decide when a writer does not agree with the strong reader',
     ],
   );
 
-  const rooms = events.filter((event) => event.type === 'room').map(({ room }) => room);
-  expect(rooms.flatMap(({ parts }) => parts.map(({ problem }) => problem))).toContain(
+  const fleets = events.filter((event) => event.type === 'fleet').map(({ fleet }) => fleet);
+  expect(fleets.flatMap(({ parts }) => parts.map(({ problem }) => problem))).toContain(
     'The plan wants two bulbs.',
   );
-  expect(rooms.at(-1)?.parts).toMatchObject([{ state: 'done' }, { state: 'done' }]);
+  expect(fleets.at(-1)?.parts).toMatchObject([{ state: 'done' }, { state: 'done' }]);
 });

@@ -5,14 +5,14 @@ import type { KnownPlace } from './backend.ts';
 import { Finder } from './finder.ts';
 import { createModelMenu } from './model-menu.ts';
 import type { Entry } from './model-menu.ts';
-import type { Theme } from './theme.ts';
+import type { Stage } from './stage.ts';
 import type { WizardBackend } from './wizard-backend.ts';
 import type { WizardView } from './wizard-view.ts';
 
 export interface WizardDialogsOptions {
   readonly backend: WizardBackend;
   readonly context: RenderContext;
-  readonly theme: Theme;
+  readonly stage: Pick<Stage, 'theme'>;
   readonly view: WizardView;
 }
 
@@ -78,9 +78,9 @@ export class WizardDialogs {
   }
 
   #showModels(entries: readonly Entry[], current: string, onBack: () => void): void {
-    const { context, theme, view } = this.#options;
+    const { context, stage, view } = this.#options;
     this.#open = undefined;
-    const finder = new Finder(context, theme, {
+    const finder = new Finder(context, stage.theme, {
       onChoose: ({ id }) => {
         void this.#run(entries.find((entry) => entry.id === id));
       },
@@ -110,8 +110,8 @@ export class WizardDialogs {
   }
 
   #ask(title: string, goBack: () => unknown): AskPanel {
-    const { context, theme, view } = this.#options;
-    const dialog = new AskPanel(context, theme, {
+    const { context, stage, view } = this.#options;
+    const dialog = new AskPanel(context, stage.theme, {
       onBack: () => {
         this.#open = undefined;
         // Whoever waits for the answer must know first that the developer went back.
@@ -130,7 +130,7 @@ export function readProblem(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function pressEscape({ name }: KeyEvent, goBack: () => void): boolean {
+export function pressEscape({ name }: KeyEvent, goBack: () => void): boolean {
   if (name === 'escape') {
     goBack();
   }

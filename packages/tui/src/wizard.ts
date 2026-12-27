@@ -1,29 +1,16 @@
 import { decodePasteBytes } from '@opentui/core';
 import type { CliRenderer, KeyEvent, PasteEvent } from '@opentui/core';
 
-import type { KnownPlace } from './backend.ts';
 import { Kitchen } from './kitchen.ts';
 import type { Stage } from './stage.ts';
 import type { Span } from './text.ts';
-import type { Levels, WizardBackend, WizardChoices } from './wizard-backend.ts';
+import { WizardAnswers } from './wizard-answers.ts';
+import type { WizardBackend } from './wizard-backend.ts';
 import { readProblem, WizardDialogs } from './wizard-dialogs.ts';
-import {
-  BACK,
-  createFirePage,
-  createModelsPage,
-  createPlacePage,
-  createProblemPage,
-  createProjectPage,
-  describeSteps,
-  GO,
-  LATER,
-  LEVELS,
-  writeProblem,
-} from './wizard-pages.ts';
-import type { Level, StepName } from './wizard-pages.ts';
-import { WizardToppings } from './wizard-toppings.ts';
+import { BACK, createProblemPage, describeSteps, LATER } from './wizard-pages.ts';
+import type { StepName } from './wizard-pages.ts';
+import { WizardThemes } from './wizard-themes.ts';
 import { WizardView } from './wizard-view.ts';
-import type { Page } from './wizard-view.ts';
 
 /** About 30 pictures in a second. */
 const FRAME_MS = 33;
@@ -40,14 +27,12 @@ export class Wizard {
   readonly #kitchen: Kitchen;
   readonly #view: WizardView;
   readonly #dialogs: WizardDialogs;
-  readonly #toppings: WizardToppings;
+  readonly #answers: WizardAnswers;
+  readonly #themes: WizardThemes;
   readonly #steps: readonly StepName[];
   readonly #end = Promise.withResolvers<WizardEnd>();
   #step = 0;
   #frames = 0;
-  #levels: Levels | undefined;
-  #place: string | null;
-  #places: readonly KnownPlace[] = [];
   /** The next step is not there yet, so a key would be for the wrong one. */
   #isBusy = true;
 
@@ -57,10 +42,11 @@ export class Wizard {
     this.#renderer = renderer;
     this.#stage = stage;
     this.#backend = backend;
-    this.#place = backend.place;
     this.#steps = [
       ...(backend.asksAboutProject ? (['broth'] as const) : []),
+      'bowl',
       'noodles',
+      'cake',
       'egg',
       'toppings',
       'fire',
@@ -72,21 +58,33 @@ export class Wizard {
     this.#view = new WizardView(context, theme, ({ id }) => {
       void this.#do(async () => this.#choose(id));
     });
-    this.#dialogs = new WizardDialogs({ backend, context, theme, view: this.#view });
-    this.#toppings = new WizardToppings({
+    this.#dialogs = new WizardDialogs({ backend, context, stage, view: this.#view });
+    this.#answers = new WizardAnswers({
       backend,
       dialogs: this.#dialogs,
       show: (page) => {
         this.#view.show(page, this.#describeSteps());
       },
-      theme,
+      stage,
+    });
+    this.#themes = new WizardThemes({
+      context,
+      onBack: () => {
+        void this.#do(async () => this.#goBack());
+      },
+      onChoose: () => {
+        void this.#do(async () => this.#goOn());
+      },
+      stage,
+      view: this.#view,
+    });
+    stage.tellTheme((next) => {
+      this.#kitchen.repaint(next);
+      this.#view.repaint(next, this.#describeSteps());
+      this.#themes.repaint(next);
     });
     renderer.root.add(this.#kitchen);
     renderer.root.add(this.#view.root);
-  }
-
-  get #choices(): WizardChoices {
-    return { levels: this.#levels, place: this.#place, toppings: this.#toppings.answers };
   }
 
   /** `load` gets the screen of the session ready while the bowl cooks. Gives nothing when the developer left. */
@@ -176,30 +174,21 @@ export class Wizard {
 
   async #choose(id: string): Promise<void> {
     const name = this.#steps[this.#step];
-    const level = LEVELS.find((one) => one === id);
-    if (name === 'toppings') {
-      if (await this.#toppings.choose(id)) {
-        await this.#goOn();
-      }
-    } else if (id === LATER) {
+    if (id === LATER) {
       this.#end.resolve('later');
-    } else if (id === BACK) {
+    } else if (id === BACK && name !== 'toppings') {
       await this.#goBack();
-    } else if (level !== undefined) {
-      await this.#chooseModel(level);
-    } else if (name === 'egg') {
-      await this.#choosePlace(id);
     } else if (name === 'fire') {
-      await this.#backend.save(this.#choices);
+      await this.#backend.save(this.#answers.choices);
       this.#end.resolve('done');
-    } else {
+    } else if (await this.#answers.choose(name, id)) {
       await this.#goOn();
     }
   }
 
   async #goOn(): Promise<void> {
     const name = this.#steps[this.#step];
-    if (name !== undefined && name !== 'fire') {
+    if (name !== undefined && name !== 'bowl' && name !== 'fire') {
       this.#kitchen.put(name);
     }
     this.#step += 1;
@@ -207,7 +196,7 @@ export class Wizard {
   }
 
   async #goBack(): Promise<void> {
-    if (this.#steps[this.#step] === 'toppings' && this.#toppings.goBack()) {
+    if (this.#answers.goBack(this.#steps[this.#step])) {
       return;
     }
     if (this.#step === 0) {
@@ -216,68 +205,22 @@ export class Wizard {
     }
     this.#step -= 1;
     const name = this.#steps[this.#step];
-    if (name !== undefined && name !== 'fire') {
+    if (name !== undefined && name !== 'bowl' && name !== 'fire') {
       this.#kitchen.takeOut(name);
     }
     await this.#showStep();
   }
 
-  async #showStep(chosen?: string, news: readonly Span[] = []): Promise<void> {
-    this.#view.show(await this.#createPage(chosen, news), this.#describeSteps());
+  async #showStep(): Promise<void> {
+    const name = this.#steps[this.#step];
+    if (name === 'bowl') {
+      this.#themes.open(this.#describeSteps());
+    } else {
+      this.#view.show(await this.#answers.open(name), this.#describeSteps());
+    }
   }
 
   #describeSteps(): readonly Span[] {
     return describeSteps(this.#stage.theme, this.#steps, this.#step);
-  }
-
-  async #createPage(chosen: string | undefined, news: readonly Span[]): Promise<Page> {
-    const { theme } = this.#stage;
-    const name = this.#steps[this.#step];
-    switch (name) {
-      case 'noodles': {
-        this.#levels ??= await this.#backend.suggestLevels();
-        return createModelsPage(this.#levels, { chosen, isFirst: this.#step === 0 });
-      }
-      case 'egg': {
-        this.#places = await this.#backend.listPlaces(this.#place ?? '');
-        return createPlacePage(this.#places, chosen ?? this.#place, news);
-      }
-      case 'toppings': {
-        return this.#toppings.open(this.#place);
-      }
-      case 'fire': {
-        return createFirePage(theme, await this.#backend.preview(this.#choices));
-      }
-      default: {
-        return createProjectPage(theme, this.#backend.facts);
-      }
-    }
-  }
-
-  async #chooseModel(level: Level): Promise<void> {
-    const id = await this.#dialogs.chooseModel(this.#levels?.[level] ?? '');
-    if (id === undefined) {
-      await this.#showStep(level);
-      return;
-    }
-    // The others follow the model that leads.
-    this.#levels =
-      level === 'hard' || this.#levels === undefined
-        ? await this.#backend.suggestLevels(id)
-        : { ...this.#levels, [level]: id };
-    await this.#showStep(GO);
-  }
-
-  async #choosePlace(id: string): Promise<void> {
-    const place = this.#places.find((one) => one.id === id);
-    if (place?.state === 'missing' || place?.state === 'off') {
-      const text = place.help ?? `${place.name} is not ready.`;
-      await this.#showStep(id, writeProblem(this.#stage.theme, text));
-    } else if (place?.state === 'unconnected' && !(await this.#dialogs.connectPlace(place))) {
-      await this.#showStep(id);
-    } else {
-      this.#place = place?.id ?? null;
-      await this.#goOn();
-    }
   }
 }

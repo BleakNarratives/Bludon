@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
-import type { RoomPart } from '@udon/events';
+import type { FleetPart } from '@udon/events';
 
 import { askModel } from './ask-model.ts';
 import { toPlainLine } from './work.ts';
@@ -82,12 +82,12 @@ export async function readPart(
 }
 
 /** Nothing but tests, and what they need. */
-export function isTestPart({ files }: Pick<RoomPart, 'files'>): boolean {
+export function isTestPart({ files }: Pick<FleetPart, 'files'>): boolean {
   return files.every((file) => TEST_FILE.test(file));
 }
 
 /** All parts as one text, each with its name. The tests in a part with code stay out. */
-export async function readParts(place: Workplace, parts: readonly RoomPart[]): Promise<string> {
+export async function readParts(place: Workplace, parts: readonly FleetPart[]): Promise<string> {
   const texts = await Promise.all(
     parts.map(async ({ files, name }) => {
       const text = await readPart(

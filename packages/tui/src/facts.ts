@@ -1,5 +1,5 @@
 import { clean } from '@udon/events';
-import type { Check, Decision, Flow, Room, SideNote, UdonEvent } from '@udon/events';
+import type { Check, Decision, Fleet, Flow, SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
@@ -20,7 +20,7 @@ export interface Facts {
   /** The jobs that do one request, and how far they are. */
   readonly flow?: Flow;
   /** The agents that do one request at the same moment. */
-  readonly room?: Room;
+  readonly fleet?: Fleet;
   /** What the developer may have missed, and has not opened yet. */
   readonly sideNote?: SideNote | undefined;
 }
@@ -32,11 +32,11 @@ type FactEvent = Extract<
       | 'check'
       | 'context'
       | 'decisions'
+      | 'fleet'
       | 'flow'
       | 'job_started'
       | 'limits'
       | 'model_used'
-      | 'room'
       | 'session_opened'
       | 'side_note_closed'
       | 'side_note'
@@ -73,8 +73,8 @@ export function readFacts(event: FactEvent): Facts {
     case 'flow': {
       return { flow: event.flow };
     }
-    case 'room': {
-      return { room: cleanRoom(event.room) };
+    case 'fleet': {
+      return { fleet: cleanFleet(event.fleet) };
     }
     case 'side_note':
     case 'side_note_closed': {
@@ -95,27 +95,27 @@ export function readFacts(event: FactEvent): Facts {
 }
 
 /** Models write these texts, and none of them may control the terminal. */
-function cleanRoom(room: Room): Room {
+function cleanFleet(fleet: Fleet): Fleet {
   return {
-    ...room,
-    checks: room.checks.map((check) => ({
+    ...fleet,
+    checks: fleet.checks.map((check) => ({
       lookFor: clean(check.lookFor),
       name: clean(check.name),
       parts: check.parts.map((part) => clean(part)),
       problem: clean(check.problem),
     })),
-    findings: room.findings.map((finding) => ({
+    findings: fleet.findings.map((finding) => ({
       ...finding,
       check: clean(finding.check),
       part: clean(finding.part),
       text: clean(finding.text),
     })),
-    parts: room.parts.map((part) => ({
+    parts: fleet.parts.map((part) => ({
       ...part,
       files: part.files.map((file) => clean(file)),
       name: clean(part.name),
       problem: clean(part.problem),
     })),
-    request: clean(room.request),
+    request: clean(fleet.request),
   };
 }

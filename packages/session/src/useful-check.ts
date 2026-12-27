@@ -1,5 +1,5 @@
-import type { RoomCheckRule } from '@udon/config';
-import type { Room } from '@udon/events';
+import type { FleetCheckRule } from '@udon/config';
+import type { Fleet } from '@udon/events';
 
 /** A check that the lead chose for one request, and that found something real. */
 export interface UsefulCheck {
@@ -11,8 +11,8 @@ export interface UsefulCheck {
 
 /** Gives the check that helped most, without those that the project has already. */
 export function findUseful(
-  { checks, findings }: Room,
-  rules: readonly RoomCheckRule[],
+  { checks, findings }: Fleet,
+  rules: readonly FleetCheckRule[],
 ): UsefulCheck | undefined {
   const known = new Set(rules.map(({ name }) => name));
   const [best] = checks

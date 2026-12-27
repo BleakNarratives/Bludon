@@ -45,7 +45,7 @@ const script = z.array(
     /** What the model says beside the conversation, where it has no tools. It has its own order too. */
     z.strictObject({ aside: z.string() }),
     watchStep,
-    /** What the agent does that writes this part of a room. Each part has its own order. */
+    /** What the agent does that writes this part of a fleet. Each part has its own order. */
     z.strictObject({ does: answerStep, part: z.string() }),
     refuseStep,
   ]),

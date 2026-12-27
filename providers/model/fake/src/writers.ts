@@ -1,7 +1,7 @@
 import type { AssistantMessage, Message, Provider } from '@earendil-works/pi-ai';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 
-/** What the agent does that writes this part of a room, or that looks up this question. Each has its own order. */
+/** What the agent does that writes this part of a fleet, or that looks up this question. Each has its own order. */
 export interface PartStep<Step> {
   readonly does: Step;
   readonly part: string;

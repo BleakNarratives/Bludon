@@ -97,7 +97,7 @@ export class WholeReview {
     this.#onNotes = onNotes;
   }
 
-  /** What it finds comes later, so the room is not good before that. */
+  /** What it finds comes later, so the fleet is not good before that. */
   public get isReading(): boolean {
     return this.#open > 0;
   }

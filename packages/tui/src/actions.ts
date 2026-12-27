@@ -20,6 +20,7 @@ const VERBS = new Map<string, Verbs>([
   ['recall', { done: 'looked up a memory', live: 'looks up a memory' }],
   ['remember', { done: 'noted for later', live: 'notes for later' }],
   ['read', { done: 'read', live: 'reads' }],
+  ['start_fleet', { done: 'asked for a fleet', live: 'asks for a fleet' }],
   ['web', { done: 'searched the web', live: 'searches the web' }],
   ['write', { done: 'wrote', live: 'writes' }],
 ]);

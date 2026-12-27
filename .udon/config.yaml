@@ -1,4 +1,12 @@
 # How Udon works in this project. The file belongs to git, so the whole team shares it.
 #
-# In the chat, "/room setup" writes rules for many agents that work at the same moment.
+# In the chat, "/fleet setup" writes rules for many agents that work at the same moment.
 # In the shell, "udon setup" lets the agent describe the sandbox of this project.
+
+jobs:
+  build:
+    do: Do what the developer asks for.
+  code-review:
+    use: code-review
+  security-audit:
+    use: security-audit

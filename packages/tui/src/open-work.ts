@@ -5,10 +5,10 @@ import { openFlow } from './flow-panel.ts';
 import { openOldWork } from './old-work-panel.ts';
 import { openCheck } from './open-check.ts';
 import { openDecisions } from './open-decisions.ts';
+import { openFleet } from './open-fleet.ts';
 import { openQuestions } from './open-lists.ts';
-import { openRoom } from './open-room.ts';
 
-const COMMANDS = ['apply', 'check', 'clean', 'decisions', 'flow', 'questions', 'room'] as const;
+const COMMANDS = ['apply', 'check', 'clean', 'decisions', 'flow', 'questions', 'fleet'] as const;
 type WorkCommand = (typeof COMMANDS)[number];
 
 export function isWork(command: CommandName): command is WorkCommand {
@@ -42,8 +42,8 @@ export function openWork(command: WorkCommand, host: CommandHost): void {
       openQuestions(host, host.talk);
       break;
     }
-    case 'room': {
-      openRoom(host);
+    case 'fleet': {
+      openFleet(host);
       break;
     }
   }

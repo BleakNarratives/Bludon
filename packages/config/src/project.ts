@@ -3,23 +3,23 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { fleetRules, readFleetRules } from './fleet-rules.ts';
+import type { FleetRules } from './fleet-rules.ts';
 import { job, jobName, JOBS_FILE, readJobs } from './jobs.ts';
 import type { Jobs } from './jobs.ts';
 import { modelNames } from './model-names.ts';
-import { readRoomRules, roomRules } from './room-rules.ts';
-import type { RoomRules } from './room-rules.ts';
 import { parseYaml } from './yaml.ts';
 
 const definition = z.strictObject({
+  fleet: fleetRules.optional(),
   jobs: z.record(jobName, job.nullable()).default({}),
   /** Names for models. A job and `--model` can use them. */
   models: modelNames.default({}),
-  room: roomRules.optional(),
 });
 
 export interface ProjectJobs extends Jobs {
-  /** Missing when the project says nothing about rooms. */
-  readonly room: RoomRules | undefined;
+  /** Missing when the project says nothing about fleets. */
+  readonly fleet: FleetRules | undefined;
   /** The text of the file. The developer allows exactly this. */
   readonly text: string;
 }
@@ -85,10 +85,10 @@ export function parseJobRules(text: string): Read['data']['jobs'] {
 }
 
 function findJobs({ data, text }: Read): ProjectJobs {
-  const { jobs, models, room } = data;
+  const { jobs, models, fleet } = data;
   return {
     ...readJobs(jobs, models),
-    room: room && readRoomRules(room, models),
+    fleet: fleet && readFleetRules(fleet, models),
     text,
   };
 }
