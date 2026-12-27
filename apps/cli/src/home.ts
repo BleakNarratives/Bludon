@@ -5,10 +5,11 @@ import { claudeSubscription } from '@udon/model-claude-subscription';
 import { fakeModel } from '@udon/model-fake';
 import type { SandboxProvider } from '@udon/provider-api';
 import { createLocalSandboxes } from '@udon/sandbox-local';
-import { createSailSandboxes } from '@udon/sandbox-sail';
 import { findUsualPlace, NO_SANDBOX } from '@udon/session';
 import { xdgConfig } from 'xdg-basedir';
 import { z } from 'zod';
+
+import { createRemoteSandboxes } from './remote-sandboxes.ts';
 
 /** The model providers that Pi does not have. */
 export const PLUGINS = [claudeSubscription, fakeModel] as const;
@@ -52,7 +53,7 @@ export function findHome(): string {
 
 /** The places where a session can work apart from the folder of the developer. */
 export function listSandboxes(home: string): readonly SandboxProvider[] {
-  return [...createLocalSandboxes(path.join(home, 'sandboxes')), createSailSandboxes(home)];
+  return [...createLocalSandboxes(path.join(home, 'sandboxes')), ...createRemoteSandboxes(home)];
 }
 
 /** What the developer asked for. Gives nothing when they leave it to Udon. */
