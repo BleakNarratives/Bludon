@@ -36,7 +36,8 @@ export interface ActionLine {
 
 /** Says in one line what Udon did. */
 export function describeAction({ calls, state, tool }: Action): ActionLine {
-  const verb = VERBS.get(tool)?.done ?? tool;
+  const isLive = state === 'runs' && tool === OWN_COMMAND;
+  const verb = isLive ? nameLive(tool) : (VERBS.get(tool)?.done ?? tool);
   const [first, ...others] = calls;
   if (first === undefined) {
     return { more: '', target: '', verb };
@@ -69,7 +70,7 @@ export function describeLive(call: LiveCall | undefined): string {
   if (call === undefined) {
     return 'thinks';
   }
-  return `${nameLive(call.tool)} ${toLine(call.target)}`;
+  return call.isShown ? nameLive(call.tool) : `${nameLive(call.tool)} ${toLine(call.target)}`;
 }
 
 /** The word for a call that runs now. */

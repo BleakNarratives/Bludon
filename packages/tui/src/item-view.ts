@@ -1,5 +1,6 @@
 import { BoxRenderable, MarkdownRenderable, SyntaxStyle, TextRenderable } from '@opentui/core';
 import type { Renderable, RenderContext } from '@opentui/core';
+import { OWN_COMMAND } from '@udon/events';
 
 import { describeAction, kindOf, readDiff } from './actions.ts';
 import { createCommandBlock, createFence, needsBlock } from './command-block.ts';
@@ -186,6 +187,10 @@ function readDetail({ calls, state, tool }: Action): readonly string[] {
     return lines.slice(-FAILURE_LINES);
   }
   const rest = lines.length - DETAIL_LINES;
+  if (rest > 0 && tool === OWN_COMMAND) {
+    // The result of a command is usually at the end, and the developer just saw it there.
+    return [`${rest} earlier lines`, ...lines.slice(-DETAIL_LINES)];
+  }
   return rest > 0 ? [...lines.slice(0, DETAIL_LINES), `${rest} more lines`] : lines;
 }
 

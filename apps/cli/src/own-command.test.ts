@@ -9,6 +9,8 @@ setDefaultTimeout(120_000);
 
 const ESCAPE = '\u001B';
 const LOOK_MS = 50;
+/** The turn ends a moment after its last word. */
+const TURN_END_MS = 500;
 const NEXT_MODE = '\u001B[Z';
 
 test('! runs a command, shows its output, and the agent sees it with the next message', async () => {
@@ -26,6 +28,40 @@ test('! runs a command, shows its output, and the agent sees it with the next me
   // Once as the output, and once in what the model got.
   expect(shown.split('42 walls')).toHaveLength(3);
   await expect(desk.file('wall.txt').text()).resolves.toBe('red\n');
+});
+
+test('the last lines of a command show while it runs', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([]);
+  await screen.waitFor('What should we make?');
+  await screen.press(
+    `!seq 60 130; printf "$((5 + 5))%%\\r$((10 + 10))%%\\r"; until [ -e go ]; do sleep 0.1; done; echo $((40 + 2)) walls${ENTER}`,
+  );
+  const live = await screen.waitFor('20%');
+  await desk.file('go').write('');
+  const ended = await screen.waitFor('42 walls');
+
+  expect(live).toContain('esc stops');
+  expect(live).not.toMatch(/10%|\b110\b/u);
+  // At the end more lines are there, and each of them once.
+  expect(ended.match(/\b110\b/gu)).toHaveLength(1);
+  expect(ended.match(/\b130\b/gu)).toHaveLength(1);
+});
+
+test('a command goes on after the agent has ended its turn', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([
+    { text: `${'a blue wall '.repeat(60)} The last wall.`, tokensPerSecond: 100 },
+  ]);
+  await screen.waitFor('What should we make?');
+  await screen.press(`paint${ENTER}`);
+  await screen.waitFor('a blue wall');
+  await screen.press(`!until [ -e go ]; do sleep 0.1; done; echo $((40 + 2)) walls${ENTER}`);
+  await screen.waitFor('The last wall.');
+  await Bun.sleep(TURN_END_MS);
+  await desk.file('go').write('');
+
+  await expect(screen.waitFor('42 walls')).resolves.toContain('you ran');
 });
 
 test('a command that fails says why', async () => {

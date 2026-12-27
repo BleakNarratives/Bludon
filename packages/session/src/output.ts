@@ -64,7 +64,7 @@ async function readEnds(file: Bun.BunFile): Promise<string> {
 }
 
 /** Keeps what a terminal shows of a progress bar: the last state of the line. */
-function collapseProgress(text: string): string {
+export function collapseProgress(text: string): string {
   // No regular expression: a search for "\r" takes too long in a line of a million characters.
   return text
     .replaceAll('\r\n', '\n')

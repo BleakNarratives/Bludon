@@ -20,7 +20,7 @@ export type { PartNews, Piece, Room, RoomCheck, RoomFinding, RoomPart } from './
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 16;
+export const STREAM_VERSION = 17;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -105,6 +105,8 @@ const udonEvent = z.discriminatedUnion('type', [
     tool: z.string(),
     type: z.literal('tool_started'),
   }),
+  /** The last lines of a command that still runs. They take the place of the ones before. */
+  z.strictObject({ callId: z.string(), tail: z.string(), type: z.literal('tool_output') }),
   z.strictObject({
     callId: z.string(),
     ok: z.boolean(),

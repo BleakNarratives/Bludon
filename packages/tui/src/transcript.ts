@@ -1,12 +1,14 @@
 import { clean } from '@udon/events';
 import type { FileQuestion, Outcome, UdonEvent } from '@udon/events';
 
+import { ActionItems, isCall } from './action-items.ts';
+import type { CallEvent } from './action-items.ts';
 import { updateAside } from './aside-items.ts';
 import { showCards } from './cards.ts';
 import { readFacts } from './facts.ts';
 import type { Facts } from './facts.ts';
 import { FlowItems } from './flow-items.ts';
-import { readFailure, waits } from './items.ts';
+import { waits } from './items.ts';
 import type { Item, LiveCall } from './items.ts';
 import { describeNews, isBad, isNews } from './news.ts';
 import type { News } from './news.ts';
@@ -23,8 +25,7 @@ export class Transcript {
   public readonly room = new RoomWatch();
   readonly #items: Item[] = [];
   readonly #flow = new FlowItems(this.#items);
-  /** The place in the list of each call that runs. */
-  readonly #running = new Map<string, { readonly index: number; readonly target: string }>();
+  readonly #actions = new ActionItems(this.#items);
   #facts: Facts = {};
   #folder: string | undefined;
   #lastOutcome: Outcome | undefined;
@@ -47,13 +48,8 @@ export class Transcript {
     return this.#questions;
   }
 
-  /** The call that started last and still runs. */
   public get live(): LiveCall | undefined {
-    const call = [...this.#running.values()].at(-1);
-    const item = this.#items[call?.index ?? -1];
-    return call !== undefined && item?.kind === 'action'
-      ? { target: call.target, tool: item.tool }
-      : undefined;
+    return this.#actions.live;
   }
 
   /** The step of the recipe that runs now. */
@@ -110,12 +106,14 @@ export class Transcript {
     this.room.follow(event);
     if (isNews(event)) {
       this.#tell(event);
+    } else if (isCall(event)) {
+      this.#followCall(event);
     } else {
       this.#read(event);
     }
   }
 
-  #read(event: Exclude<UdonEvent, News>): void {
+  #read(event: Exclude<UdonEvent, CallEvent | News>): void {
     switch (event.type) {
       case 'user_message': {
         this.say(event.text, false);
@@ -132,14 +130,6 @@ export class Transcript {
       }
       case 'text_ended': {
         this.#endText();
-        break;
-      }
-      case 'tool_started': {
-        this.#startCall(event);
-        break;
-      }
-      case 'tool_ended': {
-        this.#endCall(event);
         break;
       }
       case 'check':
@@ -239,33 +229,11 @@ export class Transcript {
     }
   }
 
-  #startCall({ callId, target, tool }: EventOf<'tool_started'>): void {
-    this.#lastOutcome = undefined;
-    let index = this.#lastIndex;
-    const last = this.#items[index];
-    const canJoin = tool === 'read' && last?.kind === 'action' && last.tool === 'read';
-    if (canJoin && last.state !== 'failed') {
-      this.#items[index] = { ...last, state: 'runs' };
-    } else {
-      index = this.#add({ calls: [], kind: 'action', state: 'runs', tool });
+  #followCall(event: CallEvent): void {
+    if (event.type === 'tool_started') {
+      this.#lastOutcome = undefined;
     }
-    this.#running.set(callId, { index, target: clean(target) });
-  }
-
-  #endCall({ callId, ok, output }: EventOf<'tool_ended'>): void {
-    const call = this.#running.get(callId);
-    this.#running.delete(callId);
-    const item = this.#items[call?.index ?? -1];
-    if (call === undefined || item?.kind !== 'action') {
-      return;
-    }
-    const isBusy = this.#running.values().some(({ index }) => index === call.index);
-    const good = isBusy ? 'runs' : 'ok';
-    this.#items[call.index] = {
-      ...item,
-      calls: [...item.calls, { output: clean(output), target: call.target }],
-      state: ok && item.state !== 'failed' ? good : readFailure(output),
-    };
+    this.#actions.follow(event, this.#lastIndex);
   }
 
   #endTurn({ outcome, reason }: EventOf<'turn_ended'>): void {
@@ -273,7 +241,7 @@ export class Transcript {
     const goesOn = this.hasWaiting;
     this.#endAsides();
     this.#endText();
-    this.#running.clear();
+    this.#actions.endTurn();
     this.#lastOutcome = outcome;
     if (outcome === 'failed') {
       this.note(reason ?? 'Udon stopped, and nobody said why.', true);

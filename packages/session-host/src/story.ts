@@ -48,6 +48,9 @@ export class Story {
   }
 
   #addOne(event: UdonEvent): void {
+    if (event.type === 'tool_output' || event.type === 'tool_ended') {
+      this.#dropOutput(event.callId);
+    }
     const last = this.#events.at(-1);
     if (event.type === 'text' && last?.type === 'text') {
       this.#events[this.#events.length - 1] = { ...event, delta: last.delta + event.delta };
@@ -69,6 +72,16 @@ export class Story {
       this.#answers.set(event.message, event);
     } else {
       this.#events.push(event);
+    }
+  }
+
+  /** Only the newest lines of a command count, and none after its end. */
+  #dropOutput(callId: string): void {
+    const index = this.#events.findLastIndex(
+      (one) => one.type === 'tool_output' && one.callId === callId,
+    );
+    if (index !== -1) {
+      this.#events.splice(index, 1);
     }
   }
 

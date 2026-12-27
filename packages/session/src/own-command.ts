@@ -4,6 +4,7 @@ import type { UdonEvent } from '@udon/events';
 
 import { runCommand } from './commands.ts';
 import type { ToolOptions } from './commands.ts';
+import { LiveTail } from './live-tail.ts';
 
 type BashResult = Awaited<ReturnType<AgentSession['executeBash']>>;
 type Ended = Extract<UdonEvent, { type: 'tool_ended' }>;
@@ -21,13 +22,20 @@ export async function runOwnCommand(options: OwnCommandOptions, command: string)
   const { onEvent, pi } = options;
   const callId = Bun.randomUUIDv7();
   onEvent({ callId, target: command, tool: OWN_COMMAND, type: 'tool_started' });
+  const live = new LiveTail((tail) => {
+    onEvent({ callId, tail, type: 'tool_output' });
+  });
   try {
     const result = await pi.executeBash(command, undefined, {
       operations: {
         // Udon runs it, so that it stays in the sandbox. It has no time limit: esc stops it.
         exec: async (...call) => {
           const [text, , { onData, signal }] = call;
-          const end = await runCommand(options, { command: text, onOutput: onData, signal });
+          const onOutput = (chunk: Buffer): void => {
+            onData(chunk);
+            live.add(chunk);
+          };
+          const end = await runCommand(options, { command: text, onOutput, signal });
           if (typeof end === 'string') {
             throw new TypeError(end);
           }
@@ -35,8 +43,10 @@ export async function runOwnCommand(options: OwnCommandOptions, command: string)
         },
       },
     });
+    live.stop();
     onEvent(describeEnd(callId, result));
   } catch (error) {
+    live.stop();
     const output = error instanceof Error ? error.message : String(error);
     onEvent({ callId, ok: false, output, type: 'tool_ended' });
   }

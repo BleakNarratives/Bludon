@@ -92,9 +92,10 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
   - A session that another Udon has open says so, and does not open twice.
 - `!` in front of a line runs it as a command, without a model, for example `!git status`. The user asked for this on 2026-12-27.
   - It runs where the agent works: in the sandbox, or in the folder of the developer. It has no time limit and no terminal, so `vim` does not work there. Esc stops it.
-  - Its output stands open in the chat, and the agent sees it with the next message. A message that comes while the command runs waits for it.
-  - While the agent works, the command runs next to it. No mode asks about it, because the developer wrote it. An agent at a shared screen cannot run one.
+  - While it runs, the chat shows its last 10 lines, at most 10 times in a second. After that the output stands there open, with its last 40 lines, and the agent sees it with the next message. A message that comes while the command runs waits for it.
+  - While the agent works, the command runs next to it. When the agent is done first, the command goes on, and esc still stops it. No mode asks about it, because the developer wrote it. An agent at a shared screen cannot run one.
   - `executeBash` of Pi does this: it stops the command, cuts the output and keeps it in the conversation. Udon only gives it its own runner. The `!` of Pi itself is a part of its screen, which Udon does not use.
+  - Known limit: Pi writes the whole output into a temporary file without a limit. `!yes` wrote more than 1 GB in a few seconds, and esc needed 2 seconds there.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.

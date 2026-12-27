@@ -27,7 +27,10 @@ export class LiveLine {
   public readonly root: BoxRenderable;
   readonly #line: TextRenderable;
   #block: Renderable | undefined;
-  #shown = '';
+  /** The command in the block. */
+  #command = '';
+  /** What the seconds are about. */
+  #subject = '';
   #ticks = 0;
 
   public constructor(context: RenderContext) {
@@ -43,18 +46,19 @@ export class LiveLine {
 
   public hide(): void {
     this.root.visible = false;
-    this.#ticks = 0;
-    this.#show('');
+    this.#count('');
+    this.#removeBlock();
   }
 
   public tick({ call, esc, now, step }: LiveState, style: BlockStyle): void {
-    const hasBlock = step === undefined && call !== undefined && needsBlock(call.tool, call.target);
+    const hasBlock =
+      step === undefined &&
+      call !== undefined &&
+      !call.isShown &&
+      needsBlock(call.tool, call.target);
     const text = step ?? (hasBlock ? nameLive(call.tool) : describeLive(call));
-    this.#ticks += 1;
-    this.#show(
-      hasBlock ? call.target : text,
-      hasBlock ? () => createCommandBlock(call.target, COMMAND_LINES, style) : undefined,
-    );
+    this.#count(step ?? (call === undefined ? text : `${call.tool} ${call.target}`));
+    this.#showBlock(hasBlock ? call.target : '', style);
     this.root.visible = true;
     const seconds = Math.floor(this.#ticks / TICKS_IN_SECOND);
     const { theme } = style;
@@ -71,21 +75,29 @@ export class LiveLine {
 
   /** The colors changed, so the next tick draws the block again. */
   public repaint(): void {
-    this.#block?.destroyRecursively();
-    this.#block = undefined;
-    this.#shown = '';
+    this.#removeBlock();
   }
 
-  #show(shown: string, create?: () => Renderable): void {
-    if (shown === this.#shown) {
+  #count(subject: string): void {
+    this.#ticks = subject === this.#subject ? this.#ticks + 1 : 0;
+    this.#subject = subject;
+  }
+
+  #showBlock(command: string, style: BlockStyle): void {
+    if (command === this.#command) {
       return;
     }
-    this.#shown = shown;
-    this.#ticks = 0;
-    this.#block?.destroyRecursively();
-    this.#block = create?.();
-    if (this.#block !== undefined) {
+    this.#removeBlock();
+    if (command !== '') {
+      this.#command = command;
+      this.#block = createCommandBlock(command, COMMAND_LINES, style);
       this.root.add(this.#block);
     }
+  }
+
+  #removeBlock(): void {
+    this.#block?.destroyRecursively();
+    this.#block = undefined;
+    this.#command = '';
   }
 }

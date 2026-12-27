@@ -83,6 +83,8 @@ export interface RoomCard {
 }
 
 export interface LiveCall {
+  /** The chat shows the command with its output already. */
+  readonly isShown: boolean;
   readonly tool: string;
   readonly target: string;
 }

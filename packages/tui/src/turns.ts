@@ -13,6 +13,8 @@ export class Turns {
   readonly #events: TurnEvents;
   /** Messages that the agent could not read in the turn before. */
   readonly #unread: string[] = [];
+  /** The commands of the developer that run next to the agent. */
+  readonly #commands = new Set<Promise<string>>();
   #isWorking = false;
   #suggestion = '';
 
@@ -54,7 +56,14 @@ export class Turns {
       await conversation.runCommand(command);
       return 'ran';
     };
-    await (this.#isWorking ? this.#run(run) : this.follow(run));
+    if (!this.#isWorking) {
+      await this.follow(run);
+      return;
+    }
+    const running = this.#run(run);
+    this.#commands.add(running);
+    await running;
+    this.#commands.delete(running);
   }
 
   /** The jobs of the project go on. The message `/flow <request>` starts them. */
@@ -93,10 +102,14 @@ export class Turns {
     let outcome = await this.#run(turn);
     while (outcome !== 'failed') {
       const next = await this.#takeUnread(await this.#connection.findCurrent());
-      if (next.length === 0) {
+      if (next.length > 0) {
+        outcome = await this.#run(async () => this.#send(next));
+      } else if (this.#commands.size > 0) {
+        // Esc still has something to stop.
+        await Promise.all(this.#commands);
+      } else {
         break;
       }
-      outcome = await this.#run(async () => this.#send(next));
     }
     this.#isWorking = false;
     this.#events.onChange();
