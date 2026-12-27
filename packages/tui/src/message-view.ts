@@ -40,15 +40,16 @@ export function createMessage(message: Message, look: Look): Renderable {
     paddingRight: INDENT,
   });
   const role = guest === undefined ? '' : 'an agent at your screen';
-  const state = message.isWaiting ? 'the work goes on' : '';
-  body.add(createName({ more: [role, state], name: guest ?? 'you', who }, look));
+  body.add(createName({ more: [role, describeState(message)], name: guest ?? 'you', who }, look));
   body.add(new TextRenderable(context, { content: showDropped(text), fg: inkOf(theme) }));
   const pictures = createPictures(context, theme, listDropped(text));
   pictures.marginTop = 1;
   body.add(pictures);
   if (message.quickAnswer !== undefined || (message.isAside && message.isWaiting)) {
     const answer = new BoxRenderable(context, { flexShrink: 0, marginTop: 1 });
-    answer.add(createName({ more: ['while it works'], name: 'udon', who: 'udon' }, look));
+    answer.add(
+      createName({ more: ['a quick answer from a small model'], name: 'udon', who: 'udon' }, look),
+    );
     answer.add(
       new TextRenderable(context, { content: message.quickAnswer ?? '…', fg: inkOf(theme) }),
     );
@@ -63,6 +64,14 @@ export function createMessage(message: Message, look: Look): Renderable {
   );
   card.add(body);
   return card;
+}
+
+/** What happened to a message that came while Udon worked. */
+function describeState({ isAside, isWaiting }: Message): string {
+  if (isWaiting) {
+    return 'waits, Udon reads it after this step';
+  }
+  return isAside ? 'Udon has read it' : '';
 }
 
 /** The name of Udon above the first thing that it says or does after somebody else. */

@@ -1,8 +1,8 @@
 import { clean } from '@udon/events';
 
+import { createDetail } from './action-view.ts';
 import { countChanges } from './actions.ts';
 import type { ChangedFile } from './backend.ts';
-import { createDetail } from './item-view.ts';
 import { createLine } from './text-panel.ts';
 import type { Content } from './text-panel.ts';
 import { toLine } from './text.ts';

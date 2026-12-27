@@ -2,8 +2,8 @@ import { ScrollBoxRenderable, TextRenderable } from '@opentui/core';
 import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 import type { Check } from '@udon/events';
 
+import { createDetail } from './action-view.ts';
 import { describeCheck, describeResult } from './check-words.ts';
-import { createDetail } from './item-view.ts';
 import { Frame, PANEL_PADDING } from './panel.ts';
 import type { Panel } from './panel.ts';
 import { readScrollKey } from './text-panel.ts';

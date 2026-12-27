@@ -44,7 +44,7 @@ test('gives a message to the agent while it works', async () => {
   await screen.press(`start${ENTER}`);
   await screen.waitFor('runs sleep 2');
   await screen.press(`and one more thing${ENTER}`);
-  await screen.waitFor('the work goes on');
+  await screen.waitFor('waits, Udon reads it');
   await screen.waitUntilGone('esc stops');
   const shown = await screen.waitFor('What is next?');
 
@@ -90,7 +90,7 @@ test('never cuts an answer in two when a message arrives', async () => {
   await screen.waitFor('The parser');
 
   await screen.press(`is it fast?${ENTER}`);
-  await screen.waitFor('the work goes on');
+  await screen.waitFor('waits, Udon reads it');
   const shown = await screen.waitFor('Yes, it is fast.');
 
   expect(shown.indexOf('is it fast?')).toBeGreaterThan(shown.indexOf(sentence));
@@ -127,7 +127,7 @@ test('gives a waiting message back after Ctrl+C', async () => {
   await screen.press(`start${ENTER}`);
   await screen.waitFor('runs sleep 20');
   await screen.press(`do this first${ENTER}`);
-  await screen.waitFor('the work goes on');
+  await screen.waitFor('waits, Udon reads it');
 
   await screen.press(CONTROL_C);
   await screen.waitFor('Stopped. Write to go on.');

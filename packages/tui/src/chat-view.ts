@@ -150,9 +150,9 @@ export class ChatView {
     this.#live.tick(
       {
         call: this.#transcript.live,
-        esc: this.#transcript.hasWaiting ? 'esc reads your message now' : 'esc stops',
         now,
         step,
+        waiting: this.#transcript.waiting,
       },
       { context: this.#context, syntax: this.#syntax, theme: this.#theme },
     );

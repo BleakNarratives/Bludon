@@ -63,6 +63,11 @@ export class Transcript {
     return this.#items.some((item) => waits(item));
   }
 
+  /** How many messages Udon has not read yet. */
+  public get waiting(): number {
+    return this.#items.filter((item) => waits(item)).length;
+  }
+
   /** The place of the last thing before the messages that wait. */
   get #lastIndex(): number {
     return this.#items.findLastIndex((item) => !waits(item));

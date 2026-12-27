@@ -1,8 +1,8 @@
 import { clean } from '@udon/events';
 
+import { createDetail } from './action-view.ts';
 import { AskPanel } from './ask-panel.ts';
 import type { RecipeDialog, RecipeQuestion as Question } from './backend.ts';
-import { createDetail } from './item-view.ts';
 import type { PanelHost } from './panel.ts';
 import { createSections } from './sections.ts';
 import type { Section } from './sections.ts';

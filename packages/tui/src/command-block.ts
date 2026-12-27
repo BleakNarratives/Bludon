@@ -36,7 +36,7 @@ export function createCommandBlock(
   const rest = lines.length - limit;
   if (rest > 0) {
     const fg = inkOf(theme, STRENGTH.faint);
-    const content = `… ${rest} more ${rest === 1 ? 'line' : 'lines'}`;
+    const content = `… ${rest} more ${rest === 1 ? 'line' : 'lines'}, click to see all`;
     box.add(new TextRenderable(context, { content, fg, height: 1 }));
   }
   return box;

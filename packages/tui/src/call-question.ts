@@ -1,6 +1,6 @@
 import type { CallQuestion } from '@udon/events';
 
-import { createDetail } from './item-view.ts';
+import { createDetail } from './action-view.ts';
 import { createSections } from './sections.ts';
 import type { WaitingQuestion } from './waiting-question.ts';
 

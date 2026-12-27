@@ -100,7 +100,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
 - A slash command controls everything, for example `/theme`, `/model`, `/changes` or `/sessions`. Its panel opens on the right, and Esc closes it. There are no other shortcuts to learn.
 - The chat shows the messages, and one line for each thing that Udon did, with the names of the files. A failure opens its details by itself.
 - A command with several lines, or a long one, stands as a block of code with its lines and its colours. The user asked for this on 2026-12-26.
-  While it runs, the block shows its first 10 lines, and the seconds and "esc stops" stand above it. After that it shows 3 lines, and a click shows all. The code in an answer has the same ground and the same colours.
+  It shows 3 lines, and a click shows all, also while it runs. The time and "esc stops" stand above a command that runs. The code in an answer has the same ground and the same colours.
   The colours of a shell come from `tree-sitter-bash` (MIT), because OpenTUI brings only those of TypeScript, JavaScript, Markdown and Zig.
 - `/changes` shows each file that is different since the session started, no matter how it changed: a tool, a command, another way for a decision, or the developer. The record of the files gives this. Without a sandbox there is no record, so it shows only what the tools of the agent wrote.
 - A session that goes on opens the servers of its recipe on the computer at once, before the agent works.
@@ -110,6 +110,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
   Ctrl+C stops all work and puts a waiting message back into the box. When nothing runs, it leaves.
 - Udon also answers such a message at once, and the work does not stop. The answer is one to three sentences under the message.
   The message and the answer stand in one card with a bar and a colour of its own. The card waits below the running step and never cuts a text in two. When the agent reads the message, the card takes its place in the chat.
+  The card says if Udon has read the message or if it still waits, and that the quick answer comes from a small model. The user could not see this before 2026-12-27.
   A small model writes it from the task, the last steps and the step that runs now. It has no tools.
   It knows for how long the step runs, and never says that a step does not hang, because it cannot see that.
   The working agent still gets the message, with a note that holds the answer, so it does not say the same again. When the agent reads the message first, it answers itself and the small model stops.

@@ -1,8 +1,8 @@
 import { ScrollBoxRenderable, TextRenderable } from '@opentui/core';
 import type { KeyEvent, Renderable, RenderContext } from '@opentui/core';
 
+import { createDetail } from './action-view.ts';
 import { countChanges, readDiff } from './actions.ts';
-import { createDetail } from './item-view.ts';
 import { Frame, PANEL_PADDING } from './panel.ts';
 import type { Panel } from './panel.ts';
 import { toLine, toStyledText } from './text.ts';

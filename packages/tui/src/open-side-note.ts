@@ -1,8 +1,8 @@
 import { TextRenderable } from '@opentui/core';
 import type { SideNote } from '@udon/events';
 
+import { createDetail } from './action-view.ts';
 import type { CommandHost } from './command-host.ts';
-import { createDetail } from './item-view.ts';
 import { KINDS } from './side-note-line.ts';
 import { TextPanel } from './text-panel.ts';
 import type { Content } from './text-panel.ts';
