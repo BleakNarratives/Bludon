@@ -195,6 +195,7 @@
         "@udon/events": "workspace:*",
         "@udon/session": "workspace:*",
         "capnweb": "0.13.1",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",

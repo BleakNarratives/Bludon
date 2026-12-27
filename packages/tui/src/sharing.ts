@@ -1,6 +1,6 @@
 import type { CliRenderer } from '@opentui/core';
+import { signAsGuest } from '@udon/events';
 
-import { signAsGuest } from './author.ts';
 import type { Backend } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
@@ -8,6 +8,7 @@ import { Guest } from './guest.ts';
 import type { Panel } from './panel.ts';
 import { createSections } from './sections.ts';
 import { TextPanel } from './text-panel.ts';
+import { isForVisitors } from './visitor.ts';
 
 /** The engine knows it only by these words. */
 const SETUP = '/fleet setup';
@@ -116,9 +117,14 @@ export class Sharing {
     return isGuest ? signAsGuest(message, this.#guest.name) : message;
   }
 
-  /** The guest writes a command that only the developer can use. */
-  public refuses(command: CommandName): boolean {
-    return this.#guest.isActing && !this.#backend.isForAgent && NOT_FOR_GUESTS.has(command);
+  /** Says why who writes now cannot use a command. */
+  public refuse(command: CommandName): string | undefined {
+    if (this.#backend.visitor !== undefined && !isForVisitors(command)) {
+      return `only the developer can use /${command}`;
+    }
+    const isRefused =
+      this.#guest.isActing && !this.#backend.isForAgent && NOT_FOR_GUESTS.has(command);
+    return isRefused ? `an agent wrote /${command}, and only you can do that` : undefined;
   }
 
   /** Asks before it starts. */

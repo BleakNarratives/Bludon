@@ -8,6 +8,8 @@ export interface Call {
 export interface Message {
   readonly kind: 'message';
   readonly text: string;
+  /** The name of who wrote it, when it has no signature of a guest. */
+  readonly owner: string;
   /** Udon works and has not read the message yet. */
   readonly isWaiting: boolean;
   /** The developer said it while Udon worked. */

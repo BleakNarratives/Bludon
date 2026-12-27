@@ -1,9 +1,9 @@
 import { clean } from '@udon/events';
-import type { FileQuestion, Outcome, UdonEvent } from '@udon/events';
+import type { FileQuestion, Mode, Outcome, UdonEvent } from '@udon/events';
 
 import { ActionItems, isCall } from './action-items.ts';
 import type { CallEvent } from './action-items.ts';
-import { updateAside } from './aside-items.ts';
+import { endAsides, endText, updateAside } from './aside-items.ts';
 import { showCards } from './cards.ts';
 import { readFacts } from './facts.ts';
 import type { Facts } from './facts.ts';
@@ -30,6 +30,12 @@ export class Transcript {
   #folder: string | undefined;
   #lastOutcome: Outcome | undefined;
   #questions: readonly FileQuestion[] = [];
+  /** Who wrote the messages without the name of a guest. */
+  readonly #owner: string;
+
+  public constructor(owner = 'you') {
+    this.#owner = owner;
+  }
 
   public get items(): readonly Item[] {
     return this.#items;
@@ -84,7 +90,13 @@ export class Transcript {
   }
 
   public say(text: string, isWaiting: boolean): void {
-    const item = { isAside: isWaiting, isWaiting, kind: 'message', text: clean(text) } as const;
+    const item = {
+      isAside: isWaiting,
+      isWaiting,
+      kind: 'message',
+      owner: this.#owner,
+      text: clean(text),
+    } as const;
     if (isWaiting) {
       this.#items.push(item);
     } else {
@@ -101,6 +113,24 @@ export class Transcript {
   public showFlow(): boolean {
     this.#flow.show(this.#lastIndex);
     return this.#flow.isPaused;
+  }
+
+  public fail(error: unknown): void {
+    this.note(error instanceof Error ? error.message : String(error), true);
+  }
+
+  /** This screen missed too much, so the whole story comes again. */
+  public startOver(): void {
+    this.#items.length = 0;
+    this.#facts = {};
+    this.#folder = undefined;
+    this.#questions = [];
+    this.#actions.endTurn();
+  }
+
+  /** The developer chose this on this screen. */
+  public setMode(mode: Mode): void {
+    this.#facts = { ...this.#facts, mode };
   }
 
   /** The developer chose another model. */
@@ -131,7 +161,7 @@ export class Transcript {
       }
       case 'message_read':
       case 'quick_answer': {
-        updateAside(this.#items, event);
+        this.#readAside(event);
         break;
       }
       case 'text': {
@@ -139,7 +169,7 @@ export class Transcript {
         break;
       }
       case 'text_ended': {
-        this.#endText();
+        endText(this.#items);
         break;
       }
       case 'check':
@@ -148,6 +178,7 @@ export class Transcript {
       case 'flow':
       case 'job_started':
       case 'limits':
+      case 'present':
       case 'fleet':
       case 'side_note':
       case 'side_note_closed':
@@ -163,6 +194,14 @@ export class Transcript {
         this.#endTurn(event);
         break;
       }
+    }
+  }
+
+  #readAside(event: EventOf<'message_read' | 'quick_answer'>): void {
+    const isKnown = updateAside(this.#items, event);
+    if (!isKnown && event.type === 'message_read') {
+      // Somebody wrote it on another screen.
+      this.say(event.message, false);
     }
   }
 
@@ -231,14 +270,6 @@ export class Transcript {
     this.#add({ isComplete: false, kind: 'answer', text: clean(delta) });
   }
 
-  #endText(): void {
-    const index = this.#items.findLastIndex((item) => item.kind === 'answer');
-    const item = this.#items[index];
-    if (item?.kind === 'answer') {
-      this.#items[index] = { ...item, isComplete: true };
-    }
-  }
-
   #followCall(event: CallEvent): void {
     if (event.type === 'tool_started') {
       this.#lastOutcome = undefined;
@@ -249,8 +280,8 @@ export class Transcript {
   #endTurn({ outcome, reason }: EventOf<'turn_ended'>): void {
     // A message that waits is the next thing that Udon does, also after a stop.
     const goesOn = this.hasWaiting;
-    this.#endAsides();
-    this.#endText();
+    endAsides(this.#items);
+    endText(this.#items);
     this.#actions.endTurn();
     this.#lastOutcome = outcome;
     if (outcome === 'failed') {
@@ -260,18 +291,5 @@ export class Transcript {
       this.note('Stopped. Write to go on.');
     }
     this.showFlow();
-  }
-
-  /** A message that nobody has read starts the next turn, so it is no aside without an answer. */
-  #endAsides(): void {
-    for (const [index, item] of this.#items.entries()) {
-      if (item.kind === 'message' && item.isWaiting) {
-        this.#items[index] = {
-          ...item,
-          isAside: item.quickAnswer !== undefined,
-          isWaiting: false,
-        };
-      }
-    }
   }
 }

@@ -27,7 +27,7 @@ export interface SessionsView {
     readonly hint: string;
     readonly session: EarlierSession;
   }[];
-  readonly onOpen: (session: EarlierSession, tell: (problem: string) => void) => void;
+  readonly onOpen: (session: EarlierSession) => void;
 }
 
 /** The list on the left, and the end of the chosen conversation on the right. */
@@ -155,9 +155,7 @@ export class SessionsPanel implements Panel {
   #open(id: string): void {
     const session = this.#sessions.find((one) => one.id === id);
     if (session !== undefined) {
-      this.#view.onOpen(session, (title) => {
-        this.#frame.setText({ ...this.#text, title });
-      });
+      this.#view.onOpen(session);
     }
   }
 

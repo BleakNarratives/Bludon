@@ -1,14 +1,18 @@
-import type { Outcome, UdonEvent } from '@udon/events';
-import type { FlowOrder, UdonSession } from '@udon/session';
+import { readAuthor } from '@udon/events';
+import type { Mode, UdonEvent } from '@udon/events';
 
 import { Asking } from './asking.ts';
-import { Background, describeLimit, noteEnd } from './background.ts';
+import { Audience } from './audience.ts';
+import type { Seat, Watcher } from './audience.ts';
+import { Background } from './background.ts';
 import type { BackgroundLimits } from './background.ts';
 import { closeSession } from './close-session.ts';
-import { moveToCopy, noteNoCopy } from './go-on-in-copy.ts';
+import { LiveWork } from './live-work.ts';
+import { createOnceCalls } from './once.ts';
 import type { Hooks, OnNotice, OpenHosted } from './open-hosted.ts';
 import type {
   Closing,
+  Mark,
   OpenedSession,
   ScreenLink,
   SessionStatus,
@@ -22,32 +26,46 @@ import { Story } from './story.ts';
  */
 export class LiveSession {
   public readonly asking: Asking;
-  readonly #open: OpenHosted;
+  public readonly once = createOnceCalls();
+  public readonly work: LiveWork;
   readonly #background: Background;
   readonly #story = new Story();
+  readonly #audience: Audience;
   readonly #end = Promise.withResolvers<boolean>();
-  #opening: Promise<UdonSession> | undefined;
-  #screen: ScreenLink | undefined;
-  #turn: Promise<Outcome> | undefined;
   #closing: Promise<void> | undefined;
-  /** The session leaves the folder of the developer. */
-  #moving: Promise<void> | undefined;
-  #model: string | undefined;
+  /** Settles when the session goes on without a screen, or has closed. */
+  #leaving: Promise<boolean> | undefined;
 
   public constructor(open: OpenHosted, limits: BackgroundLimits, onNotice: OnNotice) {
-    this.#open = open;
     this.#background = new Background(limits, {
       onLimit: () => {
-        void this.#stopAtLimit(limits.minutes);
+        void this.work.stopAtLimit(limits.minutes);
       },
       onNotice: (state) => {
         onNotice(state, this.#story.title);
       },
     });
+    this.#audience = new Audience({
+      isWorking: () => this.work.isWorking,
+      onEmpty: () => {
+        this.#leaving = this.work.goOnAlone();
+      },
+      readMode: () => this.asking.mode,
+    });
     this.asking = new Asking({
       background: this.#background,
-      findScreen: () => this.#screen,
-      mayGoOn: async () => this.#mayGoOn(),
+      findScreen: () => this.#audience.screen,
+      mayGoOn: async () => this.work.mayGoOn(),
+    });
+    this.work = new LiveWork({
+      asking: this.asking,
+      audience: this.#audience,
+      background: this.#background,
+      close: async () => this.close(),
+      createHooks: () => this.#createHooks(),
+      isClosing: () => this.#closing !== undefined,
+      open,
+      story: this.#story,
     });
   }
 
@@ -58,240 +76,165 @@ export class LiveSession {
 
   public get status(): SessionStatus {
     return {
-      hasScreen: this.#screen !== undefined,
+      hasScreen: this.#audience.size > 0,
       isClosing: this.#closing !== undefined,
       isWaiting: this.#background.isWaiting,
-      isWorking: this.#turn !== undefined,
-      question: this.#screen === undefined ? this.asking.waiting : undefined,
+      isWorking: this.work.turn !== undefined,
+      question: this.#audience.size === 0 ? this.asking.waiting : undefined,
       title: this.#story.title,
     };
   }
 
-  public get turn(): Promise<Outcome> | undefined {
-    return this.#turn;
-  }
-
   /** A screen came at least once. */
   public get isUsed(): boolean {
-    return this.#opening !== undefined;
+    return this.work.opening !== undefined;
   }
 
-  get #isWorking(): boolean {
-    return this.#turn !== undefined || this.#moving !== undefined;
-  }
-
-  public async open(wanted: WantedSession, screen: ScreenLink): Promise<Closing | OpenedSession> {
-    if (this.#screen !== undefined) {
-      throw new Error('Another Udon has this session open.');
-    }
+  /** The first screen opens the session, and each other one joins it. */
+  public async open(
+    wanted: WantedSession,
+    screen: ScreenLink,
+    { seat, seen }: { readonly seat: Seat; readonly seen?: Mark | undefined },
+  ): Promise<Closing | OpenedSession> {
     if (this.#closing !== undefined) {
       return { isClosing: true };
     }
-    this.#screen = screen;
-    if (this.#opening !== undefined) {
-      return this.#join(screen);
+    const isFirst = this.#audience.screen === undefined;
+    if (this.isUsed) {
+      if (!isFirst && wanted.moveTo !== undefined) {
+        throw new Error('This session is open on another screen too. Close it there to move it.');
+      }
+      this.#audience.sit(seat, screen, false);
+      return this.#join(seat, { isFirst, mode: wanted.mode, seen });
     }
-    this.#model = wanted.model;
-    this.#opening = this.#open(wanted, this.#createHooks());
+    this.#audience.sit(seat, screen, true);
+    this.asking.setMode(wanted.mode);
     try {
-      const { history, id, stopReason } = await this.#opening;
+      const { history, id, stopReason } = await this.work.open(wanted);
       this.#story.add(...history);
-      return { ...this.#describe(id), history, stopReason };
+      if (history.some((event) => isPersonWord(event))) {
+        this.asking.hearGuest();
+      }
+      this.#audience.tellPresent();
+      return { ...this.#describe(id), history, startsOver: true, stopReason };
     } catch (error) {
       this.#end.resolve(true);
       throw error;
     }
   }
 
-  /** The session, for all that needs no more than the engine. */
-  public async use(): Promise<UdonSession> {
-    await this.#moving;
-    if (this.#opening === undefined) {
-      throw new Error('This session is not open yet.');
+  /** The developer chose what the agents may do, on one of their screens. */
+  public setMode(mode: Mode): void {
+    this.asking.setMode(mode);
+    this.#audience.tellPresent();
+  }
+
+  /** A guest looks at the work. Nothing opens or goes on for them. */
+  public async watch(watcher: Watcher, seen: Mark | undefined): Promise<OpenedSession> {
+    const { id } = await this.work.use();
+    const startsOver = this.#audience.watch(watcher, seen, this.#story.events);
+    return { ...this.#describe(id), history: [], startsOver, stopReason: undefined };
+  }
+
+  public unwatch(watcher: Watcher): void {
+    this.#audience.unwatch(watcher);
+  }
+
+  /** A message with the signature of a guest. The developer says yes to each step from now on. */
+  public async sendAsGuest(message: string): Promise<void> {
+    await this.work.use();
+    if (this.#closing !== undefined) {
+      throw new Error('This session closes now.');
     }
-    return this.#opening;
-  }
-
-  public async send(message: string): Promise<Outcome> {
-    const session = await this.use();
-    this.#story.say(message);
-    return this.#run(session, async () => session.send(message));
-  }
-
-  public async runFlow(order: FlowOrder): Promise<Outcome> {
-    const session = await this.use();
-    return this.#run(session, async () => session.runFlow(order));
+    this.asking.hearGuest();
+    this.#audience.tellPresent();
+    // The end of the turn is in the news.
+    await this.work.start(message);
   }
 
   /** Sends a message and leaves, so the agent works without a screen from the start. */
-  public async sendAway(message: string, screen: ScreenLink): Promise<void> {
-    const session = await this.use();
-    this.#story.say(message);
-    void this.#run(session, async () => session.send(message));
-    await this.leave(screen);
-  }
-
-  public async steer(message: string): Promise<boolean> {
-    const session = await this.use();
-    const isTaken = session.steer(message);
-    if (isTaken) {
-      this.#story.wait(message);
-    }
-    return isTaken;
-  }
-
-  public async takeUnread(): Promise<readonly string[]> {
-    const session = await this.use();
-    this.#story.forgetWaiting();
-    return session.takeUnread();
+  public async sendAway(message: string, seat: Seat, screen: ScreenLink): Promise<void> {
+    await this.work.start(message, seat.id);
+    await this.leave(seat, screen);
   }
 
   /** The screen went, or its terminal was closed. Gives true when the work goes on. */
-  public async leave(screen: ScreenLink): Promise<boolean> {
-    if (this.#screen !== screen) {
+  public async leave(seat: Seat, screen: ScreenLink): Promise<boolean> {
+    this.#audience.leave(seat, screen);
+    if (this.#audience.screen !== undefined) {
       return true;
     }
-    this.#screen = undefined;
-    if (this.#isWorking && this.#closing === undefined) {
-      this.#workAway(await this.use());
-      return true;
-    }
-    return this.#goOn('done');
+    return this.#leaving ?? this.#closing === undefined;
+  }
+
+  /** The connection broke, and nobody said that they leave. */
+  public lose(seat: Seat, screen: ScreenLink): void {
+    this.#audience.lose(seat, screen);
+  }
+
+  public hasOthers(seat: Seat): boolean {
+    return this.#audience.hasOthers(seat);
   }
 
   /** After a stop that the developer wanted, the list of the agents keeps the session. */
   public async close(isOwnStop = false): Promise<void> {
-    this.#closing ??= this.#closeAll(isOwnStop && this.#isWorking);
+    this.#closing ??= this.#closeAll(isOwnStop && this.work.isWorking);
     await this.#closing;
   }
 
-  /** The developer is back, and the work goes on for them. */
-  async #join(screen: ScreenLink): Promise<OpenedSession> {
+  /** The developer is back, or looks from another screen too. */
+  async #join(
+    seat: Seat,
+    {
+      isFirst,
+      mode,
+      seen,
+    }: { readonly isFirst: boolean; readonly mode: Mode; readonly seen: Mark | undefined },
+  ): Promise<OpenedSession> {
     this.#background.stop(true);
-    const { id, noteAway } = await this.use();
+    const { id, noteAway } = await this.work.use();
     noteAway(null);
-    // The same way as the news, so nothing can come before what was earlier.
-    screen.onEvents(this.#story.events);
+    if (isFirst && !this.asking.hasGuestWords) {
+      this.asking.setMode(mode);
+    }
+    const startsOver = this.#audience.catchUp(seat, seen, () => this.#story.events);
     this.asking.moveToScreen();
-    return { ...this.#describe(id), history: [], stopReason: undefined };
-  }
-
-  async #run(session: UdonSession, work: () => Promise<Outcome>): Promise<Outcome> {
-    const turn = work();
-    this.#turn = turn;
-    let outcome: Outcome = 'failed';
-    try {
-      outcome = await turn;
-      return outcome;
-    } finally {
-      this.#turn = undefined;
-      // A screen gets the end of the turn first, and it can have the next message.
-      if (this.#screen === undefined && this.#moving === undefined) {
-        if (this.#closing === undefined) {
-          noteEnd(session, outcome, this.#story.events);
-        }
-        void this.#goOn(outcome, true);
-      }
-    }
-  }
-
-  #workAway(session: UdonSession): void {
-    session.noteAway('works');
-    this.#background.start(session);
-  }
-
-  /** The agent asks before each step. */
-  async #mayGoOn(): Promise<boolean> {
-    if (!(await this.#background.mayGoOn())) {
-      return false;
-    }
-    const session = await this.#opening;
-    if (session?.leaveProject !== undefined && this.#screen === undefined) {
-      this.#moving ??= this.#leaveProject(session, session.leaveProject);
-    }
-    return this.#moving === undefined;
-  }
-
-  /** Nobody looks at the work, so it must not happen in the folder of the developer. */
-  async #leaveProject(session: UdonSession, copy: () => Promise<string>): Promise<void> {
-    let problem = '';
-    try {
-      const { next, work } = await moveToCopy(session, copy, {
-        open: async (resume) => {
-          const wanted = { mode: this.asking.mode, model: this.#model, resume };
-          this.#opening = this.#open(wanted, this.#createHooks());
-          return this.#opening;
-        },
-        story: this.#story,
-        waitForTurn: async () => this.#turn,
-      });
-      void this.#run(next, work);
-    } catch (error) {
-      problem = error instanceof Error ? error.message : String(error);
-    }
-    this.#moving = undefined;
-    if (problem !== '') {
-      await noteNoCopy(this.#opening, problem);
-      // Somebody can close it already, and that waits for the end of this move.
-      void this.close();
-    }
-  }
-
-  async #stopAtLimit(minutes: number): Promise<void> {
-    const session = await this.use();
-    session.noteStop(describeLimit(minutes));
-    await this.close();
+    return { ...this.#describe(id), history: [], startsOver, stopReason: undefined };
   }
 
   async #closeAll(isOwnStop: boolean): Promise<void> {
     this.asking.close();
+    this.#audience.close();
     this.#background.stop(false);
-    await this.#moving;
-    await closeSession(this.#opening, { isOwnStop, isWorking: this.#turn !== undefined });
+    await this.work.moving;
+    await closeSession(this.work.opening, { isOwnStop, isWorking: this.work.turn !== undefined });
     this.#end.resolve(true);
   }
 
-  #describe(id: string): Omit<OpenedSession, 'history' | 'stopReason'> {
-    return { id, isWorking: this.#isWorking, waiting: this.#story.waiting };
-  }
-
-  /** Without a screen, nobody else gives the agent the messages that it has not read. */
-  async #goOn(outcome: Outcome, isAway = false): Promise<boolean> {
-    // It has no messages when it never opened.
-    const next = outcome === 'done' ? await this.takeUnread().catch(() => []) : [];
-    if (next.length > 0 && this.#closing === undefined) {
-      this.#workAway(await this.use());
-      void this.send(next.join('\n\n'));
-      return true;
-    }
-    if (isAway && this.#closing === undefined) {
-      this.#background.end(outcome, this.#story.events);
-      // The developer sees the result when they come back.
-      const session = await this.#opening;
-      await session?.waitForCheck();
-    }
-    // Somebody can come back in the meantime, and the agent can work for them again.
-    if (this.#screen === undefined && this.#turn === undefined) {
-      await this.close();
-    }
-    return this.#closing === undefined;
+  #describe(id: string): Omit<OpenedSession, 'history' | 'startsOver' | 'stopReason'> {
+    return { id, isWorking: this.work.isWorking, waiting: this.#story.waiting };
   }
 
   #createHooks(): Hooks {
     return {
       ...this.asking.createHooks(),
-      mayGoOn: async () => this.#mayGoOn(),
+      mayGoOn: async () => this.work.mayGoOn(),
       onEvent: (event: UdonEvent) => {
-        if (this.#moving !== undefined && event.type === 'turn_ended') {
+        if (this.work.moving !== undefined && event.type === 'turn_ended') {
           // The work goes on in another folder, so it did not end.
           return;
         }
         this.#story.add(event);
-        this.#screen?.onEvents([event]);
+        this.#audience.tell(event);
       },
       onStep: (step) => {
-        this.#screen?.onStep(step);
+        this.#audience.screen?.onStep(step);
       },
     };
   }
+}
+
+/** The agent still has these words, so the developer decides again how much it may do alone. */
+function isPersonWord(event: UdonEvent): boolean {
+  return event.type === 'user_message' && readAuthor(event.text).isPerson === true;
 }

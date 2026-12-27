@@ -6,20 +6,39 @@ export interface WantedSession extends Pick<
   OpenSessionOptions,
   'model' | 'moveTo' | 'resume' | 'sandbox' | 'startsAway'
 > {
-  /** What the agents may do without the developer. */
+  /** What the agents may do without the developer. It counts when no other screen is there. */
   readonly mode: Mode;
+}
+
+/** A screen from the network. It can lose its connection, and then come back to its place. */
+export interface RemoteSeat {
+  /** A random name that the screen keeps. */
+  readonly id: string;
+  /** What the screen has already. Missing the first time. */
+  readonly seen?: Mark | undefined;
 }
 
 export type OpenStep = Parameters<NonNullable<OpenSessionOptions['onStep']>>[0];
 export type RecipeQuestion = Parameters<RecipeDialog['allow']>[0];
 
+/** How far a screen knows a session. Each event has a number, and `story` says which count it is. */
+export interface Mark {
+  readonly event: number;
+  readonly story: string;
+}
+
+/** What the process tells everybody who looks at the session. */
+export interface WatchLink {
+  /** After these events, the screen has all until `mark`. */
+  readonly onEvents: (events: readonly UdonEvent[], mark: Mark) => void;
+}
+
 /** What the process asks and tells the screen. Each question has a number, to take it back. */
-export interface ScreenLink {
+export interface ScreenLink extends WatchLink {
   readonly allowCall: (question: CallQuestion, key: number) => Promise<boolean>;
   readonly allowRecipe: (question: RecipeQuestion, key: number) => Promise<boolean>;
-  readonly allowRemote: (place: string) => Promise<boolean>;
+  readonly allowRemote: (place: string, key: number) => Promise<boolean>;
   readonly askValue: (name: string, key: number) => Promise<string>;
-  readonly onEvents: (events: readonly UdonEvent[]) => void;
   readonly onStep: (step: OpenStep) => void;
   readonly takeBack: (key: number) => void;
 }
@@ -40,6 +59,8 @@ export interface OpenedSession {
   readonly id: string;
   /** The agent works already, because the session went on without a screen. */
   readonly isWorking: boolean;
+  /** The screen lost too much, so it has to forget what it shows. The events before this are the whole story. */
+  readonly startsOver: boolean;
   /** Why Udon stopped the session without the developer. */
   readonly stopReason: string | undefined;
   /** Messages of the developer that the agent has not read. */

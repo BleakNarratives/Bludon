@@ -116,7 +116,6 @@ async function prepareScreen(
       hasIcons: await hasIconFont(),
       isForAgent: isForAgent(),
       notifies: await readNotifies(home),
-      readBranch: async () => readBranch(repo),
       sandbox: await chooseSandbox(sandbox, repo),
       saveSettings: async (next) => {
         await findSettings(home).write(`${JSON.stringify(next)}\n`);
@@ -156,21 +155,4 @@ async function findEarlier(
     throw new Error(`There is no session for ${repo}.`);
   }
   return { earlier: true, repo };
-}
-
-/** The branch of the repository. Nothing when the folder is no repository. */
-async function readBranch(repo: string): Promise<string | undefined> {
-  try {
-    const git = Bun.spawn(['git', 'branch', '--show-current'], {
-      cwd: repo,
-      stderr: 'ignore',
-      stdin: 'ignore',
-      windowsHide: true,
-    });
-    const output = await git.stdout.text();
-    const name = output.trim();
-    return name === '' ? undefined : name;
-  } catch {
-    return undefined;
-  }
 }

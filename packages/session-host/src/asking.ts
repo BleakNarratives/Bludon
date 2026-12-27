@@ -36,6 +36,8 @@ export class Asking {
   readonly #allowed = new Set<string>();
   readonly #waiting = new Map<string, Waiting>();
   #mode: Mode = 'free';
+  /** A guest wrote since the developer chose the mode. */
+  #hasGuestWords = false;
   #questions = 0;
   #isClosed = false;
 
@@ -43,8 +45,14 @@ export class Asking {
     this.#events = events;
   }
 
+  /** The words of a guest are never a yes, so the developer says it to each step from then on. */
   public get mode(): Mode {
-    return this.#mode;
+    return this.#hasGuestWords ? 'manual' : this.#mode;
+  }
+
+  /** The mode is stricter than the developer chose it. */
+  public get hasGuestWords(): boolean {
+    return this.#hasGuestWords;
   }
 
   /** The first question that waits without a screen. */
@@ -55,6 +63,12 @@ export class Asking {
   /** What the agents may do without the developer from now on. */
   public setMode(mode: Mode): void {
     this.#mode = mode;
+    this.#hasGuestWords = false;
+  }
+
+  /** An invited person writes to the agent. */
+  public hearGuest(): void {
+    this.#hasGuestWords = true;
   }
 
   /** The answer from the list. Gives false when this question does not wait any more. */
@@ -98,10 +112,10 @@ export class Asking {
         isThere: () => this.#events.findScreen() !== undefined,
       },
       onRemote: async (place) =>
-        this.#ask(undefined, false, async (screen) => screen.allowRemote(place)),
+        this.#ask(undefined, false, async (screen, key) => screen.allowRemote(place, key)),
       permission: {
         ask: async (question, signal) => this.#askCall(question, signal),
-        readMode: () => this.#mode,
+        readMode: () => this.mode,
       },
     };
   }

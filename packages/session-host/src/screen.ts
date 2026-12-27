@@ -10,7 +10,7 @@ export interface ScreenDialogs {
   readonly onCall: (question: CallQuestion, signal: AbortSignal) => Promise<boolean>;
   readonly onEvent: (event: UdonEvent) => void;
   readonly onRecipe: RecipeDialog;
-  readonly onRemote: (place: string) => Promise<boolean>;
+  readonly onRemote: (place: string, signal: AbortSignal) => Promise<boolean>;
   readonly onStep: (step: OpenStep) => void;
 }
 
@@ -32,8 +32,8 @@ export class Screen extends RpcTarget {
     return this.#dialogs.onRecipe.allow(question, this.#follow(key));
   }
 
-  public async allowRemote(place: string): Promise<boolean> {
-    return this.#dialogs.onRemote(place);
+  public async allowRemote(place: string, key: number): Promise<boolean> {
+    return this.#dialogs.onRemote(place, this.#follow(key));
   }
 
   public async askValue(name: string, key: number): Promise<string> {
@@ -53,6 +53,13 @@ export class Screen extends RpcTarget {
   public takeBack(key: number): void {
     this.#questions.get(key)?.abort();
     this.#questions.delete(key);
+  }
+
+  /** The connection broke. The session asks again when it is back. */
+  public takeBackAll(): void {
+    for (const key of this.#questions.keys()) {
+      this.takeBack(key);
+    }
   }
 
   #follow(key: number): AbortSignal {

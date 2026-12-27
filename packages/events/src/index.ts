@@ -4,9 +4,11 @@ import { check } from './check.ts';
 import { decision } from './decision.ts';
 import { fleet, partNews } from './fleet.ts';
 import { flow } from './flow.ts';
+import { fileQuestion } from './left-files.ts';
+import { MODES } from './permission.ts';
 
 export * from './dropped-file.ts';
-export { GUEST_MARK, isFromGuest } from './guest.ts';
+export { GUEST_MARK, isFromGuest, PERSON_MARK, readAuthor, signAsGuest } from './guest.ts';
 export type { GuestStep, Picture } from './guest.ts';
 export * from './shared-words.ts';
 export { MODES } from './permission.ts';
@@ -15,14 +17,15 @@ export { readCheck } from './check.ts';
 export type { Check } from './check.ts';
 export { readDecisions } from './decision.ts';
 export type { Decision } from './decision.ts';
+export { describeWaiting, WorkLeftError } from './left-files.ts';
+export type { FileQuestion } from './left-files.ts';
 export { describePause, findPaused } from './flow.ts';
 export type { Flow, FlowJob } from './flow.ts';
 export { FleetStory } from './fleet.ts';
 export type { PartNews, Piece, Fleet, FleetCheck, FleetFinding, FleetPart } from './fleet.ts';
-export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 19;
+export const STREAM_VERSION = 20;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
@@ -37,12 +40,6 @@ const usage = z.strictObject({
  * `server` had ended, and Udon stopped what it left in the background when the developer left.
  */
 const leftoverState = z.enum(['gone', 'server', 'stopped']);
-
-/** Why a file waits for the developer. */
-const fileQuestion = z.strictObject({
-  kind: z.enum(['deleted', 'in-the-way', 'link-outside', 'old-text', 'same-lines']),
-  path: z.string(),
-});
 
 /** One thing about the work that the developer does not know, from a second look at it. */
 const sideNote = z.strictObject({
@@ -116,7 +113,7 @@ const udonEvent = z.discriminatedUnion('type', [
     output: z.string(),
     type: z.literal('tool_ended'),
   }),
-  /** A message of the developer. It comes only in the history, because a screen knows what it sends. */
+  /** A message of the developer or a guest. A screen does not get what it sent itself. */
   z.strictObject({ text: z.string(), type: z.literal('user_message') }),
   /** A short answer to a message that arrived while the agent worked. The work goes on. */
   z.strictObject({ message: z.string(), text: z.string(), type: z.literal('quick_answer') }),
@@ -159,6 +156,18 @@ const udonEvent = z.discriminatedUnion('type', [
   z.strictObject({ decisions: z.array(decision), type: z.literal('decisions') }),
   /** A check in a clean sandbox. It comes again with the same id when something about it is new. */
   z.strictObject({ check, type: z.literal('check') }),
+  /**
+   * Who is at this session now, and what counts for all of them. It comes when that changes, and
+   * no history has it.
+   */
+  z.strictObject({
+    guests: z.array(z.strictObject({ mayWrite: z.boolean(), name: z.string() })),
+    isWorking: z.boolean(),
+    mode: z.enum(MODES),
+    /** How many screens of the developer are open. */
+    screens: z.number(),
+    type: z.literal('present'),
+  }),
   /** How full the memory of the model is. Null when the engine does not know it yet. */
   z.strictObject({ percent: z.number().nullable(), type: z.literal('context') }),
   /** How much of the subscription is used. A limit is missing when the provider does not name it. */
@@ -190,21 +199,12 @@ export function clean(text: string): string {
   return Bun.stripANSI(text).replaceAll(/[^\P{Cc}\n\t]/gu, '');
 }
 
-export type FileQuestion = Readonly<z.infer<typeof fileQuestion>>;
 export type SideNote = Readonly<z.infer<typeof sideNote>>;
 export type Usage = Readonly<z.infer<typeof usage>>;
 export type LeftoverState = z.infer<typeof leftoverState>;
 export type Outcome = z.infer<typeof outcome>;
 /** One thing that happened in a session. Every screen reads these, and nothing else. */
 export type UdonEvent = Readonly<z.infer<typeof udonEvent>>;
-
-const REASONS = {
-  deleted: 'one side deleted it, and the other changed it',
-  'in-the-way': 'the agent made it, and you keep this place private',
-  'link-outside': 'the agent made a link that leads out of the project',
-  'old-text': 'a save looks as if it started from an old text',
-  'same-lines': 'you and the agent changed the same lines',
-} as const satisfies Record<FileQuestion['kind'], string>;
 
 const FAILURE_LINES = 8;
 
@@ -257,27 +257,6 @@ export function describeWatchers({
 }: Extract<UdonEvent, { type: 'watchers' }>): string {
   const watching = names.length === 0 ? [] : [`Watching the work: ${names.join(', ')}`];
   return [...watching, problem].filter((line) => line !== '').join('\n');
-}
-
-/** Says in lines for a person what they have to settle. */
-export function describeWaiting({
-  areCommitsApart,
-  areCommitsUnsafe,
-  questions,
-}: Extract<UdonEvent, { type: 'files_waiting' }>): readonly string[] {
-  return [
-    ...questions.map(({ kind, path }) => `${path} waits for you: ${REASONS[kind]}.`),
-    ...(areCommitsApart
-      ? [
-          'You and the agent made commits that do not fit. Merge refs/udon/agent in the folder of the session.',
-        ]
-      : []),
-    ...(areCommitsUnsafe
-      ? [
-          'The commits of the agent hold a private file or a link out of the project. They wait at refs/udon/agent. Ask the agent to write its commits again without it.',
-        ]
-      : []),
-  ];
 }
 
 /** Reads a note that somebody kept as text. Gives nothing when it is not one. */
