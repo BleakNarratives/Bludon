@@ -20,6 +20,7 @@
         "@commander-js/extra-typings": "15.1.0",
         "@modelcontextprotocol/sdk": "1.32.3",
         "@udon/browser-local": "workspace:*",
+        "@udon/code-host-github": "workspace:*",
         "@udon/computer-agent-desktop": "workspace:*",
         "@udon/computer-cua-driver": "workspace:*",
         "@udon/config": "workspace:*",
@@ -239,6 +240,17 @@
         "@types/bun": "catalog:",
         "@udon/provider-tests": "workspace:*",
         "playwright-core": "1.66.1",
+      },
+    },
+    "providers/code-host/github": {
+      "name": "@udon/code-host-github",
+      "version": "0.0.0",
+      "dependencies": {
+        "@udon/local-programs": "workspace:*",
+        "@udon/provider-api": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
       },
     },
     "providers/computer/agent-desktop": {
@@ -769,6 +781,8 @@
     "@udon/cli": ["@udon/cli@workspace:apps/cli"],
 
     "@udon/cloud-sandbox": ["@udon/cloud-sandbox@workspace:packages/cloud-sandbox"],
+
+    "@udon/code-host-github": ["@udon/code-host-github@workspace:providers/code-host/github"],
 
     "@udon/command-runner": ["@udon/command-runner@workspace:packages/command-runner"],
 

@@ -36,6 +36,7 @@ jobs:
     name: Check
     permissions:
       contents: read
+      statuses: read
     uses: ./.github/workflows/check.yaml
 
   build:

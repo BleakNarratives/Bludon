@@ -276,7 +276,7 @@ async function makeOld({ home }: Desk): Promise<void> {
   }
   const places = 'trusted_ports trusted_projects project_places recipe_projects remote_places';
   const others =
-    'jobs given_secrets read_notes trusted_jobs session_names refused_checks setup_hints';
+    'jobs given_secrets read_notes trusted_jobs session_names refused_checks setup_hints proofs';
   for (const table of [places, others].join(' ').split(' ')) {
     database.run(`DROP TABLE ${table}`);
   }

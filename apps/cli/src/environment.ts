@@ -1,7 +1,8 @@
 import { realpath } from 'node:fs/promises';
 
+import { github } from '@udon/code-host-github';
 import { clean, describeEnvironment } from '@udon/events';
-import { proveEnvironment } from '@udon/session';
+import { proveCommit, proveEnvironment } from '@udon/session';
 
 import { findHome, listSandboxes, nameSandbox } from './home.ts';
 import { createRecipeDialog } from './recipe-dialog.ts';
@@ -31,6 +32,40 @@ export async function showEnvironment(sandbox: string | undefined): Promise<numb
   });
   tell(isGood ? 'The environment works.' : 'The environment does not work yet.');
   return isGood ? 0 : 1;
+}
+
+/** Runs the checks of the newest commit in clean sandboxes, so that CI can skip them. */
+export async function showProof({
+  base,
+  publish,
+  sandbox,
+}: {
+  readonly base?: string | undefined;
+  readonly publish: boolean;
+  readonly sandbox?: string | undefined;
+}): Promise<number> {
+  const home = findHome();
+  const output = createOutput();
+  const tell = (text: string): void => {
+    output.end();
+    process.stdout.write(`\n${clean(text)}\n`);
+  };
+  const isProven = await proveCommit({
+    base,
+    dialog: createRecipeDialog(),
+    home,
+    host: publish ? github : undefined,
+    onOutput: output.write,
+    onRemote: createRemoteDialog(),
+    onStage: tell,
+    repo: await realpath(process.cwd()),
+    sandbox: nameSandbox(sandbox) ?? 'local',
+    sandboxes: listSandboxes(home),
+  });
+  if (publish && isProven) {
+    tell('Now push your branch or open the pull request.');
+  }
+  return isProven ? 0 : 1;
 }
 
 function print(text: string): void {

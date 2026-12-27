@@ -32,6 +32,8 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - No `core` package. Each part of the engine is its own package.
 - Bun does everything: runtime, packages, workspaces, type check, lint, format, tests and the executable.
 - `bun compile` makes the native executable. The user chose it on 2026-12-22, although Bun marks it experimental.
+  Who installs Udon needs no Bun and no Node. The user decided this on 2026-12-27. The build uses `--no-aot --bytecode`, because the build ahead of time leaves out the command line of Bun, and Udon needs it to install tools. The start screen comes about 0.1 s later.
+- Claude subscription support stays. We read the terms again on 2026-12-27: Anthropic does not let other products offer a Claude login or its plan limits without approval. The user knows this and decided on that day that it stays anyway.
 - Use what exists, every time: first a Bun built-in, then a package. Write our own code only when neither fits.
 - Tests check behaviour, only where a test is needed. A refactoring must never break a test. Spies, stubs and mocks are forbidden. The fake model is the one exception.
 - A test lives next to the thing that it tests.
@@ -299,7 +301,7 @@ udon/
     narrator/                 current work and the decision list
     agents/                   main agent, masters, fleets, agent types, budget
     workspace/                the job record, folder sync, branches, merge, undo
-    checks/                   picks the checks to run, runs them, records the proof
+    checks/                   picks the checks to run. Until then, `session` runs them and records the proof
     memory/                   project and personal memory, and the search in that of a company
     rules/                    inform, warn, block, waivers
     environment/              the recipe of a sandbox and its steps
@@ -337,7 +339,7 @@ udon/
     memory/
       git/                    the memory that a company shares, in a repository of its own
     code-host/
-      github/
+      github/                 tells GitHub which checks passed
     security/
       local-scanners/
     model/
@@ -391,8 +393,17 @@ Commands, all present in Bun 1.5.0:
 | Test       | `bun test`    |
 | Executable | `bun compile` |
 
-The executable needs `--aot-allow-code-from-disk`, because providers such as `pi-claude-bridge` load from the disk.
-`bun compile` builds only for the system it runs on, so each system needs its own build machine.
+The executable works as Bun when `BUN_BE_BUN=1` is set, and so it installs tools and providers without another Bun.
+`--no-compile-autoload-bunfig` and `--no-compile-autoload-dotenv` must stay. Without them, a file in the folder of a project could run code inside Udon.
+The release builds each program on its own system.
+
+### A release
+
+- The version stands only in `apps/cli/package.json`. A tag `v<version>` runs the checks, builds for macOS and Linux, on ARM and Intel, tries each program, and makes a draft. A person publishes it.
+- A release signs the macOS programs with the Developer ID of Reyz Inc. and lets Apple check them. The user decided this on 2026-12-27. Without the secrets there is no release.
+- `bun run release:try` tries a program, and `bun run release:licenses` collects the licenses. The address of the repository stands in no file.
+- Linux needs glibc. There is no program for Windows; Udon runs there in WSL.
+- Not tried yet: a real tag, the signing, and a real Intel computer.
 
 ## Where a session runs
 
@@ -568,7 +579,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - An earlier session stays where it was. When its sandbox is gone, it gets a new one with the files of its folder.
 - A session in which nobody wrote a message leaves no copy and no sandbox.
 - The user decided on 2026-12-23: at the end of a session, Udon stops the running command and everything that the agent left in the background, for example a server.
-  The files and the sandbox stay. With the next message, the agent learns what no longer runs. This is the same without a sandbox. Another model does not stop anything.
+  The files and the sandbox stay. With the next message, the agent learns what no longer runs. This is the same without a sandbox. Another model does not stop anything. The process of the session opens it again itself, so the servers stop also when the developer leaves in that moment.
   After a crash, the servers go on until the session is opened and closed again. A program that starts a process group of its own (`setsid`) is not found.
 - `/questions` lists the files that wait. The developer keeps their text or takes the text of the agent.
 - `/apply` brings the work of a copy to the project. Built on 2026-12-23. It shows the difference first, and enter brings all files.
@@ -1090,6 +1101,7 @@ servers:
   web: { run: bun run dev, port: 3000, ready: curl -fs localhost:3000/health }
 secrets: [DATABASE_URL, STRIPE_TEST_KEY]
 check: bun run verify
+proof: { checks: { lint: bun run lint } } # see "Do not run a passed check again"
 ```
 
 1. **Detect.** The first job in a project without a recipe starts the setup agent. It reads what exists before it guesses: `Dockerfile`, Compose file, `devcontainer.json`, CI workflow, version files, lockfiles, `README`.
@@ -1705,32 +1717,76 @@ It knows the words of the usual tools, for example `20 skip`. A tool with other 
 
 Not there yet:
 
-- The commit in the evidence. It needs the steps of a pull request, see below.
+- The commit in the evidence. `udon proof` has it, see below.
 - A file that the agent forgot to add to a commit does not count as missing, because the check gets the files as the sync sends them. A file that git ignores is not there, so the check finds work that needs it.
 
-Proposed for later, not confirmed by the user: a check with tests that did not run is no proof for these tests. CI runs them, or Udon runs them in a place that has what they need.
-
-The rest of this section is proposed, not confirmed by the user.
+A check with tests that did not run is no proof for CI, see the next part.
 
 ### Do not run a passed check again
 
-1. The work is finished and committed. Udon updates the branch with the base branch.
-2. Udon makes a clean checkout of that commit in a fresh sandbox, as `/check` does with the files of a session. It runs the checks there itself and reads the exit codes.
-   A result that an agent reports is never proof.
-3. Udon records the proof: commit, base commit, command, sandbox image, result, log.
-4. Udon pushes the commit and reports each check to the code host as a commit status for that commit.
-5. CI starts with one small job that reads the proof. A check with a valid proof is skipped. Every other check runs.
+Built on 2026-12-27 as `udon proof`. The design was here before. The user has not confirmed the choices of the agent below.
 
-- A new commit makes the proof invalid. So does a base branch that moved, unless the config accepts the old proof.
-- Skip a job with a job condition, never with a workflow path filter. GitHub counts a skipped job as success.
-  A skipped workflow leaves its required checks pending and blocks the merge.
-- CI always runs the checks when the pull request comes from a fork, when no proof exists, or when the proof cannot be read.
-- A check that needs another system, such as macOS or Windows, always runs in CI. So does a deploy build.
-- On GitHub, any person with write access can set a commit status. That is fine for a team that trusts its members.
-  A stricter project needs a GitHub App as the only accepted source. That is a later step.
-- `gh-signoff` (basecamp, MIT) does the status part for local CI. Read it before we write ours.
+```yaml
+# .udon/environment.yaml
+proof:
+  checks:
+    lint: bun run lint # the name of a job in CI, and the command that it runs
+  accepts-old-base: false # the default
+```
+
+1. The work is finished and committed. `udon proof` asks the remote for the base branch. When that branch has commits that the work does not have, Udon stops and says how to bring them in.
+2. Udon makes a clean checkout of the commit, and a new sandbox for each check. There it runs the recipe and then the command, and reads the exit code itself.
+   A result that an agent reports is never proof. No tool of an agent writes one.
+3. Udon keeps what it saw in its record: commit, base commit, command, place, exit code, number of tests that did not run, time and output. The same commit does not run a passed check again.
+4. `udon proof --publish` writes a commit status `udon/<name>` for each check with a proof, with the program `gh`. So Udon needs no key of GitHub.
+   The text of the status is `base:<commit> command:<SHA-256>`. The output and the command stay on the computer of the developer.
+5. CI starts with one small job, `.github/actions/proof`. It needs only programs that each runner has, and gives the names of the jobs that CI can skip. Every other job runs.
+
+**What makes a proof invalid.** CI looks at each point itself. When it cannot read something, everything runs:
+
+| What                              | How CI sees it                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new commit                      | A status belongs to one commit                                                                                                                  |
+| A base branch that moved          | The status names another base, or the merge of GitHub has other files than the commit                                                           |
+| Another definition of the check   | `.udon/environment.yaml` or `.github` is different in the pull request and its base. Or the status is for another command than the job runs now |
+| A pull request from a fork        | The repository of its commit is another one                                                                                                     |
+| A second run of the same workflow | Its number. So a person gets a full run when they start CI again                                                                                |
+| A status of a workflow or an app  | GitHub names the writer and its type. Only a person counts                                                                                      |
+
+`accepts-old-base: true` turns off only the point about the base branch.
+
+Decisions of 2026-12-27, chosen by the agent. Where this file left something open, CI runs the check:
+
+- **The checks for CI have names of their own.** `check` alone proves nothing, because Udon cannot know which job runs the same.
+- **A commit status holds the proof, not a file or a git note.** GitHub knows who wrote a status, and only somebody who can write to the repository can. A file in the commit would change the commit.
+  A signature with a key of the developer would need a list of keys, and would not stop a person who can also change the workflow.
+- **Each check gets an empty sandbox.** The saved image of the project is faster, but the steps of another commit ran in it.
+- **Uncommitted work does not matter.** The checkout has only the commit. Udon says that there is more in the folder. Before the recipe starts, Udon looks if the sandbox has exactly the files of the commit. When one is missing, there is no proof. So a project with submodules gets none.
+- **Tests that did not run are no proof.** Udon looks for their number in the whole output.
+- **No secret, no proof.** A test can leave itself out without its key and still pass.
+- **A sandbox without a wall gives no proof.** A recipe that the developer did not allow does not run.
+- **Udon does not merge the base branch itself,** because this can need a person.
+- **Udon does not push the branch.** A push starts CI, and the status must be there before. GitHub takes no status for a commit that it does not have, so Udon first pushes the commit to `refs/udon/proof`, which starts no workflow. Then the developer pushes the branch.
+- **A job that waits for the proof has `always()` in its condition.** Without it, GitHub skips the job when the small job fails, and a skipped job counts as passed.
+
+**Who can cheat.** A person with write access can write a false status, and the pull request does not show it as a changed line. The small job names the person in its summary. The same person can also change the tests or the workflow, so this is fine for a team that trusts its members.
+An agent without a sandbox has the rights of the developer, so it can do the same. In a sandbox it cannot, as long as it gets no token of GitHub that can write a status.
+A stricter project needs a GitHub App as the only accepted source. That is a later step.
+
+More to know:
+
+- Skip a job with a job condition, never with a workflow path filter. GitHub counts a skipped job as success. A skipped workflow leaves its required checks pending and blocks the merge.
+- A check that needs another system, such as macOS or Windows, always runs in CI. So does a deploy build. Do not put one into `proof`. The sandbox on a Mac is Linux on arm64, and most runners are x64.
+- A push to the main branch has no proof, so everything runs there.
+- `gh-signoff` (basecamp, MIT) writes a status too, read on 2026-12-27. It says that a person has signed off, and runs nothing itself. Udon uses the same call of `gh`.
+
+Udon itself has a proof only for format, lint and types, because its tests need Docker. Tried on 2026-12-27 on a clone: 96 s from an empty sandbox, and 5 s of them for the checks. So the gain is small here. It is large for a project with slow tests that run in a sandbox.
+
+Not there yet: a trial with a real repository on GitHub, the screen, and other hosts than GitHub.
 
 ### Run only what the change affects
+
+Proposed, not confirmed by the user.
 
 - Udon does not build its own dependency graph. It uses the tool that the project has:
   Turborepo `--affected`, Nx `affected`, `bun test --changed`, or the equal option of another test runner.
@@ -2519,7 +2575,7 @@ Tested on 2026-12-22, on macOS with Bun 1.5.0, Pi 1.11.0, `pi-claude-bridge` 0.1
 - **A command that was running stays alive after `kill -9`.** The new process does not know it. The agent said that the command did not finish. The command then wrote its file.
   So Udon records the process group of each command before it waits for it. At the next start, it stops or reattaches what is left before the agent continues.
 - A compiled binary (147 MB) can load a plugin that is installed later, from the disk. It ran a command and continued a session.
-- The bridge does not work inside the compiled binary, because it reads its own `package.json`. Install it as a separate plugin. It takes about 340 MB, because it brings its own Claude Code. It can also use the Claude Code that the user has.
+- The bridge does not work inside the compiled binary, because it reads its own `package.json`. Install it as a separate plugin. Since 2026-12-27 this works without another Bun. It takes about 505 MB, because it brings its own Claude Code. It can also use the Claude Code that the user has.
 
 Tested on 2026-12-23 with the Sail SDK 0.26.0, once under Bun and once in a compiled binary that ran from an empty folder. Both gave the same result:
 
@@ -2583,12 +2639,12 @@ At each step, give the same job to one agent alone and compare time, cost and qu
 
 The user decided on 2026-12-27 that all of this gets built, and that the video comes after it:
 
-1. What a public release needs: a program to download, a way to install tools without Bun, because the executable has no command line of Bun, a new look at the terms of the Claude subscription, a trial with real accounts of Linear and Notion, and the README.
+1. What a public release needs: a program to download, a trial with real accounts of Linear and Notion, and the secrets for signing. Tools install without Bun, the terms of the Claude subscription were read again, and the README stands. The repository is `reyzai/udon`.
 2. The adapters for sandboxes, web search, browsers and computer use. The user wants all of the best-known ones, and not one of each kind. "Every provider we could add" has the sandboxes.
    The first round is built for all four kinds. It needs a trial with real accounts. Cloudflare is left out: see "More companies".
    Each one passes the same tests of its kind, and we read its source, license and age first.
 3. The small open parts that this file names. Built on 2026-12-27: stop and answer agents from their list, messages of the computer, `/setup`, and `/memories`.
-4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.
+4. The large ones: CI proof (built on 2026-12-27, without a trial on GitHub), a session on a server with several viewers, the mobile app, and the memory of a company.
    The first version of the memory of a company is built on 2026-12-27, see "The memory of the company".
 
 ## Step 0, state on 2026-12-22
