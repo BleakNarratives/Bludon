@@ -169,12 +169,12 @@ export function readChecks(answers: Answers): readonly ReadyName[] {
 }
 
 /**
- * Enter alone gives what is ready and shows nothing private: a search with a key, and the clean
- * browser. The own browser and the computer of the developer need a choice.
+ * Enter alone gives what is ready and shows nothing private: the first search with a key, and the
+ * clean browser. The own browser and the computer of the developer need a choice.
  */
 function suggest(kind: Kind, choices: readonly Choice[]): string {
-  const [usual] = choices;
-  return kind !== 'computer' && usual?.state === 'ready' ? usual.id : NONE;
+  const harmless = { browser: choices.slice(0, 1), computer: [], search: choices }[kind];
+  return harmless.find(({ state }) => state === 'ready')?.id ?? NONE;
 }
 
 /** One kind of thing outside of the project, with the answer of the developer or a good one. */

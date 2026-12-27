@@ -95,6 +95,11 @@ async function tryIn(program: string, root: string): Promise<void> {
   const named = await show([program, '--version'], place);
   check(named.shown.trim() === version, 'it names its version', named.shown);
 
+  // Udon installs browsers and plugins this way. A build with "--aot" cannot do it.
+  const asBun = { cwd: folder, env: { ...env, BUN_BE_BUN: '1' } };
+  const bun = await show([program, '--eval', 'process.stdout.write("noodles")'], asBun);
+  check(bun.shown === 'noodles', 'it works as Bun', bun.shown);
+
   const work = await show([program, 'run', 'cook'], place);
   const soup = Bun.file(path.join(folder, 'soup.txt'));
   check(work.exitCode === 0 && (await soup.exists()), 'the agent runs a command', work.shown);

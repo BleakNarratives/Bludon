@@ -66,7 +66,7 @@ const config = z.strictObject({
    * work. The list is necessary, because a rule without one would look like a limit and be none.
    */
   projects: z.record(z.string(), z.strictObject({ accounts })).default({}),
-  /** Where the agent searches the web, for example `exa`. */
+  /** Where the agent searches the web, for example `exa` or `tavily`. */
   search: z.string().optional(),
   /** Services that the agent can use over MCP, in every project. */
   services: services.default({}),

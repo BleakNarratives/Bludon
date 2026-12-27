@@ -304,6 +304,8 @@ udon/
     events/                   the event stream that every screen reads
     provider-api/             one contract per provider kind
     command-runner/           runs and stops commands in a Linux machine, for each sandbox provider
+    local-programs/           runs and installs programs on this computer, for the providers that need them
+    search-service/           asks a web search with the key of the developer, for each search provider
     provider-tests/           what each provider of a kind must do, as tests that the provider runs
   providers/
     sandbox/
@@ -313,10 +315,17 @@ udon/
       local/
     search/
       exa/
+      tavily/
+      brave/
+      firecrawl/
+      parallel/
+      perplexity/
+      serper/
     browser/
-      local/                  agent-browser and Ardia
+      local/                  agent-browser, Playwright, Ardia, and the hosted browsers that agent-browser drives
     computer/
       cua-driver/
+      agent-desktop/
     code-host/
       github/
     security/
@@ -341,7 +350,7 @@ udon/
 - `providers/<kind>/<name>` is one package. The kind folder holds no code and no `package.json`.
   The workspace pattern is `providers/*/*`. The package name is `@udon/<kind>-<name>`, for example `@udon/sandbox-sail`.
   `provider-api` has one contract file per kind, with the same name as the kind folder.
-- Providers import only `provider-api` and `command-runner`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
+- Providers import only `provider-api`, `command-runner`, `local-programs` and `search-service`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
 - Each package has one public entry file. Other packages never import its inner files.
 - Packages export TypeScript source, so no package needs its own build step.
 - Do not add a `core`, `shared`, `common` or `utils` package. Put a helper in the package that owns its topic.
@@ -779,19 +788,31 @@ Built on 2026-12-27. The developer chooses in the wizard or in the personal file
 
 ```yaml
 # ~/.config/udon/config.yaml
-search: exa
-browser: agent-browser # or ardia
-computer: cua-driver # or none
+search: exa # or tavily, brave, firecrawl, parallel, perplexity, serper
+browser: agent-browser # or playwright, ardia, browserbase, browser-use, steel
+computer: cua-driver # or agent-desktop, none
 ```
 
 - Only the agent of the session has these tools, and not the writers of a fleet or the agents that watch.
-- **`web`** makes several searches and reads several pages in one call. The words go to Exa. The key is in `exa.key` in the home of Udon, and only the developer can read it. `udon login exa` saves one too.
-  The package `exa-js` is not in use: its types bring those of a browser into all of Udon. Two calls with `fetch` do the same.
+- **`web`** makes several searches and reads several pages in one call. The words go to the service that the developer chose: Exa, Tavily, Brave, Firecrawl, Parallel, Perplexity or Serper, which asks Google. The key is in `<name>.key` in the home of Udon, and only the developer can read it. `udon login <name>` saves one too. The wizard suggests the first one that has a key.
+  - Brave cannot read a page. The agent then gets a `web` tool that only searches. Udon does not load the page itself, because the computer of the developer can reach addresses that nobody outside should.
+  - No package of a service is in use: two calls with `fetch` do the same, those of Tavily and Firecrawl bring a second HTTP client, and the types of `exa-js` bring those of a browser.
+  - A service that points to another address does not get the key there, and an error never shows the key.
+  - `udon login` tries the key. This costs nothing with Tavily and Firecrawl, and by its documentation also nothing with Perplexity. With the others it is one small search.
+  - Serper has no public reference of its API. Its calls come from its playground, so they are the first to look at when something breaks.
+  - Built on 2026-12-27 from the documentation, and tested with a server on this computer. No real key was tried yet, except a wrong one for Exa.
 - **`browser`** does typed steps: open, look, read, click, fill, select, press, scroll, wait, back and screenshot. It can run no code in a page, read no file and load nothing up or down. The text of an agent can never become an option of the program.
   - `agent-browser` (Apache-2.0) is a clean Chrome out of sight. Udon can install it with `bun add`, without Node.
   - Ardia is the browser of the developer. It has their logins, so it is never the usual answer. Udon can install it with Homebrew on a Mac. The developer then turns on its command in the settings of Ardia.
+  - Playwright (Apache-2.0) is a second clean browser on this computer. Udon calls it as a library and installs it into `tools/`.
+  - Browserbase, Browser Use and Steel run a clean Chrome on their computers. They see each page, and they bill the time. agent-browser drives all three, so there is one engine and not four. `udon login browserbase` saves a key, and only the developer can read its file.
+  - A hosted browser ends with the session, or after 10 minutes without a step. It cannot open `localhost` or an address of the network of the developer, and Udon says so.
+  - A browser on this computer gets no key of the developer, only the variables that it needs. Playwright never starts without the sandbox of Chromium. agent-browser leaves the sandbox out for root and in a container, and Udon cannot change that.
+  - The hosted ones were tried only with a wrong key on 2026-12-27, because we had no account.
   - Each session has its own pages, and Udon closes only those.
-- **`computer_look`** and **`computer`** use Cua Driver (MIT) in the background. The agent gets a short list of its actions. The clipboard, scripts and the end of programs are not on it.
+- **`computer_look`** and **`computer`** use Cua Driver (MIT) or agent-desktop (Apache-2.0) in the background. The agent gets a short list of actions. The clipboard, notifications, scripts and the end of programs are not on it.
+  - agent-desktop reads what a program tells a screen reader, on macOS, Windows and Linux. Udon talks to it over MCP, so no text of an agent is a word of a command. On macOS the terminal needs the permissions. No click was tried yet.
+  - Looked at and left out on 2026-12-27: Peekaboo (only macOS), Windows-MCP (only Windows, needs Python), Terminator (Windows, quiet since June), UI-TARS Desktop (archived).
 - What comes back is marked as information from outside, because a page can hold orders for the agent.
 - **In a sandbox:** there is no computer use, because an agent could leave the sandbox through any program. The browser runs on the computer of the developer, so it opens no address of their network. `localhost` means the sandbox, and it works when the port is open in `/ports`.
   A public name that leads to such an address does not open either. This stops only the direct way: a link, a redirect or a name that changes its address afterwards can still lead there.
@@ -2512,9 +2533,9 @@ At each step, give the same job to one agent alone and compare time, cost and qu
 
 The user decided on 2026-12-27 that all of this gets built, and that the video comes after it:
 
-1. What a public release needs: a program to download, a new look at the terms of the Claude subscription, a trial with real accounts of Linear and Notion, and the README.
+1. What a public release needs: a program to download, a way to install tools without Bun, because the executable has no command line of Bun, a new look at the terms of the Claude subscription, a trial with real accounts of Linear and Notion, and the README.
 2. The adapters for sandboxes, web search, browsers and computer use. The user wants all of the best-known ones, and not one of each kind. "Every provider we could add" has the sandboxes.
-   Proposed, not confirmed, for the first round: E2B, Daytona, Modal, Vercel and Cloudflare for sandboxes; Tavily, Brave, Firecrawl, Parallel, Perplexity and Serper for search; Playwright, Browserbase, Browser Use and Steel for browsers. The ones for computer use still need a search.
+   Proposed, not confirmed, for the first round: E2B, Daytona, Modal, Vercel and Cloudflare for sandboxes. Those for web search, browsers and computer use are built, and need a trial with real accounts.
    Each one passes the same tests of its kind, and we read its source, license and age first.
 3. The small open parts that this file names, such as the work in the background, `udon setup` on the screen, and the list of memories.
 4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.

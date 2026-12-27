@@ -1,4 +1,5 @@
 import { createBrowsers } from '@udon/browser-local';
+import { createAgentDesktop } from '@udon/computer-agent-desktop';
 import { createCuaDriver } from '@udon/computer-cua-driver';
 import { NONE } from '@udon/config';
 import type { Config } from '@udon/config';
@@ -8,8 +9,9 @@ import type {
   ComputerProvider,
   SearchProvider,
 } from '@udon/provider-api';
-import { createExaSearch } from '@udon/search-exa';
 import type { Abilities } from '@udon/session';
+
+import { listSearches } from './searches.ts';
 
 /** All that Udon knows, by their kind. The first one of a kind is the usual one. */
 export interface KnownAbilities {
@@ -21,8 +23,8 @@ export interface KnownAbilities {
 export function listAbilities(home: string): KnownAbilities {
   return {
     browser: createBrowsers(home),
-    computer: [createCuaDriver()],
-    search: [createExaSearch(home)],
+    computer: [createCuaDriver(), createAgentDesktop(home)],
+    search: listSearches(home),
   };
 }
 

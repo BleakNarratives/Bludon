@@ -1,0 +1,19 @@
+{
+  "name": "@udon/search-service",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@udon/provider-api": "workspace:*",
+    "camelcase-keys": "10.0.3",
+    "snakecase-keys": "9.1.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}
