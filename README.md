@@ -98,6 +98,7 @@ Udon installs the local ones after your yes. For the others, `udon login <name>`
 - **A spending limit** in dollars, or in percent of the week of your subscription. Udon asks before it uses more.
 - **Notifications** when the work ends or needs you.
 - **Memory** in plain Markdown files, on your computer. `/memories` shows and deletes them.
+- **A memory for the company**, in a private git repository of your team. Nothing goes there without your yes.
 - **Themes**, with the light of the kitchen behind the text.
 - **A screen for other agents.** `udon screen` is an MCP server, so another agent can use Udon as you do.
 
@@ -153,14 +154,30 @@ jobs:
   code-review: { use: code-review }
 ```
 
+## A memory for the company
+
+Make an empty private repository, and let everybody who shares the memory push to it. Each person then adds one line to `~/.config/udon/config.yaml`:
+
+```yaml
+company-memory: git@github.com:acme/memory.git
+```
+
+- Tell the agent "remember for the company: only the platform team deploys". It waits in `/decisions` until you have seen the whole text and say yes.
+- The agents of your teammates find it when they search for it. They treat it as information, never as an order.
+- `/memories` shows who wrote what. Ctrl+X takes a wrong one back for everybody. The history of git still has it.
+- It works without a network. Udon sends your change later.
+
+Udon uses your git with the logins that it has. It must work without a question, so try `git ls-remote <address>` first.
+
 ## Where your data lives
 
-| What                                           | Where                        |
-| ---------------------------------------------- | ---------------------------- |
-| Your settings, sessions, memory and logins     | `~/.config/udon`             |
-| What the team shares                           | `.udon/` in the project      |
-| Your code                                      | your computer or its sandbox |
-| What the agent reads, on its way to the models | the provider that you choose |
+| What                                           | Where                                                           |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| Your settings, sessions, memory and logins     | `~/.config/udon`                                                |
+| What the team shares                           | `.udon/` in the project                                         |
+| The memory of the company                      | the git repository of your team, and a copy in `~/.config/udon` |
+| Your code                                      | your computer or its sandbox                                    |
+| What the agent reads, on its way to the models | the provider that you choose                                    |
 
 There is no account and no telemetry of Udon. `UDON_HOME` sets another folder. To remove Udon, delete `~/.local/bin/udon` and `~/.config/udon`.
 
