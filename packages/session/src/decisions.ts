@@ -12,7 +12,7 @@ const MAX_LINES = 40;
 const STOPPED = 'Udon closed before the change was done. Nothing changed.';
 const ABOUT_TESTS = /\b(?:skip|test)/iu;
 
-export type NewDecision = Partial<Pick<Decision, 'lines'>> &
+export type NewDecision = Partial<Pick<Decision, 'files' | 'lines'>> &
   Pick<Decision, 'basis' | 'memory' | 'proof' | 'reason' | 'title' | 'ways'>;
 
 export interface Change {
@@ -75,11 +75,11 @@ export class Decisions {
     this.#all = [
       ...this.#all,
       {
+        files: [],
         lines: [],
         ...decision,
         agentKnows: true,
         at: 0,
-        files: [],
         id,
         news: '',
         state: 'open',
@@ -87,6 +87,28 @@ export class Decisions {
     ];
     this.#save();
     return id;
+  }
+
+  /**
+   * The same title is the same decision, also when an agent says it again. The last word about it
+   * counts, but an answer of the developer stays.
+   */
+  public addOnce(decision: NewDecision): void {
+    const before = this.#all.findLast(({ title }) => toKey(title) === toKey(decision.title));
+    if (before === undefined) {
+      this.add(decision);
+      return;
+    }
+    if (toKey(before.ways[before.at] ?? '') === toKey(decision.ways[0] ?? '')) {
+      return;
+    }
+    if (before.state === 'open') {
+      const files = [...new Set([...before.files, ...(decision.files ?? [])])];
+      this.#update([before.id], (one) => ({ ...one, lines: [], ...decision, at: 0, files }));
+      this.#tell();
+    } else {
+      this.add(decision);
+    }
   }
 
   public noteChange({ file, ids, lines }: Change): void {
@@ -225,6 +247,14 @@ export class Decisions {
 
 function findLines(lines: readonly string[], tests: readonly string[]): string[] {
   return lines.filter((line) => tests.some((text) => line.includes(text))).slice(0, MAX_LINES);
+}
+
+/** Two agents write the same words with other signs around them. */
+function toKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 }
 
 function reopen(decision: Decision, news: string): Decision {

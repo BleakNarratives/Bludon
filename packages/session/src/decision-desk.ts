@@ -3,7 +3,7 @@ import type { UdonEvent } from '@udon/events';
 
 import { changeInCopy } from './decision-agent.ts';
 import type { AgentOptions } from './decision-agent.ts';
-import type { Decisions } from './decisions.ts';
+import type { Decisions, NewDecision } from './decisions.ts';
 import type { Memories } from './memories.ts';
 import type { UdonSession } from './options.ts';
 import { findUnsaid } from './unsaid.ts';
@@ -48,6 +48,11 @@ export class DecisionDesk {
         this.#changing.abort();
       },
     };
+  }
+
+  /** The agent named a decision in its answer, and not with its tool. It shows after the turn. */
+  public note(decision: NewDecision): void {
+    this.#decisions.addOnce(decision);
   }
 
   /** Gives what the agent must hear before its next message. */

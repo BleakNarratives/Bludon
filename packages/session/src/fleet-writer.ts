@@ -4,7 +4,7 @@ import type { LimitFunction } from 'p-limit';
 
 import type { AgentStream } from './agent-stream.ts';
 import { FleetTeller } from './fleet-teller.ts';
-import { readQuestion, writeWord } from './fleet-text.ts';
+import { readChoices, readQuestion, writeWord } from './fleet-text.ts';
 import { openWriter, readWriterUsage } from './open-writer.ts';
 import type { WriterOptions } from './open-writer.ts';
 import { closePi } from './pi.ts';
@@ -34,6 +34,8 @@ export class FleetWriter {
   #work: Promise<void> | undefined;
   #isStopped = false;
   #report = '';
+  /** What it chose itself. A later answer does not name it again. */
+  #choices: ReadonlySet<string> = new Set();
 
   public constructor(
     options: WriterOptions,
@@ -59,9 +61,10 @@ export class FleetWriter {
     return this.#part;
   }
 
-  /** What it said at its end. */
+  /** What it said at its end, with all that it chose until now. */
   public get report(): string {
-    return this.#report;
+    const now = new Set(readChoices(this.#report));
+    return [this.#report, ...this.#choices.difference(now)].join('\n');
   }
 
   public get isBusy(): boolean {
@@ -171,6 +174,7 @@ export class FleetWriter {
     }
     const last = this.#pi?.messages.findLast(({ role }) => role === 'assistant');
     this.#report = last === undefined ? '' : readText(last);
+    this.#choices = this.#choices.union(new Set(readChoices(this.#report)));
     const question = readQuestion(this.#report);
     this.#change(
       question === undefined

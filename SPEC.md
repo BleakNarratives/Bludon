@@ -1592,6 +1592,7 @@ What follows from it. The user approved these four rules on 2026-12-25:
 - The copy keeps the agent away from the files by its task, not by force. Without a sandbox, a command with the path of the project could still change it.
 - One change runs at a time, and none starts while the main agent works. `s` stops it.
 - The main agent hears with its next message which decision went another way, and in which files.
+- In a fleet the lead names the decisions, see "The fleet as built".
 
 Not there yet:
 
@@ -1994,7 +1995,7 @@ Built on 2026-12-26, in two steps: first the lead and the writers, then the chec
 - A step of a flow, a fleet that runs and a writer cannot start a fleet.
 - Tried on 2026-12-27 with Opus 5.6, one run each: the repair of one line and a small command line tool stayed with one agent. For a library application with loans, reservations and roles, `start_fleet` was the first call. The limits are a first guess and not measured.
 
-- **The agent of the chat leads.** It keeps its model and its context. It answers with `## Contract`, `## Part: name` and later `## To: name`, and Udon reads this while it grows. A writer starts as soon as the next heading is there.
+- **The agent of the chat leads.** It keeps its model and its context. It answers with `## Contract`, `## Part: name`, `## Decision: title` and later `## To: name`, and Udon reads this while it grows. A writer starts as soon as the next heading is there.
 - **Code and tests are different parts.** The tests are written from the request at the same moment, and the lead runs them once at the end. Before, each writer wrote and ran its own tests, and 11 writers that emptied the same database at the same moment looked for mistakes that were not theirs. That took longer than the code. A test by somebody who does not see the code also cannot be bent to fit it.
 - **The lead thinks little in a fleet** (`low`), because all wait for it. The call that reads the whole work thinks more. After the fleet, the level of the developer is back.
 - **The small model of the same provider writes**, the one that `findSmallModel` gives. At most 12 writers work at the same moment (`p-limit`), and the others wait for a place.
@@ -2003,6 +2004,12 @@ Built on 2026-12-26, in two steps: first the lead and the writers, then the chec
 - **When all are ready, the lead runs the checks.** It repairs a few lines itself, because an order and its answer cost more than that. A larger repair goes to the writer with the cause, at most 5 times. After that the lead repairs the rest itself.
 - **The plan is short.** Each writer gets the words of the developer too, so the plan holds only what the request leaves open and two parts must know the same way.
 - **A request that is too small gets no parts.** The lead does it alone.
+- **The decisions of a fleet are in the list too.** Added on 2026-12-27. Before, the list stayed empty after a fleet: nothing told the lead to name its choices in the plan, and the writers had no way to name one. That was a gap and not a choice. A real fleet had invented all prices, opening hours and coupons.
+  - The lead ends its plan with a `## Decision: title` for each choice that the request leaves open, at most six, with the other ways and the files. It does the same when it answers a question of a writer. This is text of an answer that the lead gives anyway, so it costs no other call, and the writers work already.
+  - A writer has no tool for decisions. It names at most two choices at its end, in lines with `CHOSE:`. They stay in its report when it repairs something later. The lead reads them with the reports and writes a decision for the important ones, so a small choice of a cheap model does not reach the list, and one that several writers met is there once.
+  - The same title is the same decision. When the way is another one, the last word counts, but an answer of the developer stays.
+  - Each of them is a guess, also when an agent says that the developer wanted it.
+  - It can be changed when the fleet has ended, as any other decision.
 - **A stop keeps the writers.** The next message goes to the lead, and it calls those that it needs. After the end, the writers are gone.
 
 Tried on 2026-12-26 with Sonnet 5.6 as the lead and Haiku 5.5 as the writers: a small command line tool in 5 parts. All 5 worked at the same moment, the work was ready after 55 s, and its 31 tests passed. This is one trial, so it says nothing about the quality in general.
@@ -2030,6 +2037,7 @@ Known limits:
 
 - The conversations of the writers are only in memory. After a restart, or when the session moves to another place, the lead goes on alone.
 - A check sees what a writer thinks, says and does, and the finished files of the part. It does not see the results of the tools, and it reads the files only once.
+- A decision of a fleet shows its files, but no lines of the change, and it does not turn green. Udon also does not look for unsaid choices or skipped tests in the work of the writers.
 - A finding does not wake the lead. It reads all of them when a writer asks or when all are ready, so a writer can go on with a mistake until then.
 - At the end, the fleet waits at most 10 s for the checks. What they find after that is lost, and nothing says so yet.
 - The writers are always of the provider of the lead. A model for the writers comes with the session definition.

@@ -2,7 +2,8 @@ import type { FleetRules } from '@udon/config';
 import type { Fleet as FleetView, UdonEvent, Usage } from '@udon/events';
 
 import type { WriterWork } from './agent-tools.ts';
-import { SectionReader } from './fleet-sections.ts';
+import type { DecisionDesk } from './decision-desk.ts';
+import { followSections, readDecision } from './fleet-sections.ts';
 import type { Section } from './fleet-sections.ts';
 import { FleetTeam } from './fleet-team.ts';
 import type { TeamOptions } from './fleet-team.ts';
@@ -19,6 +20,7 @@ const MAX_ROUNDS = 5;
 export interface FleetOptions extends Pick<TeamOptions['checks'], 'findModel' | 'pi'> {
   /** Reads what the project says about fleets. The developer allows it first. */
   readonly allowFleet: () => Promise<FleetRules>;
+  readonly desk: Pick<DecisionDesk, 'note'>;
   readonly onEvent: (event: UdonEvent) => void;
   /** Takes back the messages that the lead has not read. */
   readonly takeUnread: () => readonly string[];
@@ -40,7 +42,6 @@ interface Step {
  */
 export class Fleet {
   readonly #options: FleetOptions;
-  readonly #reader = new SectionReader();
   /** Messages that came while the lead waited for the others. */
   readonly #held: string[] = [];
   /** What the writers of the fleets before used. */
@@ -172,17 +173,8 @@ export class Fleet {
     // All wait for the lead, and another call with fresh eyes reads the whole work at the end.
     const { thinkingLevel } = pi;
     pi.setThinkingLevel('low');
-    const stopListening = pi.subscribe((event) => {
-      if (event.type === 'message_update') {
-        const update = event.assistantMessageEvent;
-        if (update.type === 'text_delta') {
-          this.#take(this.#reader.add(update.delta));
-        } else if (update.type === 'text_end') {
-          this.#take(this.#reader.end());
-        }
-      } else if (event.type === 'message_start') {
-        this.#reader.reset();
-      }
+    const stopListening = followSections(pi, (sections) => {
+      this.#take(sections);
     });
     try {
       const result = await this.#lead(first);
@@ -278,7 +270,11 @@ export class Fleet {
 
   #take(sections: readonly Section[]): void {
     for (const section of sections) {
-      this.#team?.take(section);
+      if (section.kind === 'decision') {
+        this.#options.desk.note(readDecision(section));
+      } else {
+        this.#team?.take(section);
+      }
     }
   }
 
