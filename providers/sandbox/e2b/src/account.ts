@@ -7,6 +7,7 @@ import type {
   SandboxNotFoundError,
   TemplateBase,
   TemplateClass,
+  TemplateNotFoundError,
 } from 'e2b';
 
 /** What a call to E2B needs. */
@@ -23,6 +24,7 @@ export interface Account {
     /** The machine hung when it went to sleep, so its memory is of no use. */
     readonly hung: typeof GuestUnresponsiveError;
     readonly noFile: typeof FileNotFoundError;
+    readonly noTemplate: typeof TemplateNotFoundError;
   };
 }
 
@@ -39,6 +41,7 @@ export async function openAccount(apiKey: string): Promise<Account> {
       gone: sdk.SandboxNotFoundError,
       hung: sdk.GuestUnresponsiveError,
       noFile: sdk.FileNotFoundError,
+      noTemplate: sdk.TemplateNotFoundError,
     },
     image: new sdk.TemplateBase().fromBaseImage(),
     options: { apiKey },

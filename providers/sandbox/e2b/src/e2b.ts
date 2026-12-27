@@ -32,8 +32,7 @@ async function connect(key: string): Promise<Cloud> {
   const prepare = createOnce(async () => prepareTemplate(account));
   return {
     create: async ({ isTemporary = false }) => {
-      await prepare();
-      const box = await boxes.create(TEMPLATE, {
+      const box = await boxes.create(await prepare(), {
         ...options,
         lifecycle: isTemporary ? { onTimeout: 'kill' } : { autoResume: true, onTimeout: 'pause' },
         metadata: MARK,
@@ -50,11 +49,24 @@ async function connect(key: string): Promise<Cloud> {
   };
 }
 
-/** Builds the machine that all sandboxes start from. It stays in the account of the developer. */
-async function prepareTemplate({ image, options, templates }: Account): Promise<void> {
-  if (!(await templates.exists(TEMPLATE, options))) {
-    await templates.build(image, TEMPLATE, { ...options, ...SIZE });
+/**
+ * Gives the id of the template that all sandboxes start from, and builds it the first time. The name
+ * alone is not safe: when the account has no such template, E2B also looks for a public one of
+ * somebody else. `getInfo` knows only the templates of the account.
+ */
+async function prepareTemplate({ errors, image, options, templates }: Account): Promise<string> {
+  try {
+    const { defaultBuild, templateId } = await templates.getInfo(TEMPLATE, options);
+    if (defaultBuild !== undefined) {
+      return templateId;
+    }
+  } catch (error) {
+    if (!(error instanceof errors.noTemplate)) {
+      throw error;
+    }
   }
+  const built = await templates.build(image, TEMPLATE, { ...options, ...SIZE });
+  return built.templateId;
 }
 
 /** Wakes the machine. Gives nothing for one that is gone, or that Udon did not make. */
