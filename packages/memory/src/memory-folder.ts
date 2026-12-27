@@ -1,4 +1,4 @@
-import { lstat, readdir, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { MemoryChange, MemoryStore } from '@udon/provider-api';
@@ -7,6 +7,8 @@ const NAME = /^[a-z\d][a-z\d-]{0,59}$/u;
 const ENDING = '.md';
 /** A larger file is no memory. */
 const MAX_BYTES = 65_536;
+/** Other people on this computer cannot read a memory. */
+const PRIVATE = { file: 0o600, folder: 0o700 } as const;
 
 /**
  * A folder with one Markdown file for each memory, so a person can read and change them too.
@@ -45,7 +47,8 @@ export class MemoryFolder implements MemoryStore {
     // Another session never reads half of a file.
     const draft = `${file}.${crypto.randomUUID()}.tmp`;
     try {
-      await Bun.write(draft, next);
+      await mkdir(this.#top, { mode: PRIVATE.folder, recursive: true });
+      await writeFile(draft, next, { flag: 'wx', mode: PRIVATE.file });
       await rename(draft, file);
       return true;
     } finally {

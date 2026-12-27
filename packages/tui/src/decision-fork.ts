@@ -153,17 +153,26 @@ function drawFacts(brush: Brush, decision: Decision, now: number): void {
   drawLines(brush, row + 1, lines);
 }
 
-/** People trust the change itself more than an explanation. */
+/**
+ * People trust the change itself more than an explanation. They say yes to it, so a part that does
+ * not fit is never left out without a word.
+ */
 function drawLines(brush: Brush, top: number, lines: readonly string[]): void {
-  const shown = lines.slice(0, Math.max(0, brush.height - top));
-  brush.tint({ column: 0, height: shown.length, row: top, width: brush.width }, GROUND);
-  for (const [index, line] of shown.entries()) {
+  const rows = lines.flatMap((line) => {
     const kind = kindOf(line);
     const role = kind === 'added' ? 'ok' : 'asks';
-    brush.write(
-      [PADDING, top + index],
-      line,
-      kind === 'other' ? { strength: STRENGTH.quiet } : { role },
-    );
+    const paint: Paint = kind === 'other' ? { strength: STRENGTH.quiet } : { role };
+    const wrapped = Bun.wrapAnsi(line, brush.width - PADDING, { hard: true, trim: false });
+    return wrapped.split('\n').map((text) => ({ paint, text }));
+  });
+  const room = Math.max(0, brush.height - top);
+  const shown = rows.length > room ? rows.slice(0, Math.max(0, room - 1)) : rows;
+  brush.tint({ column: 0, height: shown.length, row: top, width: brush.width }, GROUND);
+  for (const [index, { paint, text }] of shown.entries()) {
+    brush.write([PADDING, top + index], text, paint);
+  }
+  if (shown.length < rows.length) {
+    const more = `${rows.length - shown.length} more lines: make the window larger to see them`;
+    brush.write([PADDING, Math.min(top + shown.length, brush.height - 1)], more, { role: 'asks' });
   }
 }

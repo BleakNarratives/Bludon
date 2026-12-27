@@ -5,7 +5,7 @@ import type { Memories } from './memories.ts';
 
 const { Literal: literal, Object: object, Optional: optional, String: string, Union: union } = Type;
 
-const MAX = { details: 2000, fact: 300 } as const;
+const MAX = { details: 600, fact: 300 } as const;
 const NAME = '2 to 5 words in small letters with "-", for example tests-need-docker';
 
 type Tool = ReturnType<typeof defineTool>;
@@ -34,7 +34,7 @@ Not a memory: what the files, git or AGENTS.md say, what only matters for this t
       ),
       fact: string({
         description:
-          'The fact itself in one sentence, with its reason. When the developer said it, copy their words exactly, in their language: Udon then saves it at once, and else it asks them first. Empty to forget the memory',
+          'The fact itself in one sentence, with its reason. When the developer said it, copy their whole sentence exactly, in their language: Udon then saves it at once, and else it asks them first. Empty to forget the memory',
         maxLength: MAX.fact,
       }),
       name: string({ description: NAME }),
