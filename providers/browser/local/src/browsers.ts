@@ -47,13 +47,17 @@ function createAgentBrowser(home: string): BrowserProvider {
     install: {
       command: `bun ${add.join(' ')}\nagent-browser install`,
       run: async () => {
+        // The compiled Udon has no package manager inside.
+        const bun = Bun.isStandaloneExecutable ? Bun.which('bun') : process.execPath;
+        if (bun === null) {
+          throw new Error('Install Bun first: https://bun.com. Then choose this again.');
+        }
         const manifest = Bun.file(path.join(tools, 'package.json'));
         if (!(await manifest.exists())) {
           // Bun then installs here, not in a project further up.
           await manifest.write(`${JSON.stringify({ private: true })}\n`);
         }
-        // Udon is Bun, so the developer needs neither Bun nor Node.
-        await install([process.execPath, ...add], tools, { BUN_BE_BUN: '1' });
+        await install([bun, ...add], tools);
         const found = await program.find();
         await install([...(found ?? ['agent-browser']), 'install'], tools);
       },
@@ -169,12 +173,8 @@ async function readPicture(file: string): Promise<AbilityImage> {
   return { data: bytes.toBase64(), mimeType: 'image/png' };
 }
 
-async function install(
-  command: readonly string[],
-  cwd: string,
-  env: Readonly<Record<string, string>> = {},
-): Promise<void> {
-  const { isOk, output } = await runProgram(command, { cwd, env, timeoutMs: INSTALL_MS });
+async function install(command: readonly string[], cwd: string): Promise<void> {
+  const { isOk, output } = await runProgram(command, { cwd, timeoutMs: INSTALL_MS });
   if (!isOk) {
     throw new Error(`This did not install:\n${output}`);
   }

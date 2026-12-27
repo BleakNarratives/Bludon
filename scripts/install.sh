@@ -29,7 +29,7 @@ main() {
   if [ "$system" = darwin ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
     processor=arm64
   fi
-  if [ "$system" = linux ] && [ -z "$(find /lib /lib64 -maxdepth 1 -name 'ld-linux*' 2>/dev/null)" ]; then
+  if [ "$system" = linux ] && [ -z "$(ls -d /lib/ld-linux* /lib64/ld-linux* 2>/dev/null)" ]; then
     fail "this Linux has no glibc, and Udon needs it. Alpine is such a Linux."
   fi
 
