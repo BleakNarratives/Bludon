@@ -80,7 +80,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # A job of its own, so the code of the many packages in the build never runs next to a secret.
+  # No code of a package and no built program runs in this job, because it gets secrets.
   sign:
     name: Sign for ${{ matrix.system }}
     needs: build
@@ -101,9 +101,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          no-cache: true
+          sparse-checkout: scripts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned-${{ matrix.system }}
@@ -144,13 +142,6 @@ jobs:
           echo "$shown"
           grep -q 'flags=.*runtime' <<< "$shown"
           grep -q '^Timestamp=' <<< "$shown"
-      - run: bun install --frozen-lockfile --ignore-scripts
-      - name: Try the signed program
-        run: |
-          # Without this protection, macOS runs the program also when an entitlement is missing.
-          grep -q enabled <<< "$(csrutil status)" ||
-            echo "::warning::This runner does not enforce entitlements. Try the draft on a Mac before you publish it."
-          bun run release:try
       - name: Let Apple check it
         env:
           API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -182,9 +173,44 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # It runs the code of packages and the program itself, so it gets no secret.
+  try:
+    name: Try the signed program for ${{ matrix.system }}
+    needs: sign
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { system: darwin-arm64, runner: macos-15 }
+          - { system: darwin-x64, runner: macos-15-intel }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: udon-${{ matrix.system }}
+      - name: Unpack
+        run: |
+          mkdir dist
+          tar -xzf "udon-${{ matrix.system }}.tar.gz" -C dist
+      - run: bun install --frozen-lockfile
+      - name: Say if macOS enforces the entitlements here
+        run: |
+          # Without this protection, macOS runs the program also when an entitlement is missing.
+          grep -q enabled <<< "$(csrutil status)" ||
+            echo "::warning::This runner does not enforce entitlements. Try the draft on a Mac before you publish it."
+      - run: bun run release:try
+
   draft:
     name: Draft the release
-    needs: [build, sign]
+    needs: [build, sign, try]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
