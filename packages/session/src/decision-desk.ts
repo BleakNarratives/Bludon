@@ -50,9 +50,9 @@ export class DecisionDesk {
     };
   }
 
-  /** The agent named a decision in its answer, and not with its tool. It shows after the turn. */
+  /** The lead of a fleet named a decision in its answer. It shows after the turn. */
   public note(decision: NewDecision): void {
-    this.#decisions.addOnce(decision);
+    this.#decisions.addOfFleet(decision);
   }
 
   /** Gives what the agent must hear before its next message. */
