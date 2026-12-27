@@ -116,7 +116,9 @@ program
 
 program
   .command('login')
-  .description('connect a model provider with a subscription or a key, or Sail or Exa with a key')
+  .description(
+    'connect a model provider with a subscription or a key, or Sail or a web search with a key',
+  )
   .argument('[provider]', 'Udon shows a list when it is missing')
   .option('--name <account>', 'connect one more account, with your name for it')
   .action(async (provider: string | undefined, { name }: { readonly name?: string }) =>

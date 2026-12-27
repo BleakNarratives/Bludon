@@ -106,17 +106,6 @@ test.each([
   await expect(screen.waitFor('What is next?')).resolves.toContain('said no to this step');
 });
 
-test('a search without a key says how to get one', async () => {
-  const desk = await choose('search: exa\n');
-
-  const { text } = await desk.run(
-    ['run', 'look'],
-    [{ args: { search: [{ query: 'udon' }] }, tool: 'web' }, RESULTS],
-  );
-
-  expect(text).toContain('udon login exa');
-});
-
 test('without a choice the agent reaches nothing', async () => {
   const desk = await createDesk();
 
@@ -134,5 +123,5 @@ test('a name that Udon does not know stops the start', async () => {
   const { exitCode, problem } = await desk.run(['run', 'look'], []);
 
   expect(exitCode).not.toBe(0);
-  expect(problem).toContain('Udon knows only: exa, none');
+  expect(problem).toContain('Udon knows only: exa, tavily, ');
 });

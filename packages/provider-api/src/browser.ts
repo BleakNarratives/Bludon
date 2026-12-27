@@ -11,10 +11,12 @@ export type BrowserStep =
   | { readonly do: 'wait'; readonly text: string };
 
 /**
- * Drives a browser on the computer of the developer. It knows only these steps, so an agent in a
- * sandbox cannot use it to read a file or to run a program there.
+ * Drives a browser. It knows only these steps, so an agent in a
+ * sandbox cannot use it to read a file of the developer or to run a program on their computer.
  */
 export interface BrowserProvider extends Ability {
+  /** The browser runs at a service, so it reaches neither this computer nor its network. */
+  readonly isHosted?: boolean;
   /**
    * Does the steps in their order, and rejects at the first one that fails. `session` keeps the
    * pages of one session apart from all others.
