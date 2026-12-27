@@ -5,6 +5,8 @@ export interface ProjectPlaces {
   /** The project has a recipe, or it had one. An agent can delete the file, but not this. */
   readonly hadRecipe: (project: string) => boolean;
   readonly noteRecipe: (project: string) => void;
+  /** Gives true only the first time for each project. */
+  readonly takeSetupHint: (project: string) => boolean;
   /** The files of the project may go to this provider, which is another computer. */
   readonly mayGoTo: (project: string, provider: string) => boolean;
   readonly noteMayGoTo: (project: string, provider: string) => void;
@@ -55,5 +57,9 @@ export function createProjectPlaces(database: Database): ProjectPlaces {
         .query('INSERT OR REPLACE INTO project_places (folder, place) VALUES ($project, $place)')
         .run({ place, project });
     },
+    takeSetupHint: (project) =>
+      database
+        .query('INSERT OR IGNORE INTO setup_hints (folder) VALUES ($project)')
+        .run({ project }).changes > 0,
   };
 }

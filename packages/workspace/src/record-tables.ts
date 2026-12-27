@@ -1,5 +1,5 @@
 /** Raise this when the tables change. An older Udon then refuses the record, so it cannot damage it. */
-export const RECORD_FORMAT = 19;
+export const RECORD_FORMAT = 20;
 
 const TABLES = `
   CREATE TABLE sessions (
@@ -115,6 +115,9 @@ const REFUSED_CHECKS = `
   ) STRICT;
 `;
 
+/** The projects whose developer knows by now that `/setup` writes a recipe. */
+const SETUP_HINTS = 'CREATE TABLE setup_hints (folder TEXT PRIMARY KEY) STRICT';
+
 export const STEPS = [
   TABLES,
   JOBS,
@@ -135,4 +138,5 @@ export const STEPS = [
   FLOWS,
   NAMES,
   REFUSED_CHECKS,
+  SETUP_HINTS,
 ] as const;

@@ -2,6 +2,7 @@ import { AgentsPanel } from './agents-panel.ts';
 import type { EarlierSession } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
 import { namePlace } from './labels.ts';
+import { rename } from './session-name.ts';
 import { SessionsPanel } from './sessions-panel.ts';
 import { describeAge } from './when.ts';
 
@@ -58,10 +59,23 @@ function openAgents(host: CommandHost, news: string): void {
   void panel.refresh();
 }
 
-export function openSessionList(command: 'agents' | 'sessions', host: CommandHost): void {
+function openSessionList(command: 'agents' | 'sessions', host: CommandHost): void {
   if (command === 'agents') {
     openAgents(host, '');
   } else {
     openSessions(host);
+  }
+}
+
+/** The commands for the sessions. `rest` is a new name. */
+export function useSessions(
+  command: 'agents' | 'rename' | 'sessions',
+  host: CommandHost,
+  rest: string | undefined,
+): void {
+  if (command === 'rename') {
+    void rename(host, rest);
+  } else {
+    openSessionList(command, host);
   }
 }

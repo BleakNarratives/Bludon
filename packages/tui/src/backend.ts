@@ -4,6 +4,7 @@ import type { Dialog } from './dialog.ts';
 import type { SharingBackend } from './guest.ts';
 import type { DropBackend } from './message-input.ts';
 import type { OpenOptions } from './open-options.ts';
+import type { SetupBackend } from './open-setup.ts';
 import type { RecipeQuestion } from './recipe-dialog.ts';
 import type { ServiceBackend } from './service-backend.ts';
 
@@ -194,7 +195,7 @@ export interface Endpoint {
 }
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */
-export interface Backend extends DropBackend, ServiceBackend, SharingBackend {
+export interface Backend extends DropBackend, ServiceBackend, SetupBackend, SharingBackend {
   /** Whether the terminal can draw the icons of a Nerd Font. */
   readonly hasIcons: boolean;
   /** Udon calls the developer back when the work ends or needs them. */
@@ -217,7 +218,7 @@ export interface Backend extends DropBackend, ServiceBackend, SharingBackend {
     options: OpenOptions,
     onEvent: (event: UdonEvent) => void,
   ) => Promise<Conversation>;
-  /** Starts a new session that works in the background. Its questions get no answer. */
+  /** Starts a new session that works in the background. Its questions wait in the list. */
   readonly startAway: (
     task: string,
     choice: { readonly mode: Mode; readonly model: string },

@@ -126,6 +126,11 @@ export class LiveWork {
       await this.#fleet.close();
       return this.#turn(order.request, await this.#options.jobs.file.writeCareHead());
     }
+    if (order?.kind === 'recipe') {
+      await this.#flow.leave();
+      await this.#fleet.close();
+      return this.#turn(order.request, '');
+    }
     if (order?.kind === 'setup') {
       await this.#flow.leave();
       return this.#fleet.setUp(await this.#options.jobs.file.read());

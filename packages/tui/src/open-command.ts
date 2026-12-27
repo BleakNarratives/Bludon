@@ -5,11 +5,11 @@ import { openMachine } from './open-machine.ts';
 import { openText } from './open-text.ts';
 import { isWork, openWork } from './open-work.ts';
 import { openServices } from './service-panel.ts';
-import { openSessionList } from './session-lists.ts';
-import { rename } from './session-name.ts';
+import { useSessions } from './session-lists.ts';
 import { ThemePanel } from './theme-panel.ts';
 
 export type { CommandHost } from './command-host.ts';
+export { prepareStart } from './open-setup.ts';
 
 export function openCommand(command: CommandName, host: CommandHost, rest?: string): void {
   if (isWork(command)) {
@@ -73,30 +73,6 @@ function openConnections(command: 'mcp' | 'model', host: CommandHost): void {
     current: host.model.id,
     onUse: host.useModel,
   });
-}
-
-/** Old sandboxes take room. The developer does not wait for this, and it can fail in peace. */
-export async function cleanUp({ backend, view }: CommandHost): Promise<void> {
-  try {
-    const { length } = await backend.cleanUp();
-    if (length > 0) {
-      view.tell(`${length} old with work: /clean`);
-    }
-  } catch {
-    // The next start tries again.
-  }
-}
-
-function useSessions(
-  command: 'agents' | 'rename' | 'sessions',
-  host: CommandHost,
-  rest: string | undefined,
-): void {
-  if (command === 'rename') {
-    void rename(host, rest);
-  } else {
-    openSessionList(command, host);
-  }
 }
 
 /** What the agents of this session may do, and who else may use it. */

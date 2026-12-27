@@ -79,6 +79,11 @@ export class Connection {
     return id;
   }
 
+  /** A new session opens there. */
+  public startIn(place: string): void {
+    this.#moveTo = { dropsWork: false, place };
+  }
+
   /** Opens the same session in another place. After a failure, it opens where it was. */
   public async move({ id, name }: KnownPlace, dropsWork: boolean): Promise<Conversation> {
     const before = this.#moveTo;

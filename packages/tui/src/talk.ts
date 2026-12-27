@@ -251,6 +251,11 @@ export class Talk {
     return this.#connection.leave();
   }
 
+  /** A new session opens in this place. */
+  public startIn(place: string): void {
+    this.#connection.startIn(place);
+  }
+
   /** Opens only when another session has closed. */
   public startAfter(closing: Promise<void>): void {
     this.#connection.startAfter(closing);

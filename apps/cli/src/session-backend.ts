@@ -21,6 +21,7 @@ import { createDropReader } from './dropped-files.ts';
 import { chooseSandbox, shorten } from './home.ts';
 import { nameHostCommand } from './host.ts';
 import { createPlaceBackend } from './place-backend.ts';
+import { createSetupBackend } from './setup-backend.ts';
 
 /** Nobody is there to answer, so the answer to each question is no. */
 const NOBODY: ScreenDialogs = {
@@ -61,11 +62,13 @@ export function createSessionBackend(
   | 'renameSession'
   | 'saveUsualPlace'
   | 'stopAway'
-> {
+> &
+  ReturnType<typeof createSetupBackend> {
   const firsts = new Map<string, string>();
   const connect = createConnect(home, repo, sandbox);
   return {
     ...createPlaceBackend(home),
+    ...createSetupBackend(home, repo, sandbox),
     answerAway: async (id, questionId, isYes) => answerSession(home, id, { isYes, questionId }),
     listAway: async () => {
       const found = await listAway(home, firsts);

@@ -13,6 +13,7 @@ export const COMMANDS = [
   },
   { hint: 'bring the work of a copy to your project', name: 'apply' },
   { hint: 'choose where Udon works, and see its machine', name: 'sandbox' },
+  { hint: 'an agent writes the recipe, so this project can run in a sandbox', name: 'setup' },
   { hint: 'the servers of the sandbox, on your computer', name: 'ports' },
   { hint: 'files that wait for you', name: 'questions' },
   { hint: 'what the agent decided without you', name: 'decisions' },
