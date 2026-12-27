@@ -76,7 +76,7 @@ export function isBusy(session: EarlierSession | undefined): boolean {
 /** What the developer can do with the chosen agent. */
 export function describeKeys(session: EarlierSession | undefined): string {
   const keys = [
-    ...(session?.question === undefined ? [] : ['ctrl+r answers']),
+    ...(session?.question === undefined ? [] : ['ctrl+o answers']),
     'enter opens',
     ...(isBusy(session) ? ['ctrl+s stops'] : []),
     'ctrl+x deletes',

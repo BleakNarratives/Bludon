@@ -24,10 +24,10 @@ export interface ScreenLink {
   readonly takeBack: (key: number) => void;
 }
 
-/** What the agent wants to do next while no screen is there. It waits until the developer answers. */
+/** What the agent wants to do next while no screen is there. It waits until the developer answers. No other question ever has this `id`, so a late yes allows nothing else. */
 export type AwayQuestion =
-  | { readonly call: CallQuestion; readonly key: number; readonly kind: 'call' }
-  | { readonly key: number; readonly kind: 'spending'; readonly spending: RecipeQuestion };
+  | { readonly call: CallQuestion; readonly id: string; readonly kind: 'call' }
+  | { readonly id: string; readonly kind: 'spending'; readonly spending: RecipeQuestion };
 
 export interface WaitingMessage {
   /** What the small model said about it until now. */

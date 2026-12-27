@@ -164,8 +164,8 @@ export class Door extends RpcTarget {
   }
 
   /** Gives false when this question does not wait any more. */
-  public answer(key: number, isYes: boolean): boolean {
-    return this.#live.asking.answer(key, isYes);
+  public answer(questionId: string, isYes: boolean): boolean {
+    return this.#live.asking.answer(questionId, isYes);
   }
 
   public async stop(): Promise<void> {

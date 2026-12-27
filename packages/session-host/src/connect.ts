@@ -117,14 +117,14 @@ export async function readStatus(
 export async function answerSession(
   home: string,
   sessionId: string,
-  { isYes, key }: { readonly isYes: boolean; readonly key: number },
+  { isYes, questionId }: { readonly isYes: boolean; readonly questionId: string },
 ): Promise<boolean> {
   const socket = await tryToConnect(await findAddress(home, sessionId));
   if (socket === undefined) {
     return false;
   }
   const door = new RpcSession<Door>(createWire(socket)).getRemoteMain();
-  const isTaken = await askWhenThere(door.answer(key, isYes));
+  const isTaken = await askWhenThere(door.answer(questionId, isYes));
   socket.end();
   return isTaken ?? false;
 }

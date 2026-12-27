@@ -142,8 +142,8 @@ export interface KnownPlace {
 
 /** What an agent without a screen wants to do next. It waits for the answer. */
 export type AwayQuestion =
-  | { readonly call: CallQuestion; readonly key: number; readonly kind: 'call' }
-  | { readonly key: number; readonly kind: 'spending'; readonly spending: RecipeQuestion };
+  | { readonly call: CallQuestion; readonly id: string; readonly kind: 'call' }
+  | { readonly id: string; readonly kind: 'spending'; readonly spending: RecipeQuestion };
 
 export interface EarlierSession {
   readonly id: string;
@@ -235,7 +235,7 @@ export interface Backend extends DropBackend, ServiceBackend, SharingBackend {
   /** Stops the work of a session without a screen. The session stays. */
   readonly stopAway: (sessionId: string) => Promise<void>;
   /** Answers its question. Gives false when that does not wait any more. */
-  readonly answerAway: (sessionId: string, key: number, isYes: boolean) => Promise<boolean>;
+  readonly answerAway: (sessionId: string, questionId: string, isYes: boolean) => Promise<boolean>;
   /** Stops a session, and deletes its sandbox, its copy and its conversation. It stays when its sandbox does. */
   readonly deleteSession: (sessionId: string) => Promise<void>;
   /** The name that the developer gave it. Empty when it has none. */

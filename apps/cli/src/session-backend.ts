@@ -66,7 +66,7 @@ export function createSessionBackend(
   const connect = createConnect(home, repo, sandbox);
   return {
     ...createPlaceBackend(home),
-    answerAway: async (id, key, isYes) => answerSession(home, id, { isYes, key }),
+    answerAway: async (id, questionId, isYes) => answerSession(home, id, { isYes, questionId }),
     listAway: async () => {
       const found = await listAway(home, firsts);
       const sessions = await Promise.all(found.map(async (session) => describe(home, session)));

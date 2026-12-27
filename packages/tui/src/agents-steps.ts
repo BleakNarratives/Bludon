@@ -38,7 +38,8 @@ export class AgentsSteps {
       void this.#stop(session);
       return true;
     }
-    if (ctrl && name === 'r') {
+    // Ctrl+r says yes to the question, so a key that is held must not open it too.
+    if (ctrl && name === 'o') {
       void this.#answer(session);
       return true;
     }
@@ -80,7 +81,7 @@ export class AgentsSteps {
     }
     const { id, question } = session;
     const isYes = await panels.questions.askAway(question);
-    const isTaken = await backend.answerAway(id, question.key, isYes);
+    const isTaken = await backend.answerAway(id, question.id, isYes);
     onAnswered(isTaken ? '' : 'This question was gone, so your answer changed nothing.');
   }
 }

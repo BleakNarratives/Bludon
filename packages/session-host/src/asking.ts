@@ -21,7 +21,7 @@ interface Waiting {
 }
 
 interface Asked {
-  readonly describe: (key: number) => AwayQuestion;
+  readonly describe: (id: string) => AwayQuestion;
   readonly onScreen: (screen: ScreenLink, key: number) => Promise<boolean>;
   readonly signal: AbortSignal | undefined;
 }
@@ -34,7 +34,7 @@ export class Asking {
   readonly #events: AskingEvents;
   /** The developer said yes to exactly these commands, and is not asked again. */
   readonly #allowed = new Set<string>();
-  readonly #waiting = new Map<number, Waiting>();
+  readonly #waiting = new Map<string, Waiting>();
   #mode: Mode = 'free';
   #questions = 0;
   #isClosed = false;
@@ -58,8 +58,8 @@ export class Asking {
   }
 
   /** The answer from the list. Gives false when this question does not wait any more. */
-  public answer(key: number, isYes: boolean): boolean {
-    const waiting = this.#waiting.get(key);
+  public answer(questionId: string, isYes: boolean): boolean {
+    const waiting = this.#waiting.get(questionId);
     waiting?.answer.resolve(isYes);
     return waiting !== undefined;
   }
@@ -87,7 +87,7 @@ export class Asking {
             screen.allowRecipe(question, key);
           return question.kind === 'spending'
             ? this.#askOrWait({
-                describe: (key) => ({ key, kind: 'spending', spending: question }),
+                describe: (id) => ({ id, kind: 'spending', spending: question }),
                 onScreen,
                 signal,
               })
@@ -112,7 +112,7 @@ export class Asking {
       return true;
     }
     const isAllowed = await this.#askOrWait({
-      describe: (key) => ({ call, key, kind: 'call' }),
+      describe: (id) => ({ call, id, kind: 'call' }),
       onScreen: async (screen, key) => screen.allowCall(call, key),
       signal,
     });
@@ -147,20 +147,20 @@ export class Asking {
   }
 
   async #wait({ describe, signal }: Asked): Promise<Answer> {
-    this.#questions += 1;
-    const key = this.#questions;
+    // A counter starts again with each process, and the yes for an old question would count here.
+    const id = crypto.randomUUID();
     const answer = Promise.withResolvers<Answer>();
     const takeBack = (): void => {
       answer.resolve(false);
     };
     signal?.addEventListener('abort', takeBack);
-    this.#waiting.set(key, { answer, question: describe(key) });
+    this.#waiting.set(id, { answer, question: describe(id) });
     this.#events.background.rest();
     try {
       return await answer.promise;
     } finally {
       signal?.removeEventListener('abort', takeBack);
-      this.#waiting.delete(key);
+      this.#waiting.delete(id);
       if (this.#waiting.size === 0 && !this.#isClosed) {
         this.#events.background.wake();
       }

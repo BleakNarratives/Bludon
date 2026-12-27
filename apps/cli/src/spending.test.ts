@@ -12,6 +12,7 @@ setDefaultTimeout(120_000);
 
 const ENTER = '\r';
 const ESCAPE = '\u001B';
+const CTRL_O = '\u000F';
 const CONTROL_R = '\u0012';
 const QUESTION = 'Your limit is reached. Go on?';
 /** Each token of its answers costs a dollar. */
@@ -88,7 +89,7 @@ test('waits for an answer from the list when the developer is not there', async 
   await list.waitFor('no agents yet');
   await list.press(`do it${ENTER}`);
   await list.waitFor('It asks: This session used');
-  await list.press(CONTROL_R);
+  await list.press(CTRL_O);
   await list.waitFor(QUESTION);
   await list.press(CONTROL_R);
 
