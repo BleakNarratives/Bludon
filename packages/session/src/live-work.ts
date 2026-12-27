@@ -119,7 +119,7 @@ export class LiveWork {
     const order = readOrder(message);
     if (order?.kind === 'fleet') {
       await this.#flow.leave();
-      return this.#fleet.start(order.request);
+      return this.#fleet.start({ full: order.request, said: order.request });
     }
     if (order?.kind === 'care') {
       await this.#flow.leave();

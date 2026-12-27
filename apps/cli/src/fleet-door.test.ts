@@ -37,17 +37,33 @@ function readRequest(events: readonly UdonEvent[]): string | undefined {
   return events.find((event) => event.type === 'fleet')?.fleet.request;
 }
 
+/** What the agents of a fleet say. */
+function readWords(events: readonly UdonEvent[]): string {
+  return events
+    .flatMap((event) =>
+      event.type === 'part_news' && event.news.kind === 'message' ? [event.news.text] : [],
+    )
+    .join('\n');
+}
+
 test('the agent starts a fleet by itself, with the words of the developer', async () => {
   const desk = await createDesk();
 
   const { events, exitCode } = await desk.run(
     ['run', REQUEST],
-    [start({ context: 'Prices are in cents.' }), { text: PLAN }, ...WRITER, { text: 'All there.' }],
+    [
+      start({ context: 'Prices are in cents.' }),
+      { text: PLAN },
+      ...WRITER.slice(0, 1),
+      { does: { repeat: 'messages' }, part: 'lamp' },
+      { text: 'All there.' },
+    ],
   );
 
   expect(exitCode).toBe(0);
-  expect(readRequest(events)).toStartWith(REQUEST);
-  expect(readRequest(events)).toContain('Prices are in cents.');
+  // The screen shows only what the developer wrote. The writers read also what the lead adds.
+  expect(readRequest(events)).toBe(REQUEST);
+  expect(readWords(events)).toContain('Prices are in cents.');
   await expect(desk.file('src/lamp.ts').text()).resolves.toBe('lamp');
 });
 

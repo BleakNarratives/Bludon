@@ -8,7 +8,7 @@ import type { Section } from './fleet-sections.ts';
 import { FleetTeam } from './fleet-team.ts';
 import type { TeamOptions } from './fleet-team.ts';
 import { writeNews, writePlanHead, writeSetupHead } from './fleet-text.ts';
-import type { Starter } from './fleet-text.ts';
+import type { FleetRequest, Starter } from './fleet-text.ts';
 import type { TurnResult } from './run-turn.ts';
 import { findSmallModel, writeModelName } from './small-model.ts';
 import { findUseful } from './useful-check.ts';
@@ -69,7 +69,10 @@ export class Fleet {
   }
 
   /** `from` says who wants the fleet. The lead has read the request already when it wants one. */
-  public async start(request: string, from: Starter = 'developer'): Promise<TurnResult> {
+  public async start(
+    { full, said }: FleetRequest,
+    from: Starter = 'developer',
+  ): Promise<TurnResult> {
     await this.close();
     const { allowFleet, findModel, onEvent, pi, writer } = this.#options;
     const small = await findSmallModel(pi);
@@ -86,7 +89,7 @@ export class Fleet {
         this.#show({});
       },
       onEvent,
-      request,
+      request: full,
     });
     this.#view = {
       checks: [],
@@ -94,7 +97,7 @@ export class Fleet {
       findings: [],
       model: small.name,
       parts: [],
-      request,
+      request: said,
       stage: 'plans',
       startedAt: Date.now(),
     };
@@ -102,7 +105,7 @@ export class Fleet {
     return this.#run({
       hasReports: false,
       head: writePlanHead(rules, from),
-      said: from === 'developer' ? request : undefined,
+      said: from === 'developer' ? full : undefined,
     });
   }
 

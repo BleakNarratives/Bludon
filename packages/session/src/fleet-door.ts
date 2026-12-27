@@ -1,6 +1,7 @@
 import { defineTool } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 
+import type { FleetRequest } from './fleet-text.ts';
 import type { OpenSessionOptions } from './options.ts';
 
 const { Boolean: boolean, Object: object, Optional: optional, String: string } = Type;
@@ -35,7 +36,7 @@ export class FleetDoor {
   /** The turn in which the agent asked the developer. */
   #offeredAt: number | undefined;
   #isOpen = false;
-  #request: string | undefined;
+  #request: FleetRequest | undefined;
 
   public constructor(options: FleetDoorOptions) {
     this.#options = options;
@@ -58,7 +59,7 @@ export class FleetDoor {
   }
 
   /** The turn is over. Gives the request for a fleet when the agent asked for one. */
-  public close(): string | undefined {
+  public close(): FleetRequest | undefined {
     const request = this.#request;
     this.#isOpen = false;
     this.#request = undefined;
@@ -89,10 +90,13 @@ export class FleetDoor {
     }
     const said = this.#turns.slice(from).join('\n\n');
     const more = context.trim();
-    this.#request =
-      more === ''
-        ? said
-        : `${said}\n\n[The lead adds this from the conversation. The words of the developer above count more.]\n${more}`;
+    this.#request = {
+      full:
+        more === ''
+          ? said
+          : `${said}\n\n[The lead adds this from the conversation. The words of the developer above count more.]\n${more}`,
+      said,
+    };
     return { starts: true, text: STARTS };
   }
 

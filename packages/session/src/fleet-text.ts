@@ -54,6 +54,14 @@ const NO_OWN_CHECKS = 'Add no check of your own. The project does not want it.';
 const FIXED =
   'The project has these checks already. Write "## Check: name" with only the line "Parts:" to say which parts such a check reads. Without it, it reads all of them.';
 
+/** Work for a fleet. */
+export interface FleetRequest {
+  /** What the agents read: the words of the developer, and what the lead adds. */
+  readonly full: string;
+  /** The words of the developer alone, for the screen. */
+  readonly said: string;
+}
+
 /** Who wants a fleet. */
 export type Starter = 'developer' | 'lead';
 
