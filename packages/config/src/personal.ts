@@ -6,6 +6,7 @@ import { listLooks, looks, planCares } from './cares.ts';
 import type { WatchJob } from './jobs.ts';
 import { modelNames } from './model-names.ts';
 import { services } from './services.ts';
+import { teamRepository } from './team-repository.ts';
 import { parseYaml } from './yaml.ts';
 
 export { listServices, writeServices } from './services.ts';
@@ -50,6 +51,11 @@ const config = z.strictObject({
   cares: looks.default({}),
   /** Checks the project in a clean sandbox on this computer after each turn that changed a file. */
   'check-after-turn': z.boolean().default(true),
+  /**
+   * The git repository with the memory that the company shares, for example
+   * `git@github.com:acme/memory.git`. Only this file can name it, never the one of a project.
+   */
+  'company-memory': teamRepository.optional(),
   /** With what the agent uses the programs of the developer. It never does so in a sandbox. */
   computer: z.string().optional(),
   /**
