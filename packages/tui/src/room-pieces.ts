@@ -2,6 +2,7 @@ import { clean } from '@udon/events';
 import type { Piece } from '@udon/events';
 
 import { nameLive } from './actions.ts';
+import { readAuthor } from './author.ts';
 import type { Paint } from './brush.ts';
 import type { Item } from './items.ts';
 import { STRENGTH } from './theme.ts';
@@ -65,13 +66,11 @@ function describePiece({ isOpen, kind, text }: Piece, width: number): readonly P
   switch (kind) {
     case 'developer':
     case 'lead': {
-      const lines = wrap(shown, width - LEAD_SIGN.length);
+      const { guest, text: said } = kind === 'lead' ? { text: shown } : readAuthor(shown);
+      const lines = wrap(said, width - LEAD_SIGN.length);
       const more = lines.length > LEAD_LINES ? ['…'] : [];
       return [
-        {
-          paint: { isBold: true, role: 'info' },
-          text: nameSpeaker(kind, isOpen),
-        },
+        nameSpeaker(kind, isOpen, guest),
         ...[...lines.slice(0, LEAD_LINES), ...more].map((line) => ({
           paint: QUIET,
           text: `${LEAD_SIGN}${line}`,
@@ -100,12 +99,19 @@ function describePiece({ isOpen, kind, text }: Piece, width: number): readonly P
   }
 }
 
-/** A message of the developer is open until somebody reads it. */
-function nameSpeaker(kind: 'developer' | 'lead', isOpen: boolean): string {
+/** A message is open until somebody reads it. Everybody has the same color as in the chat. */
+function nameSpeaker(
+  kind: 'developer' | 'lead',
+  isOpen: boolean,
+  guest: string | undefined,
+): PieceLine {
   if (kind === 'lead') {
-    return 'the lead says';
+    return { paint: { isBold: true, role: 'accent' }, text: 'the lead says' };
   }
-  return isOpen ? 'you say   not read yet' : 'you say';
+  const state = isOpen ? '   not read yet' : '';
+  return guest === undefined
+    ? { paint: { isBold: true, role: 'info' }, text: `you say${state}` }
+    : { paint: { isBold: true, role: 'works' }, text: `${guest} says${state}` };
 }
 
 /** The name of the call, and then the code as the agent writes it. */

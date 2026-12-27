@@ -1,7 +1,7 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 
 import { createDesk } from './desk.fixture.ts';
-import { ENTER, findScreen, findText, share, SIGNATURE, startAgent } from './share.fixture.ts';
+import { ENTER, findScreen, findText, share, startAgent } from './share.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -65,5 +65,5 @@ test('what an agent writes in the view of a room says who wrote it', async () =>
 
   await agent.call('use_screen', { id, steps: [{ type: 'paint it red' }, { press: 'enter' }] });
 
-  await expect(screen.waitFor(SIGNATURE)).resolves.toContain('paint it red');
+  await expect(screen.waitFor('painter says')).resolves.toContain('paint it red');
 });
