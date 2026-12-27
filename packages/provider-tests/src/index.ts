@@ -1,1 +1,3 @@
 export { testSandboxProvider } from './sandbox.fixture.ts';
+export { testPageReader, testSearchProvider } from './search.fixture.ts';
+export type { Asked, KnownPage, SearchScript } from './search-server.fixture.ts';

@@ -8,8 +8,9 @@ import type {
   ComputerProvider,
   SearchProvider,
 } from '@udon/provider-api';
-import { createExaSearch } from '@udon/search-exa';
 import type { Abilities } from '@udon/session';
+
+import { listSearches } from './searches.ts';
 
 /** All that Udon knows, by their kind. The first one of a kind is the usual one. */
 export interface KnownAbilities {
@@ -22,7 +23,7 @@ export function listAbilities(home: string): KnownAbilities {
   return {
     browser: createBrowsers(home),
     computer: [createCuaDriver()],
-    search: [createExaSearch(home)],
+    search: listSearches(home),
   };
 }
 
