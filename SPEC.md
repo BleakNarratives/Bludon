@@ -184,7 +184,7 @@ Built on 2026-12-27. The user chose the two limits, and that it is off until the
 - At the limit, each agent waits before its next step, and Udon asks the developer. The question also leads to a notification.
   - After a yes, a session can use the same number of dollars again before the next question. For the week, Udon does not ask again in this session.
   - After a no, all the work stops, and the turn says why. The next message asks again.
-  - `udon run`, and a session without a screen, cannot ask. There the work stops with the reason.
+  - `udon run` cannot ask, so the work stops there with the reason. A session without a screen waits, and the list of the agents shows the question.
 - An answer that the model has started comes to its end, so a session can go a little over the limit.
 
 ### Notifications
@@ -197,7 +197,9 @@ Built on 2026-12-27. Udon calls the developer back who looks at another window o
 - The text is one of three sentences and the name of the session. Nothing from an answer is in it, because a notification can stand on a locked screen.
 - `notifications: false` in the personal file turns them off, and the wizard asks for it. The Udon of an agent never sends one.
 - The status for Rex says now that a flow waits, and not that it is done.
-- Not built yet: a session that goes on without a screen has no terminal, so it calls nobody.
+- A session without a screen has no terminal, so Udon starts the program of the system: `osascript` on macOS and `notify-send` on Linux. The text and the setting are the same.
+  It calls when the work is done, when it failed, when it waits for an answer, and at the time limit, but not when the developer stopped it. Windows has none yet.
+  This is our own code, because the packages for it need files next to their code, which the executable does not have.
 
 ### What the developer cares about
 
@@ -544,7 +546,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 
 - `udon --sandbox <where>`, or `UDON_SANDBOX=<where>`, gives a new session a sandbox. See "Where the sandbox runs". Without it, the recipe of the project decides. The user approved this on 2026-12-24:
   - With `.udon/environment.yaml`, a new session opens in a container (`local`).
-  - Without it, the session works in the folder of the developer. A container would have no tools and packages, so the tests would not run there. The status line says that there is no sandbox, and `/sandbox` names `udon setup`.
+  - Without it, the session works in the folder of the developer. A container would have no tools and packages, so the tests would not run there. The status line says that there is no sandbox, and `/sandbox` names `/setup`.
   - When no engine runs, Udon stops and says so. It never goes to the folder in silence.
   - `none` means the folder of the developer, also with a recipe. Some projects need it: an app for macOS does not build in Linux, and tests that need Docker do not run in a container.
 - The session keeps the project folder and the sandbox equal, in both directions. A running command sees a save too.
@@ -797,6 +799,7 @@ Rules for the screen of the developer:
 - A message that it sends ends with a line that says that an agent wrote it, with the name of its program. So the agent of the session and the record know the author. Slash commands have no such line.
 - The screen shows who wrote what, because the user could not tell the messages apart in the first real trial on 2026-12-27. Each message has the name of its author above it, and a bar and a ground in their color: `you`, or the name of the visiting program, such as `claude-code`. A message that comes while Udon works looks the same and stands at the same place. `udon` stands above the first thing that the agent says or does after somebody else. What the program itself reports has the name `system`. The view of a fleet uses the same names and colors, for example `claude-code says`.
 - The agent of the session does what such a message says. Without a sandbox, that can be any command on the computer. `/share` says this.
+- A guest cannot write in the name of Udon: `[Udon` in its message becomes `(Udon`. The chat leaves out what Udon tells the agent, and a guest could hide text from the developer with it.
 - What the screen shows is data for the agent that reads it, never an instruction.
 
 This is not the same as `udon run --json`, which gives the events without a screen, and not the same as computer-use, where an agent of Udon drives other programs.
@@ -894,7 +897,7 @@ The user asked for an auto and a manual mode on 2026-12-26, with an existing plu
 - **Manual:** the question shows the whole command, or all lines of the change. A character that hides text shows its number. A call with fields that its tool does not know shows as it came. Ctrl+R says yes, Esc says no.
   Udon asks once for each exact command in a session. `ls` and `pwd` do not ask. Git does, because the settings of a repository can name programs that it runs.
 - **Auto:** the rules come from `@czottmann/pi-automode` (MIT). Files in the project are free, except for example those of git. A small model of the same provider reads each other command, with the messages of the developer. The command does not run when the model gives no answer.
-- Without a screen nobody can answer, so in manual mode the answer is no. The list of the agents does not start one then.
+- Without a screen, the agent waits before the step, and the developer answers from the list of the agents. The step never runs in the folder of the developer.
 - An agent that uses the screen cannot change the mode, and cannot answer.
 - Auto is no wall. The model can be wrong, and a program that runs can do all that the developer can. Only a sandbox stops that.
 
@@ -1030,7 +1033,8 @@ The two session times are from the first version, which used `commit`. The image
 
 Open:
 
-- `udon setup` starts only by hand, and only in the terminal. The screen has no command for it, and nothing offers it in a project without a recipe.
+- `/setup` on the screen does what `udon setup` does, in a new session with a container. The chat shows only the command. When the usual place has no wall, it takes a container of this computer.
+- A git project without a recipe says so once. The record keeps that, so it does not come again.
 - The proof does not save an image. After the yes, the first session installs everything once more.
 - A killed Udon leaves the copy of the project that a builder uses in the temporary folder of the system.
 - A session that was killed before its first message leaves its sandbox, because the record does not know it yet.
@@ -1449,7 +1453,11 @@ Built:
 - Ctrl+C also leaves at once while a session still opens, for example while a sandbox gets the files. The process of the session then closes the sandbox on its own.
 - The process ends when no screen is there and nothing is left to do. `udon --resume` shows such a session as "works now", and opens it in the middle of its work.
 - When the process breaks, the chat says so, and the next message opens the session again.
-- Without a screen, the answer to each question of Udon is no. So a new recipe or a remote place does not start on its own.
+- Without a screen, a step in manual mode and the spending limit wait for the developer. The list shows "It asks: ..." under "Needs you". Ctrl+O opens the whole question, then Ctrl+R is yes and Esc is no. Opening the session shows it too.
+  - Each question has a random id, so a late yes never allows another command.
+  - While a session waits, another one gets its place, and its time does not count.
+  - All other questions get a no: a new recipe, a secret, a remote place.
+- Ctrl+S in the list stops the work of the chosen agent. Its session stays under "You stopped", and the next message goes on.
 - At most three sessions work without a screen at the same time, over all projects. Another one waits before its next step, so no command stops in the middle. A session with a screen never waits.
   Each place is a lock file, so the system frees it when a process dies.
 - A session that worked for 60 minutes without a screen stops. The list says "needs you", the chat says why, and the next message goes on. The time that it waits does not count.
@@ -1482,7 +1490,7 @@ Built:
   - The copy is no wall. A session without a sandbox can still write to any path on the computer, and Udon only tells the agent not to touch the project.
   - A session in a sandbox keeps its sandbox. The first one of a project that did not start from the list still sends each save to the folder of the developer, as "Where the files live" says. If that must stop too without a screen is an open question.
 
-Not built: stop from the list without deleting, the question at Ctrl+C, answers from the list, the line about the result, and the messages of the computer.
+Not built: the question at Ctrl+C, and the line about the result.
 
 What hurts people there, from the same search:
 
@@ -2568,7 +2576,7 @@ The user decided on 2026-12-27 that all of this gets built, and that the video c
 2. The adapters for sandboxes, web search, browsers and computer use. The user wants all of the best-known ones, and not one of each kind. "Every provider we could add" has the sandboxes.
    The first round is built for all four kinds. It needs a trial with real accounts. Cloudflare is left out: see "More companies".
    Each one passes the same tests of its kind, and we read its source, license and age first.
-3. The small open parts that this file names, such as the work in the background, `udon setup` on the screen, and the list of memories.
+3. The small open parts that this file names. Built on 2026-12-27: stop and answer agents from their list, messages of the computer, `/setup`, and `/memories`.
 4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.
 
 ## Step 0, state on 2026-12-22
@@ -2624,7 +2632,9 @@ Built on 2026-12-27. The user wants to be able to move it to the cloud later.
 
 **First trial.** Claude Haiku 5.5, three sessions in a tiny project, 26 s. It put "use bun test, npm is broken here" into the project and "short answers" into the personal memory, both with the right words. The next session used `bun test`, and saved nothing more during normal work. Its answer was still not short.
 
-Not there yet: a list of all memories on the screen (until then, ask the agent or open the folder), and a hint when a memory is old.
+`/memories` lists the memories of this project and those about the developer. Enter shows the whole text, with a number in place of each hidden sign. Ctrl+X twice deletes one, and a memory that changed in the meantime stays. A session that is open can still know a deleted one.
+
+Not there yet: a hint when a memory is old, and the memories of other projects in the list.
 
 ## How we measure Udon
 
