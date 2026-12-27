@@ -1,0 +1,86 @@
+# A tag such as v0.1.0 makes a draft of a release. A person reads the draft and publishes it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yaml
+
+  build:
+    name: Build for ${{ matrix.system }}
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        # "bun compile" builds only for the system that it runs on.
+        include:
+          - { system: darwin-arm64, runner: macos-15 }
+          - { system: darwin-x64, runner: macos-15-intel }
+          - { system: linux-arm64, runner: ubuntu-24.04-arm }
+          - { system: linux-x64, runner: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - name: Compare the tag with the version of Udon
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version apps/cli/package.json)"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run release:try
+      - run: bun run release:licenses
+      - name: Pack
+        env:
+          FILE: udon-${{ matrix.system }}.tar.gz
+        run: |
+          cp LICENSE dist/
+          tar -czf "$FILE" -C dist udon LICENSE THIRD-PARTY-LICENSES.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: udon-${{ matrix.system }}
+          path: udon-${{ matrix.system }}.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  draft:
+    name: Draft the release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # To make the release. No other job can write.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+      - name: Write the address of this release into the install script
+        run: |
+          downloads="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          sed "s|@DOWNLOADS@|$downloads|" scripts/install.sh > release/install.sh
+      - name: Write the checksums
+        working-directory: release
+        run: sha256sum -- * > SHA256SUMS
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" release/*
+          --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes

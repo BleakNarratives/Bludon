@@ -63,6 +63,9 @@ let isLookingForGit = false;
 
 async function findGit(): Promise<string> {
   if (!isLookingForGit) {
+    if (Bun.which('git') === null) {
+      throw new Error('Udon needs git. Install it first: https://git-scm.com/downloads');
+    }
     isLookingForGit = true;
     const child = Bun.spawn(['git', '--exec-path'], { stdout: 'pipe', windowsHide: true });
     const folder = await child.stdout.text();
