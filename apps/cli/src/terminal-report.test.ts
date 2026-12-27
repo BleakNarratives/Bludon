@@ -87,7 +87,7 @@ test('shows the name of the session as the title', async () => {
   await screen.waitFor('renamed');
   await leave(screen);
 
-  expect(readTitles(screen)).toStrictEqual(['🍜 Udon', '🍜 make a noodle', '🍜 the soup', '']);
+  expect(readTitles(screen)).toStrictEqual(['Udon', 'make a noodle', 'the soup', '']);
 });
 
 async function openScreen(

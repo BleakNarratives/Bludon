@@ -7,8 +7,6 @@ import { cut, toLine } from './text.ts';
 
 const APP = 'udon';
 const TITLE_LENGTH = 60;
-/** No terminal takes an icon from a program, but each one shows this in front of the title. */
-const ICON = '🍜';
 const ENDS = { aborted: 'idle', done: 'done', failed: 'error' } as const;
 
 /**
@@ -92,10 +90,10 @@ export class TerminalReport {
   }
 }
 
-/** The same name as in the list of the sessions, behind the icon. */
+/** The same name as in the list of the sessions. */
 function nameTalk({ name, transcript }: Talk): string {
   const first = transcript.items.find((item) => item.kind === 'message');
-  return `${ICON} ${cut(name.text || toLine(first?.text ?? '') || 'Udon', TITLE_LENGTH)}`;
+  return cut(name.text || toLine(first?.text ?? '') || 'Udon', TITLE_LENGTH);
 }
 
 function nameQuestion(panel: Panel): 'auth' | 'permission' | 'question' {
