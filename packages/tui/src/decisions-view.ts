@@ -40,10 +40,17 @@ export class DecisionsView extends Renderable {
   #theme: Theme;
   #state: DecisionsState = { decisions: [], foot: '', index: 0, way: 0 };
   #now = 0;
+  /** The decision whose lines are all on the screen, with the text that stands there. */
+  #whole: Decision | undefined;
 
   public constructor(context: RenderContext, theme: Theme) {
     super(context, { height: '100%', width: '100%' });
     this.#theme = theme;
+  }
+
+  /** Nobody can say yes to a text that they do not see. */
+  public showsAllOf(decision: Decision): boolean {
+    return this.#whole === decision;
   }
 
   public show(state: DecisionsState): void {
@@ -82,7 +89,7 @@ export class DecisionsView extends Renderable {
     }
     const left = split === 0 ? LEFT : split + GAP;
     const fork = brush.cut({ ...middle, column: left, width: width - left - GAP });
-    drawFork(fork, chosen, { now: this.#now, way });
+    this.#whole = drawFork(fork, chosen, { now: this.#now, way }) ? chosen : undefined;
   }
 
   /** One mark for each decision. A full one has the answer of the developer. */

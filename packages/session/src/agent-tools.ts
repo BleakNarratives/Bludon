@@ -6,7 +6,7 @@ import type { Findings } from './findings.ts';
 import { openFleetTools } from './fleet-tools.ts';
 import type { FleetDesk, FleetTools } from './fleet-tools.ts';
 import { openMemories } from './memory-tools.ts';
-import type { MemoryMode, OpenedMemories } from './memory-tools.ts';
+import type { MemoriesOptions, MemoryMode, OpenedMemories } from './memory-tools.ts';
 import { Gateway, Outside } from './outside.ts';
 import type { Abilities } from './outside.ts';
 import type { PiOptions } from './pi.ts';
@@ -23,7 +23,7 @@ export type WriterWork = Pick<
 > &
   ToolOptions;
 
-export interface AgentDesk {
+export interface AgentDesk extends Pick<MemoriesOptions, 'company'> {
   readonly abilities: Abilities | undefined;
   readonly decisions: Decisions;
   readonly findings: Findings;
@@ -44,9 +44,14 @@ export interface AgentTools extends Pick<OpenedMemories, 'memories'>, Pick<Fleet
 /** The tools of the place of a session, and those with which its agent talks to the developer. */
 export function createAgentTools(
   work: WriterWork,
-  { abilities, decisions, findings, memory = 'auto', fleet }: AgentDesk,
+  { abilities, company, decisions, findings, memory = 'auto', fleet }: AgentDesk,
 ): AgentTools {
-  const { memories, tools: memoryTools } = openMemories({ ...work, decisions, mode: memory });
+  const { memories, tools: memoryTools } = openMemories({
+    ...work,
+    company,
+    decisions,
+    mode: memory,
+  });
   const { door, tools: fleetTools } = openFleetTools(fleet);
   const outside = new Outside(work, abilities);
   const gateway = new Gateway({

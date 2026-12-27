@@ -7,7 +7,7 @@ import { localRunner } from '@udon/sandbox-local';
 import { findSession, openSession } from '@udon/session';
 import type { UdonSession } from '@udon/session';
 
-import { findAbilities } from './abilities.ts';
+import { readOptions } from './config-options.ts';
 import { chooseModel, chooseSandbox, findHome, listSandboxes, PLUGINS } from './home.ts';
 import { showScreen } from './interactive.ts';
 import { createRemoteDialog } from './remote-dialog.ts';
@@ -51,9 +51,8 @@ export async function runSession(options: RunOptions): Promise<number> {
   const config = await readConfig(home);
   const session = resources.use(
     await openSession({
-      abilities: findAbilities(home, config),
+      ...readOptions(home, config),
       home,
-      memory: config.memory,
       model:
         resume === undefined
           ? await chooseModel(home, options.model)
@@ -70,8 +69,6 @@ export async function runSession(options: RunOptions): Promise<number> {
       runner: localRunner,
       sandbox: await chooseSandbox(options.sandbox, repo),
       sandboxes: listSandboxes(home),
-      spending: config.spending,
-      startFleet: config['start-fleet'],
     }),
   );
   resources.use(abortOnSignals(session));
