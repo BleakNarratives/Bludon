@@ -24,9 +24,7 @@ export async function join(
         `The server has Udon ${version}, and this computer has ${manifest.version}. Update the older one when something does not work.\n`,
       );
     }
-    await (guest === undefined
-      ? showDesk(server, place, resume)
-      : showShared(server, { ...guest, wanted: resume }));
+    await (guest === undefined ? showDesk(server, place, resume) : showShared(server, resume));
   } finally {
     server.close();
   }
@@ -75,24 +73,14 @@ async function showFolder(
 }
 
 /** The person has only the sessions of their invitation. */
-async function showShared(
-  server: Server,
-  {
-    mayWrite,
-    name,
-    wanted,
-  }: {
-    readonly mayWrite: boolean;
-    readonly name: string;
-    readonly wanted: string | true | undefined;
-  },
-): Promise<void> {
+async function showShared(server: Server, wanted: string | true | undefined): Promise<void> {
   const sessions = await server.listShared();
   const [first] = sessions;
   const id = typeof wanted === 'string' ? wanted : first?.id;
   if (id === undefined || (typeof wanted !== 'string' && sessions.length > 1)) {
     const lines = sessions.map(
-      (one) => `  ${one.id}  ${one.title}${one.isOpen ? '  (open now)' : ''}`,
+      ({ id: one, isOpen, mayWrite, title }) =>
+        `  ${one}  ${title}${mayWrite ? '  (you can write)' : ''}${isOpen ? '  (open now)' : ''}`,
     );
     process.stdout.write(
       `You are invited to these sessions. Choose one with --resume <id>:\n${lines.join('\n')}\n`,
@@ -102,7 +90,7 @@ async function showShared(
   const { openScreen } = await import('@udon/tui');
   await openScreen(
     async () => ({
-      backend: createGuestBackend(server, await createOwnParts(), { mayWrite, name }),
+      backend: createGuestBackend(server, await createOwnParts()),
       earlier: { id, model: undefined },
       model: '',
     }),

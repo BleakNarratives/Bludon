@@ -39,13 +39,18 @@ export interface GuestVisit {
   readonly opened: OpenedSession;
 }
 
+/** The one session that this connection shows. */
+interface Watched extends Omit<OpenDoor, 'opened'> {
+  readonly id: string;
+}
+
 /**
  * All that a guest can do: see the sessions of the invitation, and write when the developer allowed
  * it. It is a wall of its own: no call here leads to the calls of the developer.
  */
 export class GuestGate extends RpcTarget {
   readonly #options: GuestGateOptions;
-  #watched: Omit<OpenDoor, 'opened'> | undefined;
+  #watched: Watched | undefined;
 
   public constructor(options: GuestGateOptions) {
     super();
@@ -53,8 +58,8 @@ export class GuestGate extends RpcTarget {
   }
 
   public async enter(): Promise<Entered> {
-    const { mayWrite, name } = await this.#check();
-    return { guest: { mayWrite, name }, version: this.#options.version };
+    const { name } = await this.#findGuest();
+    return { guest: { name }, version: this.#options.version };
   }
 
   /** Says that this side is there. */
@@ -63,13 +68,13 @@ export class GuestGate extends RpcTarget {
   }
 
   public async listSessions(): Promise<readonly SharedSession[]> {
-    const { sessions } = await this.#check();
+    const { sessions } = await this.#findGuest();
     const { home } = this.#options;
     return Promise.all(
-      sessions.map(async (id) => {
+      sessions.map(async ({ id, mayWrite }) => {
         const [name, status] = await Promise.all([readSessionName(home, id), readStatus(home, id)]);
         const said = name === '' ? await readFirstWords(home, id) : name;
-        return { id, isOpen: status !== undefined, title: said };
+        return { id, isOpen: status !== undefined, mayWrite, title: said };
       }),
     );
   }
@@ -79,19 +84,21 @@ export class GuestGate extends RpcTarget {
     const { home } = this.#options;
     const wanted = sessionId.parse(id);
     const { mayWrite, name } = await this.#check(wanted);
-    this.#watched?.socket.destroy();
+    this.#stopWatching();
     const found = await findDoor(home, wanted);
-    this.#watched = found;
     if (found !== undefined) {
       this.#options.sockets.add(found.socket);
       const news = new GuestNews(link.dup(), this.#options.onStuck);
       try {
         const opened = await found.door.watch({ mayWrite, name }, news, mark.parse(seen));
+        // Another call could be faster.
+        this.#stopWatching();
+        this.#watched = { ...found, id: wanted };
+        void this.#closeOnChange(this.#watched, mayWrite);
         return { ended: async () => found.ended, opened };
       } catch {
         // It opens or closes now.
         found.socket.destroy();
-        this.#watched = undefined;
       }
     }
     const history = await readHistory(home, wanted);
@@ -119,7 +126,8 @@ export class GuestGate extends RpcTarget {
     if (/^[\p{Z}\p{C}]*[/!]/u.test(said)) {
       throw new Error('Only the developer can use commands.');
     }
-    if (this.#watched === undefined) {
+    // The right is for this session, so the message must not reach another one.
+    if (this.#watched?.id !== wanted) {
       throw new Error('Nobody has this session open now, so nobody can answer you.');
     }
     const signed = signAsGuest(cutLinks(removeHidden(said)), name, PERSON_MARK);
@@ -127,15 +135,45 @@ export class GuestGate extends RpcTarget {
   }
 
   /** The developer can change the rights at any time, so each call looks. */
-  async #check(wanted?: string): Promise<Guest> {
+  async #findGuest(): Promise<Guest> {
     const guest = await findGuest(this.#options.home, this.#options.guestId);
     if (guest === undefined) {
       throw new Error('This invitation does not count any more.');
     }
-    if (wanted !== undefined && !guest.sessions.includes(wanted)) {
+    return guest;
+  }
+
+  async #check(wanted: string): Promise<{ readonly mayWrite: boolean; readonly name: string }> {
+    const { name, sessions } = await this.#findGuest();
+    const session = sessions.find((one) => one.id === wanted);
+    if (session === undefined) {
       throw new Error('You are not invited to this session.');
     }
-    return guest;
+    return { mayWrite: session.mayWrite, name };
+  }
+
+  #stopWatching(): void {
+    this.#watched?.socket.destroy();
+    this.#watched = undefined;
+  }
+
+  /** The screens show who can write. So with another right, the guest has to come in again. */
+  async #closeOnChange({ id, socket }: Watched, couldWrite: boolean): Promise<void> {
+    while (!socket.destroyed) {
+      await Bun.sleep(LOOK_MS);
+      if (!(await this.#hasRight(id, couldWrite))) {
+        socket.destroy();
+      }
+    }
+  }
+
+  async #hasRight(id: string, couldWrite: boolean): Promise<boolean> {
+    try {
+      const { mayWrite } = await this.#check(id);
+      return mayWrite === couldWrite;
+    } catch {
+      return false;
+    }
   }
 
   async #waitForOpen(id: string): Promise<void> {

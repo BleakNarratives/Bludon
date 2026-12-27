@@ -214,7 +214,7 @@ export class Screen implements CommandHost {
         void this.#talk.interrupt();
       },
       switchMode: () => {
-        if (this.backend.visitor === undefined) {
+        if (this.backend.isForVisitor !== true) {
           this.panels.mode.next(this);
         }
       },
@@ -228,7 +228,7 @@ export class Screen implements CommandHost {
 
   /** The first Ctrl+C stops the work, so that nobody loses it by accident. */
   #interrupt(): void {
-    const isOwn = this.backend.visitor === undefined;
+    const isOwn = this.backend.isForVisitor !== true;
     if (isOwn && this.#talk.isWorking && !this.#talk.isStopping) {
       this.view.tell('ctrl+c again leaves');
       void this.#stopAll();

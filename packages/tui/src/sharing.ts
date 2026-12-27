@@ -119,7 +119,7 @@ export class Sharing {
 
   /** Says why who writes now cannot use a command. */
   public refuse(command: CommandName): string | undefined {
-    if (this.#backend.visitor !== undefined && !isForVisitors(command)) {
+    if (this.#backend.isForVisitor === true && !isForVisitors(command)) {
       return `only the developer can use /${command}`;
     }
     const isRefused =

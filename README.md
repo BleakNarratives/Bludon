@@ -205,7 +205,7 @@ To show a session to somebody, run this on the server, with their public SSH key
 cd shop && udon invite anna --key anna.pub >> ~/.ssh/authorized_keys
 ```
 
-Anna runs `udon join me@server`. She sees all that the agent sees, also the output of commands, and this key opens nothing else. With `--write`, she can write to the agent, and you still approve each step outside of a sandbox. `udon guests` lists your guests, and `udon uninvite anna` ends it.
+Anna runs `udon join me@server`. She sees all that the agent sees, also the output of commands, and this key opens nothing else. With `--write`, she can write to the agent in this session, and you still approve each step outside of a sandbox. `udon guests` lists your guests, and `udon uninvite anna` ends it.
 
 ## One file for the team
 

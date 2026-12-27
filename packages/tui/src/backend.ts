@@ -203,8 +203,8 @@ export interface Backend
   /** Udon calls the developer back when the work ends or needs them. */
   readonly notifies: boolean;
   readonly version: string;
-  /** Who looks at this screen, when it is not the developer. Then most things are not for them. */
-  readonly visitor?: { readonly mayWrite: boolean; readonly name: string } | undefined;
+  /** Not the developer looks at this screen, but a guest. Then most things are not for them. */
+  readonly isForVisitor?: boolean;
   readonly folder: string;
   /** The sandbox of a new session. Missing when it works in the folder itself. */
   readonly sandbox: string | undefined;

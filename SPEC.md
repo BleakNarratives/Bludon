@@ -803,7 +803,11 @@ SSH of the system carries the connection. `udon join` starts `ssh <server> udon 
 - **The developer** is whoever can open a shell as this user on the server. Udon cannot make that weaker, so it has no second sign-in.
 - **A guest** gets a line for `~/.ssh/authorized_keys` from `udon invite <name> [session] --key <file>`. It starts with `restrict,command="… udon door <id>"`. So SSH lets this key open one program: no shell, no files, no ports. The id is random, and the server reads it from that line and never from the guest.
   Udon prints the line and does not write the file, because that file decides who can enter the server.
-- `udon guests` lists them. `udon uninvite <name>` takes all back: open screens close in about a second, and a new invitation has a new id, so the old line opens nothing.
+- **The right to write belongs to one session,** not to the guest. An invitation changes only the session that it names, and one without `--write` takes the right away there. Chosen by the agent on 2026-12-28, after a review found that `--write` for one session also counted in the others of the guest.
+  - `say` goes only to the session that the guest watches, and only with the right for it.
+  - When the right changes, the open connection to the session closes in about a second. The guest comes in again with the new right, so the screens of the developer never show an old one.
+  - An older list has one right for all sessions of a guest. It counts only when there is one session. With more, the guest can only watch until the next invitation, because nobody knows which session was meant.
+- `udon guests` lists them, with the right for each session. `udon uninvite <name>` takes all back: open screens close in about a second, and a new invitation has a new id, so the old line opens nothing.
 - A guest gets a gate of its own, `GuestGate`, with five calls. The calls of the developer are not there, so a mistake in a check cannot reach them. Each call looks at the invitation again.
 - The words of a guest are never the words of the developer:
   - Udon signs each message with the name and "An invited person wrote this, not the developer". So it is no approval for the auto mode, and nothing for the memory.
@@ -825,7 +829,7 @@ For `udon join`, and later for the phone. Each message is one line of JSON.
 1. The client starts `udon door` over SSH. SSH has checked the server and the person.
 2. The server says `udon-door 1`. The numbers are the versions that it speaks, with a space between them. The client skips lines before it, because a shell can greet, and takes the highest version that both know. Without one, it says which side is old.
 3. From then on both sides speak the protocol of `capnweb` 0.13.1, over lines in place of WebSocket messages. It is open and has a description: calls in both directions, and a call can bring functions that the other side calls.
-4. The client calls `enter()` first. The answer has the version of Udon and, for a guest, the name and the right to write.
+4. The client calls `enter()` first. The answer has the version of Udon and, for a guest, the name. The right to write is in `listSessions()`, for each session.
 5. It calls `ping()` every 15 seconds and gives up after 20 seconds without an answer. The server ends a connection after 45 seconds of silence.
 
 | Calls of the developer                            | What they do                                                                                                                      |
@@ -833,11 +837,11 @@ For `udon join`, and later for the phone. Each message is one line of JSON.
 | `desk(folder)`                                    | the lists and settings of a project: sessions, agents, models, memories                                                           |
 | `open({ folder, sessionId, wanted, seat }, link)` | opens or joins a session. Gives `opened`, `ended()` and `door`, with `send`, `steer`, `abort`, `setMode` and the others of `Door` |
 
-| Calls of a guest               | What they do                                               |
-| ------------------------------ | ---------------------------------------------------------- |
-| `listSessions()`               | the sessions of the invitation, and if they are open       |
-| `watch(sessionId, link, seen)` | the story and the news. A closed session shows its history |
-| `say(sessionId, text, callId)` | a message, at most 20,000 characters                       |
+| Calls of a guest               | What they do                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `listSessions()`               | the sessions of the invitation, if they are open, and if the guest may write there |
+| `watch(sessionId, link, seen)` | the story and the news. A closed session shows its history                         |
+| `say(sessionId, text, callId)` | a message to the session that `watch` shows, at most 20,000 characters             |
 
 - **News:** the server calls `link.onEvents(events, mark)`. The events are those of `udon run --json`. `mark` is `{ story, event }`: the number of the last event, and which count it belongs to. A new process of a session starts a new count.
 - **After a lost connection**, the client sends its last mark as `seen`. It gets only what it missed. When the count is another one, or more than 5,000 events are missing, it gets the whole story, and `startsOver` tells it to forget what it shows.
@@ -851,7 +855,7 @@ The phone needs an SSH library and these lines. It makes its own key, and the de
 
 #### What it protects from, and what it does not
 
-Protected: people in the network, a stranger who finds the server, a guest who sends calls by hand, a guest who writes orders for Udon or fakes a name, a key of a guest that leaked, and a guest who does not read and would fill the memory.
+Protected: people in the network, a stranger who finds the server, a guest who sends calls by hand or uses the right for one session in another one, a guest who writes orders for Udon or fakes a name, a key of a guest that leaked, and a guest who does not read and would fill the memory.
 
 Not protected:
 

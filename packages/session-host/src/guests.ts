@@ -11,18 +11,29 @@ const NAME = /^[a-z][a-z0-9-]{0,29}$/u;
 /** The chat shows these for others. */
 const TAKEN = new Set(['agent', 'developer', 'system', 'udon', 'you']);
 
+const invited = z.strictObject({ id: z.string(), mayWrite: z.boolean() });
+
 const guest = z.strictObject({
   /** Stands in the line of the SSH key. A new invitation has a new one, so an old line opens nothing. */
   id: z.string(),
-  mayWrite: z.boolean(),
   name: z.string().regex(NAME),
-  /** The only sessions that the guest can see. */
-  sessions: z.array(z.string()),
+  /** The only sessions that the guest can see, each with its own right. */
+  sessions: z.array(invited),
 });
+
+/** Before 2026-12-28, a guest had one right for all sessions. */
+const oldGuest = guest
+  .extend({ mayWrite: z.boolean(), sessions: z.array(z.string()) })
+  .transform(({ id, mayWrite, name, sessions }) => ({
+    id,
+    name,
+    // With more than one, nobody knows which session the developer meant.
+    sessions: sessions.map((one) => ({ id: one, mayWrite: mayWrite && sessions.length === 1 })),
+  }));
 
 export type Guest = Readonly<z.infer<typeof guest>>;
 
-const file = z.strictObject({ guests: z.array(guest) });
+const file = z.strictObject({ guests: z.array(z.union([guest, oldGuest])) });
 
 export interface Invitation {
   readonly name: string;
@@ -41,7 +52,7 @@ export async function findGuest(home: string, id: string): Promise<Guest | undef
   return guests.find((one) => one.id === id);
 }
 
-/** Lets a person see one more session. Gives the person, and if they are new. */
+/** Lets a person see one session, and changes no right in the others. Gives the person, and if they are new. */
 export async function inviteGuest(
   home: string,
   { mayWrite, name, sessionId }: Invitation,
@@ -55,9 +66,11 @@ export async function inviteGuest(
   const known = guests.find((one) => one.name === name);
   const next = {
     id: known?.id ?? crypto.randomUUID(),
-    mayWrite,
     name,
-    sessions: [...new Set([...(known?.sessions ?? []), sessionId])],
+    sessions: [
+      ...(known?.sessions ?? []).filter((one) => one.id !== sessionId),
+      { id: sessionId, mayWrite },
+    ],
   };
   await write(home, [...guests.filter((one) => one !== known), next]);
   return { guest: next, isNew: known === undefined };

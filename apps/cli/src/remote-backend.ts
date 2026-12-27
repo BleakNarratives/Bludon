@@ -82,11 +82,7 @@ function createDeskCalls({ ask, tryOnce }: Server, folder: string): DeskCalls {
 }
 
 /** The screen of a guest. The server refuses the rest too, so this only says it early. */
-export function createGuestBackend(
-  server: Server,
-  own: OwnParts,
-  visitor: NonNullable<Backend['visitor']>,
-): Backend {
+export function createGuestBackend(server: Server, own: OwnParts): Backend {
   const refuse = createRefusal(FOR_DEVELOPER);
   return {
     ...own,
@@ -98,6 +94,7 @@ export function createGuestBackend(
     findSetupPlace: refuse,
     folder: `a session on ${server.address}`,
     forgetMemory: refuse,
+    isForVisitor: true,
     listAway: always([]),
     listMemories: always([]),
     listModels: always([]),
@@ -122,7 +119,6 @@ export function createGuestBackend(
     stopAway: refuse,
     syncMemories: nothing,
     takeSetupHint: always(false),
-    visitor,
   };
 }
 

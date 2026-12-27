@@ -3,11 +3,12 @@ import path from 'node:path';
 
 import { createDesk } from './desk.fixture.ts';
 import type { Desk, Finished } from './desk.fixture.ts';
-import { openRawDoor } from './guest-door.fixture.ts';
+import { NEWS_LINK, openRawDoor } from './guest-door.fixture.ts';
 
 setDefaultTimeout(120_000);
 
 const PUBLIC_KEY = `ssh-ed25519 ${'A'.repeat(68)} anna@laptop`;
+const CANNOT_WRITE = 'You can watch this session, and not write to it.';
 const LINE = /^restrict,command="[^"\n]* door (?<id>[\da-f-]{36})" ssh-ed25519 A+ udon-anna$/mu;
 
 function readId(events: Finished['events']): string {
@@ -57,7 +58,102 @@ test('a guest who can only watch cannot write', async () => {
   await using door = await openRawDoor(desk, await invite(desk));
 
   await expect(door.call('say', id, 'paint it red', crypto.randomUUID())).resolves.toContain(
-    'You can watch this session, and not write to it.',
+    CANNOT_WRITE,
+  );
+});
+
+test('the right to write counts only for the session that it was given for', async () => {
+  const desk = await createDesk();
+  const first = await desk.run(['run', 'paint the wall'], [{ text: 'It is blue.' }]);
+  const second = await desk.run(['run', 'paint the door'], [{ text: 'It is red.' }]);
+  const [wall, door] = [readId(first.events), readId(second.events)];
+  const id = await invite(desk, wall);
+  await invite(desk, door, '--write');
+  await using guest = await openRawDoor(desk, id);
+
+  const { shown } = await desk.tell(['guests'], '');
+
+  expect(shown).toMatch(new RegExp(`${wall} +watches(?! and)`, 'u'));
+  expect(shown).toMatch(new RegExp(`${door} +watches and writes`, 'u'));
+  await expect(guest.call('say', wall, 'paint it red', crypto.randomUUID())).resolves.toContain(
+    CANNOT_WRITE,
+  );
+  await expect(guest.call('say', door, 'paint it blue', crypto.randomUUID())).resolves.toContain(
+    'Nobody has this session open now',
+  );
+
+  // An invitation to one session takes nothing away in another one.
+  await invite(desk, wall);
+  await expect(guest.call('say', door, 'paint it blue', crypto.randomUUID())).resolves.toContain(
+    'Nobody has this session open now',
+  );
+});
+
+test('a guest cannot write to the session that they watch with the right for another one', async () => {
+  const desk = await createDesk();
+  const other = await desk.run(['run', 'paint the door'], [{ text: 'It is red.' }]);
+  const { events } = await desk.run(['run', 'paint the wall'], [{ text: 'It is blue.' }]);
+  const [door, wall] = [readId(other.events), readId(events)];
+  const id = await invite(desk, wall);
+  await invite(desk, door, '--write');
+  await using screen = await desk.open([{ text: 'Never.' }], ['--resume', wall]);
+  await screen.waitFor('It is blue.');
+  await using guest = await openRawDoor(desk, id);
+  await guest.call('watch', wall, NEWS_LINK);
+  await screen.waitFor('◉ anna');
+
+  await expect(guest.call('say', door, 'paint it red', crypto.randomUUID())).resolves.toContain(
+    '"reject"',
+  );
+  await expect(guest.call('say', wall, 'paint it red', crypto.randomUUID())).resolves.toContain(
+    CANNOT_WRITE,
+  );
+  await expect(screen.waitFor('◉ anna here')).resolves.not.toContain('paint it red');
+});
+
+test('the screen of the developer never shows an old right of a guest', async () => {
+  const desk = await createDesk();
+  const { events } = await desk.run(['run', 'paint the wall'], [{ text: 'It is blue.' }]);
+  const wall = readId(events);
+  const id = await invite(desk, wall);
+  await using screen = await desk.open([], ['--resume', wall]);
+  await screen.waitFor('It is blue.');
+  await using guest = await openRawDoor(desk, id);
+  await guest.call('watch', wall, NEWS_LINK);
+  await screen.waitFor('anna here');
+
+  await invite(desk, wall, '--write');
+  await screen.waitUntilGone('anna here');
+  await guest.call('watch', wall, NEWS_LINK);
+
+  await expect(screen.waitFor('anna writes here')).resolves.toContain('It is blue.');
+});
+
+test('an old list of guests gives no right that nobody can place', async () => {
+  const desk = await createDesk();
+  const first = await desk.run(['run', 'paint the wall'], [{ text: 'It is blue.' }]);
+  const second = await desk.run(['run', 'paint the door'], [{ text: 'It is red.' }]);
+  const sessions = [readId(first.events), readId(second.events)];
+  const [anna, ben] = [crypto.randomUUID(), crypto.randomUUID()];
+  await Bun.write(
+    path.join(desk.home, 'state', 'guests.json'),
+    JSON.stringify({
+      guests: [
+        { id: anna, mayWrite: true, name: 'anna', sessions },
+        { id: ben, mayWrite: true, name: 'ben', sessions: sessions.slice(1) },
+      ],
+    }),
+  );
+  await using both = await openRawDoor(desk, anna);
+  await using one = await openRawDoor(desk, ben);
+
+  for (const session of sessions) {
+    await expect(both.call('say', session, 'hello', crypto.randomUUID())).resolves.toContain(
+      CANNOT_WRITE,
+    );
+  }
+  await expect(one.call('say', sessions[1], 'hello', crypto.randomUUID())).resolves.toContain(
+    'Nobody has this session open now',
   );
 });
 

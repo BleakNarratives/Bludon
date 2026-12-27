@@ -20,7 +20,7 @@ export interface TalkEvents extends Omit<ConnectionEvents, 'onEvent' | 'onServer
 export class Talk {
   public readonly name: SessionName;
   public readonly transcript: Transcript;
-  public readonly visitor: Backend['visitor'];
+  public readonly isForVisitor: boolean;
   /** The way of the changes to the project. */
   public readonly files: TalkFiles;
   public readonly turns: Turns;
@@ -36,8 +36,8 @@ export class Talk {
     { onChange, ...dialogs }: TalkEvents,
   ) {
     this.#onChange = onChange;
-    this.visitor = backend.visitor;
-    this.transcript = new Transcript(this.visitor === undefined ? 'you' : 'developer');
+    this.isForVisitor = backend.isForVisitor === true;
+    this.transcript = new Transcript(this.isForVisitor ? 'developer' : 'you');
     this.#connection = new Connection(backend, model, {
       ...dialogs,
       ...createNews(this.transcript, onChange, (event) => {

@@ -68,11 +68,14 @@ export async function showGuests(): Promise<void> {
   const home = findHome();
   const guests = await listGuests(home);
   const lines = await Promise.all(
-    guests.map(async ({ mayWrite, name, sessions }) => {
+    guests.map(async ({ name, sessions }) => {
       const titles = await Promise.all(
-        sessions.map(async (id) => `  ${id}  ${await readSessionName(home, id)}`.trimEnd()),
+        sessions.map(async ({ id, mayWrite }) => {
+          const right = mayWrite ? 'watches and writes' : 'watches';
+          return `  ${id}  ${right}  ${await readSessionName(home, id)}`.trimEnd();
+        }),
       );
-      return [`${name}  ${mayWrite ? 'watches and writes' : 'watches'}`, ...titles].join('\n');
+      return [name, ...titles].join('\n');
     }),
   );
   process.stdout.write(lines.length === 0 ? 'Nobody is invited.\n' : `${lines.join('\n')}\n`);

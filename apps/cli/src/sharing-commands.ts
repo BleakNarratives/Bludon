@@ -37,7 +37,7 @@ export function addSharing(program: Command): void {
     .argument('<name>', 'your name for them')
     .argument('[session]', 'the id of the session (default: the last one of this folder)')
     .option('--key <file>', 'the public key of a new guest')
-    .option('--write', 'they can also write to the agent', false)
+    .option('--write', 'they can also write to the agent in this session', false)
     .action(invite);
 
   program

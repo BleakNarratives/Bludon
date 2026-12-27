@@ -59,9 +59,8 @@ export class SessionView {
         if (this.#menu.run(typed)) {
           return;
         }
-        const { visitor } = this.#talk;
-        if (visitor !== undefined) {
-          void this.#sayAsGuest(typed, visitor);
+        if (this.#talk.isForVisitor) {
+          void this.#sayAsGuest(typed);
           return;
         }
         const command = readOwnCommand(typed);
@@ -204,11 +203,8 @@ export class SessionView {
     return mood;
   }
 
-  async #sayAsGuest(text: string, { mayWrite }: NonNullable<Talk['visitor']>): Promise<void> {
-    if (!mayWrite) {
-      this.tell('you can watch here, and not write');
-      return;
-    }
+  /** The developer can change the right at any time, so only the server knows it. */
+  async #sayAsGuest(text: string): Promise<void> {
     if (await this.#talk.sayAsGuest(text)) {
       this.tell('sent. The agent reads it after its step');
     } else {
