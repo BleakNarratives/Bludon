@@ -38,7 +38,7 @@ export class ModeSwitch {
     host.open(panel);
     panel.show(
       MODES.map((mode) => ({ detail: HINTS[mode], id: mode, text: mode })),
-      this.#mode,
+      findMode(host, this.#mode),
     );
   }
 
@@ -47,15 +47,21 @@ export class ModeSwitch {
       host.view.tell(IN_SANDBOX);
       return;
     }
-    const index = (MODES.indexOf(this.#mode) + 1) % MODES.length;
+    const index = (MODES.indexOf(findMode(host, this.#mode)) + 1) % MODES.length;
     void this.#use(host, MODES[index] ?? this.#mode);
   }
 
   async #use(host: CommandHost, mode: Mode): Promise<void> {
     this.#mode = mode;
+    host.talk.transcript.setMode(mode);
     host.view.tell(findSandbox(host) === null ? `${mode} mode: ${HINTS[mode]}` : IN_SANDBOX);
     await Promise.all([host.talk.setMode(mode), host.save()]);
   }
+}
+
+/** Another screen can have changed it, and the words of a guest make it stricter. */
+function findMode({ talk }: CommandHost, own: Mode): Mode {
+  return talk.transcript.facts.mode ?? own;
 }
 
 /** The sandbox of the session, or the one that it gets with the first message. Null for none. */

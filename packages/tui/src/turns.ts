@@ -94,8 +94,11 @@ export class Turns {
     await conversation?.abort();
   }
 
-  /** Follows one turn, and then gives the agent what it has not read. */
-  public async follow(turn: () => Promise<string>): Promise<void> {
+  /**
+   * Follows one turn, and then gives the agent what it has not read. The turn of another screen
+   * gets no suggestion here, because each one costs a call.
+   */
+  public async follow(turn: () => Promise<string>, isOwn = true): Promise<void> {
     this.#isWorking = true;
     this.#suggestion = '';
     this.#events.onStart();
@@ -118,7 +121,7 @@ export class Turns {
     }
     this.#isWorking = false;
     this.#events.onChange();
-    if (outcome === 'done') {
+    if (outcome === 'done' && isOwn) {
       await this.#suggest();
     }
   }

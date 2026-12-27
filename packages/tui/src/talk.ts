@@ -1,24 +1,28 @@
 import { WorkLeftError } from '@udon/events';
-import type { Mode } from '@udon/events';
+import type { Mode, UdonEvent } from '@udon/events';
 
-import type { Backend, Conversation, Delivery, KnownPlace, ModelChoice } from './backend.ts';
+import type { Backend, Conversation, KnownPlace, ModelChoice } from './backend.ts';
+import { createNews } from './connection-news.ts';
 import { Connection } from './connection.ts';
 import type { ConnectionEvents, Opening } from './connection.ts';
-import { describeBrought, describeNothingToBring } from './describe-brought.ts';
 import type { MachineState } from './machine-view.ts';
 import { PlaceWatch } from './place-watch.ts';
 import { SessionName } from './session-name.ts';
+import { TalkFiles } from './talk-files.ts';
 import { Transcript } from './transcript.ts';
 import { Turns } from './turns.ts';
 
-export interface TalkEvents extends Omit<ConnectionEvents, 'onEvent'> {
+export interface TalkEvents extends Omit<ConnectionEvents, 'onEvent' | 'onServer'> {
   readonly onChange: () => void;
 }
 
 /** One session on the screen. It opens the engine with the first message. */
 export class Talk {
   public readonly name: SessionName;
-  public readonly transcript = new Transcript();
+  public readonly transcript: Transcript;
+  public readonly visitor: Backend['visitor'];
+  /** The way of the changes to the project. */
+  public readonly files: TalkFiles;
   public readonly turns: Turns;
   readonly #connection: Connection;
   readonly #onChange: () => void;
@@ -32,14 +36,15 @@ export class Talk {
     { onChange, ...dialogs }: TalkEvents,
   ) {
     this.#onChange = onChange;
+    this.visitor = backend.visitor;
+    this.transcript = new Transcript(this.visitor === undefined ? 'you' : 'developer');
     this.#connection = new Connection(backend, model, {
       ...dialogs,
-      onEvent: (event) => {
-        this.transcript.apply(event);
-        void this.#watch.hear(event, this.#connection, this.isWorking);
-        onChange();
-      },
+      ...createNews(this.transcript, onChange, (event) => {
+        this.#hear(event);
+      }),
     });
+    this.files = new TalkFiles(this, onChange);
     this.name = new SessionName(
       backend,
       async () => this.sessionId ?? (this.isNew ? undefined : this.#connection.findId()),
@@ -47,7 +52,7 @@ export class Talk {
     this.turns = new Turns(this.#connection, {
       onChange,
       onFail: (error) => {
-        this.#fail(error);
+        this.transcript.fail(error);
       },
       onStart: () => {
         void this.name.saveLater();
@@ -121,6 +126,11 @@ export class Talk {
     await this.turns.say(message);
   }
 
+  /** A guest writes to the agent. The server says who it was, and the chat gets it from there. */
+  public async sayAsGuest(message: string): Promise<boolean> {
+    return (await this.ask(async (conversation) => conversation.send(message))) !== undefined;
+  }
+
   /** Stops the step that runs now. A message that waits comes next, else the developer decides. */
   public async interrupt(): Promise<void> {
     await this.turns.interrupt();
@@ -137,38 +147,6 @@ export class Talk {
     } finally {
       this.#isStopping = false;
     }
-  }
-
-  /** Gives a file that waits the text of one side. */
-  public async settle(file: string, choice: 'agent' | 'developer'): Promise<void> {
-    await this.ask(async (conversation) => {
-      await conversation.settleFile(file, choice);
-      this.transcript.note(`${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`);
-    });
-    this.#onChange();
-  }
-
-  /** Finds what the project does not have yet. Gives nothing when there is nothing to bring. */
-  public async prepareDelivery(): Promise<Delivery | undefined> {
-    return this.ask(async (conversation) => {
-      const delivery = await conversation.prepareDelivery();
-      const reason = describeNothingToBring(delivery);
-      if (reason !== undefined) {
-        this.transcript.note(reason);
-        this.#onChange();
-      }
-      return reason === undefined ? delivery : undefined;
-    });
-  }
-
-  public async bring(delivery: Delivery): Promise<void> {
-    try {
-      const left = await delivery.bring();
-      this.transcript.note(describeBrought(delivery, left));
-    } catch (error) {
-      this.#fail(error);
-    }
-    this.#onChange();
   }
 
   /**
@@ -198,7 +176,7 @@ export class Talk {
     try {
       return await question(await this.#connection.open());
     } catch (error) {
-      this.#fail(error);
+      this.transcript.fail(error);
       this.#onChange();
       return undefined;
     }
@@ -228,7 +206,7 @@ export class Talk {
         return error;
       }
       this.transcript.stopSteps();
-      this.#fail(error);
+      this.transcript.fail(error);
       return undefined;
     } finally {
       this.#onChange();
@@ -255,6 +233,23 @@ export class Talk {
     this.#connection.startAfter(closing);
   }
 
+  #hear(event: UdonEvent): void {
+    this.transcript.apply(event);
+    void this.#watch.hear(event, this.#connection, this.isWorking);
+    const isNew = event.type === 'present' && event.isWorking && !this.isWorking;
+    if (isNew && this.#resuming === undefined) {
+      void this.#followOther();
+    }
+  }
+
+  /** The agent works for somebody on another screen. */
+  async #followOther(): Promise<void> {
+    const conversation = await this.#connection.findCurrent();
+    if (conversation !== undefined && !this.isWorking) {
+      await this.turns.follow(conversation.waitForTurn, false);
+    }
+  }
+
   async #showHistory(): Promise<void> {
     try {
       const conversation = await this.#connection.open();
@@ -271,7 +266,7 @@ export class Talk {
       }
       void this.#watch.glance(this.#connection, conversation.isWorking);
     } catch (error) {
-      this.#fail(error);
+      this.transcript.fail(error);
     }
     this.#onChange();
   }
@@ -285,9 +280,5 @@ export class Talk {
       }
     }
     void this.turns.follow(waitForTurn);
-  }
-
-  #fail(error: unknown): void {
-    this.transcript.note(error instanceof Error ? error.message : String(error), true);
   }
 }

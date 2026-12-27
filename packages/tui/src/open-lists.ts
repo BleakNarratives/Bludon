@@ -24,7 +24,7 @@ export function openQuestions(host: PanelHost, talk: Talk): void {
       const row = rows.find((one) => one.id === id);
       host.close();
       if (row !== undefined) {
-        void talk.settle(row.file, row.choice);
+        void talk.files.settle(row.file, row.choice);
       }
     },
     title: 'Files that wait for you',

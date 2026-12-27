@@ -1,12 +1,21 @@
 import type { CallQuestion, Mode, UdonEvent } from '@udon/events';
 
-import type { Backend, Conversation, KnownPlace, Move, OpenStep, RecipeDialog } from './backend.ts';
+import type {
+  Backend,
+  Conversation,
+  KnownPlace,
+  Move,
+  OpenOptions,
+  OpenStep,
+  RecipeDialog,
+} from './backend.ts';
 
 export interface ConnectionEvents {
   /** `signal` takes the question back. */
   readonly onCall: (question: CallQuestion, signal: AbortSignal) => Promise<boolean>;
   readonly onEvent: (event: UdonEvent) => void;
   readonly onRecipe: RecipeDialog;
+  readonly onServer: OpenOptions['onServer'];
   /** `signal` takes the question back. */
   readonly onRemote: (place: string, signal: AbortSignal) => Promise<boolean>;
   /** What the agents may do without the developer now. */
@@ -174,7 +183,7 @@ export class Connection {
 
   async #ask(): Promise<Conversation> {
     await this.#closing;
-    const { onCall, onEvent, onRecipe, onRemote, readMode } = this.#events;
+    const { onCall, onEvent, onRecipe, onRemote, onServer, readMode } = this.#events;
     const asking = new AbortController();
     this.#asking = asking;
     const { movesTo } = this.#opening ?? {};
@@ -189,7 +198,9 @@ export class Connection {
           onCall: async (question, signal) =>
             onCall(question, AbortSignal.any([signal, asking.signal])),
           onRecipe,
-          onRemote: async (place) => onRemote(place, asking.signal),
+          onRemote: async (place, signal = asking.signal) =>
+            onRemote(place, AbortSignal.any([signal, asking.signal])),
+          onServer,
           onStep: (step) => {
             // After a change of the model, the session opens again and nobody waits for a step.
             if (this.#isStarting) {

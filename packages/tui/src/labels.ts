@@ -57,8 +57,9 @@ export function createSessionLabels({
       : [{ command: 'rename', role: 'accent', text: cut(name, NAME_WIDTH) } as const]),
     { icon: ICONS.model, role: 'info', text: model },
     ...(branch === undefined ? [] : [{ icon: ICONS.branch, role: 'ok', text: branch } as const]),
-    ...createMode(mode, sandbox),
+    ...createMode(facts.mode ?? mode, sandbox),
     ...createGuests(guests),
+    ...createPeople(facts),
     createLimit('context', contextPercent, 'works'),
     ...createFlow(facts),
     ...createFleet(facts),
@@ -90,6 +91,15 @@ function createGuests(guests: number | undefined): readonly Label[] {
           text: `◉ ${guests === 1 ? 'an agent' : `${guests} agents`} here`,
         },
   ];
+}
+
+/** The people that the developer invited, and that look now. */
+function createPeople({ guests = [] }: Facts): readonly Label[] {
+  if (guests.length === 0) {
+    return [];
+  }
+  const names = guests.map(({ mayWrite, name }) => (mayWrite ? `${name} writes` : name));
+  return [{ role: 'asks', text: `◉ ${cut(names.join(', '), NAME_WIDTH)} here` }];
 }
 
 /** How far the jobs of a flow are. */

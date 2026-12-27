@@ -73,6 +73,6 @@ function welcome(live: LiveSession, connection: Socket): void {
   const session = new RpcSession(createWire(connection), door);
   // The screen left, or its terminal was closed.
   session.getRemoteMain().onRpcBroken(() => {
-    void door.leave();
+    door.lose();
   });
 }

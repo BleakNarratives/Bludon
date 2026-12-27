@@ -59,6 +59,11 @@ export class SessionView {
         if (this.#menu.run(typed)) {
           return;
         }
+        const { visitor } = this.#talk;
+        if (visitor !== undefined) {
+          void this.#sayAsGuest(typed, visitor);
+          return;
+        }
         const command = readOwnCommand(typed);
         if (command !== undefined && !mayRun()) {
           this.tell('an agent wrote a command, and only you can run one here');
@@ -197,6 +202,18 @@ export class SessionView {
       suggestion,
     });
     return mood;
+  }
+
+  async #sayAsGuest(text: string, { mayWrite }: NonNullable<Talk['visitor']>): Promise<void> {
+    if (!mayWrite) {
+      this.tell('you can watch here, and not write');
+      return;
+    }
+    if (await this.#talk.sayAsGuest(text)) {
+      this.tell('sent. The agent reads it after its step');
+    } else {
+      this.composer.text = text;
+    }
   }
 }
 

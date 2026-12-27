@@ -6,7 +6,7 @@ import { endTalk, stopAndClose } from './end-talk.ts';
 import type { Ending, LeftSession } from './end-talk.ts';
 import { pressKey } from './keys.ts';
 import { Layout } from './layout.ts';
-import { openCommand, prepareStart } from './open-command.ts';
+import { openCommand, prepareStart, useCommand } from './open-command.ts';
 import type { CommandHost } from './open-command.ts';
 import { createDialogs, Panels } from './panels.ts';
 import { SessionView } from './session-view.ts';
@@ -46,11 +46,7 @@ export class Screen implements CommandHost {
     this.view = new SessionView(this.context, this.theme, {
       mayRun: () => this.panels.sharing.mayRun,
       onCommand: (command, rest) => {
-        if (this.panels.sharing.refuses(command)) {
-          this.view.tell(`an agent wrote /${command}, and only you can do that`);
-          return;
-        }
-        openCommand(command, this, rest);
+        useCommand(command, this, rest);
       },
       readDrop: backend.readDrop,
       sign: (message) => this.panels.sharing.sign(message),
@@ -218,7 +214,9 @@ export class Screen implements CommandHost {
         void this.#talk.interrupt();
       },
       switchMode: () => {
-        this.panels.mode.next(this);
+        if (this.backend.visitor === undefined) {
+          this.panels.mode.next(this);
+        }
       },
       talk: this.#talk,
       view: this.view,
@@ -230,7 +228,8 @@ export class Screen implements CommandHost {
 
   /** The first Ctrl+C stops the work, so that nobody loses it by accident. */
   #interrupt(): void {
-    if (this.#talk.isWorking && !this.#talk.isStopping) {
+    const isOwn = this.backend.visitor === undefined;
+    if (isOwn && this.#talk.isWorking && !this.#talk.isStopping) {
       this.view.tell('ctrl+c again leaves');
       void this.#stopAll();
       return;

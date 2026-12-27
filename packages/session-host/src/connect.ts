@@ -11,7 +11,7 @@ import type { Address } from './address.ts';
 import type { Door } from './door.ts';
 import { askWhenThere, createCalls } from './hosted-session.ts';
 import type { HostedSession } from './hosted-session.ts';
-import type { SessionStatus, WantedSession } from './protocol.ts';
+import type { Closing, OpenedSession, SessionStatus, WantedSession, WorkLeft } from './protocol.ts';
 import { Screen } from './screen.ts';
 import type { ScreenDialogs } from './screen.ts';
 import { createWire, ProcessEndedError } from './wire.ts';
@@ -20,7 +20,7 @@ const RETRY_MS = 10;
 /** A sandbox can take some time to stop. */
 const CLOSING_MS = 20_000;
 
-export interface ConnectOptions extends ScreenDialogs {
+export interface DoorOptions {
   readonly home: string;
   readonly sessionId: string;
   readonly wanted: WantedSession;
@@ -32,15 +32,42 @@ export interface ConnectOptions extends ScreenDialogs {
   readonly signal: AbortSignal;
 }
 
+export interface ConnectOptions extends DoorOptions, ScreenDialogs {}
+
+/** The connection to a session that is open. */
+export interface OpenDoor {
+  readonly door: RpcStub<Door>;
+  /** Settles when the connection has gone. */
+  readonly ended: Promise<void>;
+  readonly opened: OpenedSession;
+  readonly socket: Socket;
+}
+
 /** Connects a screen to the process of a session, and starts that process when it is missing. */
 export async function connectSession(options: ConnectOptions): Promise<HostedSession> {
+  const { door, ended, opened, socket } = await openDoor(options, async (found) =>
+    found.open(options.wanted, new Screen(options)),
+  );
+  return {
+    ...createCalls(door),
+    ...createEnds(door, socket, ended),
+    ...opened,
+    ended,
+  };
+}
+
+/** `open` can run again, because a session that closes is no answer. */
+export async function openDoor(
+  options: DoorOptions,
+  open: (door: RpcStub<Door>) => Promise<Closing | OpenedSession | WorkLeft>,
+): Promise<OpenDoor> {
   const deadline = performance.now() + CLOSING_MS;
   let mayBreak = true;
   while (performance.now() < deadline) {
     try {
-      const session = await tryToOpen(options);
-      if (session !== undefined) {
-        return session;
+      const found = await tryToOpen(options, open);
+      if (found !== undefined) {
+        return found;
       }
     } catch (error) {
       // It can end between the connection and the question. A second time is no accident.
@@ -56,7 +83,10 @@ export async function connectSession(options: ConnectOptions): Promise<HostedSes
 }
 
 /** Gives nothing while the process of the session closes, because its work ended a moment ago. */
-async function tryToOpen(options: ConnectOptions): Promise<HostedSession | undefined> {
+async function tryToOpen(
+  options: DoorOptions,
+  open: (door: RpcStub<Door>) => Promise<Closing | OpenedSession | WorkLeft>,
+): Promise<OpenDoor | undefined> {
   const address = await findAddress(options.home, options.sessionId);
   options.signal.throwIfAborted();
   const socket = (await tryToConnect(address)) ?? (await start(address, options));
@@ -67,7 +97,7 @@ async function tryToOpen(options: ConnectOptions): Promise<HostedSession | undef
   const ended = waitForEnd(socket);
   const door = new RpcSession<Door>(createWire(socket)).getRemoteMain();
   try {
-    const opened = await door.open(options.wanted, new Screen(options));
+    const opened = await open(door);
     if ('isClosing' in opened) {
       socket.end();
       return undefined;
@@ -76,23 +106,28 @@ async function tryToOpen(options: ConnectOptions): Promise<HostedSession | undef
       throw new WorkLeftError(opened.workLeft);
     }
     void closeOnSignal(options.signal, { door, ended, socket });
-    const { history, id, isWorking, stopReason, waiting } = opened;
-    return {
-      ...createCalls(door),
-      ...createEnds(door, socket, ended),
-      ended,
-      history,
-      id,
-      isWorking,
-      stopReason,
-      waiting,
-    };
+    return { door, ended, opened, socket };
   } catch (error) {
     socket.end();
     throw error;
   } finally {
     options.signal.removeEventListener('abort', giveUp);
   }
+}
+
+/** Connects to a session only when it has a process. */
+export async function findDoor(
+  home: string,
+  sessionId: string,
+): Promise<Omit<OpenDoor, 'opened'> | undefined> {
+  const socket = await tryToConnect(await findAddress(home, sessionId));
+  return (
+    socket && {
+      door: new RpcSession<Door>(createWire(socket)).getRemoteMain(),
+      ended: waitForEnd(socket),
+      socket,
+    }
+  );
 }
 
 /** Says what a session does now. Gives nothing when it has no process. */

@@ -124,7 +124,7 @@ export interface Conversation {
   /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */
   readonly leave: () => Promise<boolean>;
   /** Settles when the engine has gone, also when it broke. */
-  readonly ended: Promise<void>;
+  readonly ended: Promise<unknown>;
 }
 
 /** A place where a session can work. */
@@ -163,7 +163,7 @@ export interface EarlierSession {
   readonly isCopy: boolean;
   /** Only with the state `asks`. */
   readonly question?: AwayQuestion | undefined;
-  /** `works`, `waits` and `asks` have no screen. `ready` ended without one, and `stopped` did not end. The developer stopped the one that is `halted`. Another Udon has the one that is `elsewhere`. */
+  /** `works`, `waits` and `asks` have no screen. `ready` ended without one, and `stopped` did not end. The developer stopped the one that is `halted`. Another screen shows the one that is `elsewhere`. */
   readonly state:
     'asks' | 'closed' | 'elsewhere' | 'halted' | 'ready' | 'stopped' | 'waits' | 'works';
 }
@@ -203,6 +203,8 @@ export interface Backend
   /** Udon calls the developer back when the work ends or needs them. */
   readonly notifies: boolean;
   readonly version: string;
+  /** Who looks at this screen, when it is not the developer. Then most things are not for them. */
+  readonly visitor?: { readonly mayWrite: boolean; readonly name: string } | undefined;
   readonly folder: string;
   /** The sandbox of a new session. Missing when it works in the folder itself. */
   readonly sandbox: string | undefined;

@@ -139,6 +139,8 @@ CI runs everything for a fork, a changed workflow, a base branch that moved, a t
 ### Also included
 
 - **Sessions that go on.** Leave with `/background`, and come back with `udon --resume`. A crash or a restart loses no conversation.
+- **Work on a server.** `udon join me@server:shop` opens a session there over SSH. Close the laptop, and the work goes on.
+- **Guests.** Invite people to watch a session, or to write to the agent. Only you approve.
 - **A list of your agents.** `/agents` shows what works in the background. Stop one, or answer its question, without opening it.
 - **A spending limit** in dollars, or in percent of the week of your subscription. Udon asks before it uses more.
 - **Notifications** when the work ends or needs you.
@@ -184,6 +186,26 @@ The first start fills the bowl with you: the project, the theme, the models, and
 | `!<command>`         | run a command yourself. The agent sees the output |
 
 `/help` shows the keys, and `/` shows all commands.
+
+### A session on a server
+
+Install Udon on a Linux server, and sign in to a model there. You need nothing but SSH, and Udon opens no port.
+
+```sh
+ssh -t me@server udon login          # once
+udon join me@server:shop             # a session in the folder shop of the server
+udon join me@server:shop --resume    # the sessions that are there
+```
+
+Udon connects again after a lost network. The keys for the models stay on the server.
+
+To show a session to somebody, run this on the server, with their public SSH key:
+
+```sh
+cd shop && udon invite anna --key anna.pub >> ~/.ssh/authorized_keys
+```
+
+Anna runs `udon join me@server`. She sees all that the agent sees, also the output of commands, and this key opens nothing else. With `--write`, she can write to the agent, and you still approve each step outside of a sandbox. `udon guests` lists your guests, and `udon uninvite anna` ends it.
 
 ## One file for the team
 

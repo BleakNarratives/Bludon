@@ -30,11 +30,7 @@ function openSessions(host: CommandHost): void {
       });
     },
     empty: 'Nothing here',
-    onOpen: ({ id, state }, tell) => {
-      if (id !== own && state === 'elsewhere') {
-        tell('Another Udon has this session open');
-        return;
-      }
+    onOpen: ({ id }) => {
       host.close();
       if (id !== own) {
         void host.startSession(id);

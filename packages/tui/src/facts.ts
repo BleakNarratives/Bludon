@@ -1,5 +1,5 @@
 import { clean } from '@udon/events';
-import type { Check, Decision, Fleet, Flow, SideNote, UdonEvent } from '@udon/events';
+import type { Check, Decision, Fleet, Flow, Mode, SideNote, UdonEvent } from '@udon/events';
 
 /** What the status labels show. A part is missing until somebody names it. */
 export interface Facts {
@@ -21,6 +21,10 @@ export interface Facts {
   readonly flow?: Flow;
   /** The agents that do one request at the same moment. */
   readonly fleet?: Fleet;
+  /** The people that the developer invited, and that look at this session now. */
+  readonly guests?: readonly { readonly mayWrite: boolean; readonly name: string }[];
+  /** What the agents may do without the developer. It counts for all screens. */
+  readonly mode?: Mode;
   /** What the developer may have missed, and has not opened yet. */
   readonly sideNote?: SideNote | undefined;
 }
@@ -37,6 +41,7 @@ type FactEvent = Extract<
       | 'job_started'
       | 'limits'
       | 'model_used'
+      | 'present'
       | 'session_opened'
       | 'side_note_closed'
       | 'side_note'
@@ -63,6 +68,9 @@ export function readFacts(event: FactEvent): Facts {
     }
     case 'check': {
       return { check: event.check };
+    }
+    case 'present': {
+      return { guests: event.guests, mode: event.mode };
     }
     case 'context': {
       return event.percent === null ? {} : { contextPercent: event.percent };

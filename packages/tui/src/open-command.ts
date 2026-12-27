@@ -55,6 +55,16 @@ export function openCommand(command: CommandName, host: CommandHost, rest?: stri
   }
 }
 
+/** Opens what somebody typed. An agent or a guest at the screen cannot open all. */
+export function useCommand(command: CommandName, host: CommandHost, rest?: string): void {
+  const refusal = host.panels.sharing.refuse(command);
+  if (refusal === undefined) {
+    openCommand(command, host, rest);
+  } else {
+    host.view.tell(refusal);
+  }
+}
+
 /** What the developer connects: models for the agent, and services that it can use. */
 function openConnections(command: 'mcp' | 'model', host: CommandHost): void {
   if (command === 'mcp') {

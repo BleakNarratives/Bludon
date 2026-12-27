@@ -101,7 +101,7 @@ export async function readSettings(home: string): Promise<unknown> {
 }
 
 /** The model for a new session: what the developer names now, or what they chose on the screen. */
-export async function chooseModel(home: string, option: string | undefined): Promise<string> {
+export async function chooseModel(home: string, option?: string): Promise<string> {
   return (await findChosenModel(home, option)) ?? DEFAULT_MODEL;
 }
 

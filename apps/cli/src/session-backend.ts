@@ -17,6 +17,7 @@ import type {
 } from '@udon/session-host';
 import type { Backend, EarlierSession } from '@udon/tui';
 
+import { readBranch } from './branch.ts';
 import { createMemoryBackend } from './company-memory.ts';
 import { createDropReader } from './dropped-files.ts';
 import { chooseSandbox, shorten } from './home.ts';
@@ -43,12 +44,7 @@ const NOBODY: ScreenDialogs = {
   },
 };
 
-/** The sessions of one project, for the screen. */
-export function createSessionBackend(
-  home: string,
-  repo: string,
-  { sandbox, signal }: Pick<ConnectOptions, 'signal'> & { readonly sandbox: string | undefined },
-): Pick<
+type SessionBackend = Pick<
   Backend,
   | 'answerAway'
   | 'connectPlace'
@@ -56,6 +52,7 @@ export function createSessionBackend(
   | 'listPlaces'
   | 'listSessions'
   | 'open'
+  | 'readBranch'
   | 'readDrop'
   | 'readHistory'
   | 'readSessionName'
@@ -65,7 +62,14 @@ export function createSessionBackend(
   | 'stopAway'
 > &
   ReturnType<typeof createMemoryBackend> &
-  ReturnType<typeof createSetupBackend> {
+  ReturnType<typeof createSetupBackend>;
+
+/** The sessions of one project, for the screen. */
+export function createSessionBackend(
+  home: string,
+  repo: string,
+  { sandbox, signal }: Pick<ConnectOptions, 'signal'> & { readonly sandbox: string | undefined },
+): SessionBackend {
   const firsts = new Map<string, string>();
   const connect = createConnect(home, repo, sandbox);
   return {
@@ -90,6 +94,7 @@ export function createSessionBackend(
         signal,
         wanted: { mode, model, moveTo, resume: session },
       }),
+    readBranch: async () => readBranch(repo),
     readDrop: createDropReader(home, repo),
     readHistory: async (id) => readHistory(home, id),
     readSessionName: async (id) => readSessionName(home, id),
@@ -107,7 +112,7 @@ export function createSessionBackend(
 export async function createStarter(
   home: string,
   repo: string,
-  sandbox: string | undefined,
+  sandbox?: string,
 ): Promise<Pick<Backend, 'newAgents' | 'startAway'>> {
   const connect = createConnect(home, repo, sandbox);
   return {

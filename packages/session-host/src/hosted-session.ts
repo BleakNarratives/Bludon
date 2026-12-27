@@ -1,8 +1,6 @@
 import type { Mode, Outcome } from '@udon/events';
 import type { UdonSession } from '@udon/session';
-import type { RpcStub } from 'capnweb';
 
-import type { Door } from './door.ts';
 import type { HostedDelivery, HostedFile, OpenedSession } from './protocol.ts';
 
 export interface HostedSession
@@ -37,7 +35,7 @@ export interface HostedSession
   readonly takeUnread: () => Promise<readonly string[]>;
   readonly waitForTurn: () => Promise<Outcome>;
   /** Settles when the process of the session has gone. */
-  readonly ended: Promise<void>;
+  readonly ended: Promise<unknown>;
   /** Leaves the session. It goes on while the agent works, and then it closes. Gives true when it goes on. */
   readonly leave: () => Promise<boolean>;
   /** Sends a message and leaves at once. */
@@ -46,10 +44,20 @@ export interface HostedSession
   readonly close: () => Promise<void>;
 }
 
+type SessionCalls = Omit<
+  HostedSession,
+  keyof OpenedSession | 'close' | 'ended' | 'leave' | 'sendAway'
+>;
+
+/** The calls of a door, on this computer or on another one. */
+export type DoorCalls = {
+  readonly [Name in keyof SessionCalls]: (
+    ...given: Parameters<SessionCalls[Name]>
+  ) => PromiseLike<Awaited<ReturnType<SessionCalls[Name]>>>;
+};
+
 /** What a screen can ask of a session that is open. */
-export function createCalls(
-  door: RpcStub<Door>,
-): Omit<HostedSession, keyof OpenedSession | 'close' | 'ended' | 'leave' | 'sendAway'> {
+export function createCalls(door: DoorCalls): SessionCalls {
   return {
     abort: async () => {
       await askWhenThere(door.abort());

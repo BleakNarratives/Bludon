@@ -1,8 +1,7 @@
 import { BoxRenderable, TextRenderable } from '@opentui/core';
 import type { Renderable, RenderContext } from '@opentui/core';
-import { listDropped, OWN_COMMAND, showDropped } from '@udon/events';
+import { listDropped, OWN_COMMAND, readAuthor, showDropped } from '@udon/events';
 
-import { readAuthor } from './author.ts';
 import { createPictures } from './dropped-view.ts';
 import type { Item, Message } from './items.ts';
 import { toStyledText } from './text.ts';
@@ -29,7 +28,7 @@ const COLORS = { guest: 'works', udon: 'accent', you: 'info' } as const;
 /** What a person or a guest wrote: a bar and a ground in their color, and their name. */
 export function createMessage(message: Message, look: Look): Renderable {
   const { context, theme } = look;
-  const { guest, text } = readAuthor(message.text);
+  const { guest, isPerson = false, text } = readAuthor(message.text);
   const who = guest === undefined ? 'you' : 'guest';
   const card = new BoxRenderable(context, { flexDirection: 'row', flexShrink: 0, width: '100%' });
   const body = new BoxRenderable(context, {
@@ -39,8 +38,17 @@ export function createMessage(message: Message, look: Look): Renderable {
     paddingLeft: INDENT,
     paddingRight: INDENT,
   });
-  const role = guest === undefined ? '' : 'an agent at your screen';
-  body.add(createName({ more: [role, describeState(message)], name: guest ?? 'you', who }, look));
+  const role = isPerson ? 'a guest of this session' : 'an agent at your screen';
+  body.add(
+    createName(
+      {
+        more: [guest === undefined ? '' : role, describeState(message)],
+        name: guest ?? message.owner,
+        who,
+      },
+      look,
+    ),
+  );
   body.add(new TextRenderable(context, { content: showDropped(text), fg: inkOf(theme) }));
   const pictures = createPictures(context, theme, listDropped(text));
   pictures.marginTop = 1;

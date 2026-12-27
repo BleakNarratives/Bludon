@@ -1,8 +1,7 @@
-import { clean } from '@udon/events';
+import { clean, readAuthor } from '@udon/events';
 import type { Piece } from '@udon/events';
 
 import { nameLive } from './actions.ts';
-import { readAuthor } from './author.ts';
 import type { Paint } from './brush.ts';
 import type { Item } from './items.ts';
 import { STRENGTH } from './theme.ts';

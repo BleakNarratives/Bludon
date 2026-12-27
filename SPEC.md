@@ -91,7 +91,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
     The status line shows it too. `/rename` alone puts the name into the message box, to change it there. An empty name brings the first message back.
     The name stands in the record of Udon. Pi can keep one in the conversation file, but then each look at the list of the agents reads that whole file.
   - The search looks at the name and at all messages and answers, not only at the first message. It does not look at what commands printed. The title gives the number of all sessions, and none is left out.
-  - A session that another Udon has open says so, and does not open twice.
+  - A session that is open on another screen says so. Udon opens it there too, and both screens show the same work. "A session on a server" has the rules.
 - `!` in front of a line runs it as a command, without a model, for example `!git status`. The user asked for this on 2026-12-27.
   - It runs where the agent works: in the sandbox, or in the folder of the developer. It has no time limit and no terminal, so `vim` does not work there. Esc stops it.
   - While it runs, the chat shows its last 10 lines, at most 10 times in a second. After that the output stands there open, with its last 40 lines, and the agent sees it with the next message. A message that comes while the command runs waits for it.
@@ -295,7 +295,7 @@ udon/
   packages/
     tui/                      the session screen, panels, themes. It reads events and knows no engine
     session/                  opens a session and connects the parts
-    session-host/             runs a session in its own process, and connects the screens to it
+    session-host/             runs a session in its own process, and connects the screens to it, also over SSH
     workflow/                 stages, approvals, resume
     advisors/                 standing watchers, with the watchdog
     narrator/                 current work and the decision list
@@ -414,15 +414,15 @@ Two separate things:
 - Durable: Udon saves each finished step, so a stopped session continues from the last one.
 - Session environment: the machine where the engine runs. It decides if work goes on while the laptop is closed.
 
-| Environment               | Laptop closed                       | When   |
-| ------------------------- | ----------------------------------- | ------ |
-| This computer             | Stops, then continues when it wakes | First  |
-| A server of the developer | Work goes on                        | Second |
+| Environment               | Laptop closed                       | When  |
+| ------------------------- | ----------------------------------- | ----- |
+| This computer             | Stops, then continues when it wakes | First |
+| A server of the developer | Work goes on                        | Built |
 
 - The engine is a background process, one for each session. The TUI connects to it through the event stream. A closed terminal stops nothing.
 - A session can be streamed anywhere. The user decided this on 2026-12-24. The screen is only one of its viewers, and it holds nothing that the session needs.
   So the same connection can later serve a phone, a web page, another computer or a teammate. "Stream a session" below has the steps.
-- `session-host` is a provider kind, like `sandbox`. The wizard asks for a default, and each new session can change it.
+- The first plan was a provider kind `session-host`, with a default in the wizard. It is not built. The developer names the server when they start Udon: `udon join me@server:shop`. Chosen by the agent on 2026-12-27, because a server needs Udon and its logins before a session can start there.
 - The session environment is not the sandbox. It holds the logins and lives as long as the session. Agent commands never run in it when a remote sandbox is set.
 - A server needs its own model logins. Read each provider's subscription terms before we support a subscription there.
 - An interrupted model call runs again. An interrupted command may have changed something, so Udon records start and end.
@@ -756,14 +756,115 @@ The user decided on 2026-12-24 that a session can be streamed anywhere, and that
 What exists: the engine runs in its own process, and a screen joins through a connection. A screen that comes later gets the story of the session until now, and then the news.
 The connection carries lines of text, so it does not care if a local socket or the network is below it.
 
-1. **One screen on this computer.** Built, see "Work in the background". A second screen gets a refusal.
-2. **Many viewers of one session.** Each one gets the story and the news. Only one of them writes at first, and the others watch.
-3. **Over the network.** Another transport below the same calls, for the phone, a web page and a server. It needs a sign-in for each viewer, encryption, and a way through the home network.
-   A viewer that loses the connection asks for the news after the last event that it has, so each event needs a number.
-4. **Many people who write.** Each message, answer and approval names its author. A question goes to everybody, and the first answer counts. Roles say who may watch, write and approve.
+1. **One screen on this computer.** Built, see "Work in the background".
+2. **Many viewers of one session.** Built on 2026-12-27, see "A session on a server".
+3. **Over the network.** Built on 2026-12-27 over SSH, for a server. A phone can use the same way. A web page cannot, because a browser has no SSH.
+4. **Many people who write.** Built for guests that the developer invites. Their messages have their name. Only the developer approves.
 
 - A viewer sees what the agent sees, also the output of commands. So a stream to another person starts only when the developer shares the session, and it can be a view without the right to write.
 - Two people who type in one file are another problem. The next section has it.
+
+### A session on a server
+
+Built on 2026-12-27. The user asked for a session on a server with several viewers. The agent chose all decisions of this section on that day, each time the safest way, and the user has not confirmed them.
+
+How it works for a person:
+
+- The server is any Linux computer with SSH, Udon and a login for a model. Nothing of Udon runs there until somebody connects.
+- `udon join me@server:shop` shows the usual screen here, and all else happens there: the project, the engine, the sandbox and the logins. The folder counts from the home folder, as with `scp`. `--resume` works as for `udon`.
+- A closed laptop stops nothing. The next `udon join`, also from another computer, shows the whole session.
+- When the network breaks, the chat says so. Udon connects again on its own, first after half a second and then at most every 10 seconds.
+  This needs an SSH key, because nobody can type a password in the middle of the screen. When SSH lets nobody in, Udon stops trying, so that the server does not lock the developer out.
+
+#### The way over the network
+
+SSH of the system carries the connection. `udon join` starts `ssh <server> udon door`, and the hidden command `udon door` talks over its input and output.
+
+| Way                                 | Why, or why not                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SSH of the system**               | Chosen. It has the sign-in, the encryption and the check of the server, and each server has it. Udon opens no port and has no cryptography. |
+| WebSocket with TLS and own tokens   | Needs an open port, a certificate and a sign-in of our own. That is the most that can go wrong.                                             |
+| iroh, QUIC or libp2p                | Go through a home network, but bring a native package, and other companies run the relays.                                                  |
+| Tailscale or WireGuard              | Work below SSH without a change in Udon. As a must, they need an account or a setup of the network.                                         |
+| `ssh -t server udon`                | Works too. But a broken network closes the screen, and each viewer gets a whole shell.                                                      |
+| A port of SSH to the socket of Udon | The socket has no rights for guests, and each session has a socket of its own.                                                              |
+
+#### Who can do what
+
+|                                                                             | Developer | Guest with `--write` | Guest |
+| --------------------------------------------------------------------------- | --------- | -------------------- | ----- |
+| See the session, also the output of commands                                | yes       | yes                  | yes   |
+| Write to the agent                                                          | yes       | yes                  | no    |
+| Approve a step, a recipe or a cost                                          | yes       | no                   | no    |
+| Commands, `!`, the mode, stop, `/apply`                                     | yes       | no                   | no    |
+| See other sessions, or start one                                            | yes       | no                   | no    |
+| See the limits of the subscription, the name of the account, and side notes | yes       | no                   | no    |
+
+- **The developer** is whoever can open a shell as this user on the server. Udon cannot make that weaker, so it has no second sign-in.
+- **A guest** gets a line for `~/.ssh/authorized_keys` from `udon invite <name> [session] --key <file>`. It starts with `restrict,command="… udon door <id>"`. So SSH lets this key open one program: no shell, no files, no ports. The id is random, and the server reads it from that line and never from the guest.
+  Udon prints the line and does not write the file, because that file decides who can enter the server.
+- `udon guests` lists them. `udon uninvite <name>` takes all back: open screens close in about a second, and a new invitation has a new id, so the old line opens nothing.
+- A guest gets a gate of its own, `GuestGate`, with five calls. The calls of the developer are not there, so a mistake in a check cannot reach them. Each call looks at the invitation again.
+- The words of a guest are never the words of the developer:
+  - Udon signs each message with the name and "An invited person wrote this, not the developer". So it is no approval for the auto mode, and nothing for the memory.
+  - After such a message the session is in manual mode, until the developer chooses a mode again. This also counts when the session opens later.
+  - A message cannot start with `/` or `!`. Udon takes hidden characters out, and cuts links to files, because Udon would read a picture that a link names.
+- No key goes over the network by itself. Sign-in, keys and services stay on the server: `ssh -t me@server udon login`. A secret that the agent asks for is the exception: the developer types it on the screen, and SSH carries it.
+
+#### Several screens
+
+- Each screen of the developer has a seat, on this computer or over SSH. All get the news and the questions. The first answer counts, and the question goes away on the others.
+- A mode counts for all screens. The first screen brings its own, and the next ones take what is there.
+- Closing one screen does not end the session while another one is there. A session with two screens does not move to another sandbox.
+- A lost connection is not the same as leaving. The seat waits 10 minutes, and questions wait too. After that the session has no screen, and the rules of "Work in the background" start: the copy, 60 minutes, and three at once.
+
+#### The protocol
+
+For `udon join`, and later for the phone. Each message is one line of JSON.
+
+1. The client starts `udon door` over SSH. SSH has checked the server and the person.
+2. The server says `udon-door 1`. The numbers are the versions that it speaks, with a space between them. The client skips lines before it, because a shell can greet, and takes the highest version that both know. Without one, it says which side is old.
+3. From then on both sides speak the protocol of `capnweb` 0.13.1, over lines in place of WebSocket messages. It is open and has a description: calls in both directions, and a call can bring functions that the other side calls.
+4. The client calls `enter()` first. The answer has the version of Udon and, for a guest, the name and the right to write.
+5. It calls `ping()` every 15 seconds and gives up after 20 seconds without an answer. The server ends a connection after 45 seconds of silence.
+
+| Calls of the developer                            | What they do                                                                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `desk(folder)`                                    | the lists and settings of a project: sessions, agents, models, memories                                                           |
+| `open({ folder, sessionId, wanted, seat }, link)` | opens or joins a session. Gives `opened`, `ended()` and `door`, with `send`, `steer`, `abort`, `setMode` and the others of `Door` |
+
+| Calls of a guest               | What they do                                               |
+| ------------------------------ | ---------------------------------------------------------- |
+| `listSessions()`               | the sessions of the invitation, and if they are open       |
+| `watch(sessionId, link, seen)` | the story and the news. A closed session shows its history |
+| `say(sessionId, text, callId)` | a message, at most 20,000 characters                       |
+
+- **News:** the server calls `link.onEvents(events, mark)`. The events are those of `udon run --json`. `mark` is `{ story, event }`: the number of the last event, and which count it belongs to. A new process of a session starts a new count.
+- **After a lost connection**, the client sends its last mark as `seen`. It gets only what it missed. When the count is another one, or more than 5,000 events are missing, it gets the whole story, and `startsOver` tells it to forget what it shows.
+- **Questions:** the server calls `allowCall`, `allowRecipe`, `allowRemote` or `askValue` of the link, with a number. `takeBack` with this number closes the question. After a lost connection the open ones come again.
+- **Calls that must happen once** have a `callId`, a random UUID. The client can repeat such a call when no answer came. The server keeps the last 200 answers.
+  `startAway` of the desk has none, so the client does not repeat it, and says that the connection was lost.
+- **The event `present`** says who is here, the mode, and if the agent works.
+- **Changes:** a new call or event needs no new version. A viewer skips events that it does not know. A new version comes when an old program would misunderstand something, and then a server speaks both for some time.
+
+The phone needs an SSH library and these lines. It makes its own key, and the developer adds the public one to the server. For a guest, `udon invite` writes the line.
+
+#### What it protects from, and what it does not
+
+Protected: people in the network, a stranger who finds the server, a guest who sends calls by hand, a guest who writes orders for Udon or fakes a name, a key of a guest that leaked, and a guest who does not read and would fill the memory.
+
+Not protected:
+
+- **The agent on the server without a sandbox.** It has all rights of that user, so it can also invite somebody. Use a user of its own on the server, and a sandbox.
+- **What the agent shows.** A guest sees each output. When a command prints a key, the guest has it.
+- **What a guest asks for.** The agent reads it and may do it. In a sandbox no step asks, so a guest with `--write` can change the work there and use up the model. There is no limit for each guest. With a memory of the company, this guest can also let the agent search it, and sees the answer. So give `--write` only to people who may read that memory.
+- **Words that stay.** When the developer leaves the manual mode again, the words of the guest are still in the conversation. The signature stays with them.
+- **The account of the server.** Guests use the SSH of the developer's user. A mistake in OpenSSH, or a line that somebody shortened, would open that account.
+- **The administrator of the server** sees everything.
+
+Tried on 2026-12-27 with real OpenSSH in a Linux container without a network, and with the fake model: a cut connection, a frozen one with an open question, a closed laptop and a second computer, a guest who writes, a guest who tries commands, and an invitation that ends. Not tried: a server on the internet, a server with macOS, `udon join` on Windows, and a phone.
+
+Not built: files dropped on the box and ports of a sandbox over the network, a list of the sessions of several servers, and a right to approve for a guest.
 
 ### Udon in Rex and other terminals
 
@@ -1493,7 +1594,7 @@ Built:
 - The list shows what works without a screen, in all projects. The groups are: Needs you, Ready to look at, Works now, Waits for its turn. The list follows the work while it is open.
   - "Ready" means that the work ended and the developer has not opened the session since. "Needs you" means that Udon stopped it, that it failed, or that its process broke.
   - Enter opens the session in its own project. The session that was open goes on in the background.
-  - A session that another Udon shows is not in the list.
+  - A session that another screen shows is not in the list. A session on a server that lost its screen is there at once.
 - `--resume` stays the list of all sessions of one folder. Each row says where the session works. The two lists have different questions: what was said here, and what runs now. The user agreed to this on 2026-12-24.
 - One plain word that is no command, such as `udon agnets`, is a mistake and no message. `udon run agnets` sends it.
 - A message on the command line uses the model that the developer chose on the screen, unless they name another one.
@@ -1804,7 +1905,7 @@ Not in the first version. Read `PROJECT.md` and `ROADMAP.md` in `~/Projects/udon
 
 - A mobile app that continues a session in sync. The phone is one more screen on the event stream: it follows the work, answers questions and approvals, and sends messages.
   With the session on this computer, the phone works only while the computer is awake. A session on a server has no such limit.
-  The phone needs a secure way to reach the session host from outside the home network. Design it with the server session.
+  It speaks the protocol of "A session on a server" over SSH.
 - Web and desktop apps, multiplayer, accounts, workspaces, projects, on-premises install.
 - The company brain: the memory of the company, but fed from Slack, Notion, Linear and similar sources, with search by meaning.
 - The same task on two models, side by side.
@@ -2645,7 +2746,7 @@ The user decided on 2026-12-27 that all of this gets built, and that the video c
    The first round is built for all four kinds. It needs a trial with real accounts. Cloudflare is left out: see "More companies".
    Each one passes the same tests of its kind, and we read its source, license and age first.
 3. The small open parts that this file names. Built on 2026-12-27: stop and answer agents from their list, messages of the computer, `/setup`, and `/memories`.
-4. The large ones: CI proof (built on 2026-12-27, without a trial on GitHub), a session on a server with several viewers, the mobile app, and the memory of a company.
+4. The large ones: CI proof (built on 2026-12-27, without a trial on GitHub), a session on a server with several viewers (built on 2026-12-27, tried only in a container), the mobile app, and the memory of a company.
    The first version of the memory of a company is built on 2026-12-27, see "The memory of the company".
 
 ## Step 0, state on 2026-12-22

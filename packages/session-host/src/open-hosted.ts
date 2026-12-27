@@ -24,10 +24,19 @@ export interface HookNeeds extends Pick<Hooks, 'mayGoOn'> {
   /** The session leaves the folder of the developer. */
   readonly isMoving: () => boolean;
   readonly story: Story;
+  /** Tells all who look at the session. */
+  readonly tell: (event: UdonEvent) => void;
 }
 
 /** What the engine asks and tells while a screen is there, and also without one. */
-export function createHooks({ asking, findScreen, isMoving, mayGoOn, story }: HookNeeds): Hooks {
+export function createHooks({
+  asking,
+  findScreen,
+  isMoving,
+  mayGoOn,
+  story,
+  tell,
+}: HookNeeds): Hooks {
   return {
     ...asking.createHooks(),
     mayGoOn,
@@ -37,7 +46,7 @@ export function createHooks({ asking, findScreen, isMoving, mayGoOn, story }: Ho
         return;
       }
       story.add(event);
-      findScreen()?.onEvents([event]);
+      tell(event);
     },
     onStep: (step) => {
       findScreen()?.onStep(step);

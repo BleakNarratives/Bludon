@@ -7,7 +7,7 @@ import { toLine } from './text.ts';
 
 /** Shows what the project gets from a copy. Nothing changes before the developer says so. */
 export async function openDelivery(host: PanelHost, talk: Talk): Promise<void> {
-  const delivery = await talk.prepareDelivery();
+  const delivery = await talk.files.prepareDelivery();
   if (delivery === undefined) {
     return;
   }
@@ -27,7 +27,7 @@ export async function openDelivery(host: PanelHost, talk: Talk): Promise<void> {
       onEnter: () => {
         host.close();
         if (hasFiles) {
-          void talk.bring(delivery);
+          void talk.files.bring(delivery);
         }
       },
       title: 'Bring to your project',
