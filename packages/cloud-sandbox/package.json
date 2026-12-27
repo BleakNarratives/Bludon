@@ -1,0 +1,18 @@
+{
+  "name": "@udon/cloud-sandbox",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@udon/command-runner": "workspace:*",
+    "@udon/provider-api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@udon/provider-tests": "workspace:*"
+  }
+}
