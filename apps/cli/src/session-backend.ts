@@ -1,6 +1,8 @@
 import {
   findUsualPlace,
+  forgetMemory,
   listAway,
+  listMemories,
   listSessions,
   readHistory,
   readSessionName,
@@ -51,7 +53,9 @@ export function createSessionBackend(
   Backend,
   | 'answerAway'
   | 'connectPlace'
+  | 'forgetMemory'
   | 'listAway'
+  | 'listMemories'
   | 'listPlaces'
   | 'listSessions'
   | 'open'
@@ -70,12 +74,14 @@ export function createSessionBackend(
     ...createPlaceBackend(home),
     ...createSetupBackend(home, repo, sandbox),
     answerAway: async (id, questionId, isYes) => answerSession(home, id, { isYes, questionId }),
+    forgetMemory: async (memory) => forgetMemory(home, repo, memory),
     listAway: async () => {
       const found = await listAway(home, firsts);
       const sessions = await Promise.all(found.map(async (session) => describe(home, session)));
       // Somebody looks at the others now.
       return sessions.filter(({ state }) => state !== 'elsewhere' && state !== 'closed');
     },
+    listMemories: async () => listMemories(home, repo),
     listSessions: async () => {
       const sessions = await listSessions(home, repo);
       return Promise.all(sessions.map(async (session) => describe(home, session)));

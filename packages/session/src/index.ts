@@ -17,6 +17,8 @@ export { proveEnvironment } from './prove.ts';
 export {
   changeProjectFile,
   findUsualPlace,
+  forgetMemory,
+  listMemories,
   NO_SANDBOX,
   readProjectFile,
   readRecipe,
@@ -24,7 +26,7 @@ export {
   SETUP_MESSAGE,
   takeSetupHint,
 } from './project.ts';
-export type { UsualPlace } from './project.ts';
+export type { KnownMemory, UsualPlace } from './project.ts';
 export { openSession } from './session.ts';
 export type {
   Abilities,

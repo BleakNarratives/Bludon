@@ -2,7 +2,7 @@ import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
 import { openModels } from './model-panel.ts';
 import { openMachine } from './open-machine.ts';
-import { openText } from './open-text.ts';
+import { isText, openText } from './open-text.ts';
 import { isWork, openWork } from './open-work.ts';
 import { openServices } from './service-panel.ts';
 import { useSessions } from './session-lists.ts';
@@ -16,6 +16,10 @@ export function openCommand(command: CommandName, host: CommandHost, rest?: stri
     openWork(command, host);
     return;
   }
+  if (isText(command)) {
+    openText(command, host);
+    return;
+  }
   switch (command) {
     case 'theme': {
       openThemes(host);
@@ -26,20 +30,9 @@ export function openCommand(command: CommandName, host: CommandHost, rest?: stri
       openConnections(command, host);
       break;
     }
-    case 'changes':
-    case 'help':
-    case 'log':
-    case 'note': {
-      openText(command, host);
-      break;
-    }
     case 'ports':
     case 'sandbox': {
       openMachine(command, host);
-      break;
-    }
-    case 'details': {
-      host.view.chat.toggleDetails();
       break;
     }
     case 'agents':

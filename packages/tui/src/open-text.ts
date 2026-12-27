@@ -1,14 +1,31 @@
 import type { CommandHost } from './command-host.ts';
+import type { CommandName } from './commands.ts';
 import { createFiles } from './file-changes.ts';
+import { openMemories } from './memories-panel.ts';
 import { openSideNote } from './open-side-note.ts';
 import { createChanges, createHelp, createLog, TextPanel } from './text-panel.ts';
 import type { Content } from './text-panel.ts';
 
-/** Opens what a command only shows. */
-export function openText(command: 'changes' | 'help' | 'log' | 'note', host: CommandHost): void {
+const COMMANDS = ['changes', 'details', 'help', 'log', 'memories', 'note'] as const;
+type TextCommand = (typeof COMMANDS)[number];
+
+export function isText(command: CommandName): command is TextCommand {
+  return COMMANDS.some((one) => one === command);
+}
+
+/** Opens what the developer reads. */
+export function openText(command: TextCommand, host: CommandHost): void {
   switch (command) {
+    case 'memories': {
+      void openMemories(host);
+      break;
+    }
     case 'note': {
       openSideNote(host);
+      break;
+    }
+    case 'details': {
+      host.view.chat.toggleDetails();
       break;
     }
     case 'changes': {

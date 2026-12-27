@@ -2,6 +2,7 @@ import type { CallQuestion, Mode, Outcome, UdonEvent } from '@udon/events';
 
 import type { Dialog } from './dialog.ts';
 import type { SharingBackend } from './guest.ts';
+import type { MemoryBackend } from './memories-panel.ts';
 import type { DropBackend } from './message-input.ts';
 import type { OpenOptions } from './open-options.ts';
 import type { SetupBackend } from './open-setup.ts';
@@ -195,7 +196,8 @@ export interface Endpoint {
 }
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */
-export interface Backend extends DropBackend, ServiceBackend, SetupBackend, SharingBackend {
+export interface Backend
+  extends DropBackend, MemoryBackend, ServiceBackend, SetupBackend, SharingBackend {
   /** Whether the terminal can draw the icons of a Nerd Font. */
   readonly hasIcons: boolean;
   /** Udon calls the developer back when the work ends or needs them. */
