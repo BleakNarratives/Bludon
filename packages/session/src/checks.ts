@@ -3,8 +3,8 @@ import type { Check, UdonEvent } from '@udon/events';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
 import { writeCheckNotice } from './check-notice.ts';
-import { COPIES } from './clean-check.ts';
 import type { CleanCheck, FileVersion } from './clean-check.ts';
+import { COPIES } from './clean-run.ts';
 import { countSkippedTests } from './skipped-tests.ts';
 import { toPlainLine } from './work.ts';
 

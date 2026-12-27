@@ -1,19 +1,11 @@
 import path from 'node:path';
 
 import { readRecipe, RECIPE_FILE } from '@udon/environment';
-import type { SandboxProvider } from '@udon/provider-api';
 import type { SharedFiles, Trust } from '@udon/workspace';
 
-import { openBuilder } from './builder.ts';
-import { prepareSandbox } from './environment.ts';
+import { runClean, TIME_LIMIT_SECONDS } from './clean-run.ts';
+import type { CleanPlace } from './clean-run.ts';
 import { openOutputFile } from './output.ts';
-import type { OutputFile } from './output.ts';
-import type { RecipeGate } from './recipe-gate.ts';
-import { nameState } from './saved-state.ts';
-
-const TIME_LIMIT_SECONDS = 1800;
-/** The step before the recipe. When it fails, the project did nothing wrong. */
-export const COPIES = 'copy the files into a new sandbox';
 
 /** Which files a check looked at. */
 export interface FileVersion {
@@ -46,13 +38,8 @@ export interface CleanCheck {
   readonly run: (watcher: CheckWatcher) => Promise<CheckResult>;
 }
 
-export interface CleanCheckOptions {
+export interface CleanCheckOptions extends CleanPlace {
   readonly files: Pick<SharedFiles, 'list' | 'sync'>;
-  /** Where the session works on this computer. */
-  readonly folder: string;
-  readonly gate: Pick<RecipeGate, 'hider' | 'load'>;
-  readonly project: string;
-  readonly provider: SandboxProvider;
   readonly record: Pick<Trust, 'isTrusted'>;
 }
 
@@ -85,10 +72,10 @@ export function createCleanCheck(options: CleanCheckOptions): CleanCheck {
         signal: watcher.signal,
       };
       try {
-        const state = { isSaved: true, output };
+        const start = { ...noted, findCommand: readCommand, onOutput: output.add };
         const ended =
-          (await runIn(options, noted, state)) ??
-          (await runIn(options, noted, { ...state, isSaved: false }));
+          (await runClean(options, { ...start, isSaved: true })) ??
+          (await runClean(options, { ...start, isSaved: false }));
         result = ended ?? result;
       } catch (error) {
         watcher.signal.throwIfAborted();
@@ -110,64 +97,8 @@ async function readCommand(folder: string): Promise<string> {
   return command;
 }
 
-interface Start {
-  /** Starts with what a builder saved for the project. The agent never had that sandbox. */
-  readonly isSaved: boolean;
-  readonly output: OutputFile;
-}
-
-/** Gives nothing when the saved start does not fit any more, because then it is not clean. */
-async function runIn(
-  { folder, gate, project, provider }: CleanCheckOptions,
-  { onStep, signal }: CheckWatcher,
-  { isSaved, output }: Start,
-): Promise<Omit<CheckResult, 'output'> | undefined> {
-  await using resources = new AsyncDisposableStack();
-  onStep(COPIES);
-  const from = isSaved ? await nameState(project, folder) : undefined;
-  const copy = await openBuilder(folder, { from, provider }, resources);
-  signal.throwIfAborted();
-  const runner = gate.hider.wrap(copy.files.runner);
-  let step = '';
-  const environment = resources.use(
-    prepareSandbox(
-      { list: copy.files.list, runner },
-      { own: copy.folder, there: copy.sandbox.folder },
-      {
-        gate,
-        onNews: ({ title }) => {
-          step = title;
-          onStep(title);
-        },
-        onOutput: output.add,
-        refusesOld: isSaved,
-      },
-    ),
-  );
-  const { env, isOld, problem } = await environment.prepare(signal);
-  if (isOld === true) {
-    return undefined;
-  }
-  if (problem !== undefined) {
-    return { exitCode: null, step: step === '' ? RECIPE_FILE : step };
-  }
-  const command = await readCommand(copy.folder);
-  onStep('');
-  const exitCode = await runner.run({
-    command,
-    cwd: copy.sandbox.folder,
-    env,
-    onOutput: output.add,
-    onReady: () => {
-      // The sandbox goes with this process.
-    },
-    signal,
-    timeoutSeconds: TIME_LIMIT_SECONDS,
-  });
-  return { exitCode, step: '' };
-}
-
-function describe(error: unknown): string {
+/** Says what stopped a check before its command could end. */
+export function describe(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   return text.startsWith('timeout:') ? `It did not end in ${TIME_LIMIT_SECONDS} seconds.` : text;
 }
