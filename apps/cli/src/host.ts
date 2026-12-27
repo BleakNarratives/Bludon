@@ -29,6 +29,7 @@ export async function host(id: string): Promise<void> {
         repo: process.cwd(),
         runner: localRunner,
         sandboxes: listSandboxes(home),
+        spending: config.spending,
         startFleet: config['start-fleet'],
       }),
     sessionId: id,

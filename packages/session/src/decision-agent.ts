@@ -17,7 +17,7 @@ const HALF = 0.5;
 
 export type AgentOptions = Pick<
   PiOptions,
-  'home' | 'model' | 'permission' | 'project' | 'providers' | 'repo'
+  'home' | 'model' | 'permission' | 'project' | 'providers' | 'repo' | 'spending'
 > &
   ToolOptions;
 
@@ -79,6 +79,7 @@ async function runAgent(options: AgentOptions, request: ChangeRequest): Promise<
     project: options.project,
     providers: options.providers,
     repo: options.repo,
+    spending: options.spending,
     tools: createTools(options),
   });
   const stop = (): void => {

@@ -7,7 +7,7 @@ import { Decisions } from './decisions.ts';
 import type { FoundSession } from './earlier.ts';
 import { Findings } from './findings.ts';
 import type { OpenSessionOptions } from './options.ts';
-import { openPi } from './pi.ts';
+import { openPi, Spending } from './pi.ts';
 import type { OpenedPi } from './pi.ts';
 import { listJobModels, ProjectFile, ProjectWork } from './project-jobs.ts';
 import type { Workplace } from './workplace.ts';
@@ -25,6 +25,7 @@ export interface OpenedAgent
   readonly findings: Findings;
   /** The agents that the project describes. */
   readonly jobs: ProjectWork;
+  readonly spending: Spending;
   /** What an agent needs that writes a part of a fleet. */
   readonly writer: WriterWork;
 }
@@ -37,19 +38,12 @@ export async function openAgent(
   options: OpenSessionOptions,
   { found, onEvent, place, record }: AgentParts,
 ): Promise<OpenedAgent> {
-  const { abilities, home, mayGoOn, memory, onRecipe, permission, providers } = options;
+  const { abilities, home, memory, onRecipe, providers } = options;
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
   const file = await ProjectFile.open(row.repo, { dialog: onRecipe, home, record });
-  const own = {
-    home,
-    mayGoOn,
-    permission: place.sandbox === null ? permission : undefined,
-    project: row.repo,
-    providers,
-    repo: place.ownFolder,
-  };
+  const own = describeOwn(options, place, row.repo);
   const writer = { ...own, place, record, sessionId: row.id };
   const { tools, ...opened } = createAgentTools(writer, {
     abilities,
@@ -90,6 +84,27 @@ export async function openAgent(
     jobs,
     pi,
     route,
+    spending: own.spending,
     writer,
+  };
+}
+
+/** What each agent of the session has in common. */
+function describeOwn(
+  options: OpenSessionOptions,
+  { ownFolder, sandbox }: Workplace,
+  project: string,
+): Pick<WriterWork, 'home' | 'mayGoOn' | 'permission' | 'project' | 'providers' | 'repo'> & {
+  readonly spending: Spending;
+} {
+  const { home, mayGoOn, permission, providers } = options;
+  return {
+    home,
+    mayGoOn,
+    permission: sandbox === null ? permission : undefined,
+    project,
+    providers,
+    repo: ownFolder,
+    spending: new Spending(options),
   };
 }

@@ -25,6 +25,7 @@ export type PersonalChoices = Partial<
     | 'notifications'
     | 'search'
     | 'side-notes'
+    | 'spending'
     | 'start-fleet'
   >
 >;
@@ -62,7 +63,9 @@ export function addChecks(before: string, checks: readonly ReadyName[]): string 
 /** Puts these choices into the text of the personal file, and keeps all the rest with its comments. */
 export function writeChoices(before: string, choices: PersonalChoices): string {
   const now = new Map<string, unknown>(Object.entries(parsePersonal(before)));
-  const changed = Object.entries(choices).filter(([name, value]) => now.get(name) !== value);
+  const changed = Object.entries(choices).filter(
+    ([name, value]) => !Bun.deepEquals(now.get(name), value),
+  );
   if (changed.length === 0) {
     return before;
   }

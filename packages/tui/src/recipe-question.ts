@@ -143,6 +143,11 @@ function describeChoice(question: Question): Omit<WaitingChoice, 'content'> {
       title: isFirst ? 'Run the recipe of this project?' : 'Give the recipe your secrets?',
       yes: isFirst ? 'runs it' : 'gives them',
     },
+    spending: {
+      no: 'stops the work',
+      title: 'Your limit is reached. Go on?',
+      yes: 'goes on',
+    },
   };
   return choices[kind];
 }
@@ -197,11 +202,12 @@ function describeCare({ lookFor, model, name }: Care): string {
 }
 
 function createContent(question: Question): Content {
-  const { changes, holds = [], isFirst, kind, recipe, secrets } = question;
+  const { changes, holds = [], isFirst, kind, recipe, secrets, used = [] } = question;
   const isWritten = kind === 'cares' || kind === 'fleet-check' || kind === 'fleet-rules';
   const allowed = new Set<string>([kind, ...holds]);
   const wanted = secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`);
   const sections: readonly Section[] = [
+    ...(used.length > 0 ? [{ lines: used, title: 'What it used' }] : []),
     ...listCares(question),
     ...listCheck(question),
     ...(allowed.has('flow') ? [FLOW] : []),

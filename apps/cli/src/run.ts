@@ -70,6 +70,7 @@ export async function runSession(options: RunOptions): Promise<number> {
       runner: localRunner,
       sandbox: await chooseSandbox(options.sandbox, repo),
       sandboxes: listSandboxes(home),
+      spending: config.spending,
       startFleet: config['start-fleet'],
     }),
   );

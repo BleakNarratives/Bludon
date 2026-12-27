@@ -8,12 +8,17 @@ export function watchLimits(onEvent: (event: UdonEvent) => void): ExtensionFacto
   return (pi) => {
     pi.on('after_provider_response', ({ headers }) => {
       const sessionPercent = readLimit(headers, '5h', 'primary');
-      const weekPercent = readLimit(headers, '7d', 'secondary');
+      const weekPercent = readWeek(headers);
       if (sessionPercent !== undefined || weekPercent !== undefined) {
         onEvent({ sessionPercent, type: 'limits', weekPercent });
       }
     });
   };
+}
+
+/** How much of the week is used, in percent. Nothing when the provider does not say it. */
+export function readWeek(headers: Readonly<Record<string, string>>): number | undefined {
+  return readLimit(headers, '7d', 'secondary');
 }
 
 /** Claude names a share of 1, and ChatGPT names percent. */

@@ -37,6 +37,14 @@ export interface GoOnOrder {
   readonly said?: string;
 }
 
+/** What the developer wants to use at most, before Udon asks. */
+export interface SpendingLimits {
+  /** For one session, and only what an API key pays. */
+  readonly dollars?: number | undefined;
+  /** How much of the week of a subscription is used, in percent. All sessions share it. */
+  readonly week?: number | undefined;
+}
+
 export interface OpenSessionOptions {
   /** The folder of the personal files, the plugins and the record. */
   readonly home: string;
@@ -91,6 +99,8 @@ export interface OpenSessionOptions {
    * or never. `auto` when it is missing. `/fleet` always starts one.
    */
   readonly startFleet?: 'ask' | 'auto' | 'none' | undefined;
+  /** Udon asks at these limits before it uses more. `none` or nothing for no limit. */
+  readonly spending?: SpendingLimits | 'none' | undefined;
   /** Asks before the files of a project go to another computer for the first time. */
   readonly onRemote?: AskRemote | undefined;
 }

@@ -49,7 +49,10 @@ export class LiveWork {
   #asking = new AbortController();
 
   public constructor(options: LiveWorkOptions) {
-    const { helpers, jobs } = options;
+    const { helpers, jobs, spending } = options;
+    spending.tellStop(() => {
+      void this.calls.abort();
+    });
     this.#options = options;
     this.#notice = options.notice;
     this.#flow = new Flow({
@@ -156,7 +159,7 @@ export class LiveWork {
     this.#asking = new AbortController();
     this.#news = helpers.startTurn();
     this.#isWorking = true;
-    const { outcome, reason } = await runSafely(run);
+    const { outcome, reason } = await this.#runInLimits(run);
     this.#isWorking = false;
     const usage = readSpent(pi, [...this.#fleet.usage, ...readers.usage]);
     onEvent({ outcome, reason, type: 'turn_ended', usage });
@@ -167,6 +170,18 @@ export class LiveWork {
       void jobs.offerCheck(useful, this.#asking.signal);
     }
     return outcome;
+  }
+
+  /** The developer hears why it stopped, also when they come back later. */
+  async #runInLimits(run: () => Promise<TurnResult>): Promise<TurnResult> {
+    const { spending } = this.#options;
+    spending.start();
+    const result: TurnResult = (await spending.mayGoOn())
+      ? await runSafely(run)
+      : { outcome: 'failed' };
+    spending.end();
+    const reason = spending.stopReason;
+    return reason === '' ? result : { outcome: 'failed', reason };
   }
 
   async #turn(said: string | undefined, head: string): Promise<TurnResult> {

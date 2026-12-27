@@ -5,6 +5,7 @@ import type { Choice, Topping, WizardBackend, WizardChoices } from '@udon/tui';
 
 import { listAbilities } from './abilities.ts';
 import type { KnownAbilities } from './abilities.ts';
+import { createSpending, readSpending } from './spending.ts';
 
 type Kind = keyof KnownAbilities;
 type Answers = Readonly<Record<string, string>>;
@@ -116,6 +117,7 @@ export function createToppings(
         isOn: config['check-after-turn'],
         name: 'Own check',
       }),
+      createSpending(config.spending, WORK),
       createSwitch({
         about: 'when you look elsewhere and the work ends or needs you',
         group: WORK,
@@ -145,6 +147,7 @@ export function readPersonalAnswers(
   const memory = MEMORY.find(({ id }) => id === answers['memory'])?.id;
   const notes = answers['side-notes'];
   const { notifications } = answers;
+  const spending = readSpending(answers['spending']);
   const fleet = FLEETS.find(({ id }) => id === whoStarts)?.id;
   return {
     ...(browser !== undefined && { browser }),
@@ -154,6 +157,7 @@ export function readPersonalAnswers(
     ...(notifications !== undefined && { notifications: notifications === ON }),
     ...(search !== undefined && { search }),
     ...(notes !== undefined && { 'side-notes': notes === ON }),
+    ...(spending !== undefined && { spending }),
     ...(fleet !== undefined && { 'start-fleet': fleet }),
   };
 }

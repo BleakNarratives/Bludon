@@ -163,14 +163,29 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
   | A check of our own after each turn  | on                                 | personal file   |
   | Memory: auto, asks first or off     | auto                               | personal file   |
   | Notifications                       | on                                 | personal file   |
+  | Ask at: a limit for what it uses    | none                               | personal file   |
   | Side notes                          | on                                 | personal file   |
   | Code review and security audit      | off. A yes adds them to the file   | the team's file |
 
 - When the program of an answer is missing, the wizard shows the exact command that installs it, and runs it only after a yes. When a key is missing, it asks for the key.
 - When a project has a config, a teammate chooses only the models, the sandbox and their own toppings.
-- Next, also from the user on 2026-12-27: a spending limit, and company tools (Linear, Notion, Slack) over MCP.
+- Next, also from the user on 2026-12-27: company tools (Linear, Notion, Slack) over MCP.
 - The spice asks what matters to the developer, in one text that can stay empty. Udon sends it as the first message, `/care <text>`, so the wizard does not wait for a model. "What the developer cares about" says what comes next.
 - It has no template for a workflow: `/fleet setup` and `udon setup` do that work, and the file names them.
+
+### The spending limit
+
+Built on 2026-12-27. The user chose the two limits, and that it is off until the developer wants it.
+
+- `spending: { dollars: 5, week: 80 }` in `~/.config/udon/config.yaml`. One of the two is enough, and `none` is the usual value. A project cannot set it.
+- `dollars` is for one session, and counts only what an API key pays. The price that Pi names for a subscription does not count, because nobody pays it.
+- `week` is how much of the week of a subscription is used, in percent, as the provider says it. All sessions and other programs share that week.
+- All agents of the session count together: the chat, its readers, the writers of a fleet, and the small questions beside the conversation.
+- At the limit, each agent waits before its next step, and Udon asks the developer. The question also leads to a notification.
+  - After a yes, a session can use the same number of dollars again before the next question. For the week, Udon does not ask again in this session.
+  - After a no, all the work stops, and the turn says why. The next message asks again.
+  - `udon run`, and a session without a screen, cannot ask. There the work stops with the reason.
+- An answer that the model has started comes to its end, so a session can go a little over the limit.
 
 ### Notifications
 
@@ -223,7 +238,7 @@ These come from the old plan. The user approved them on 2026-12-22.
 
 - Memory: Udon remembers across sessions. Built on 2026-12-27, see "Memory".
 - Rules: each rule informs, warns or blocks. The developer can waive a rule once, with a reason. Udon records the waiver.
-- Budget: each agent has a spending limit, and Udon tracks its tokens.
+- Budget: a session has a limit for all its agents together, see "The spending limit", and Udon tracks the tokens.
 - Evidence: QA shows a test and a screenshot, log or recording for each requirement.
 - Outputs: Udon copies reports, screenshots and other outputs out of the sandbox before it deletes the sandbox.
 - Watchdog: an advisor that catches agents in a loop and agents that edit the same file.

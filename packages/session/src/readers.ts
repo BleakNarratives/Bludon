@@ -88,7 +88,7 @@ export class Readers {
     if (small === undefined) {
       throw new Error('No model is connected.');
     }
-    const { home, mayGoOn, place, project, providers, repo } = this.#options;
+    const { home, mayGoOn, place, project, providers, repo, spending } = this.#options;
     const provider = providers.find(({ piName }) => piName === small.provider);
     const { pi } = await openPi({
       conversation: SessionManager.inMemory(place.folder),
@@ -102,6 +102,7 @@ export class Readers {
       project,
       providers,
       repo,
+      spending,
       thinking: 'low',
       tools: [createSearchTool(place)],
     });

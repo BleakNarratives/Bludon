@@ -9,11 +9,15 @@ import {
 import type { ModelProvider } from '@udon/provider-api';
 import { z } from 'zod';
 
-import { accounts, refuse, refuseStep } from './limit.ts';
+import { addCost, COST } from './cost.ts';
+import { accounts, refuse, refuseStep, tellWeek } from './limit.ts';
 import { createWatcher, watchStep } from './watcher.ts';
 import { createWriters } from './writers.ts';
 
 const call = z.strictObject({ args: z.record(z.string(), z.json()), tool: z.string() });
+
+/** The provider says that so many percent of the week are used. */
+const week = z.number().optional();
 
 const answerStep = z.union([
   /** `tokensPerSecond` makes all answers slow, so a test can do something in the middle. */
@@ -21,6 +25,7 @@ const answerStep = z.union([
     text: z.string(),
     thinking: z.string().optional(),
     tokensPerSecond: z.number().optional(),
+    week,
   }),
   /** Answers with the instructions, or with every message or tool result so far, so a test sees what reached the model. */
   z.strictObject({ repeat: z.enum(['account', 'messages', 'results', 'system']) }),
@@ -31,6 +36,7 @@ const answerStep = z.union([
     thinking: z.string().optional(),
     tokensPerSecond: z.number().optional(),
     tool: z.string(),
+    week,
   }),
 ]);
 
@@ -66,7 +72,7 @@ export const fakeModel: ModelProvider = {
     const steps = script.parse(await Bun.file(file).json());
     const slow = steps.find((step) => 'text' in step && step.tokensPerSecond !== undefined);
     const faux = fauxProvider({
-      models: [{ id: 'scripted' }, { id: 'other' }],
+      models: [{ id: 'scripted' }, { id: 'other' }, { cost: COST, id: 'costly' }],
       provider: 'fake',
       ...(slow !== undefined && 'text' in slow && { tokensPerSecond: slow.tokensPerSecond ?? 0 }),
     });
@@ -77,7 +83,7 @@ export const fakeModel: ModelProvider = {
       steps.flatMap((step) =>
         'small' in step || 'aside' in step || 'second' in step || 'watch' in step || 'part' in step
           ? []
-          : ['refuses' in step ? refuse(step) : (context) => answer(step, context.messages)],
+          : ['refuses' in step ? refuse(step) : tellWeek(step, answer)],
       ),
     );
     second.setResponses(
@@ -94,7 +100,7 @@ export const fakeModel: ModelProvider = {
           pi.registerProvider({
             ...faux.provider,
             getModels: () => [...faux.models, ...small.models],
-            streamSimple: (model, context, options) => {
+            streamSimple: addCost((model, context, options) => {
               const question = repeat(context.messages, 'messages');
               const other = others(question);
               if (other !== undefined) {
@@ -107,7 +113,7 @@ export const fakeModel: ModelProvider = {
               const main = tools.length === 0 ? aside : agent;
               const { provider } = model.id === 'scripted-mini' ? small : main;
               return provider.streamSimple(model, context, options);
-            },
+            }),
           });
         },
       ],

@@ -18,7 +18,10 @@ export interface RecipeQuestion {
    * the same when the developer wants them to do the work, and `fleet` when many agents do it.
    * `fleet-rules`, `fleet-check` and `cares` ask before Udon writes the file of the project.
    */
-  readonly kind: 'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
+  readonly kind:
+    'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe' | 'spending';
+  /** Only with `spending`: what the session used, and what a yes does. */
+  readonly used?: readonly string[];
   /** Only with `cares`: the whole new list. */
   readonly cares?: Cares;
   /** Only with `cares`: the points of the developer that go away. The changes show those of the team. */

@@ -14,6 +14,7 @@ export const NONE = 'none';
 /** More is hard to follow for a person. */
 const AT_ONCE = 3;
 const MINUTES = 60;
+const MAX_PERCENT = 100;
 /** A timer cannot wait much longer than three weeks. */
 const MAX_MINUTES = 30_000;
 
@@ -65,6 +66,23 @@ const config = z.strictObject({
   search: z.string().optional(),
   /** A second look at the work finds what the developer may have missed. It costs model calls. */
   'side-notes': z.boolean().default(true),
+  /**
+   * Udon asks at these limits before it uses more: dollars that one session pays with an API key,
+   * and percent of the week of a subscription.
+   */
+  spending: z
+    .union([
+      z.literal(NONE),
+      z
+        .strictObject({
+          dollars: z.number().positive().optional(),
+          week: z.number().positive().max(MAX_PERCENT).optional(),
+        })
+        .refine(({ dollars, week }) => dollars !== undefined || week !== undefined, {
+          error: 'Give "dollars", "week" or both, or write "none".',
+        }),
+    ])
+    .default(NONE),
   /**
    * Many agents at the same moment for large work: when the agent decides so, only after a yes, or
    * with `none` only after `/fleet`.

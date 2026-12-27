@@ -2,6 +2,7 @@ import type { Api, Model } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { Usage } from '@udon/events';
 
+import { countBeside } from './spending.ts';
 import { addUsage, readText, toUsage } from './translate.ts';
 
 export interface ModelQuestion {
@@ -53,6 +54,7 @@ export async function askModel(
       inputTokens: input + cacheWrite,
       outputTokens: output,
     };
+    countBeside(pi, answer);
     spent.set(pi, addUsage([...readBeside(pi), used]));
     return answer.stopReason === 'stop' ? readText(answer) : undefined;
   } catch {

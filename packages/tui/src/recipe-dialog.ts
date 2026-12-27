@@ -9,7 +9,10 @@ export interface Care {
 export interface RecipeQuestion {
   /** `jobs` asks about the agents that watch, and `flow` and `fleet` about those that do the work.
    * `fleet-rules`, `fleet-check` and `cares` ask before Udon writes the file. */
-  readonly kind: 'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
+  readonly kind:
+    'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe' | 'spending';
+  /** What the session used, and what a yes does. Only with `spending`. */
+  readonly used?: readonly string[];
   /** What the agents that watch look for. Only with `cares`. */
   readonly cares?: { readonly personal: readonly Care[]; readonly team: readonly Care[] };
   /** The points of the developer that go away. Only with `cares`. */

@@ -1,3 +1,4 @@
+import type { AssistantMessage, Message } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import type { FauxResponseFactory } from '@earendil-works/pi-ai/providers/faux';
 import type { ModelAccounts } from '@udon/provider-api';
@@ -5,6 +6,7 @@ import { z } from 'zod';
 
 const MS = 1000;
 const HTTP_OK = 200;
+const PERCENT = 100;
 
 /** The provider refuses, as Claude does when a limit is reached or nobody is signed in. */
 export const refuseStep = z.strictObject({
@@ -40,6 +42,20 @@ export function refuse({ refuses, seconds }: z.infer<typeof refuseStep>): FauxRe
     };
     await options?.onResponse?.({ headers, status: HTTP_OK }, model);
     return fail(`Claude quota exceeded — rate limit (${refuses})`);
+  };
+}
+
+/** Gives an answer, and says first how much of the week is used, when the test says so. */
+export function tellWeek<Step extends object>(
+  step: Step,
+  answer: (step: Step, messages: readonly Message[]) => AssistantMessage,
+): FauxResponseFactory {
+  return async ({ messages }, options, ...[, model]) => {
+    if ('week' in step && typeof step.week === 'number') {
+      const headers = { 'anthropic-ratelimit-unified-7d-utilization': String(step.week / PERCENT) };
+      await options?.onResponse?.({ headers, status: HTTP_OK }, model);
+    }
+    return answer(step, messages);
   };
 }
 

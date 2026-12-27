@@ -19,7 +19,7 @@ const MAX_SEARCH_CHARS = 24_000;
 /** What an agent needs that writes a part of a fleet. */
 export type WriterWork = Pick<
   PiOptions,
-  'home' | 'mayGoOn' | 'permission' | 'project' | 'providers' | 'repo'
+  'home' | 'mayGoOn' | 'permission' | 'project' | 'providers' | 'repo' | 'spending'
 > &
   ToolOptions;
 

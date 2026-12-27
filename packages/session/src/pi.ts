@@ -1,8 +1,5 @@
-import path from 'node:path';
-
 import {
   createAgentSession,
-  DefaultResourceLoader,
   SessionManager,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
@@ -13,11 +10,11 @@ import type { ModelExtensions, ModelProvider } from '@udon/provider-api';
 import { CallGuard } from './call-guard.ts';
 import type { Permission } from './call-guard.ts';
 import { loadPlugins } from './connect-ways.ts';
-import { watchLimits } from './limits.ts';
-import { SYSTEM_PROMPT } from './prompt.ts';
+import { loadResources } from './resources.ts';
 import { openRoute } from './route.ts';
 import type { Route } from './route.ts';
 import { openPiHome, openRuntime } from './runtime.ts';
+import type { Spending } from './spending.ts';
 
 /** What Pi takes itself when it knows the model from the start. */
 const THINKING_LEVEL = 'medium';
@@ -40,6 +37,8 @@ export interface PiOptions {
   /** How much the model thinks. Missing for what the settings say. */
   readonly thinking?: 'low';
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
+  /** Counts what the agent uses, and can stop it. */
+  readonly spending?: Spending | undefined;
   /** Missing where a sandbox holds the commands. */
   readonly permission?: Permission | undefined;
   /** What earlier sessions learned. Missing for an agent with one small task. */
@@ -47,6 +46,8 @@ export interface PiOptions {
   /** Other models that the session needs later, for the jobs of a flow. */
   readonly later?: readonly string[];
 }
+
+export { Spending } from './spending.ts';
 
 export interface OpenedPi {
   readonly pi: AgentSession;
@@ -78,7 +79,7 @@ export async function closePi(session: AgentSession): Promise<void> {
   session.dispose();
 }
 
-type StartOptions = Omit<PiOptions, 'later' | 'model' | 'project' | 'providers'>;
+export type StartOptions = Omit<PiOptions, 'later' | 'model' | 'project' | 'providers'>;
 
 async function startPi(
   plugins: ModelExtensions,
@@ -118,6 +119,7 @@ async function startPi(
     settingsManager,
   });
   guard.connect(session);
+  options.spending?.follow(session);
   return session;
 }
 
@@ -157,47 +159,4 @@ export async function listPluginModels(
   } catch {
     return [];
   }
-}
-
-async function loadResources(
-  { factories, paths }: ModelExtensions,
-  settingsManager: SettingsManager,
-  {
-    folder,
-    guard,
-    memory = '',
-    onEvent,
-    piHome,
-    repo,
-  }: StartOptions & { readonly guard: CallGuard; readonly piHome: string },
-): Promise<DefaultResourceLoader> {
-  const loader = new DefaultResourceLoader({
-    additionalExtensionPaths: [...paths],
-    // Skills are text, like AGENTS.md, so the agent may read those of the repository.
-    additionalSkillPaths: [path.join(repo, '.agents', 'skills')],
-    agentDir: piHome,
-    ...(memory !== '' && { appendSystemPrompt: [memory] }),
-    cwd: repo,
-    extensionFactories: [...factories, watchLimits(onEvent), guard.watch],
-    // The repository must not add code to Udon through its own `.pi` folder.
-    noExtensions: true,
-    settingsManager,
-    // The agent reads a skill by its path, and it knows only its own folder.
-    skillsOverride: ({ diagnostics, skills }) => ({
-      diagnostics,
-      skills: skills.map((skill) => ({
-        ...skill,
-        filePath: skill.filePath.startsWith(`${repo}${path.sep}`)
-          ? path.join(folder, path.relative(repo, skill.filePath))
-          : skill.filePath,
-      })),
-    }),
-    systemPrompt: SYSTEM_PROMPT,
-  });
-  await loader.reload();
-  const [problem] = loader.getExtensions().errors;
-  if (problem !== undefined) {
-    throw new Error(`Could not load a model provider: ${problem.error}`);
-  }
-  return loader;
 }
