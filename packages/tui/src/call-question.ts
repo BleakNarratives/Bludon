@@ -1,7 +1,9 @@
 import type { CallQuestion } from '@udon/events';
 
 import { createDetail } from './action-view.ts';
+import type { AwayQuestion } from './backend.ts';
 import { createSections } from './sections.ts';
+import { toLine } from './text.ts';
 import type { WaitingQuestion } from './waiting-question.ts';
 
 const HEX = 16;
@@ -44,6 +46,15 @@ export async function askCall(
     },
     signal,
   );
+}
+
+/** Says in one line what an agent without a screen wants to know. */
+export function describeAway(question: AwayQuestion): string {
+  if (question.kind === 'spending') {
+    return `It asks: ${question.spending.used?.[0] ?? 'Your limit is reached.'}`;
+  }
+  const { target, tool } = question.call;
+  return `It asks: ${NAMES[tool].title} ${toLine(show(target))}`;
 }
 
 /** The developer must see all that runs, so a character that hides or turns text shows its number. */

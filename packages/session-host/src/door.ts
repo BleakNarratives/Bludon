@@ -163,6 +163,15 @@ export class Door extends RpcTarget {
     session.keepServers();
   }
 
+  /** Gives false when this question does not wait any more. */
+  public answer(key: number, isYes: boolean): boolean {
+    return this.#live.asking.answer(key, isYes);
+  }
+
+  public async stop(): Promise<void> {
+    await this.#live.stop();
+  }
+
   public async leave(): Promise<boolean> {
     return this.#screen === undefined || this.#live.leave(this.#screen);
   }

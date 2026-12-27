@@ -16,10 +16,13 @@ export interface BackgroundLimits {
 export class Background {
   readonly #limits: BackgroundLimits;
   readonly #onLimit: () => void;
+  #session: UdonSession | undefined;
   /** Settles when the agent may take its next step. Missing while a screen is there. */
   #turn: PromiseWithResolvers<boolean> | undefined;
   #place: Disposable | undefined;
   #timer: Timer | undefined;
+  /** The search for a place that counts now. An older one ends. */
+  #search: object | undefined;
 
   public constructor(limits: BackgroundLimits, onLimit: () => void) {
     this.#limits = limits;
@@ -34,17 +37,30 @@ export class Background {
   /** The screen went. */
   public start(session: UdonSession): void {
     if (this.#turn === undefined) {
-      const turn = Promise.withResolvers<boolean>();
-      this.#turn = turn;
-      void this.#takePlace(session, turn);
+      this.#session = session;
+      this.#turn = Promise.withResolvers<boolean>();
+      void this.#takePlace(session);
+    }
+  }
+
+  /** The agent waits for the developer, so another session gets the place, and no time counts. */
+  public rest(): void {
+    if (this.#place !== undefined) {
+      this.#turn = Promise.withResolvers<boolean>();
+    }
+    this.#giveBack();
+  }
+
+  /** The developer answered. */
+  public wake(): void {
+    if (this.#turn !== undefined && this.#search === undefined && this.#session !== undefined) {
+      void this.#takePlace(this.#session);
     }
   }
 
   /** A screen came, or the session closes. Then the step that waits does not happen. */
   public stop(goesOn: boolean): void {
-    clearTimeout(this.#timer);
-    this.#place?.[Symbol.dispose]();
-    this.#place = undefined;
+    this.#giveBack();
     this.#turn?.resolve(goesOn);
     this.#turn = undefined;
   }
@@ -54,12 +70,21 @@ export class Background {
     return this.#turn?.promise ?? true;
   }
 
-  async #takePlace(session: UdonSession, turn: PromiseWithResolvers<boolean>): Promise<void> {
-    while (this.#turn === turn) {
+  #giveBack(): void {
+    clearTimeout(this.#timer);
+    this.#search = undefined;
+    this.#place?.[Symbol.dispose]();
+    this.#place = undefined;
+  }
+
+  async #takePlace(session: UdonSession): Promise<void> {
+    const search = {};
+    this.#search = search;
+    while (this.#search === search) {
       this.#place = session.takeBackgroundPlace(this.#limits.atOnce);
       if (this.#place !== undefined) {
         this.#timer = setTimeout(this.#onLimit, this.#limits.minutes * MINUTE_MS);
-        turn.resolve(true);
+        this.#turn?.resolve(true);
         return;
       }
       await Bun.sleep(RETRY_MS);

@@ -113,14 +113,44 @@ export async function readStatus(
   }
 }
 
-/** Stops the work of a session and ends its process. Does nothing when it has none. */
+/** Answers the agent of a session without a screen. Gives false when its question is gone. */
+export async function answerSession(
+  home: string,
+  sessionId: string,
+  { isYes, key }: { readonly isYes: boolean; readonly key: number },
+): Promise<boolean> {
+  const socket = await tryToConnect(await findAddress(home, sessionId));
+  if (socket === undefined) {
+    return false;
+  }
+  const door = new RpcSession<Door>(createWire(socket)).getRemoteMain();
+  const isTaken = await askWhenThere(door.answer(key, isYes));
+  socket.end();
+  return isTaken ?? false;
+}
+
+/** Stops the work of a session and ends its process. The list of the agents says who stopped it. */
+export async function stopWork(home: string, sessionId: string): Promise<void> {
+  await endProcess(home, sessionId, async (door) => door.stop());
+}
+
+/** Ends the process of a session. Does nothing when it has none. */
 export async function stopSession(home: string, sessionId: string): Promise<void> {
+  await endProcess(home, sessionId, async (door) => door.close());
+}
+
+/** Waits until the process has gone, so nobody says "stopped" about work that goes on. */
+async function endProcess(
+  home: string,
+  sessionId: string,
+  end: (door: RpcStub<Door>) => Promise<void>,
+): Promise<void> {
   const socket = await tryToConnect(await findAddress(home, sessionId));
   if (socket === undefined) {
     return;
   }
   const ended = waitForEnd(socket);
-  await askWhenThere(new RpcSession<Door>(createWire(socket)).getRemoteMain().close());
+  await askWhenThere(end(new RpcSession<Door>(createWire(socket)).getRemoteMain()));
   socket.end();
   await ended;
 }

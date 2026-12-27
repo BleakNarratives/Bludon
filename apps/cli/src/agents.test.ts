@@ -1,8 +1,8 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 import path from 'node:path';
 
+import { createCopyWork, createWork, leaveWorking } from './away.fixture.ts';
 import { createDesk, waitForFile } from './desk.fixture.ts';
-import type { Desk } from './desk.fixture.ts';
 
 // Each test runs the real command in a terminal, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -42,6 +42,8 @@ test('opens an agent of another project, and then nobody waits for a look any mo
   await screen.waitUntilGone('new agents:');
   await first.file('go').write('');
   const shown = await screen.waitFor('It is painted.');
+  // Before the end of the turn, this key only stops the work.
+  await screen.waitFor('What is next?');
   await screen.press('\u0003');
   await screen.exited;
 
@@ -242,24 +244,3 @@ test('uses the model of the screen for a message on the command line', async () 
 
   expect(events[0]).toMatchObject({ model: 'fake/scripted' });
 });
-
-/** The agent leaves a file where it works. */
-function createCopyWork(): Parameters<Desk['open']>[0] {
-  return [{ args: { command: 'echo blue > wall.txt' }, tool: 'bash' }, { text: 'It is painted.' }];
-}
-
-/** The first step says which process it belongs to, and ends when the test wants it. */
-function createWork(): Parameters<Desk['open']>[0] {
-  const command =
-    'echo $PPID > started.new; mv started.new started; for turn in $(seq 600); do [ -e go ] && break; sleep 0.1; done';
-  return [{ args: { command }, tool: 'bash' }, { text: 'It is painted.' }];
-}
-
-async function leaveWorking(desk: Desk, message: string): Promise<void> {
-  await using screen = await desk.open(createWork());
-  await screen.waitFor('What should');
-  await screen.press(`${message}${ENTER}`);
-  await waitForFile(desk.file('started'));
-  await screen.press(`/background${ENTER}`);
-  await screen.exited;
-}

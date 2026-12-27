@@ -58,6 +58,21 @@ test('lets a session wait between two steps while enough others work', async () 
   expect(screen.readOutput()).not.toContain('Never said.');
 });
 
+test('a session that waits for an answer leaves its place to another one', async () => {
+  const desk = await createDesk();
+  await configure(desk, 'background: { at-once: 1 }');
+  await Bun.write(path.join(desk.home, 'state/screen.json'), '{"mode":"manual"}');
+  const step = { args: { command: 'echo red > wall.txt' }, tool: 'bash' } as const;
+  await using list = await desk.open([step, { text: 'Painted.' }], ['agents']);
+  await list.waitFor('no agents yet');
+  await list.press(`the first job${ENTER}`);
+  await list.waitFor('1 needs you');
+  await list.press(`the second job${ENTER}`);
+
+  // Only a session with a place can ask.
+  await expect(list.waitFor('2 needs you')).resolves.toContain('the second job');
+});
+
 test('names a mistake in the config', async () => {
   const desk = await createDesk();
   await configure(desk, 'background: { at-once: many }');

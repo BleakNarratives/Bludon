@@ -25,6 +25,10 @@ export class WaitingQuestion {
     this.#host = host;
   }
 
+  public get isOpen(): boolean {
+    return this.#waiting !== undefined;
+  }
+
   /** `signal` takes the question back, and the answer is no then. */
   public async ask(question: Question, signal: AbortSignal): Promise<boolean> {
     // Another question can still be open, and each one needs its own answer.

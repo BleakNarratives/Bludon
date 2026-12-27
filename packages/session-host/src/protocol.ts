@@ -24,6 +24,11 @@ export interface ScreenLink {
   readonly takeBack: (key: number) => void;
 }
 
+/** What the agent wants to do next while no screen is there. It waits until the developer answers. */
+export type AwayQuestion =
+  | { readonly call: CallQuestion; readonly key: number; readonly kind: 'call' }
+  | { readonly key: number; readonly kind: 'spending'; readonly spending: RecipeQuestion };
+
 export interface WaitingMessage {
   /** What the small model said about it until now. */
   readonly answer: UdonEvent | undefined;
@@ -48,6 +53,8 @@ export interface SessionStatus {
   /** Too many other sessions work without a screen now. */
   readonly isWaiting: boolean;
   readonly isWorking: boolean;
+  /** The agent waits for this answer. */
+  readonly question: AwayQuestion | undefined;
   /** The first message. The conversation gets its file only with the first answer. */
   readonly title: string;
 }

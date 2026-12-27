@@ -5,6 +5,7 @@ export {
   findSession,
   listAway,
   listSessions,
+  OWN_STOP,
   readHistory,
   readSessionName,
   renameSession,

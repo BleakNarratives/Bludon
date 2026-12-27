@@ -7,7 +7,9 @@ import { describeAge } from './when.ts';
 
 /** What stands in the place of the time. */
 const STATES: Partial<Record<EarlierSession['state'], string>> = {
+  asks: 'needs you',
   elsewhere: 'open elsewhere',
+  halted: 'stopped',
   ready: 'ready',
   stopped: 'needs you',
   waits: 'waits',
@@ -44,11 +46,21 @@ function openSessions(host: CommandHost): void {
   void panel.refresh();
 }
 
+/** `news` is what the developer has to know about their answer. */
+function openAgents(host: CommandHost, news: string): void {
+  const panel = new AgentsPanel(host, {
+    news,
+    onAnswered: (next) => {
+      openAgents(host, next);
+    },
+  });
+  host.open(panel);
+  void panel.refresh();
+}
+
 export function openSessionList(command: 'agents' | 'sessions', host: CommandHost): void {
   if (command === 'agents') {
-    const panel = new AgentsPanel(host);
-    host.open(panel);
-    void panel.refresh();
+    openAgents(host, '');
   } else {
     openSessions(host);
   }
