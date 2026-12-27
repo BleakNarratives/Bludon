@@ -79,6 +79,11 @@ export function parseProjectJobs(text: string): ProjectJobs {
   return findJobs(parse(text));
 }
 
+/** The jobs as the text has them, before Udon puts them in order. */
+export function parseJobRules(text: string): Read['data']['jobs'] {
+  return parse(text).data.jobs;
+}
+
 function findJobs({ data, text }: Read): ProjectJobs {
   const { jobs, models, room } = data;
   return {

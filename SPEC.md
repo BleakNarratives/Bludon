@@ -51,7 +51,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - All review results go to the main agent. It applies the ones that it is sure about.
 - Udon audits the security of the system that it builds, as a part of the code review. The audit is an abstract layer: the tool behind it can change. IronBee is one example, not a requirement.
 - Computer use, browser use and similar abilities are abstract layers too: the tool behind each one can change, and the engine never names it.
-  For computer use, Udon will use something like OpenAI's Skydive. The user decided this on 2026-12-24. The exact tool is open: check its license, its age and the systems that it runs on first.
+  The user decided the first ones on 2026-12-27: Exa for search, agent-browser and Ardia for the browser, and Cua Driver for the computer. No computer use is the usual answer. "What the agent can reach" says how.
 - Udon supports three kinds of model provider: every subscription that we can support, each OpenAI-compatible API, and each Anthropic-compatible API. The user gives an address and a key for the last two.
   Pi has both API kinds and most subscriptions already, so Udon exposes them and writes no client of its own.
 - Claude subscription support stays, through `pi-claude-bridge`, as a separate plugin.
@@ -147,11 +147,26 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
 
 - `udon` opens it when the project has no `.udon/config.yaml`, or when the developer has no model yet. `udon init` opens it again, and `udon init --yes` writes the defaults without a question.
   `udon run`, an earlier session, the list of the agents and the screen of an agent never open it. `UDON_SETUP=off` turns it off.
-- Each step puts something into the big bowl: the project is the broth, the models are the noodles, the sandbox is a topping, and the preview lights the fire. Then the screen goes over into the chat. Any key ends this show.
+- Each step puts something into the big bowl: the project is the broth, the models are the noodles, the sandbox is the egg, the small questions are the onions, and the preview lights the fire. Then the screen goes over into the chat. Any key ends this show.
 - Enter alone gives a working setup. Esc on the first step opens the chat, writes nothing, and the next start asks again.
 - The model for hard work is also the model of new sessions.
-- The project file gets only comments with the next steps, because rules that nobody asked for would run on each request. A file that exists stays as it is.
-- When a project has a config, a teammate chooses only the models and the sandbox.
+- The project file gets only comments with the next steps, because rules that nobody asked for would run on each request. In a file that exists, only the checks that the developer chooses are new.
+- One page has all the small questions, the toppings. The user chose them on 2026-12-27. Each one has a usual answer, so enter alone goes on:
+
+  | Question                                 | Usual answer                       | Where it goes   |
+  | ---------------------------------------- | ---------------------------------- | --------------- |
+  | Web search: Exa                          | Exa when Udon has a key, else none | personal file   |
+  | Browser: agent-browser or Ardia          | agent-browser when it is there     | personal file   |
+  | Computer: Cua Driver                     | none                               | personal file   |
+  | Mode, only when there is no sandbox      | the mode of now                    | with the screen |
+  | A check of our own after each turn       | on                                 | personal file   |
+  | Memory: auto, asks first or off          | auto                               | personal file   |
+  | Side notes                               | on                                 | personal file   |
+  | Code review and security audit in a flow | off. A yes adds them to the file   | the team's file |
+
+- When the program of an answer is missing, the wizard shows the exact command that installs it, and runs it only after a yes. When a key is missing, it asks for the key.
+- When a project has a config, a teammate chooses only the models, the sandbox and their own toppings.
+- Next, also from the user on 2026-12-27: notifications when the work is done or waits for a yes, "what do you care about?" for the agents that watch, a spending limit, and company tools (Linear, Notion, Slack) over MCP.
 - It has no template for a workflow and no advisors: `/room setup` and `udon setup` do that work, and the file names them.
 
 ### Files dropped on the message box
@@ -247,6 +262,10 @@ udon/
       local/
     search/
       exa/
+    browser/
+      local/                  agent-browser and Ardia
+    computer/
+      cua-driver/
     code-host/
       github/
     security/
@@ -287,7 +306,8 @@ A project that uses Udon gets:
   config.yaml                 agents, workflow, rules, advisors (git)
   runs/                       state and outputs of each run (git ignores it)
 ~/.config/udon/
-  config.yaml                 personal model map and sandbox choice
+  config.yaml                 personal model map, and what the agent can reach
+  tools/                      programs that Udon installed after a yes
   memory/                     personal memory, and the memory of each project
 ```
 
@@ -702,15 +722,40 @@ Tried on 2026-12-26: Claude Code with Haiku opened an Udon, gave it a small job,
 
 Source: https://tui-sdk.dev/docs/guides/agents
 
+### What the agent can reach
+
+Built on 2026-12-27. The developer chooses in the wizard or in the personal file. A project cannot turn it on, because it can come from anybody.
+
+```yaml
+# ~/.config/udon/config.yaml
+search: exa
+browser: agent-browser # or ardia
+computer: cua-driver # or none
+```
+
+- Only the agent of the session has these tools, and not the writers of a room or the agents that watch.
+- **`web`** makes several searches and reads several pages in one call. The words go to Exa. The key is in `exa.key` in the home of Udon, and only the developer can read it. `udon login exa` saves one too.
+  The package `exa-js` is not in use: its types bring those of a browser into all of Udon. Two calls with `fetch` do the same.
+- **`browser`** does typed steps: open, look, read, click, fill, select, press, scroll, wait, back and screenshot. It can run no code in a page, read no file and load nothing up or down. The text of an agent can never become an option of the program.
+  - `agent-browser` (Apache-2.0) is a clean Chrome out of sight. Udon can install it with `bun add`, without Node.
+  - Ardia is the browser of the developer. It has their logins, so it is never the usual answer. Udon can install it with Homebrew on a Mac. The developer then turns on its command in the settings of Ardia.
+  - Each session has its own pages, and Udon closes only those.
+- **`computer_look`** and **`computer`** use Cua Driver (MIT) in the background. The agent gets a short list of its actions. The clipboard, scripts and the end of programs are not on it.
+- What comes back is marked as information from outside, because a page can hold orders for the agent.
+- **In a sandbox:** there is no computer use, because an agent could leave the sandbox through any program. The browser runs on the computer of the developer, so it opens no address of their network. `localhost` means the sandbox, and it works when the port is open in `/ports`.
+  A public name that leads to such an address does not open either. This stops only the direct way: a link, a redirect or a name that changes its address afterwards can still lead there.
+- In manual mode, Udon asks before each call that does more than look. In auto mode, the small model reads these calls.
+- Tried on 2026-12-27 on one Mac with the real agent-browser, Ardia and Cua Driver. Exa was tried only with a wrong key, because we had no other.
+
 ### What agents may do
 
 The user asked for an auto and a manual mode on 2026-12-26, with an existing plugin. They count only without a sandbox, because a sandbox holds the commands itself.
 
-| Mode     | What runs                                                                        |
-| -------- | -------------------------------------------------------------------------------- |
-| `free`   | every step. This is the start value                                              |
-| `auto`   | what the rules allow, and what a small model finds safe                          |
-| `manual` | what the developer says yes to: each command and each change of a file by a tool |
+| Mode     | What runs                                                                                                                                             |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `free`   | every step. This is the start value                                                                                                                   |
+| `auto`   | what the rules allow, and what a small model finds safe                                                                                               |
+| `manual` | what the developer says yes to: each command, each change of a file by a tool, and each step in a browser or another program that does more than look |
 
 - `/mode` shows them, Shift+Tab goes to the next one, and the status line shows the mode. The change counts at once, also while the agent works. New sessions keep it.
 - The mode also counts for the writers of a room and for the agent that changes a decision.
@@ -2205,8 +2250,6 @@ A sketch from the first design. "The session definition" replaces its `workflow:
 ```yaml
 main:
   model: claude/opus
-search:
-  provider: exa
 sandbox:
   provider: sail
   start: first-message
@@ -2397,6 +2440,7 @@ Built on 2026-12-27. The user wants to be able to move it to the cloud later.
 - The agent keeps something with the tool `remember`. When the fact is a whole sentence that the developer wrote in this session, and it is new, Udon saves at once. All else waits for a yes: other words, details, and a change of a memory that exists. The name of a memory that is saved at once comes from the sentence, because later sessions read the name too.
 - A quote next to the fact is not enough: the first version took one, and an agent could then save anything next to harmless words of the developer. A part of a sentence is not enough either, because it can say the opposite. Text that the developer pastes into a message still counts as theirs. The words of a guest on a shared screen do not count. The list of decisions shows every new memory. There the developer takes it back, says yes, or writes it in their own words.
 - In a sandbox, no other tool of the agent reaches these files. Without a sandbox, a command can write there, like everywhere on the computer.
+- The wizard asks about it, and `memory` in the personal file keeps the answer. The user asked for this on 2026-12-27. `auto` is the way above and the usual one. `ask` waits for a yes each time. With `none`, the agent has no memory tools and sees no facts, and the files stay.
 - The details have at most 600 characters in 12 lines, and the list of decisions wraps long lines and says how many do not fit. Signs that no screen shows are taken out. So nobody says yes to a text that they cannot see.
 - `@secretlint/core` looks for keys and tokens of known forms, and Udon also knows the secrets of the recipe. A password without a known form stays unseen, so the tool tells the agent to leave it out.
 - The jobs of a flow get the memories too. The agents of a room and the readers do not. Their tasks stay small, and the lead tells them what they need.

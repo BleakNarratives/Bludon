@@ -13,6 +13,8 @@ export interface Row {
   readonly text: string;
   /** Stands after the text, in a column of its own. */
   readonly detail?: string;
+  /** A place next to the list can show this while the row is chosen. */
+  readonly about?: string;
   /** Does not show, but the search finds it. */
   readonly hidden?: string;
   /** Stands on the right. */

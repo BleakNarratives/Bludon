@@ -1,23 +1,28 @@
 import { mkdir } from 'node:fs/promises';
 
 import {
+  addChecks,
   detectProject,
+  findChecks,
   findJobsFile,
   findPersonalFile,
   JOBS_FILE,
   readConfig,
+  writeChoices,
   writeModelNames,
 } from '@udon/config';
 import type { ProjectFacts } from '@udon/config';
 import {
-  createProjectFile,
+  changeProjectFile,
   findUsualPlace,
   isSmallModel,
   NO_SANDBOX,
+  readProjectFile,
   saveUsualPlace,
 } from '@udon/session';
 import type { Levels, ModelChoice, WizardBackend, WizardChoices } from '@udon/tui';
 import { findProject } from '@udon/workspace';
+import { z } from 'zod';
 
 import {
   chooseModel,
@@ -29,10 +34,12 @@ import {
 } from './home.ts';
 import { createModelBackend } from './model-backend.ts';
 import { createPlaceBackend } from './place-backend.ts';
+import { createToppings, readChecks, readPersonalAnswers } from './toppings.ts';
 
 /** Any model with this word is a good one for the usual work. */
 const NORMAL = /(?:^|-)(?:medium|sonnet)(?:-|$)/u;
 const NOT_KNOWN = 'not found';
+const savedMode = z.object({ mode: z.string() });
 
 /** The first start in a project asks, and so does a teammate who has no model yet. */
 export async function needsWizard(home: string, repo: string, model?: string): Promise<boolean> {
@@ -53,11 +60,12 @@ export async function createWizardBackend(
   { isAgain, model }: { readonly isAgain: boolean; readonly model: string | undefined },
 ): Promise<WizardBackend> {
   const project = await findProject(repo);
-  const [facts, hasFile, settings, usual] = await Promise.all([
+  const [facts, team, settings, usual, config] = await Promise.all([
     detectProject(project),
-    hasProjectFile(repo),
+    readProjectFile(project),
     readSettings(home),
     findUsualPlace(home, repo),
+    readConfig(home),
   ]);
   const models = createModelBackend(home, repo);
   // A name of the developer stands for models, so it is no model for another name.
@@ -68,17 +76,25 @@ export async function createWizardBackend(
   const { connectPlace, listPlaces } = createPlaceBackend(home);
   return {
     ...models,
-    asksAboutProject: isAgain || !hasFile,
+    ...createToppings(home, {
+      checks: findChecks(team),
+      config,
+      isOpen: (place) => (place ?? usual.byRecipe) === NO_SANDBOX,
+      mode: savedMode.safeParse(settings).data?.mode ?? 'free',
+    }),
+    asksAboutProject: isAgain || team === '',
     connectPlace,
     facts: describeFacts(shorten(project), facts),
     listModels,
     listPlaces: async (current) => listPlaces(current === '' ? NO_SANDBOX : current),
     place: usual.isChosen ? usual.place : null,
-    preview: async (choices) => preview(home, choices, hasFile),
+    preview: async (choices) => preview(home, choices, team),
     save: async (choices) => {
       await savePersonal(home, choices);
       await saveUsualPlace(home, repo, choices.place);
-      await createProjectFile(home, project);
+      await changeProjectFile(home, project, (before) =>
+        addChecks(before, readChecks(choices.toppings)),
+      );
     },
     settings,
     suggestLevels: async (hard) => {
@@ -139,48 +155,60 @@ function makerOf(id: string): string {
 
 async function preview(
   home: string,
-  { levels }: WizardChoices,
-  hasFile: boolean,
+  choices: WizardChoices,
+  team: string,
 ): ReturnType<WizardBackend['preview']> {
-  const { after, before } = await readPersonal(home, levels);
-  const old = new Set(before.split('\n'));
-  const isNew = before === '';
+  const { after, before } = await readPersonal(home, choices);
+  const project = addChecks(team, readChecks(choices.toppings));
   return [
-    ...(hasFile
-      ? []
-      : [{ lines: [], name: JOBS_FILE, note: 'new, for the whole team, goes into git' }]),
-    ...(after === before
-      ? []
-      : [
-          {
-            lines: after.split('\n').filter((line) => line !== '' && !old.has(line)),
-            name: shorten(findPersonalFile(home)),
-            note: isNew ? 'new, only for you' : 'only for you, the rest of it stays',
-          },
-        ]),
+    ...describeChange(JOBS_FILE, { after: project, before: team }, 'for the whole team'),
+    ...describeChange(shorten(findPersonalFile(home)), { after, before }, 'only for you'),
+  ];
+}
+
+/** Only the new lines, and nothing when the file stays as it is. */
+function describeChange(
+  name: string,
+  { after, before }: { readonly after: string; readonly before: string },
+  owner: string,
+): Awaited<ReturnType<WizardBackend['preview']>> {
+  if (after === before) {
+    return [];
+  }
+  const old = new Set(before.split('\n'));
+  const lines = after
+    .split('\n')
+    .filter((line) => line !== '' && !line.startsWith('#') && !old.has(line));
+  return [
+    { lines, name, note: before === '' ? `new, ${owner}` : `${owner}, the rest of it stays` },
   ];
 }
 
 async function readPersonal(
   home: string,
-  levels: Levels | undefined,
+  { levels, toppings }: WizardChoices,
 ): Promise<{ readonly after: string; readonly before: string }> {
   const file = Bun.file(findPersonalFile(home));
   const before = (await file.exists()) ? await file.text() : '';
-  return { after: levels === undefined ? before : writeModelNames(before, { ...levels }), before };
+  const named = levels === undefined ? before : writeModelNames(before, { ...levels });
+  return { after: writeChoices(named, readPersonalAnswers(toppings)), before };
 }
 
 /** The model for hard work also leads each new session. */
-async function savePersonal(home: string, { levels }: WizardChoices): Promise<void> {
-  if (levels === undefined) {
-    return;
-  }
+async function savePersonal(home: string, choices: WizardChoices): Promise<void> {
+  const { levels, toppings } = choices;
   await mkdir(home, { mode: 0o700, recursive: true });
-  const { after, before } = await readPersonal(home, levels);
+  const { after, before } = await readPersonal(home, choices);
   if (after !== before) {
     await Bun.write(findPersonalFile(home), after);
   }
   const settings = await readSettings(home);
   const kept = typeof settings === 'object' ? settings : {};
-  await findSettings(home).write(`${JSON.stringify({ ...kept, model: levels.hard })}\n`);
+  const { mode } = toppings;
+  const next = {
+    ...kept,
+    ...(levels !== undefined && { model: levels.hard }),
+    ...(mode !== undefined && { mode }),
+  };
+  await findSettings(home).write(`${JSON.stringify(next)}\n`);
 }

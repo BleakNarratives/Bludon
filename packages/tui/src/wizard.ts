@@ -5,7 +5,7 @@ import type { KnownPlace } from './backend.ts';
 import { Kitchen } from './kitchen.ts';
 import type { Stage } from './stage.ts';
 import type { Span } from './text.ts';
-import type { Levels, WizardBackend } from './wizard-backend.ts';
+import type { Levels, WizardBackend, WizardChoices } from './wizard-backend.ts';
 import { readProblem, WizardDialogs } from './wizard-dialogs.ts';
 import {
   BACK,
@@ -21,6 +21,7 @@ import {
   writeProblem,
 } from './wizard-pages.ts';
 import type { Level, StepName } from './wizard-pages.ts';
+import { WizardToppings } from './wizard-toppings.ts';
 import { WizardView } from './wizard-view.ts';
 import type { Page } from './wizard-view.ts';
 
@@ -39,6 +40,7 @@ export class Wizard {
   readonly #kitchen: Kitchen;
   readonly #view: WizardView;
   readonly #dialogs: WizardDialogs;
+  readonly #toppings: WizardToppings;
   readonly #steps: readonly StepName[];
   readonly #end = Promise.withResolvers<WizardEnd>();
   #step = 0;
@@ -60,6 +62,7 @@ export class Wizard {
       ...(backend.asksAboutProject ? (['broth'] as const) : []),
       'noodles',
       'egg',
+      'toppings',
       'fire',
     ];
     this.#kitchen = new Kitchen(context, theme);
@@ -70,8 +73,20 @@ export class Wizard {
       void this.#do(async () => this.#choose(id));
     });
     this.#dialogs = new WizardDialogs({ backend, context, theme, view: this.#view });
+    this.#toppings = new WizardToppings({
+      backend,
+      dialogs: this.#dialogs,
+      show: (page) => {
+        this.#view.show(page, this.#describeSteps());
+      },
+      theme,
+    });
     renderer.root.add(this.#kitchen);
     renderer.root.add(this.#view.root);
+  }
+
+  get #choices(): WizardChoices {
+    return { levels: this.#levels, place: this.#place, toppings: this.#toppings.answers };
   }
 
   /** `load` gets the screen of the session ready while the bowl cooks. Gives nothing when the developer left. */
@@ -162,7 +177,11 @@ export class Wizard {
   async #choose(id: string): Promise<void> {
     const name = this.#steps[this.#step];
     const level = LEVELS.find((one) => one === id);
-    if (id === LATER) {
+    if (name === 'toppings') {
+      if (await this.#toppings.choose(id)) {
+        await this.#goOn();
+      }
+    } else if (id === LATER) {
       this.#end.resolve('later');
     } else if (id === BACK) {
       await this.#goBack();
@@ -171,7 +190,7 @@ export class Wizard {
     } else if (name === 'egg') {
       await this.#choosePlace(id);
     } else if (name === 'fire') {
-      await this.#backend.save({ levels: this.#levels, place: this.#place });
+      await this.#backend.save(this.#choices);
       this.#end.resolve('done');
     } else {
       await this.#goOn();
@@ -188,6 +207,9 @@ export class Wizard {
   }
 
   async #goBack(): Promise<void> {
+    if (this.#steps[this.#step] === 'toppings' && this.#toppings.goBack()) {
+      return;
+    }
     if (this.#step === 0) {
       this.#end.resolve('later');
       return;
@@ -220,9 +242,11 @@ export class Wizard {
         this.#places = await this.#backend.listPlaces(this.#place ?? '');
         return createPlacePage(this.#places, chosen ?? this.#place, news);
       }
+      case 'toppings': {
+        return this.#toppings.open(this.#place);
+      }
       case 'fire': {
-        const choices = { levels: this.#levels, place: this.#place };
-        return createFirePage(theme, await this.#backend.preview(choices));
+        return createFirePage(theme, await this.#backend.preview(this.#choices));
       }
       default: {
         return createProjectPage(theme, this.#backend.facts);

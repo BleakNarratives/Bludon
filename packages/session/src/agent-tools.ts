@@ -3,8 +3,10 @@ import type { ToolOptions } from './commands.ts';
 import { addDecisions } from './decision-tool.ts';
 import type { Decisions } from './decisions.ts';
 import type { Findings } from './findings.ts';
-import { Memories } from './memories.ts';
-import { createMemoryTools } from './memory-tools.ts';
+import { openMemories } from './memory-tools.ts';
+import type { MemoryMode, OpenedMemories } from './memory-tools.ts';
+import { Outside } from './outside.ts';
+import type { Abilities } from './outside.ts';
 import type { PiOptions } from './pi.ts';
 import { Readers } from './readers.ts';
 import { createRoomRulesTool } from './room-setup.ts';
@@ -22,14 +24,16 @@ export type WriterWork = Pick<
   ToolOptions;
 
 export interface AgentDesk {
+  readonly abilities: Abilities | undefined;
   readonly decisions: Decisions;
   readonly findings: Findings;
+  readonly memory: MemoryMode | undefined;
   readonly saveRoom: SaveRoom;
 }
 
-export interface AgentTools {
-  /** What stays for later sessions. */
-  readonly memories: Memories;
+export interface AgentTools extends Pick<OpenedMemories, 'memories'> {
+  /** The web, a browser and the computer. It closes what the agent opened there. */
+  readonly outside: Outside;
   /** The cheap agents that look something up for the agent. */
   readonly readers: Readers;
   readonly tools: ReturnType<typeof addDecisions>;
@@ -38,9 +42,10 @@ export interface AgentTools {
 /** The tools of the place of a session, and those with which its agent talks to the developer. */
 export function createAgentTools(
   work: WriterWork,
-  { decisions, findings, saveRoom }: AgentDesk,
+  { abilities, decisions, findings, memory = 'auto', saveRoom }: AgentDesk,
 ): AgentTools {
-  const memories = new Memories({ ...work, decisions });
+  const { memories, tools: memoryTools } = openMemories({ ...work, decisions, mode: memory });
+  const outside = new Outside(work, abilities);
   const readers = new Readers(work);
   const tools = [
     ...addDecisions(createTools(work), decisions, work.place),
@@ -48,7 +53,8 @@ export function createAgentTools(
     readers.tool,
     createSearchTool(work.place, MAX_SEARCH_CHARS),
     createRoomRulesTool(saveRoom),
-    ...createMemoryTools(memories),
+    ...memoryTools,
+    ...outside.tools,
   ];
-  return { memories, readers, tools };
+  return { memories, outside, readers, tools };
 }

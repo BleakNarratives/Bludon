@@ -75,7 +75,9 @@ program
 
 program
   .command('init')
-  .description('set up Udon for this project again: the models and the place where it works')
+  .description(
+    'set up Udon for this project again: the models, the place where it works, and what agents can use',
+  )
   .option('--model <provider/model>', 'the model for hard work, which leads each session')
   .option('-y, --yes', 'take the usual answers and ask nothing', false)
   .action(init);
@@ -114,7 +116,7 @@ program
 
 program
   .command('login')
-  .description('connect a model provider with a subscription or a key, or Sail with a key')
+  .description('connect a model provider with a subscription or a key, or Sail or Exa with a key')
   .argument('[provider]', 'Udon shows a list when it is missing')
   .option('--name <account>', 'connect one more account, with your name for it')
   .action(async (provider: string | undefined, { name }: { readonly name?: string }) =>

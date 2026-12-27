@@ -7,6 +7,8 @@ import { parseYaml } from './yaml.ts';
 
 const FILE = 'config.yaml';
 
+/** The developer said no. Without any answer, the key is missing. */
+export const NONE = 'none';
 /** More is hard to follow for a person. */
 const AT_ONCE = 3;
 const MINUTES = 60;
@@ -35,8 +37,17 @@ const config = z.strictObject({
       minutes: z.number().positive().max(MAX_MINUTES).default(MINUTES),
     })
     .prefault({}),
+  /** The browser that the agent uses, for example `ardia`. `none` for no browser. */
+  browser: z.string().optional(),
   /** Checks the project in a clean sandbox on this computer after each turn that changed a file. */
   'check-after-turn': z.boolean().default(true),
+  /** With what the agent uses the programs of the developer. It never does so in a sandbox. */
+  computer: z.string().optional(),
+  /**
+   * `auto` keeps a new sentence of the developer at once and asks before all else. `ask` always
+   * asks. With `none`, no session reads or keeps a memory, and the files stay.
+   */
+  memory: z.enum(['auto', 'ask', NONE]).default('auto'),
   /** Names for models, for example `best`. */
   models: modelNames.default({}),
   /**
@@ -44,6 +55,8 @@ const config = z.strictObject({
    * work. The list is necessary, because a rule without one would look like a limit and be none.
    */
   projects: z.record(z.string(), z.strictObject({ accounts })).default({}),
+  /** Where the agent searches the web, for example `exa`. */
+  search: z.string().optional(),
   /** A second look at the work finds what the developer may have missed. It costs model calls. */
   'side-notes': z.boolean().default(true),
 });

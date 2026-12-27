@@ -29,6 +29,7 @@ export interface Insert {
 }
 
 const PADDING = 2;
+const ABOUT_LINES = 2;
 const WORDS = { max: 64, side: 4 } as const;
 const INSERT = { max: 22, part: 0.7 } as const;
 
@@ -40,6 +41,8 @@ export class WizardView {
   readonly #steps: TextRenderable;
   readonly #words: TextRenderable;
   readonly #list: List;
+  /** Says more about the chosen row. Its height stays, so the page does not jump. */
+  readonly #about: TextRenderable;
   readonly #keys: TextRenderable;
   readonly #place: BoxRenderable;
   #insert: Insert | undefined;
@@ -56,11 +59,29 @@ export class WizardView {
     const line = { flexShrink: 0, marginLeft: PADDING, selectable: false } as const;
     this.#steps = new TextRenderable(context, { ...line, height: 1, marginBottom: 1 });
     this.#words = new TextRenderable(context, { ...line, marginBottom: 1, wrapMode: 'word' });
-    this.#list = new List(context, theme, { onChoose });
+    this.#list = new List(context, theme, {
+      onChoose,
+      onMove: (row) => {
+        this.#describe(row);
+      },
+    });
+    this.#about = new TextRenderable(context, {
+      ...line,
+      height: ABOUT_LINES,
+      marginTop: 1,
+      wrapMode: 'word',
+    });
     this.#list.flexGrow = 0;
     this.#keys = new TextRenderable(context, { ...line, height: 1, marginTop: 1 });
     this.#place = new BoxRenderable(context, { flexShrink: 0, visible: false, width: '100%' });
-    for (const child of [this.#steps, this.#words, this.#list, this.#place, this.#keys]) {
+    for (const child of [
+      this.#steps,
+      this.#words,
+      this.#list,
+      this.#about,
+      this.#place,
+      this.#keys,
+    ]) {
       this.root.add(child);
     }
     this.fit();
@@ -93,6 +114,8 @@ export class WizardView {
     ]);
     this.#list.show(rows, chosen);
     this.#list.height = countLines(rows);
+    this.#about.visible = rows.some((row) => row.about !== undefined);
+    this.#describe(this.#list.chosen);
     this.#showKeys(keys);
   }
 
@@ -125,7 +148,15 @@ export class WizardView {
     return true;
   }
 
+  #describe(row: Row | undefined): void {
+    const color = inkOf(this.#theme, STRENGTH.quiet);
+    this.#about.content = toStyledText([{ color, text: row?.about ?? '' }]);
+  }
+
   #showInsert(isInsert: boolean): void {
+    if (isInsert) {
+      this.#about.visible = false;
+    }
     this.#place.visible = isInsert;
     this.#words.visible = !isInsert;
     this.#list.visible = !isInsert;

@@ -13,10 +13,14 @@ interface Verbs {
 const VERBS = new Map<string, Verbs>([
   [OWN_COMMAND, { done: 'you ran', live: 'runs' }],
   ['bash', { done: 'ran', live: 'runs' }],
+  ['browser', { done: 'used the browser', live: 'uses the browser' }],
+  ['computer', { done: 'used your computer', live: 'uses your computer' }],
+  ['computer_look', { done: 'looked at your computer', live: 'looks at your computer' }],
   ['edit', { done: 'changed', live: 'changes' }],
   ['recall', { done: 'looked up a memory', live: 'looks up a memory' }],
   ['remember', { done: 'noted for later', live: 'notes for later' }],
   ['read', { done: 'read', live: 'reads' }],
+  ['web', { done: 'searched the web', live: 'searches the web' }],
   ['write', { done: 'wrote', live: 'writes' }],
 ]);
 

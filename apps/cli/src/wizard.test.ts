@@ -1,6 +1,7 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
 import path from 'node:path';
 
+import { linkPrograms } from './containers.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
@@ -8,6 +9,8 @@ setDefaultTimeout(120_000);
 
 const ENTER = '\r';
 const ESC = '\u001B';
+const DOWN = '\u001B[B';
+const UP = '\u001B[A';
 const FILE = '.udon/config.yaml';
 /** The tests of the session turn the first start off. */
 const FIRST_START = { UDON_SETUP: undefined };
@@ -24,6 +27,8 @@ test('enter alone sets up a new project and leads to the first message', async (
   await screen.press(ENTER);
   await screen.waitFor('Udon decides');
   await screen.press(ENTER);
+  await screen.waitFor('Sprinkle them on');
+  await screen.press(ENTER);
   await expect(screen.waitFor('Light the fire')).resolves.toContain(FILE);
   await screen.press(ENTER);
   await screen.waitFor('What should we make?');
@@ -38,7 +43,13 @@ test('a key ends the show before its end', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], ['init']);
 
-  for (const step of ['Pour it in', 'Drop them in', 'Udon decides', 'Light the fire']) {
+  for (const step of [
+    'Pour it in',
+    'Drop them in',
+    'Udon decides',
+    'Sprinkle them on',
+    'Light the fire',
+  ]) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -92,4 +103,112 @@ test('keeps what the developer wrote into both files', async () => {
   const text = await personal.text();
   expect(text).toStartWith('# Mine\nside-notes: false # too loud\nmodels:\n  best: fake/other\n');
   expect(text).toContain('hard: fake/scripted');
+});
+
+test('the toppings go into the files of the developer and of the team', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([], ['init']);
+  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
+
+  const first = await screen.waitFor('Sprinkle them on');
+  // From the last question up: the security audit, the review, and then the side notes.
+  await screen.press(`${UP}${UP}${ENTER}`);
+  await screen.waitFor('Code review on');
+  await screen.press(`${UP}${ENTER}`);
+  await screen.waitFor('Side notes  off');
+  await screen.press(`${UP.repeat(7)}${ENTER}`);
+  await screen.waitFor('Light the fire');
+  await screen.press(ENTER);
+  await screen.waitFor('The fire is on');
+
+  expect(first).toMatch(/Computer +none/u);
+  await expect(desk.file(FILE).text()).resolves.toContain('use: code-review');
+  await expect(Bun.file(path.join(desk.home, 'config.yaml')).text()).resolves.toMatch(
+    /computer: none[^]*side-notes: false/u,
+  );
+});
+
+test('a missing program is installed only after a yes', async () => {
+  const desk = await createDesk(undefined, await linkPrograms('git'));
+  await using screen = await desk.open([], ['init']);
+  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
+  await screen.waitFor('Sprinkle them on');
+
+  await screen.press(`${DOWN}${DOWN}${ENTER}`);
+  await screen.waitFor('Udon can install it');
+  await screen.press(`${DOWN}${ENTER}`);
+  const asked = await screen.waitFor('Install agent-browser?');
+  await screen.press(ESC);
+  await screen.waitFor('Udon can install it');
+
+  expect(asked).toContain('agent-browser install');
+  await expect(Bun.file(path.join(desk.home, 'tools', 'package.json')).exists()).resolves.toBe(
+    false,
+  );
+});
+
+test('computer use shows its choices, also when there are only two', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([], ['init']);
+  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
+  await screen.waitFor('Sprinkle them on');
+
+  await screen.press(`${DOWN.repeat(3)}${ENTER}`);
+
+  await expect(screen.waitFor('The agent stays out')).resolves.toContain('Cua Driver');
+});
+
+test('a project with a config gets a review without a change of its other text', async () => {
+  const desk = await createDesk();
+  const own = '# Ours\njobs:\n  # The work\n  cook:\n    do: Cook it.\n';
+  await desk.file(FILE).write(own);
+  await using screen = await desk.open([], ['init']);
+  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
+  await screen.waitFor('Sprinkle them on');
+
+  await screen.press(`${UP}${UP}${ENTER}`);
+  await screen.waitFor('Code review on');
+  await screen.press(`${DOWN}${DOWN}${ENTER}`);
+  await screen.waitFor('Light the fire');
+  await screen.press(ENTER);
+  await screen.waitFor('The fire is on');
+
+  await expect(desk.file(FILE).text()).resolves.toBe(
+    `${own}  code-review:\n    use: code-review\n`,
+  );
+});
+
+test('memory can be off', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([], ['init']);
+  for (const step of ['Pour it in', 'Drop them in', 'Udon decides']) {
+    await screen.waitFor(step);
+    await screen.press(ENTER);
+  }
+  await screen.waitFor('Sprinkle them on');
+
+  await screen.press(`${DOWN.repeat(5)}${ENTER}`);
+  await screen.waitFor('asks first');
+  await screen.press(`${DOWN.repeat(2)}${ENTER}`);
+  await screen.waitFor('Memory      off');
+  await screen.press(`${UP.repeat(5)}${ENTER}`);
+  await screen.waitFor('Light the fire');
+  await screen.press(ENTER);
+  await screen.waitFor('The fire is on');
+
+  await expect(Bun.file(path.join(desk.home, 'config.yaml')).text()).resolves.toContain(
+    'memory: none',
+  );
 });

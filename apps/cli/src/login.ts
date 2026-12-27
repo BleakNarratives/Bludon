@@ -4,27 +4,16 @@ import { createInterface } from 'node:readline';
 import { autocomplete, log, password, select, text } from '@clack/prompts';
 import { readModelNames } from '@udon/config';
 import { clean } from '@udon/events';
-import type { SandboxProvider } from '@udon/provider-api';
 import { openModelAccess } from '@udon/session';
 import type { Endpoint, ModelAccess, ModelSource, SignInDialog, SignInWay } from '@udon/session';
 import { findProject } from '@udon/workspace';
 
+import { findAccount, listAccounts } from './accounts.ts';
 import { openBrowser } from './browser.ts';
-import { findHome, listSandboxes, PLUGINS } from './home.ts';
+import { findHome, PLUGINS } from './home.ts';
 
 type Question = Parameters<SignInDialog['prompt']>[0];
 type News = Parameters<SignInDialog['notify']>[0];
-
-type WithAccount = Required<Pick<SandboxProvider, 'account'>> & SandboxProvider;
-
-/** The sandbox providers that need a key. */
-function listAccounts(): readonly WithAccount[] {
-  return listSandboxes(findHome()).filter((one): one is WithAccount => one.account !== undefined);
-}
-
-function findAccount(id: string): WithAccount | undefined {
-  return listAccounts().find(({ name }) => name === id);
-}
 
 export async function signIn(id: string | undefined, account?: string): Promise<void> {
   if (account !== undefined) {
@@ -33,12 +22,12 @@ export async function signIn(id: string | undefined, account?: string): Promise<
   }
   const access = await openModelAccess(findHome(), PLUGINS);
   const chosen = id ?? (await pickSource(access));
-  const sandbox = findAccount(chosen);
-  if (sandbox !== undefined) {
-    const { name, title = name } = sandbox;
+  const found = findAccount(chosen);
+  if (found !== undefined) {
+    const { account: keys, name, title = name } = found.provider;
     const message = `Key of your ${title} account`;
-    await sandbox.account.connect(await createDialog().prompt({ message, type: 'secret' }));
-    print(`Connected ${title}. Work there: udon --sandbox ${name}`);
+    await keys.connect(await createDialog().prompt({ message, type: 'secret' }));
+    print(`Connected ${title}. ${found.next}`);
     return;
   }
   const plugin = PLUGINS.find(({ name }) => name === chosen);
@@ -73,9 +62,9 @@ async function signInAs(id: string | undefined, name: string): Promise<void> {
 }
 
 export async function signOut(id: string): Promise<void> {
-  const sandbox = findAccount(id);
-  if (sandbox !== undefined) {
-    await sandbox.account.disconnect();
+  const found = findAccount(id);
+  if (found !== undefined) {
+    await found.provider.account.disconnect();
     print(`Removed the key of ${id} from this computer.`);
     return;
   }
@@ -123,8 +112,8 @@ async function pickSource(access: ModelAccess): Promise<string> {
           label: name,
           value: id,
         })),
-        ...listAccounts().map(({ name, title = name }) => ({
-          hint: 'machines for sandboxes, no models',
+        ...listAccounts().map(({ hint, provider: { name, title = name } }) => ({
+          hint,
           label: title,
           value: name,
         })),

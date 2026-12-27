@@ -5,6 +5,7 @@ import type { MemoryStores, MemoryText } from '@udon/memory';
 import type { MemoryStore } from '@udon/provider-api';
 
 import type { Decisions, NewDecision } from './decisions.ts';
+import type { OpenSessionOptions } from './options.ts';
 import { OwnWords, removeHidden, toName } from './own-words.ts';
 import { toPlainLine } from './work.ts';
 import type { Workplace } from './workplace.ts';
@@ -31,9 +32,12 @@ export interface NewMemory extends MemoryText {
   readonly scope: Scope;
 }
 
+export type MemoryMode = NonNullable<OpenSessionOptions['memory']>;
+
 export interface MemoriesOptions {
   readonly decisions: Pick<Decisions, 'add'>;
   readonly home: string;
+  readonly mode: MemoryMode;
   readonly place: Pick<Workplace, 'hide'>;
   /** The folder where the developer started, also when the session works in a copy. */
   readonly project: string;
@@ -60,6 +64,9 @@ export class Memories {
 
   /** For the start of a session. Empty when there is no memory. */
   public async describe(): Promise<string> {
+    if (this.#options.mode === 'none') {
+      return '';
+    }
     const found = await Promise.all(
       SCOPES.map(async (scope) =>
         describeFacts(KINDS[scope].title, await listAll(this.#stores[scope])),
@@ -90,13 +97,15 @@ export class Memories {
     if (before === next) {
       return 'Nothing changed: the memory says this already.';
     }
-    const isOwn = before === '' && details.trim() === '' && this.#words.has(line);
+    const { mode } = this.#options;
+    const isOwn =
+      mode === 'auto' && before === '' && details.trim() === '' && this.#words.has(line);
     if (isOwn && (await this.#keep(scope, line, next))) {
       const id = this.#add({ before: '', isOwn, name: toName(line), next, scope });
       return `Saved as ${id}, with the name ${toName(line)}. Later sessions know it.`;
     }
     const id = this.#add({ before, isOwn: false, name, next, scope });
-    return `Not saved yet. It waits as ${id}: the developer has to say yes in /decisions, because this is not only a new sentence of their own. Go on without an answer.`;
+    return `Not saved yet. It waits as ${id}: the developer has to say yes in /decisions, ${mode === 'ask' ? 'as they chose for all memories' : 'because this is not only a new sentence of their own'}. Go on without an answer.`;
   }
 
   /** Goes the way that the developer chose. Other words than a way are the new fact. */

@@ -10,6 +10,7 @@ import type { AutomodeHandlers } from '@czottmann/pi-automode';
 import type { AgentSession, ExtensionFactory } from '@earendil-works/pi-coding-agent';
 import { z } from 'zod';
 
+import { isStepOutside } from './outside-call.ts';
 import { askSmallModel } from './small-model.ts';
 import { createWrapper } from './wrapper.ts';
 
@@ -111,7 +112,9 @@ export function createAutoMode({ findSession, isOn }: AutoModeOptions): Extensio
       handlers.before_agent_start?.(event, context);
     });
     pi.on('tool_call', async (event, context) =>
-      isOn() && CHECKED.has(event.toolName) ? handlers.tool_call?.(event, context) : undefined,
+      isOn() && (CHECKED.has(event.toolName) || isStepOutside(event.toolName, event.input))
+        ? handlers.tool_call?.(event, context)
+        : undefined,
     );
   };
 }

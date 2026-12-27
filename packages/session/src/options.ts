@@ -6,6 +6,7 @@ import type { Permission } from './call-guard.ts';
 import type { CheckOrder } from './checks.ts';
 import type { Place } from './describe-place.ts';
 import type { AskRemote } from './find-provider.ts';
+import type { Abilities } from './outside.ts';
 import type { RecipeDialog } from './recipe-gate.ts';
 import type { FileChoice } from './workplace.ts';
 
@@ -78,6 +79,13 @@ export interface OpenSessionOptions {
    * the commands itself. Without it, all of them run.
    */
   readonly permission?: Permission | undefined;
+  /** What the agent can reach outside of the project. Without it, only the project. */
+  readonly abilities?: Abilities | undefined;
+  /**
+   * What Udon may do with memories: keep the words of the developer at once, always ask, or
+   * nothing. `auto` when it is missing.
+   */
+  readonly memory?: 'ask' | 'auto' | 'none' | undefined;
   /** Asks before the files of a project go to another computer for the first time. */
   readonly onRemote?: AskRemote | undefined;
 }

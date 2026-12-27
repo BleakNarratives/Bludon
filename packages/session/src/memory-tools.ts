@@ -1,7 +1,9 @@
 import { defineTool } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 
-import type { Memories } from './memories.ts';
+import { Memories } from './memories.ts';
+
+export type { MemoryMode } from './memories.ts';
 
 const { Literal: literal, Object: object, Optional: optional, String: string, Union: union } = Type;
 
@@ -10,8 +12,19 @@ const NAME = '2 to 5 words in small letters with "-", for example tests-need-doc
 
 type Tool = ReturnType<typeof defineTool>;
 
+export interface OpenedMemories {
+  /** What stays for later sessions. */
+  readonly memories: Memories;
+  readonly tools: readonly Tool[];
+}
+
+export function openMemories(options: ConstructorParameters<typeof Memories>[0]): OpenedMemories {
+  const memories = new Memories(options);
+  return { memories, tools: options.mode === 'none' ? [] : createMemoryTools(memories) };
+}
+
 /** Lets the agent keep something for later sessions, and look up what an earlier one kept. */
-export function createMemoryTools(memories: Memories): readonly Tool[] {
+function createMemoryTools(memories: Memories): readonly Tool[] {
   const remember = defineTool({
     description: `Keeps one thing for all later sessions. Call it when the developer asks you to remember something, corrects how you work, or decides something with a reason that the files do not show. One call for each thing. The same name again replaces the old text.
 Not a memory: what the files, git or AGENTS.md say, what only matters for this task, and any key or password. Nothing about a person goes into the scope project.`,

@@ -1,3 +1,6 @@
+export type { Ability, AbilityAnswer, AbilityImage } from './ability.ts';
+export type { BrowserProvider, BrowserStep } from './browser.ts';
+export type { ComputerAction, ComputerProvider } from './computer.ts';
 export type { MemoryChange, MemoryStore } from './memory.ts';
 export type { ModelAccounts, ModelExtensions, ModelProvider } from './model.ts';
 export type {
@@ -11,3 +14,4 @@ export type {
   SavedState,
   StateName,
 } from './sandbox.ts';
+export type { SearchProvider, SearchRequest, WebPage } from './search.ts';

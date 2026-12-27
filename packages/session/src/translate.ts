@@ -16,9 +16,16 @@ import { readRoomMessage } from './room-text.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
 /** The argument that says best what a tool call is about. */
-const TARGET_KEYS = ['command', 'path', 'pattern', 'file'] as const;
+const TARGET_KEYS = ['command', 'path', 'pattern', 'file', 'query', 'action'] as const;
 /** These have several things, for a tool that does many in one call. */
-const LIST_KEYS = ['questions', 'find', 'list', 'read'] as const;
+const LIST_KEYS = ['questions', 'search', 'find', 'list', 'read', 'steps'] as const;
+
+/** A step in a browser. Its text stays out, because it can be long or private. */
+const browserStep = z.object({
+  do: z.string(),
+  on: z.string().optional(),
+  url: z.string().optional(),
+});
 
 /** Enough to understand a failure. The rest is in the file that the output names. */
 const MAX_OUTPUT_CHARS = 8000;
@@ -258,5 +265,11 @@ export function describeTarget(args: unknown): string {
 
 /** One of several things that a tool does in one call, for example one file of a search. */
 function describeOne(one: unknown): string {
-  return typeof one === 'string' ? one : describeTarget(one);
+  if (typeof one === 'string') {
+    return one;
+  }
+  const { data } = browserStep.safeParse(one);
+  return data === undefined
+    ? describeTarget(one)
+    : `${data.do} ${data.url ?? data.on ?? ''}`.trim();
 }

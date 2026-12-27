@@ -18,11 +18,11 @@ export type Level = (typeof LEVELS)[number];
 
 const NAME_WIDTH = 11;
 const FACT_WIDTH = 44;
-const KEYS = {
+export const KEYS = {
   first: 'enter goes on   esc sets it up later',
   next: 'enter goes on   ↑↓ choose   esc goes back',
 } as const;
-const STATES = {
+export const STATES = {
   missing: 'not installed',
   off: 'does not run now',
   ready: '',

@@ -1,11 +1,13 @@
 import { realpath } from 'node:fs/promises';
 
+import { readConfig } from '@udon/config';
 import { encodeEvent } from '@udon/events';
 import type { Outcome } from '@udon/events';
 import { localRunner } from '@udon/sandbox-local';
 import { findSession, openSession } from '@udon/session';
 import type { UdonSession } from '@udon/session';
 
+import { findAbilities } from './abilities.ts';
 import { chooseModel, chooseSandbox, findHome, listSandboxes, PLUGINS } from './home.ts';
 import { showScreen } from './interactive.ts';
 import { createRemoteDialog } from './remote-dialog.ts';
@@ -46,9 +48,12 @@ export async function runSession(options: RunOptions): Promise<number> {
   const here = await realpath(process.cwd());
   // A session works in its own folder, wherever the developer is now.
   const { repo } = resume === undefined ? { repo: here } : await findSession(home, here, resume);
+  const config = await readConfig(home);
   const session = resources.use(
     await openSession({
+      abilities: findAbilities(home, config),
       home,
+      memory: config.memory,
       model:
         resume === undefined
           ? await chooseModel(home, options.model)

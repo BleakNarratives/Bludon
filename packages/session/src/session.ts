@@ -28,7 +28,8 @@ export async function openSession(options: OpenSessionOptions): Promise<UdonSess
   };
 
   const agent = await openAgent(options, { found, onEvent, place, record });
-  const { jobs, pi } = agent;
+  const { jobs, outside, pi } = agent;
+  resources.use(outside);
   resources.defer(async () => {
     holds.noteClosing();
     jobs.crew.close();

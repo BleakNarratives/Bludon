@@ -13,7 +13,7 @@ export type { EarlierSession } from './earlier.ts';
 export { createCleaner } from './old-work.ts';
 export type { Cleaner, OldWork } from './old-work.ts';
 export { proveEnvironment } from './prove.ts';
-export { createProjectFile, SETUP_MESSAGE } from './setup.ts';
+export { changeProjectFile, readProjectFile, SETUP_MESSAGE } from './setup.ts';
 export { openSession } from './session.ts';
 export type {
   CheckOrder,
@@ -26,3 +26,4 @@ export type {
 } from './options.ts';
 export { findUsualPlace, NO_SANDBOX, saveUsualPlace } from './usual-place.ts';
 export type { UsualPlace } from './usual-place.ts';
+export type { Abilities } from './outside.ts';

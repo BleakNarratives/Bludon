@@ -1,4 +1,5 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
+import path from 'node:path';
 
 import type { FakeStep } from '@udon/model-fake';
 
@@ -156,4 +157,30 @@ test('keeps no key, and puts nothing into the project', async () => {
   expect(text).toContain('Saved as D1');
   expect(text).toContain('Not saved: this holds a key');
   expect(files).toStrictEqual(['README.md']);
+});
+
+test('asks before each memory when the developer wants that', async () => {
+  const desk = await createDesk();
+  await Bun.write(path.join(desk.home, 'config.yaml'), 'memory: ask\n');
+
+  const { text } = await desk.run(['run', FACT], [remember(), { repeat: 'results' }]);
+
+  expect(text).toContain('Not saved yet');
+  await expect(readProjectMemory(desk)).resolves.toBe('');
+});
+
+test('reads and keeps nothing without a memory, and the old files stay', async () => {
+  const desk = await createDesk();
+  await desk.run(['run', FACT], [remember(), DONE]);
+  await Bun.write(path.join(desk.home, 'config.yaml'), 'memory: none\n');
+
+  const { text: known } = await desk.run(['run', 'hello'], [{ repeat: 'system' }]);
+  const { text } = await desk.run(
+    ['run', 'forget it'],
+    [remember({ fact: '', name: NAME }), { repeat: 'results' }],
+  );
+
+  expect(known).not.toContain(FACT);
+  expect(text).toContain('remember not found');
+  await expect(readProjectMemory(desk)).resolves.toContain(FACT);
 });

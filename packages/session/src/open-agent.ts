@@ -19,7 +19,8 @@ export interface AgentParts {
   readonly record: JobRecord;
 }
 
-export interface OpenedAgent extends OpenedPi, Pick<AgentTools, 'memories' | 'readers'> {
+export interface OpenedAgent
+  extends OpenedPi, Pick<AgentTools, 'memories' | 'outside' | 'readers'> {
   readonly desk: DecisionDesk;
   readonly findings: Findings;
   /** The agents that the project describes. */
@@ -33,15 +34,10 @@ export interface OpenedAgent extends OpenedPi, Pick<AgentTools, 'memories' | 're
  * agents that watch it start here too.
  */
 export async function openAgent(
-  {
-    home,
-    mayGoOn,
-    onRecipe,
-    permission,
-    providers,
-  }: Pick<OpenSessionOptions, 'home' | 'mayGoOn' | 'onRecipe' | 'permission' | 'providers'>,
+  options: OpenSessionOptions,
   { found, onEvent, place, record }: AgentParts,
 ): Promise<OpenedAgent> {
+  const { abilities, home, mayGoOn, memory, onRecipe, permission, providers } = options;
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
@@ -55,9 +51,11 @@ export async function openAgent(
     repo: place.ownFolder,
   };
   const writer = { ...own, place, record, sessionId: row.id };
-  const { memories, readers, tools } = createAgentTools(writer, {
+  const { memories, outside, readers, tools } = createAgentTools(writer, {
+    abilities,
     decisions,
     findings,
+    memory,
     saveRoom: async (rules, signal) => file.saveRoom(rules, signal),
   });
   const { pi, route } = await openPi({
@@ -86,6 +84,7 @@ export async function openAgent(
     findings,
     jobs,
     memories,
+    outside,
     pi,
     readers,
     route,

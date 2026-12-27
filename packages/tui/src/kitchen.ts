@@ -20,7 +20,7 @@ import {
   paintSheet,
 } from './toppings.ts';
 
-export type Ingredient = 'broth' | 'egg' | 'noodles';
+export type Ingredient = 'broth' | 'egg' | 'noodles' | 'toppings';
 
 const SECOND = 1000;
 const LONG_AGO = -1000;
@@ -162,7 +162,8 @@ export class Kitchen extends Renderable {
     paintInside(pot, fillOf(broth));
     paintSheet(pot, rest);
     paintNoodles(pot, this.#age('noodles'), now);
-    paintOnions(pot, rest);
+    // Without this step, they fall while the bowl cooks.
+    paintOnions(pot, this.#age('toppings') ?? rest);
     paintEgg(pot, this.#age('egg'));
     paintCake(pot, rest);
     paintPour(pot, broth);

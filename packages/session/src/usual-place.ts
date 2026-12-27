@@ -12,6 +12,8 @@ export interface UsualPlace {
   readonly place: string;
   /** The developer chose it. Otherwise the recipe decides. */
   readonly isChosen: boolean;
+  /** Where a session starts when the recipe decides. */
+  readonly byRecipe: string;
 }
 
 /**
@@ -24,11 +26,9 @@ export async function findUsualPlace(home: string, repo: string): Promise<UsualP
   await mkdir(home, { mode: 0o700, recursive: true });
   using record = await openRecord(home);
   const chosen = record.findPlace(project);
-  if (chosen !== null) {
-    return { isChosen: true, place: chosen };
-  }
   await noteRecipe(record, project);
-  return { isChosen: false, place: record.hadRecipe(project) ? 'local' : NO_SANDBOX };
+  const byRecipe = record.hadRecipe(project) ? 'local' : NO_SANDBOX;
+  return { byRecipe, isChosen: chosen !== null, place: chosen ?? byRecipe };
 }
 
 /** Null lets the recipe decide again. */

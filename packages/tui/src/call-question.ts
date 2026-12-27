@@ -7,6 +7,8 @@ import type { WaitingQuestion } from './waiting-question.ts';
 const HEX = 16;
 const NAMES = {
   bash: { target: 'Command', title: 'Run this command?', yes: 'runs it' },
+  browser: { target: 'Steps', title: 'Do this in the browser?', yes: 'does it' },
+  computer: { target: 'Steps', title: 'Do this in your programs?', yes: 'does it' },
   edit: { target: 'File', title: 'Change this file?', yes: 'changes it' },
   write: { target: 'File', title: 'Write this file?', yes: 'writes it' },
 } as const;

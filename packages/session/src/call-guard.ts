@@ -3,6 +3,7 @@ import type { CallQuestion, Mode } from '@udon/events';
 import { z } from 'zod';
 
 import { createAutoMode, isHarmless } from './auto-mode.ts';
+import { describeOutside } from './outside-call.ts';
 import { waitBeforeCalls } from './wait-before-calls.ts';
 
 /** Who decides about the steps of an agent. */
@@ -86,7 +87,7 @@ function askFirst(pi: ExtensionAPI, { ask, readMode }: Permission): void {
 /** Gives nothing for a tool that only reads, or that changes only what belongs to Udon. */
 function describeCall(tool: string, input: unknown): CallQuestion | undefined {
   if (tool !== 'bash' && tool !== 'edit' && tool !== 'write') {
-    return undefined;
+    return describeOutside(tool, input);
   }
   const { data } = CALLS[tool].safeParse(input);
   // The developer sees all of a call that has another form.

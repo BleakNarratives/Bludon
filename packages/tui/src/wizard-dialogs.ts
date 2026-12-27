@@ -49,16 +49,21 @@ export class WizardDialogs {
     return id;
   }
 
-  /** Asks for the key of an account until the place takes it. Gives false when the developer goes back. */
+  /** Asks for the key of a place where a session can work. */
   public async connectPlace({ id, name }: KnownPlace): Promise<boolean> {
+    return this.askKey(name, async (key) => this.#options.backend.connectPlace(id, key));
+  }
+
+  /** Asks for a key until `save` takes it. Gives false when the developer goes back. */
+  public async askKey(title: string, save: (key: string) => Promise<void>): Promise<boolean> {
     const back = new AbortController();
-    const dialog = this.#ask(name, () => {
+    const dialog = this.#ask(title, () => {
       back.abort();
     });
     while (!back.signal.aborted) {
       try {
         const key = await dialog.ask({ isSecret: true, message: 'Your key' });
-        await this.#options.backend.connectPlace(id, key.trim());
+        await save(key.trim());
         return !back.signal.aborted;
       } catch (error) {
         this.#tell(dialog, error);

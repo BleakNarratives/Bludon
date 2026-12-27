@@ -48,8 +48,12 @@ export async function init({ model, yes }: InitOptions): Promise<void> {
   }
   const repo = await realpath(process.cwd());
   const wizard = await createWizardBackend(findHome(), repo, { isAgain: true, model });
-  const levels = await wizard.suggestLevels();
-  const choices = { levels, place: wizard.place };
+  const [levels, questions] = await Promise.all([
+    wizard.suggestLevels(),
+    wizard.listToppings(wizard.place),
+  ]);
+  const toppings = Object.fromEntries(questions.map(({ chosen, id }) => [id, chosen]));
+  const choices = { levels, place: wizard.place, toppings };
   const files = await wizard.preview(choices);
   await wizard.save(choices);
   const lines = [

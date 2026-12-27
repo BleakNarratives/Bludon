@@ -19,6 +19,8 @@
         "@clack/prompts": "1.9.0",
         "@commander-js/extra-typings": "15.1.0",
         "@modelcontextprotocol/sdk": "1.32.3",
+        "@udon/browser-local": "workspace:*",
+        "@udon/computer-cua-driver": "workspace:*",
         "@udon/config": "workspace:*",
         "@udon/events": "workspace:*",
         "@udon/model-claude-subscription": "workspace:*",
@@ -26,6 +28,7 @@
         "@udon/provider-api": "workspace:*",
         "@udon/sandbox-local": "workspace:*",
         "@udon/sandbox-sail": "workspace:*",
+        "@udon/search-exa": "workspace:*",
         "@udon/session": "workspace:*",
         "@udon/session-host": "workspace:*",
         "@udon/tui": "workspace:*",
@@ -176,6 +179,26 @@
         "@types/bun": "catalog:",
       },
     },
+    "providers/browser/local": {
+      "name": "@udon/browser-local",
+      "version": "0.0.0",
+      "dependencies": {
+        "@udon/provider-api": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
+    "providers/computer/cua-driver": {
+      "name": "@udon/computer-cua-driver",
+      "version": "0.0.0",
+      "dependencies": {
+        "@udon/provider-api": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "providers/model/claude-subscription": {
       "name": "@udon/model-claude-subscription",
       "version": "0.0.0",
@@ -224,6 +247,17 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@udon/provider-tests": "workspace:*",
+      },
+    },
+    "providers/search/exa": {
+      "name": "@udon/search-exa",
+      "version": "0.0.0",
+      "dependencies": {
+        "@udon/provider-api": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
       },
     },
   },
@@ -418,9 +452,13 @@
 
     "@types/retry": ["@types/retry@0.12.0", "", {}, "sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA=="],
 
+    "@udon/browser-local": ["@udon/browser-local@workspace:providers/browser/local"],
+
     "@udon/cli": ["@udon/cli@workspace:apps/cli"],
 
     "@udon/command-runner": ["@udon/command-runner@workspace:packages/command-runner"],
+
+    "@udon/computer-cua-driver": ["@udon/computer-cua-driver@workspace:providers/computer/cua-driver"],
 
     "@udon/config": ["@udon/config@workspace:packages/config"],
 
@@ -441,6 +479,8 @@
     "@udon/sandbox-local": ["@udon/sandbox-local@workspace:providers/sandbox/local"],
 
     "@udon/sandbox-sail": ["@udon/sandbox-sail@workspace:providers/sandbox/sail"],
+
+    "@udon/search-exa": ["@udon/search-exa@workspace:providers/search/exa"],
 
     "@udon/session": ["@udon/session@workspace:packages/session"],
 

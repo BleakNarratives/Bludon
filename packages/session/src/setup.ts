@@ -1,4 +1,4 @@
-import { findJobsFile, NEW_PROJECT_CONFIG } from '@udon/config';
+import { findJobsFile } from '@udon/config';
 import { openRecord } from '@udon/workspace';
 
 /** The order for an agent in a project without a recipe. The project and the tool say the rest. */
@@ -44,14 +44,27 @@ Rules:
 
 At the end, say in a few lines what the recipe does, what it leaves out and what the developer must know.`;
 
-/** Writes the first `.udon/config.yaml` of a project. One that is there already stays. */
-export async function createProjectFile(home: string, project: string): Promise<void> {
-  const place = await findJobsFile(project);
-  if (await Bun.file(place).exists()) {
+/** The text of `.udon/config.yaml`. Empty when there is no file. */
+export async function readProjectFile(project: string): Promise<string> {
+  const file = Bun.file(await findJobsFile(project));
+  return (await file.exists()) ? file.text() : '';
+}
+
+/** Writes what `change` makes of `.udon/config.yaml`. The developer has said yes to it. */
+export async function changeProjectFile(
+  home: string,
+  project: string,
+  change: (before: string) => string,
+): Promise<void> {
+  const before = await readProjectFile(project);
+  const text = change(before);
+  if (text === before) {
     return;
   }
-  await Bun.write(place, NEW_PROJECT_CONFIG);
+  await Bun.write(await findJobsFile(project), text);
   using record = await openRecord(home);
-  // The developer said yes to this text, so the next change shows only what is new.
-  record.trustJobs(project, NEW_PROJECT_CONFIG);
+  // The yes was for the change, so it does not count for jobs that nobody has allowed yet.
+  if (before === '' || record.trustedJobs(project) === before) {
+    record.trustJobs(project, text);
+  }
 }
