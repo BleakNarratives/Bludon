@@ -42,6 +42,8 @@ export interface PiOptions {
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
   /** Missing where a sandbox holds the commands. */
   readonly permission?: Permission | undefined;
+  /** What earlier sessions learned. Missing for an agent with one small task. */
+  readonly memory?: string;
   /** Other models that the session needs later, for the jobs of a flow. */
   readonly later?: readonly string[];
 }
@@ -163,6 +165,7 @@ async function loadResources(
   {
     folder,
     guard,
+    memory = '',
     onEvent,
     piHome,
     repo,
@@ -173,6 +176,7 @@ async function loadResources(
     // Skills are text, like AGENTS.md, so the agent may read those of the repository.
     additionalSkillPaths: [path.join(repo, '.agents', 'skills')],
     agentDir: piHome,
+    ...(memory !== '' && { appendSystemPrompt: [memory] }),
     cwd: repo,
     extensionFactories: [...factories, watchLimits(onEvent), guard.watch],
     // The repository must not add code to Udon through its own `.pi` folder.

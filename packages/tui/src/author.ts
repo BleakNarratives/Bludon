@@ -1,10 +1,9 @@
-import { clean } from '@udon/events';
+import { clean, GUEST_MARK } from '@udon/events';
 
 const MAX_NAME = 30;
-const START = '[An agent that uses this screen wrote this, not the developer.';
 /** A message from before 2026-12-27 has no name. */
 const SIGNATURE = new RegExp(
-  `\\n\\n${RegExp.escape(START)}(?: Its name: (?<name>[\\w .-]{1,${MAX_NAME}}))?\\]$`,
+  `\\n\\n${RegExp.escape(GUEST_MARK)}(?: Its name: (?<name>[\\w .-]{1,${MAX_NAME}}))?\\]$`,
   'u',
 );
 const NAMELESS = 'agent';
@@ -16,7 +15,7 @@ export function signAsGuest(message: string, name: string): string {
     .replaceAll(/[^\w .-]/gu, '')
     .slice(0, MAX_NAME)
     .trim();
-  return `${message}\n\n${START} Its name: ${known === '' ? NAMELESS : known}]`;
+  return `${message}\n\n${GUEST_MARK} Its name: ${known === '' ? NAMELESS : known}]`;
 }
 
 /** Takes the signature off, because the screen shows the author above the message. */

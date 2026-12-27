@@ -22,8 +22,8 @@ const answerStep = z.union([
     thinking: z.string().optional(),
     tokensPerSecond: z.number().optional(),
   }),
-  /** Answers with every message or every tool result so far, so a test sees what reached the model. */
-  z.strictObject({ repeat: z.enum(['account', 'messages', 'results']) }),
+  /** Answers with the instructions, or with every message or tool result so far, so a test sees what reached the model. */
+  z.strictObject({ repeat: z.enum(['account', 'messages', 'results', 'system']) }),
   z.strictObject({
     /** More calls in the same answer. */
     also: z.array(call).optional(),
@@ -144,18 +144,21 @@ function answer(step: z.infer<typeof answerStep>, messages: readonly Message[]):
   return fauxAssistantMessage([...thoughts, fauxText(text)]);
 }
 
-function repeat(messages: readonly Message[], what: 'account' | 'messages' | 'results'): string {
+type Repeated = 'account' | 'messages' | 'results' | 'system';
+
+function repeat(messages: readonly Message[], what: Repeated): string {
   if (what === 'account') {
     return `account ${accounts.current()}`;
   }
-  const role = what === 'messages' ? 'user' : 'toolResult';
-  return messages
-    .filter((message) => message.role === 'user' || message.role === 'toolResult')
-    .filter((message) => message.role === role)
-    .flatMap(({ content }) =>
-      typeof content === 'string'
-        ? [content]
-        : content.filter((part) => part.type === 'text').map((part) => part.text),
-    )
-    .join('\n');
+  const roles = { messages: 'user', results: 'toolResult', system: 'system' } as const;
+  const chosen = messages.filter(({ role }) => role === roles[what]);
+  return chosen.flatMap((message) => readTexts(message)).join('\n');
+}
+
+function readTexts(message: Message): readonly (string | null)[] {
+  const { content } = message;
+  const sections = message.role === 'system' ? Object.values(message.sections ?? {}) : [];
+  return typeof content === 'string'
+    ? [content, ...sections]
+    : [...content.map((part) => (part.type === 'text' ? part.text : '')), ...sections];
 }

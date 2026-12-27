@@ -14,6 +14,7 @@
     "@udon/config": "workspace:*",
     "@udon/environment": "workspace:*",
     "@udon/events": "workspace:*",
+    "@udon/memory": "workspace:*",
     "@udon/provider-api": "workspace:*",
     "@udon/workspace": "workspace:*",
     "p-limit": "7.3.3",

@@ -12,7 +12,8 @@ const MAX_LINES = 40;
 const STOPPED = 'Udon closed before the change was done. Nothing changed.';
 const ABOUT_TESTS = /\b(?:skip|test)/iu;
 
-export type NewDecision = Pick<Decision, 'basis' | 'proof' | 'reason' | 'title' | 'ways'>;
+export type NewDecision = Partial<Pick<Decision, 'lines'>> &
+  Pick<Decision, 'basis' | 'memory' | 'proof' | 'reason' | 'title' | 'ways'>;
 
 export interface Change {
   /** The decisions that it carries out, as the agent named them. */
@@ -74,12 +75,12 @@ export class Decisions {
     this.#all = [
       ...this.#all,
       {
+        lines: [],
         ...decision,
         agentKnows: true,
         at: 0,
         files: [],
         id,
-        lines: [],
         news: '',
         state: 'open',
       },
@@ -154,6 +155,15 @@ export class Decisions {
         state: 'yours',
         ways,
       };
+    });
+    this.#tell();
+  }
+
+  /** The developer chose what stays in the memory. No file of the project changed. */
+  public finishMemory(id: string, way: string, result: Pick<Decision, 'lines' | 'memory'>): void {
+    this.#update([id], (one) => {
+      const ways = one.ways.includes(way) ? one.ways : [...one.ways, way];
+      return { ...one, ...result, at: ways.indexOf(way), news: '', state: 'yours', ways };
     });
     this.#tell();
   }

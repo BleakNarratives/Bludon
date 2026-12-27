@@ -14,6 +14,8 @@ const VERBS = new Map<string, Verbs>([
   [OWN_COMMAND, { done: 'you ran', live: 'runs' }],
   ['bash', { done: 'ran', live: 'runs' }],
   ['edit', { done: 'changed', live: 'changes' }],
+  ['recall', { done: 'looked up a memory', live: 'looks up a memory' }],
+  ['remember', { done: 'noted for later', live: 'notes for later' }],
   ['read', { done: 'read', live: 'reads' }],
   ['write', { done: 'wrote', live: 'writes' }],
 ]);

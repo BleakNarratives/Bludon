@@ -16,3 +16,10 @@ export interface Picture {
   /** What waits for the developer, and the guest cannot do. */
   readonly refuses: string | undefined;
 }
+
+/** Stands at the end of each message that a guest wrote. */
+export const GUEST_MARK = '[An agent that uses this screen wrote this, not the developer.';
+
+export function isFromGuest(message: string): boolean {
+  return message.includes(GUEST_MARK);
+}

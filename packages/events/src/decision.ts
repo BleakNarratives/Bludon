@@ -5,12 +5,23 @@ export const decision = z.strictObject({
   agentKnows: z.boolean(),
   /** The place in `ways` of the way that the work goes now. */
   at: z.number(),
-  /** `unsaid` is a choice that the agent did not name. `read` stands in a file, and `tried` has a result. */
-  basis: z.enum(['guess', 'read', 'tried', 'unsaid']),
+  /**
+   * `unsaid` is a choice that the agent did not name. `read` stands in a file, `said` in a message
+   * of the developer, and `tried` has a result.
+   */
+  basis: z.enum(['guess', 'read', 'said', 'tried', 'unsaid']),
   files: z.array(z.string()),
   id: z.string(),
   /** Lines of the change, for example `+12 text`. A long change is cut. */
   lines: z.array(z.string()),
+  /** Only for a memory. `texts` has the file for each way, and an empty text is no file. */
+  memory: z
+    .strictObject({
+      name: z.string(),
+      scope: z.enum(['personal', 'project']),
+      texts: z.array(z.string()),
+    })
+    .optional(),
   /** What happens now, or what the developer must know after a change. Empty when there is nothing. */
   news: z.string(),
   /** What the decision stands on: a command, a line of a file, or a line of the change. Empty for a guess. */

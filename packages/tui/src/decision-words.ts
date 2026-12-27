@@ -6,12 +6,19 @@ import type { Role } from './theme.ts';
 export const BASES = {
   guess: { role: 'works', text: 'a guess' },
   read: { role: 'info', text: 'a file says it' },
+  said: { role: 'ok', text: 'you said it' },
   tried: { role: 'ok', text: 'the agent tried it' },
   unsaid: { role: 'asks', text: 'the agent did not say it' },
 } as const satisfies Record<Decision['basis'], { role: Role; text: string }>;
 
 /** The first one needs a look most. */
-const ORDER = ['unsaid', 'guess', 'read', 'tried'] as const satisfies readonly Decision['basis'][];
+const ORDER = [
+  'unsaid',
+  'guess',
+  'read',
+  'said',
+  'tried',
+] as const satisfies readonly Decision['basis'][];
 
 /** Puts first what the developer should read first. */
 export function sortDecisions(decisions: readonly Decision[]): readonly Decision[] {

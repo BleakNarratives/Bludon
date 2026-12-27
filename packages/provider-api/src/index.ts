@@ -1,3 +1,4 @@
+export type { MemoryChange, MemoryStore } from './memory.ts';
 export type { ModelAccounts, ModelExtensions, ModelProvider } from './model.ts';
 export type {
   CommandRequest,

@@ -28,7 +28,7 @@ export interface SessionParts extends OpenedAgent {
 
 /** Makes the session that a screen uses from the parts that `openSession` opened. */
 export function createSession(parts: SessionParts): UdonSession {
-  const { desk, onEvent, pi, place, record, resources, row } = parts;
+  const { desk, memories, onEvent, pi, place, record, resources, row } = parts;
   let { isNew } = parts;
   const helpers = openHelpers(pi, { ...parts, cleanCheck: place.cleanCheck });
   resources.defer(helpers.close);
@@ -67,6 +67,14 @@ export function createSession(parts: SessionParts): UdonSession {
     runCommand: async (command) => {
       start();
       await runOwnCommand({ onEvent, pi, place, record, sessionId: row.id }, command);
+    },
+    send: async (message) => {
+      memories.hear(message);
+      return work.calls.send(message);
+    },
+    steer: (message) => {
+      memories.hear(message);
+      return work.calls.steer(message);
     },
     [Symbol.asyncDispose]: async () => resources.disposeAsync(),
   };

@@ -144,7 +144,7 @@ The look:
 
 These come from the old plan. The user approved them on 2026-12-22.
 
-- Memory: Udon remembers across sessions. The proposed shape is below.
+- Memory: Udon remembers across sessions. Built on 2026-12-27, see "Memory".
 - Rules: each rule informs, warns or blocks. The developer can waive a rule once, with a reason. Udon records the waiver.
 - Budget: each agent has a spending limit, and Udon tracks its tokens.
 - Evidence: QA shows a test and a screenshot, log or recording for each requirement.
@@ -184,7 +184,7 @@ These come from the old plan. The user approved them on 2026-12-22.
 - Ask first: new service, database, paid tool, out-of-scope work. Do and list: sub-feature, behaviour, small package.
 - An out-of-scope part stops and asks. The other parts continue.
 - Memory, first version:
-  - Two scopes: project memory in the repository, shared with the team through git, and personal memory on the developer's computer.
+  - Two scopes: project memory and personal memory. Both stay on the developer's computer, and go to the cloud later.
   - Plain Markdown files. No database and no vector search.
   - It holds decisions with their reasons, answers to the decision list ("keep", "undo"), corrections and project facts. It does not hold the chat history.
   - Subagents propose a memory. Only the main agent writes it. The decision list shows each new memory, and the developer can undo it.
@@ -261,18 +261,17 @@ udon/
 - Only `apps/cli` knows which providers exist. It loads the ones that the config names.
 - Pi already covers model providers. A model package exists only for what Pi does not have, such as the Claude subscription.
 - MCP covers company tools, and the config lists language servers. Neither needs a package per tool.
-- Memory starts with Markdown files inside `packages/memory`. The storage moves to `providers/` when a second storage exists.
+- Memory starts with Markdown files inside `packages/memory`, behind the contract `MemoryStore` of `provider-api`. The storage moves to `providers/` when a second storage exists.
 
 A project that uses Udon gets:
 
 ```text
 .udon/
   config.yaml                 agents, workflow, rules, advisors (git)
-  memory/                     project memory (git)
   runs/                       state and outputs of each run (git ignores it)
 ~/.config/udon/
   config.yaml                 personal model map and sandbox choice
-  memory/                     personal memory
+  memory/                     personal memory, and the memory of each project
 ```
 
 Commands, all present in Bun 1.5.0:
@@ -1366,7 +1365,6 @@ What follows from it. The user approved these four rules on 2026-12-25:
 Not there yet:
 
 - The later work that builds on a decision.
-- An answer in own words that becomes a memory.
 - Unsaid choices of a session without a screen, because it closes at the end of its work.
 
 Still to find out:
@@ -2344,6 +2342,30 @@ The tests of the original fix passed on the result. Before the fix, one of them 
 Later jobs work the same way. The tasks and their code stay out of this repository, because it becomes public.
 
 A closed terminal does not stop the work any more, see "Work in the background".
+
+## Memory
+
+Built on 2026-12-27. The user wants to be able to move it to the cloud later.
+
+- A memory is one Markdown file: a name, one sentence with the fact, and details when the sentence is not enough.
+- All memories stay on the computer, in `~/.config/udon/memory`: `personal` counts in every project, and `projects/<name>-<id>` in one. The user decided this on 2026-12-27. A memory in the repository would be public with it, also after somebody deletes it.
+- The id comes from the path of the project. So a session in a sandbox or in a copy has the same memories, and a project that moves to another folder starts without them until somebody renames the folder of the memories.
+- The agent sees all facts from the start of a session, at most 100 of each kind. It reads details with the tool `recall`. A new memory counts from the next session, because a change of the instructions makes the model read the whole conversation again.
+- The agent keeps something with the tool `remember`. When the fact is word for word what the developer wrote in this session, and has no details, Udon saves at once. All else waits for a yes, also to forget something. So a file or a web page cannot put a memory into later sessions through this tool.
+- A quote next to the fact is not enough: the first version took one, and an agent could then save anything next to harmless words of the developer. An agent can still cut a sentence of the developer in a wrong place. The words of a guest on a shared screen do not count. The list of decisions shows every new memory. There the developer takes it back, says yes, or writes it in their own words.
+- In a sandbox, no other tool of the agent reaches these files. Without a sandbox, a command can write there, like everywhere on the computer.
+- `@secretlint/core` looks for keys and tokens of known forms, and Udon also knows the secrets of the recipe. A password without a known form stays unseen, so the tool tells the agent to leave it out.
+- The jobs of a flow get the memories too. The agents of a room and the readers do not. Their tasks stay small, and the lead tells them what they need.
+
+**For the cloud.** `MemoryStore` has three calls: list the names, read a text, and replace a text only when it is still the one that the writer knows. Two computers then cannot overwrite each other. The tools and the list of decisions know only this contract, and `openStores` is the one place that chooses a store. Still open for that day: an account, how two computers know that they have the same project, work without a network, and encryption.
+
+**A memory of the company.** The user wants workspaces later, with a memory that a whole company shares. It is a third kind next to the project and the person, with a store of its own behind the same contract. Still open: who may write and who says yes, because one wrong memory then reaches everybody; which kind counts more when two say different things; and that an agent looks for what it needs, because a company has more than 100 facts. "The company brain" under "Later, from the old plan" is the next step after it, with sources such as Slack.
+
+**Why not a plugin.** Looked at on 2026-12-27: `@fenlyin/pi-memory` came closest, with Markdown files for the project and the person. It takes the folder of the agent as a folder of this computer, which is wrong in a sandbox, it looks for no secrets, and nobody is asked before it saves. Others need a database, Python, or a model call after each turn.
+
+**First trial.** Claude Haiku 5.5, three sessions in a tiny project, 26 s. It put "use bun test, npm is broken here" into the project and "short answers" into the personal memory, both with the right words. The next session used `bun test`, and saved nothing more during normal work. Its answer was still not short.
+
+Not there yet: a list of all memories on the screen (until then, ask the agent or open the folder), and a hint when a memory is old.
 
 ## How we measure Udon
 

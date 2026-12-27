@@ -4,16 +4,21 @@ import type { UdonEvent } from '@udon/events';
 import { changeInCopy } from './decision-agent.ts';
 import type { AgentOptions } from './decision-agent.ts';
 import type { Decisions } from './decisions.ts';
+import type { Memories } from './memories.ts';
 import type { UdonSession } from './options.ts';
 import { findUnsaid } from './unsaid.ts';
 
 const STOPPED = 'Stopped. Nothing changed.';
 
+export interface DeskOptions extends AgentOptions {
+  readonly memories: Memories;
+}
+
 /** Shows the decisions of a session to the developer, and carries out the answers. */
 export class DecisionDesk {
   readonly #pi: AgentSession;
   readonly #decisions: Decisions;
-  readonly #options: AgentOptions;
+  readonly #options: DeskOptions;
   readonly #closing = new AbortController();
   #changing = new AbortController();
   /** One change at a time, because the next one starts with the files of the last one. */
@@ -22,7 +27,7 @@ export class DecisionDesk {
   /** The first message of the turn. */
   #start = 0;
 
-  public constructor(pi: AgentSession, decisions: Decisions, options: AgentOptions) {
+  public constructor(pi: AgentSession, decisions: Decisions, options: DeskOptions) {
     this.#pi = pi;
     this.#decisions = decisions;
     this.#options = options;
@@ -94,6 +99,11 @@ export class DecisionDesk {
       return;
     }
     try {
+      if (decision.memory !== undefined) {
+        const chosen = await this.#options.memories.choose(decision, way);
+        this.#decisions.finishMemory(id, way, chosen);
+        return;
+      }
       const changed = await changeInCopy(this.#options, {
         decision,
         messages: this.#pi.messages,

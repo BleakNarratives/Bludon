@@ -3,6 +3,8 @@ import type { ToolOptions } from './commands.ts';
 import { addDecisions } from './decision-tool.ts';
 import type { Decisions } from './decisions.ts';
 import type { Findings } from './findings.ts';
+import { Memories } from './memories.ts';
+import { createMemoryTools } from './memory-tools.ts';
 import type { PiOptions } from './pi.ts';
 import { Readers } from './readers.ts';
 import { createRoomRulesTool } from './room-setup.ts';
@@ -26,6 +28,8 @@ export interface AgentDesk {
 }
 
 export interface AgentTools {
+  /** What stays for later sessions. */
+  readonly memories: Memories;
   /** The cheap agents that look something up for the agent. */
   readonly readers: Readers;
   readonly tools: ReturnType<typeof addDecisions>;
@@ -36,6 +40,7 @@ export function createAgentTools(
   work: WriterWork,
   { decisions, findings, saveRoom }: AgentDesk,
 ): AgentTools {
+  const memories = new Memories({ ...work, decisions });
   const readers = new Readers(work);
   const tools = [
     ...addDecisions(createTools(work), decisions, work.place),
@@ -43,6 +48,7 @@ export function createAgentTools(
     readers.tool,
     createSearchTool(work.place, MAX_SEARCH_CHARS),
     createRoomRulesTool(saveRoom),
+    ...createMemoryTools(memories),
   ];
-  return { readers, tools };
+  return { memories, readers, tools };
 }

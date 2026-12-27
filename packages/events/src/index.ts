@@ -5,6 +5,7 @@ import { decision } from './decision.ts';
 import { flow } from './flow.ts';
 import { partNews, room } from './room.ts';
 
+export { GUEST_MARK, isFromGuest } from './guest.ts';
 export type { GuestStep, Picture } from './guest.ts';
 export { OWN_COMMAND } from './own-command.ts';
 export { MODES } from './permission.ts';
@@ -20,7 +21,7 @@ export type { PartNews, Piece, Room, RoomCheck, RoomFinding, RoomPart } from './
 export { WorkLeftError } from './work-left.ts';
 
 /** The version of the event stream. A reader refuses a version that it does not know. */
-export const STREAM_VERSION = 18;
+export const STREAM_VERSION = 19;
 
 /** What the session has used so far, over all its turns. */
 const usage = z.strictObject({
