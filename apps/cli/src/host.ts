@@ -5,6 +5,7 @@ import { hostSession } from '@udon/session-host';
 
 import { findAbilities } from './abilities.ts';
 import { findHome, listSandboxes, nameUdon, PLUGINS } from './home.ts';
+import { notify } from './notify.ts';
 
 /** Runs the engine of one session in this process, which belongs to no terminal. */
 export async function host(id: string): Promise<void> {
@@ -15,6 +16,9 @@ export async function host(id: string): Promise<void> {
   await hostSession({
     home,
     limits: { atOnce: background['at-once'], minutes: background.minutes },
+    onNotice: (state, title) => {
+      void notify(home, id, { state, title });
+    },
     open: async (wanted, hooks) =>
       openSession({
         ...wanted,

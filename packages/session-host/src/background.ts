@@ -1,5 +1,5 @@
 import { describePause } from '@udon/events';
-import type { Outcome, UdonEvent } from '@udon/events';
+import type { NoticeState, Outcome, UdonEvent } from '@udon/events';
 import type { UdonSession } from '@udon/session';
 
 const RETRY_MS = 250;
@@ -12,18 +12,27 @@ export interface BackgroundLimits {
   readonly minutes: number;
 }
 
+export interface BackgroundEvents {
+  readonly onLimit: () => void;
+  /** Nobody looks, and the session needs the developer or is done. */
+  readonly onNotice: (state: NoticeState) => void;
+}
+
 /** Holds the limits of one session while it has no screen. */
 export class Background {
   readonly #limits: BackgroundLimits;
-  readonly #onLimit: () => void;
+  readonly #events: BackgroundEvents;
+  #session: UdonSession | undefined;
   /** Settles when the agent may take its next step. Missing while a screen is there. */
   #turn: PromiseWithResolvers<boolean> | undefined;
   #place: Disposable | undefined;
   #timer: Timer | undefined;
+  /** The search for a place that counts now. An older one ends. */
+  #search: object | undefined;
 
-  public constructor(limits: BackgroundLimits, onLimit: () => void) {
+  public constructor(limits: BackgroundLimits, events: BackgroundEvents) {
     this.#limits = limits;
-    this.#onLimit = onLimit;
+    this.#events = events;
   }
 
   /** Too many others work now, so the agent waits before its next step. */
@@ -34,19 +43,45 @@ export class Background {
   /** The screen went. */
   public start(session: UdonSession): void {
     if (this.#turn === undefined) {
-      const turn = Promise.withResolvers<boolean>();
-      this.#turn = turn;
-      void this.#takePlace(session, turn);
+      this.#session = session;
+      this.#turn = Promise.withResolvers<boolean>();
+      void this.#takePlace(session);
+    }
+  }
+
+  /** The agent waits for the developer, so another session gets the place, and no time counts. */
+  public rest(): void {
+    if (this.#search !== undefined) {
+      this.#events.onNotice('blocked');
+    }
+    if (this.#place !== undefined) {
+      this.#turn = Promise.withResolvers<boolean>();
+    }
+    this.#giveBack();
+  }
+
+  /** The developer answered. */
+  public wake(): void {
+    if (this.#turn !== undefined && this.#search === undefined && this.#session !== undefined) {
+      void this.#takePlace(this.#session);
     }
   }
 
   /** A screen came, or the session closes. Then the step that waits does not happen. */
   public stop(goesOn: boolean): void {
-    clearTimeout(this.#timer);
-    this.#place?.[Symbol.dispose]();
-    this.#place = undefined;
+    this.#giveBack();
     this.#turn?.resolve(goesOn);
     this.#turn = undefined;
+  }
+
+  /** The work ended, and no message waits. The developer knows of a stop, because they wanted it. */
+  public end(outcome: Outcome, events: readonly UdonEvent[]): void {
+    this.stop(false);
+    if (outcome === 'done') {
+      this.#events.onNotice(describePause(events) === undefined ? 'done' : 'blocked');
+    } else if (outcome === 'failed') {
+      this.#events.onNotice('error');
+    }
   }
 
   /** The agent asks before each step. Gives false when the step must not happen. */
@@ -54,12 +89,24 @@ export class Background {
     return this.#turn?.promise ?? true;
   }
 
-  async #takePlace(session: UdonSession, turn: PromiseWithResolvers<boolean>): Promise<void> {
-    while (this.#turn === turn) {
+  #giveBack(): void {
+    clearTimeout(this.#timer);
+    this.#search = undefined;
+    this.#place?.[Symbol.dispose]();
+    this.#place = undefined;
+  }
+
+  async #takePlace(session: UdonSession): Promise<void> {
+    const search = {};
+    this.#search = search;
+    while (this.#search === search) {
       this.#place = session.takeBackgroundPlace(this.#limits.atOnce);
       if (this.#place !== undefined) {
-        this.#timer = setTimeout(this.#onLimit, this.#limits.minutes * MINUTE_MS);
-        turn.resolve(true);
+        this.#timer = setTimeout(() => {
+          this.#events.onNotice('blocked');
+          this.#events.onLimit();
+        }, this.#limits.minutes * MINUTE_MS);
+        this.#turn?.resolve(true);
         return;
       }
       await Bun.sleep(RETRY_MS);

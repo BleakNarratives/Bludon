@@ -304,6 +304,7 @@ udon/
     events/                   the event stream that every screen reads
     provider-api/             one contract per provider kind
     command-runner/           runs and stops commands in a Linux machine, for each sandbox provider
+    cloud-sandbox/            what the companies that rent machines share: key, commands, ports and sleep
     local-programs/           runs and installs programs on this computer, for the providers that need them
     search-service/           asks a web search with the key of the developer, for each search provider
     provider-tests/           what each provider of a kind must do, as tests that the provider runs
@@ -311,6 +312,10 @@ udon/
     sandbox/
       local/
       sail/
+      e2b/
+      daytona/
+      modal/
+      vercel/
     session-host/
       local/
     search/
@@ -350,7 +355,7 @@ udon/
 - `providers/<kind>/<name>` is one package. The kind folder holds no code and no `package.json`.
   The workspace pattern is `providers/*/*`. The package name is `@udon/<kind>-<name>`, for example `@udon/sandbox-sail`.
   `provider-api` has one contract file per kind, with the same name as the kind folder.
-- Providers import only `provider-api`, `command-runner`, `local-programs` and `search-service`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
+- Providers import only `provider-api`, `command-runner`, `cloud-sandbox`, `local-programs` and `search-service`, and `provider-tests` in their tests. No engine package imports a provider or a screen.
 - Each package has one public entry file. Other packages never import its inner files.
 - Packages export TypeScript source, so no package needs its own build step.
 - Do not add a `core`, `shared`, `common` or `utils` package. Put a helper in the package that owns its topic.
@@ -608,6 +613,22 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Tried by hand on real machines: file sync, a session that sleeps and wakes, moves between Sail, the folder and Docker, and a recipe with a saved state. All of it cost less than one cent.
 - Not tried: a large project, and a connection that breaks.
 
+**More companies.** Built on 2026-12-27: E2B, Daytona, Modal and Vercel. The rules are those of Sail: `udon login <name>` saves the key, the files of a project leave only after a yes, and no port is public. None of them was tried with a real account yet.
+
+- `packages/cloud-sandbox` has what they share. An adapter has only the account, the programs and the machine calls.
+- Each connection of a forward is a Python program in the machine, so a database works too.
+- Udon opens a machine again only when it has the mark `app: udon`.
+- A name can lead to something of a stranger. When an account of E2B does not have a template, its name can find a public one. So Udon asks with `getInfo`, which knows only the templates of the account, and starts by id.
+- A session machine sleeps after about 10 minutes without work and stays until it is deleted, so its storage can cost money. A temporary machine ends by itself.
+- E2B and Daytona keep the memory when a machine sleeps. Modal and Vercel keep only the files, so programs end.
+- Longest run: E2B 1 hour (Hobby) or 24 hours (Pro), Daytona 24 hours (Starter), Modal 24 hours, Vercel 45 minutes (Hobby) or 24 hours (Pro).
+- E2B and Vercel make text of the output, so bytes that are no text change.
+- The sleep of Modal uses a part of its API that Modal calls experimental.
+- A token of Vercel uses the usual team of the developer, and this team pays. `<token> team_...` names another one.
+- There is no saved state for a faster start. Copies at E2B and Daytona do not end by themselves, so they could cost money for ever.
+- The tests run only when `UDON_TEST_E2B`, `UDON_TEST_DAYTONA`, `UDON_TEST_MODAL` or `UDON_TEST_VERCEL` names a folder with a key.
+- Cloudflare is not built. Its package runs only inside a Worker, so Udon would have to put a Worker into the account of the developer, and keep it up to date.
+
 **Where the sandbox runs.** The user approved this on 2026-12-23. One option says it all, and the part after `:` picks the kind:
 
 | Value          | Where                                                        |
@@ -619,6 +640,10 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 | `local:folder` | A plain folder. It is no protection                          |
 | `none`         | The folder of the developer itself, without a sandbox        |
 | `sail`         | A virtual machine of Sail, on another computer               |
+| `e2b`          | A virtual machine of E2B, on another computer                |
+| `daytona`      | A virtual machine of Daytona, on another computer            |
+| `modal`        | A machine of Modal, on another computer                      |
+| `vercel`       | A virtual machine of Vercel, on another computer             |
 
 - `local` looks in this order. macOS: Docker, Podman, Apple. Linux: Podman, Docker. Other systems: Docker, Podman. An engine counts only when it runs.
   Apple has the strongest wall. It comes last until it finds names on the network, because without them no package can be installed. The user approved this on 2026-12-23.
@@ -2448,6 +2473,12 @@ Checked in the npm registry on 2026-12-22:
 | `pi-lsp-adapter`                  | 0.2.1   | MIT        |
 | `pi-mcp-adapter`                  | 7.0.1   | MIT        |
 | `@sailresearch/sdk`               | 0.26.0  | Apache-2.0 |
+| `e2b`                             | 2.68.0  | MIT        |
+| `@daytona/sdk`                    | 2.19.0  | Apache-2.0 |
+| `modal`                           | 0.12.1  | Apache-2.0 |
+| `@vercel/sandbox`                 | 3.9.1   | Apache-2.0 |
+
+The four SDKs after Sail make the program 34.5 MB larger. `@vercel/sandbox` 4.0.0 and newer do not load under Bun 1.5.0, because the `undici` of Bun has no `Dispatcher1Wrapper`.
 
 Read in the Pi 1.11.0 docs:
 
@@ -2535,7 +2566,7 @@ The user decided on 2026-12-27 that all of this gets built, and that the video c
 
 1. What a public release needs: a program to download, a way to install tools without Bun, because the executable has no command line of Bun, a new look at the terms of the Claude subscription, a trial with real accounts of Linear and Notion, and the README.
 2. The adapters for sandboxes, web search, browsers and computer use. The user wants all of the best-known ones, and not one of each kind. "Every provider we could add" has the sandboxes.
-   Proposed, not confirmed, for the first round: E2B, Daytona, Modal, Vercel and Cloudflare for sandboxes. Those for web search, browsers and computer use are built, and need a trial with real accounts.
+   The first round is built for all four kinds. It needs a trial with real accounts. Cloudflare is left out: see "More companies".
    Each one passes the same tests of its kind, and we read its source, license and age first.
 3. The small open parts that this file names, such as the work in the background, `udon setup` on the screen, and the list of memories.
 4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.

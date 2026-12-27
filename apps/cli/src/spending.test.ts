@@ -12,6 +12,7 @@ setDefaultTimeout(120_000);
 
 const ENTER = '\r';
 const ESCAPE = '\u001B';
+const CTRL_O = '\u000F';
 const CONTROL_R = '\u0012';
 const QUESTION = 'Your limit is reached. Go on?';
 /** Each token of its answers costs a dollar. */
@@ -77,6 +78,22 @@ test('stops at the limit when nobody can answer', async () => {
   expect(end?.outcome).toBe('failed');
   expect(end?.reason).toContain('your limit is $1.');
   await expect(desk.file('new.txt').exists()).resolves.toBe(false);
+});
+
+test('waits for an answer from the list when the developer is not there', async () => {
+  const desk = await createDesk();
+  await limit(desk, 'dollars: 1');
+  await using list = await desk.open([write('new.txt'), { text: 'All done.' }], ['agents'], {
+    UDON_MODEL: COSTLY,
+  });
+  await list.waitFor('no agents yet');
+  await list.press(`do it${ENTER}`);
+  await list.waitFor('It asks: This session used');
+  await list.press(CTRL_O);
+  await list.waitFor(QUESTION);
+  await list.press(CONTROL_R);
+
+  await expect(list.waitFor('All done.')).resolves.toContain('1 ready');
 });
 
 test('counts what the writers of a fleet use', async () => {

@@ -1,6 +1,8 @@
 import {
   findUsualPlace,
+  forgetMemory,
   listAway,
+  listMemories,
   listSessions,
   readHistory,
   readSessionName,
@@ -8,7 +10,7 @@ import {
   saveUsualPlace,
 } from '@udon/session';
 import type { EarlierSession as FoundSession } from '@udon/session';
-import { connectSession, readStatus } from '@udon/session-host';
+import { answerSession, connectSession, readStatus, stopWork } from '@udon/session-host';
 import type {
   ConnectOptions,
   HostedSession,
@@ -21,6 +23,7 @@ import { createDropReader } from './dropped-files.ts';
 import { chooseSandbox, shorten } from './home.ts';
 import { nameHostCommand } from './host.ts';
 import { createPlaceBackend } from './place-backend.ts';
+import { createSetupBackend } from './setup-backend.ts';
 
 /** Nobody is there to answer, so the answer to each question is no. */
 const NOBODY: ScreenDialogs = {
@@ -48,8 +51,11 @@ export function createSessionBackend(
   { sandbox, signal }: Pick<ConnectOptions, 'signal'> & { readonly sandbox: string | undefined },
 ): Pick<
   Backend,
+  | 'answerAway'
   | 'connectPlace'
+  | 'forgetMemory'
   | 'listAway'
+  | 'listMemories'
   | 'listPlaces'
   | 'listSessions'
   | 'open'
@@ -59,17 +65,23 @@ export function createSessionBackend(
   | 'readUsualPlace'
   | 'renameSession'
   | 'saveUsualPlace'
-> {
+  | 'stopAway'
+> &
+  ReturnType<typeof createSetupBackend> {
   const firsts = new Map<string, string>();
   const connect = createConnect(home, repo, sandbox);
   return {
     ...createPlaceBackend(home),
+    ...createSetupBackend(home, repo, sandbox),
+    answerAway: async (id, questionId, isYes) => answerSession(home, id, { isYes, questionId }),
+    forgetMemory: async (memory) => forgetMemory(home, repo, memory),
     listAway: async () => {
       const found = await listAway(home, firsts);
       const sessions = await Promise.all(found.map(async (session) => describe(home, session)));
       // Somebody looks at the others now.
       return sessions.filter(({ state }) => state !== 'elsewhere' && state !== 'closed');
     },
+    listMemories: async () => listMemories(home, repo),
     listSessions: async () => {
       const sessions = await listSessions(home, repo);
       return Promise.all(sessions.map(async (session) => describe(home, session)));
@@ -90,6 +102,7 @@ export function createSessionBackend(
     },
     renameSession: async (id, name) => renameSession(home, id, name),
     saveUsualPlace: async (place) => saveUsualPlace(home, repo, place),
+    stopAway: async (id) => stopWork(home, id),
   };
 }
 
@@ -143,6 +156,7 @@ async function describe(home: string, session: FoundSession): Promise<EarlierSes
     id,
     isCopy,
     model,
+    question: status?.question,
     sandbox,
     state: isOpen ? nameState(status) : findEnd(session),
     text,
@@ -159,6 +173,9 @@ function nameState(status: SessionStatus | undefined): EarlierSession['state'] {
   if (status === undefined || status.hasScreen) {
     return 'elsewhere';
   }
+  if (status.question !== undefined) {
+    return 'asks';
+  }
   return status.isWaiting ? 'waits' : 'works';
 }
 
@@ -167,7 +184,10 @@ async function answerNo(): Promise<boolean> {
   return false;
 }
 
-function findEnd({ isReady, isStopped }: FoundSession): EarlierSession['state'] {
+function findEnd({ isReady, isStopped, isStoppedByYou }: FoundSession): EarlierSession['state'] {
+  if (isStoppedByYou) {
+    return 'halted';
+  }
   if (isStopped) {
     return 'stopped';
   }

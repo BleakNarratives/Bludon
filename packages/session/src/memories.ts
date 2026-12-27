@@ -2,9 +2,10 @@ import { clean } from '@udon/events';
 import type { Decision } from '@udon/events';
 import { hasSecret, openStores, readMemory, writeMemory } from '@udon/memory';
 import type { MemoryStores, MemoryText } from '@udon/memory';
-import type { MemoryStore } from '@udon/provider-api';
 
 import type { Decisions, NewDecision } from './decisions.ts';
+import { listStore } from './memory-list.ts';
+import type { KnownMemory } from './memory-list.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { OwnWords, removeHidden, toName } from './own-words.ts';
 import { toPlainLine } from './work.ts';
@@ -69,7 +70,7 @@ export class Memories {
     }
     const found = await Promise.all(
       SCOPES.map(async (scope) =>
-        describeFacts(KINDS[scope].title, await listAll(this.#stores[scope])),
+        describeFacts(KINDS[scope].title, await listStore(this.#stores[scope], scope)),
       ),
     );
     const parts = found.filter((text) => text !== '');
@@ -155,22 +156,7 @@ export class Memories {
   }
 }
 
-interface Memory extends MemoryText {
-  readonly name: string;
-}
-
-async function listAll(store: MemoryStore): Promise<readonly Memory[]> {
-  const names = await store.list();
-  const all = await Promise.all(
-    names.map(async (name): Promise<Memory> => {
-      const { details, fact } = readMemory(await store.read(name));
-      return { details, fact, name };
-    }),
-  );
-  return all.filter(({ fact }) => fact !== '');
-}
-
-function describeFacts(title: string, memories: readonly Memory[]): string {
+function describeFacts(title: string, memories: readonly KnownMemory[]): string {
   if (memories.length === 0) {
     return '';
   }

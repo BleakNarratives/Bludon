@@ -1,16 +1,23 @@
 import type { BoxRenderable, KeyEvent } from '@opentui/core';
 
 import { countAgents, createAgentRows } from './agents-rows.ts';
+import { AgentsSteps } from './agents-steps.ts';
+import type { AgentsStepsEvents } from './agents-steps.ts';
 import { AgentsView } from './agents-view.ts';
 import type { EarlierSession } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
 import { isForChat } from './commands.ts';
-import { Deletion } from './deletion.ts';
 import { namePlace } from './labels.ts';
 import type { Panel } from './panel.ts';
 import type { Theme } from './theme.ts';
 
 const REFRESH_MS = 2000;
+
+export interface AgentsPanelOptions {
+  /** What the developer has to know first. Empty when there is nothing. */
+  readonly news: string;
+  readonly onAnswered: AgentsStepsEvents['onAnswered'];
+}
 
 /** The home of the agents that work without a screen: all of them, and a box to start one more. */
 export class AgentsPanel implements Panel {
@@ -18,15 +25,15 @@ export class AgentsPanel implements Panel {
   public readonly ownsKeys = true;
   public readonly isWide = true;
   readonly #host: CommandHost;
+  readonly #steps: AgentsSteps;
   readonly #view: AgentsView;
   readonly #timer: Timer;
-  readonly #deletion: Deletion;
   /** Missing until the first look. */
   #found: readonly EarlierSession[] | undefined;
   /** The tasks whose sessions open now. */
   #starting: readonly string[] = [];
 
-  public constructor(host: CommandHost) {
+  public constructor(host: CommandHost, { news, onAnswered }: AgentsPanelOptions) {
     this.#host = host;
     this.#view = new AgentsView(host, {
       onOpen: (id) => {
@@ -36,9 +43,11 @@ export class AgentsPanel implements Panel {
         void this.#start(task);
       },
     });
-    this.#deletion = new Deletion(host, {
-      onDeleted: async () => this.refresh(),
+    this.#steps = new AgentsSteps(host, {
+      onAnswered,
+      onChanged: async () => this.refresh(),
       tell: (text) => {
+        // The developer can have gone by now.
         if (!this.#view.isClosed) {
           this.#view.tell(text);
         }
@@ -49,6 +58,7 @@ export class AgentsPanel implements Panel {
       void this.refresh();
     }, REFRESH_MS);
     this.#show();
+    this.#view.tell(news);
   }
 
   get #sessions(): readonly EarlierSession[] {
@@ -64,13 +74,12 @@ export class AgentsPanel implements Panel {
     this.#view.composer.focus();
   }
 
-  public press({ ctrl, name }: KeyEvent): boolean {
-    const { composer } = this.#view;
-    if (ctrl && name === 'x') {
-      this.#deletion.press(this.#view.chosen);
+  public press(key: KeyEvent): boolean {
+    const { chosen, composer } = this.#view;
+    const { name } = key;
+    if (this.#steps.press(key, chosen)) {
       return true;
     }
-    this.#deletion.forget();
     if (composer.text !== '') {
       if (name === 'escape') {
         composer.text = '';
@@ -93,24 +102,12 @@ export class AgentsPanel implements Panel {
     this.#view.close();
   }
 
-  /** Why the task cannot start. */
-  #findProblem(task: string): string | undefined {
-    if (isForChat(task)) {
-      return 'Commands work in a session. Esc goes there.';
-    }
-    const { backend, panels } = this.#host;
-    return panels.mode.current === 'manual' && backend.newAgents.sandbox === undefined
-      ? 'In manual mode, an agent in the background has nobody to ask.'
-      : undefined;
-  }
-
   /** The developer stays here, and the agent works in the background from its first step on. */
   async #start(task: string): Promise<void> {
     const { backend, model, panels } = this.#host;
     const { composer } = this.#view;
-    const problem = this.#findProblem(task);
-    if (problem !== undefined) {
-      this.#view.tell(problem);
+    if (isForChat(task)) {
+      this.#view.tell('Commands work in a session. Esc goes there.');
       return;
     }
     composer.text = '';
@@ -182,7 +179,7 @@ export class AgentsPanel implements Panel {
           : countAgents(this.#found, this.#starting.length) ||
             (own === undefined ? 'no agents yet' : 'no other agents'),
       ],
-      needsYou: this.#sessions.some(({ state }) => state === 'stopped'),
+      needsYou: this.#sessions.some(({ state }) => state === 'asks' || state === 'stopped'),
       rows: createAgentRows(this.#sessions, { own, starting: this.#starting }),
       sessions: all,
     });

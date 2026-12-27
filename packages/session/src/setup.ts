@@ -1,6 +1,8 @@
 import { findJobsFile } from '@udon/config';
 import { openRecord } from '@udon/workspace';
 
+import { dropNotices } from './drop-notices.ts';
+
 /** The order for an agent in a project without a recipe. The project and the tool say the rest. */
 export const SETUP_MESSAGE = `Write the recipe of this project, so that an empty sandbox can run it. Prove it with the tool prove_recipe, which also saves it. Do not change anything else in the project.
 
@@ -43,6 +45,16 @@ Rules:
 - When prove_recipe fails, read its output, repair the recipe and prove it again. Stop after a few tries without progress, and say what is missing.
 
 At the end, say in a few lines what the recipe does, what it leaves out and what the developer must know.`;
+
+/** Stands before the order, so that the chat shows only what the developer wrote. */
+const SETUP_HEAD = '[Udon setup]\n';
+/** The order for the agent of a chat. */
+export const SETUP_ORDER = SETUP_HEAD + SETUP_MESSAGE;
+
+/** What the developer wrote in place of the order. A message that only starts like it shows all of its text. */
+export function readSetupMessage(message: string): string | undefined {
+  return dropNotices(message) === SETUP_ORDER ? '/setup' : undefined;
+}
 
 /** The text of `.udon/config.yaml`. Empty when there is no file. */
 export async function readProjectFile(project: string): Promise<string> {

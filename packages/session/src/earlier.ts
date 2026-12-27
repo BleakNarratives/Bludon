@@ -12,6 +12,9 @@ import { NO_SANDBOX } from './job-places.ts';
 import type { OpenSessionOptions } from './options.ts';
 import { readTitle as readFirst, toHistory } from './translate.ts';
 
+/** The reason of a stop that the developer wanted. The others need them. */
+export const OWN_STOP = 'You stopped this session in the middle of its work.';
+
 export interface EarlierSession {
   readonly id: string;
   /** The name that the developer gave it, else their first message. */
@@ -31,6 +34,8 @@ export interface EarlierSession {
   readonly isOpen: boolean;
   /** Udon stopped it without the developer, or its process broke. */
   readonly isStopped: boolean;
+  /** The developer stopped it, and wrote nothing since. */
+  readonly isStoppedByYou: boolean;
   /** Its work ended without the developer, who has not looked yet. */
   readonly isReady: boolean;
 }
@@ -78,13 +83,15 @@ function describe(
   const { id } = said;
   const isOpen = record.isSessionOpen(id);
   const away = record.findAway(id);
+  const stop = record.findStop(id);
   const provider = record.findJob(id)?.provider ?? null;
   return {
     ...said,
     isCopy: provider === NO_SANDBOX,
     isOpen,
     isReady: away === 'ready',
-    isStopped: record.findStop(id) !== undefined || (away === 'works' && !isOpen),
+    isStopped: stop !== undefined || (away === 'works' && !isOpen),
+    isStoppedByYou: stop === OWN_STOP,
     sandbox: provider === NO_SANDBOX ? null : provider,
   };
 }

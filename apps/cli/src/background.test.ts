@@ -92,6 +92,8 @@ test('leaves no process behind when the developer leaves', async () => {
   await screen.waitFor('What should');
   await screen.press(`do it${ENTER}`);
   await screen.waitFor('Ready.');
+  // The answer is there a moment before the end of the turn, and this key only stops the work then.
+  await screen.waitFor('What is next?');
   await screen.press(CONTROL_C);
 
   await expect(screen.exited).resolves.toBe(0);

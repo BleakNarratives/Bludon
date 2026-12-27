@@ -1,14 +1,9 @@
 import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createServer } from 'node:net';
-import type { Server, Socket } from 'node:net';
 
-import { isPortTaken } from '@udon/command-runner';
+import { listenHere } from '@udon/command-runner';
 import type { Forward } from '@udon/provider-api';
 
 import type { Engine } from './engines.ts';
-
-const LOCAL = '127.0.0.1';
 
 /** Joins its input and output with a server in the container. The image has no `nc`. */
 const JOIN = `
@@ -53,55 +48,21 @@ export async function forwardPort(
   container: string,
   port: number,
 ): Promise<Forward> {
-  const open = new Set<Socket>();
-  const server = createServer({ allowHalfOpen: true }, (socket) => {
-    open.add(socket);
+  return listenHere(port, (socket) => {
     const child = spawn(
       program,
       ['exec', '--interactive', container, 'python3', '-c', JOIN, String(port)],
       { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true },
     );
     const end = (): void => {
-      open.delete(socket);
       socket.destroy();
       child.kill('SIGKILL');
     };
     // Either side can go away at any time. Then the other one goes too.
     child.on('error', end);
     child.stdin.on('error', end);
-    socket.on('error', end);
     socket.on('close', end);
     socket.pipe(child.stdin);
     child.stdout.pipe(socket);
   });
-  await listen(server, (await isPortTaken(port)) ? 0 : port);
-  const address = server.address();
-  if (address === null || typeof address === 'string') {
-    throw new Error(`Port ${port} got no address on this computer.`);
-  }
-  return {
-    port: address.port,
-    [Symbol.asyncDispose]: async () => {
-      const closed = once(server, 'close');
-      server.close();
-      for (const socket of open) {
-        socket.destroy();
-      }
-      await closed;
-    },
-  };
-}
-
-/** Only this computer can connect. */
-async function listen(server: Server, port: number): Promise<void> {
-  const start = async (wanted: number): Promise<void> => {
-    server.listen(wanted, LOCAL);
-    await once(server, 'listening');
-  };
-  try {
-    await start(port);
-  } catch {
-    // Another program was faster, or the port needs more rights.
-    await start(0);
-  }
 }

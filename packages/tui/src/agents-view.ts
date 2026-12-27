@@ -1,5 +1,6 @@
 import { BoxRenderable, TextRenderable } from '@opentui/core';
 
+import { describeKeys, describeQuestion } from './agents-rows.ts';
 import type { EarlierSession } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
 import { Composer } from './composer.ts';
@@ -7,7 +8,7 @@ import { List } from './list.ts';
 import type { Row } from './list.ts';
 import { Logo } from './logo.ts';
 import { SessionPreview } from './session-preview.ts';
-import { toStyledText } from './text.ts';
+import { cut, toStyledText } from './text.ts';
 import { inkOf, STRENGTH } from './theme.ts';
 import type { Theme } from './theme.ts';
 
@@ -16,6 +17,7 @@ const MIN_WIDTH = 100;
 const LIST_WIDTH = '46%';
 const PADDING = 4;
 const GAP = 2;
+const MAX_NEWS = 300;
 const HELP =
   'Each task gets an agent of its own. It works in the background, and you find it here.';
 
@@ -67,6 +69,7 @@ export class AgentsView {
       },
       onMove: () => {
         this.#look();
+        this.tell('');
       },
     });
     this.#list.empty = '';
@@ -103,15 +106,16 @@ export class AgentsView {
     this.tell(this.#problem);
   }
 
-  /** Says what went wrong. Without a problem, it helps the developer to start. */
+  /** Says what went wrong. Without a problem, it shows the question of the agent, or helps the developer to start. */
   public tell(problem: string): void {
     this.#problem = problem;
+    const news = problem || describeQuestion(this.chosen);
     const help = this.#state.rows.length === 0 ? HELP : '';
-    this.#news.visible = problem !== '' || help !== '';
+    this.#news.visible = news !== '' || help !== '';
     this.#news.content = toStyledText([
-      problem === ''
+      news === ''
         ? { color: inkOf(this.#theme, STRENGTH.quiet), text: help }
-        : { color: inkOf(this.#theme, STRENGTH.full, 'asks'), text: problem },
+        : { color: inkOf(this.#theme, STRENGTH.full, 'asks'), text: cut(news, MAX_NEWS) },
     ]);
   }
 
@@ -171,9 +175,10 @@ export class AgentsView {
       return 'enter starts it';
     }
     const esc = this.#host.talk.isNew ? 'esc opens a chat' : 'esc goes back';
-    return this.#state.rows.length === 0
-      ? esc
-      : `enter opens   ctrl+x deletes   ↑ ↓ chooses   ${esc}`;
+    if (this.#state.rows.length === 0) {
+      return esc;
+    }
+    return `${describeKeys(this.chosen)}   ${esc}`;
   }
 
   #createMiddle(): BoxRenderable {

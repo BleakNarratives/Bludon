@@ -25,7 +25,7 @@ program
   .option('--model <provider/model>', `the model to use (default: ${DEFAULT_MODEL})`)
   .option(
     '--sandbox <name>',
-    'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail for a machine of Sail, or none for this folder (default: local when the project has a recipe, else none)',
+    'where the agent works: local, local:docker, local:podman, local:apple, local:folder, sail, e2b, daytona, modal or vercel for a machine of that company, or none for this folder (default: local when the project has a recipe, else none)',
   )
   .addOption(
     new Option('-c, --continue', 'go on with the last session of this folder').conflicts([
@@ -117,7 +117,7 @@ program
 program
   .command('login')
   .description(
-    'connect a model provider with a subscription or a key, or Sail or a web search with a key',
+    'connect a model provider with a subscription or a key, or another company with a key, such as Sail or a web search',
   )
   .argument('[provider]', 'Udon shows a list when it is missing')
   .option('--name <account>', 'connect one more account, with your name for it')

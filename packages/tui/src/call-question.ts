@@ -1,10 +1,11 @@
 import type { CallQuestion } from '@udon/events';
 
 import { createDetail } from './action-view.ts';
+import type { AwayQuestion } from './backend.ts';
 import { createSections } from './sections.ts';
+import { showHidden, toLine } from './text.ts';
 import type { WaitingQuestion } from './waiting-question.ts';
 
-const HEX = 16;
 const NAMES = {
   bash: { target: 'Command', title: 'Run this command?', yes: 'runs it' },
   browser: { target: 'Steps', title: 'Do this in the browser?', yes: 'does it' },
@@ -26,7 +27,7 @@ export async function askCall(
     title: 'After a yes',
   };
   const sections = [
-    { lines: show(target).split('\n'), title: name },
+    { lines: showHidden(target).split('\n'), title: name },
     ...(tool === 'bash' ? [once] : []),
   ];
   return waiting.ask(
@@ -34,7 +35,7 @@ export async function askCall(
       content: (context, theme) => [
         ...createSections(context, theme, sections),
         createDetail(
-          lines.map((line) => show(line)),
+          lines.map((line) => showHidden(line)),
           { context, theme },
         ),
       ],
@@ -46,10 +47,11 @@ export async function askCall(
   );
 }
 
-/** The developer must see all that runs, so a character that hides or turns text shows its number. */
-function show(text: string): string {
-  return text.replaceAll(
-    /[^\P{C}\n\t]/gu,
-    (sign) => `\\u{${sign.codePointAt(0)?.toString(HEX) ?? ''}}`,
-  );
+/** Says in one line what an agent without a screen wants to know. */
+export function describeAway(question: AwayQuestion): string {
+  if (question.kind === 'spending') {
+    return `It asks: ${question.spending.used?.[0] ?? 'Your limit is reached.'}`;
+  }
+  const { target, tool } = question.call;
+  return `It asks: ${NAMES[tool].title} ${toLine(showHidden(target))}`;
 }

@@ -7,15 +7,21 @@ const SIGNATURE = new RegExp(
   'u',
 );
 const NAMELESS = 'agent';
+/** Each text that Udon puts before a message for the agent starts so, and the chat does not show it. */
+const UDON = '[Udon';
 
-/** The agent of the session and the record know the author only by these words. */
+/**
+ * The agent of the session and the record know the author only by these words. A guest cannot write
+ * in the name of Udon, because the chat would hide that from the developer.
+ */
 export function signAsGuest(message: string, name: string): string {
   // The name comes from another program, and the agent of the session reads it.
   const known = clean(name)
     .replaceAll(/[^\w .-]/gu, '')
     .slice(0, MAX_NAME)
     .trim();
-  return `${message}\n\n${GUEST_MARK} Its name: ${known === '' ? NAMELESS : known}]`;
+  const text = message.replaceAll(UDON, '(Udon');
+  return `${text}\n\n${GUEST_MARK} Its name: ${known === '' ? NAMELESS : known}]`;
 }
 
 /** Takes the signature off, because the screen shows the author above the message. */

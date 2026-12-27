@@ -36,6 +36,23 @@ describe.skipIf(Bun.which('docker') === null)('a recipe that the agent writes', 
     expect(shown).toContain('To allow it now: udon environment');
   });
 
+  it('comes from the screen too, in a container of its own', async () => {
+    const desk = await createDesk();
+    await using screen = await desk.open([prove(GOOD), { text: 'It works.' }]);
+    await screen.waitFor('What should we make?');
+    await screen.press('/setup\r');
+    const shown = await screen.waitFor('for new sessions of this project');
+    await screen.press('\u0003');
+    await screen.exited;
+    await removeSandboxes(desk);
+
+    // The chat shows the word of the developer, and not the long order.
+    expect(shown).toContain('/setup');
+    expect(shown).not.toContain('Write the recipe of this project');
+    expect(shown).toContain('docker');
+    await expect(desk.file(RECIPE).text()).resolves.toBe(GOOD);
+  });
+
   it.each([
     ['folder', '.udon', '../shared'],
     ['file', RECIPE, '../../shared/environment.yaml'],

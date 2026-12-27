@@ -1,9 +1,12 @@
-import type { Mode, Outcome, UdonEvent } from '@udon/events';
+import type { CallQuestion, Mode, Outcome, UdonEvent } from '@udon/events';
 
 import type { Dialog } from './dialog.ts';
 import type { SharingBackend } from './guest.ts';
+import type { MemoryBackend } from './memories-panel.ts';
 import type { DropBackend } from './message-input.ts';
 import type { OpenOptions } from './open-options.ts';
+import type { SetupBackend } from './open-setup.ts';
+import type { RecipeQuestion } from './recipe-dialog.ts';
 import type { ServiceBackend } from './service-backend.ts';
 
 export type { RecipeDialog, RecipeQuestion } from './recipe-dialog.ts';
@@ -139,6 +142,11 @@ export interface KnownPlace {
   readonly help?: string;
 }
 
+/** What an agent without a screen wants to do next. It waits for the answer. */
+export type AwayQuestion =
+  | { readonly call: CallQuestion; readonly id: string; readonly kind: 'call' }
+  | { readonly id: string; readonly kind: 'spending'; readonly spending: RecipeQuestion };
+
 export interface EarlierSession {
   readonly id: string;
   /** Its name, else the first message. */
@@ -153,8 +161,11 @@ export interface EarlierSession {
   readonly sandbox: string | null;
   /** Without a sandbox, it works in a copy of the project. */
   readonly isCopy: boolean;
-  /** `works` and `waits` have no screen. `ready` ended without one, and `stopped` did not end. Another Udon has the one that is `elsewhere`. */
-  readonly state: 'closed' | 'elsewhere' | 'ready' | 'stopped' | 'waits' | 'works';
+  /** Only with the state `asks`. */
+  readonly question?: AwayQuestion | undefined;
+  /** `works`, `waits` and `asks` have no screen. `ready` ended without one, and `stopped` did not end. The developer stopped the one that is `halted`. Another Udon has the one that is `elsewhere`. */
+  readonly state:
+    'asks' | 'closed' | 'elsewhere' | 'halted' | 'ready' | 'stopped' | 'waits' | 'works';
 }
 
 /** An old session with work that is nowhere else. */
@@ -185,7 +196,8 @@ export interface Endpoint {
 }
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */
-export interface Backend extends DropBackend, ServiceBackend, SharingBackend {
+export interface Backend
+  extends DropBackend, MemoryBackend, ServiceBackend, SetupBackend, SharingBackend {
   /** Whether the terminal can draw the icons of a Nerd Font. */
   readonly hasIcons: boolean;
   /** Udon calls the developer back when the work ends or needs them. */
@@ -208,7 +220,7 @@ export interface Backend extends DropBackend, ServiceBackend, SharingBackend {
     options: OpenOptions,
     onEvent: (event: UdonEvent) => void,
   ) => Promise<Conversation>;
-  /** Starts a new session that works in the background. Its questions get no answer. */
+  /** Starts a new session that works in the background. Its questions wait in the list. */
   readonly startAway: (
     task: string,
     choice: { readonly mode: Mode; readonly model: string },
@@ -223,6 +235,10 @@ export interface Backend extends DropBackend, ServiceBackend, SharingBackend {
   readonly cleanUp: () => Promise<readonly OldWork[]>;
   /** Deletes the sandbox and the copy of a session, with the work in them. */
   readonly deleteWork: (sessionId: string) => Promise<void>;
+  /** Stops the work of a session without a screen. The session stays. */
+  readonly stopAway: (sessionId: string) => Promise<void>;
+  /** Answers its question. Gives false when that does not wait any more. */
+  readonly answerAway: (sessionId: string, questionId: string, isYes: boolean) => Promise<boolean>;
   /** Stops a session, and deletes its sandbox, its copy and its conversation. It stays when its sandbox does. */
   readonly deleteSession: (sessionId: string) => Promise<void>;
   /** The name that the developer gave it. Empty when it has none. */

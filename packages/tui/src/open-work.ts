@@ -7,6 +7,7 @@ import { openCheck } from './open-check.ts';
 import { openDecisions } from './open-decisions.ts';
 import { openFleet } from './open-fleet.ts';
 import { openQuestions } from './open-lists.ts';
+import { setUp } from './open-setup.ts';
 
 const COMMANDS = [
   'apply',
@@ -16,6 +17,7 @@ const COMMANDS = [
   'decisions',
   'flow',
   'questions',
+  'setup',
   'fleet',
 ] as const;
 type WorkCommand = (typeof COMMANDS)[number];
@@ -53,6 +55,10 @@ export function openWork(command: WorkCommand, host: CommandHost): void {
     }
     case 'questions': {
       openQuestions(host, host.talk);
+      break;
+    }
+    case 'setup': {
+      void setUp(host);
       break;
     }
     case 'fleet': {

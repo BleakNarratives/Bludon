@@ -44,7 +44,13 @@ const SECTIONS = [
 ] as const;
 
 /** They leave this session, or let its agents do more. */
-const NOT_FOR_GUESTS: ReadonlySet<CommandName> = new Set(['background', 'exit', 'mode', 'new']);
+const NOT_FOR_GUESTS: ReadonlySet<CommandName> = new Set([
+  'background',
+  'exit',
+  'mode',
+  'new',
+  'setup',
+]);
 
 /** Lets agents of the developer use this screen, while the developer wants that. */
 export class Sharing {

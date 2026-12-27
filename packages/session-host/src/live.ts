@@ -4,8 +4,9 @@ import type { FlowOrder, UdonSession } from '@udon/session';
 import { Asking } from './asking.ts';
 import { Background, describeLimit, noteEnd } from './background.ts';
 import type { BackgroundLimits } from './background.ts';
-import { breakOff, describeNoCopy, goOnInCopy } from './go-on-in-copy.ts';
-import type { Hooks, OpenHosted } from './open-hosted.ts';
+import { closeSession } from './close-session.ts';
+import { moveToCopy, noteNoCopy } from './go-on-in-copy.ts';
+import type { Hooks, OnNotice, OpenHosted } from './open-hosted.ts';
 import type {
   Closing,
   OpenedSession,
@@ -20,7 +21,7 @@ import { Story } from './story.ts';
  * do, so no process stays without a reason.
  */
 export class LiveSession {
-  public readonly asking = new Asking(() => this.#screen);
+  public readonly asking: Asking;
   readonly #open: OpenHosted;
   readonly #background: Background;
   readonly #story = new Story();
@@ -33,10 +34,20 @@ export class LiveSession {
   #moving: Promise<void> | undefined;
   #model: string | undefined;
 
-  public constructor(open: OpenHosted, limits: BackgroundLimits) {
+  public constructor(open: OpenHosted, limits: BackgroundLimits, onNotice: OnNotice) {
     this.#open = open;
-    this.#background = new Background(limits, () => {
-      void this.#stopAtLimit(limits.minutes);
+    this.#background = new Background(limits, {
+      onLimit: () => {
+        void this.#stopAtLimit(limits.minutes);
+      },
+      onNotice: (state) => {
+        onNotice(state, this.#story.title);
+      },
+    });
+    this.asking = new Asking({
+      background: this.#background,
+      findScreen: () => this.#screen,
+      mayGoOn: async () => this.#mayGoOn(),
     });
   }
 
@@ -51,6 +62,7 @@ export class LiveSession {
       isClosing: this.#closing !== undefined,
       isWaiting: this.#background.isWaiting,
       isWorking: this.#turn !== undefined,
+      question: this.#screen === undefined ? this.asking.waiting : undefined,
       title: this.#story.title,
     };
   }
@@ -77,13 +89,7 @@ export class LiveSession {
     }
     this.#screen = screen;
     if (this.#opening !== undefined) {
-      this.#background.stop(true);
-      await this.#moving;
-      const { id, noteAway } = await this.#opening;
-      noteAway(null);
-      // The same way as the news, so nothing can come before what was earlier.
-      screen.onEvents(this.#story.events);
-      return { ...this.#describe(id), history: [], stopReason: undefined };
+      return this.#join(screen);
     }
     this.#model = wanted.model;
     this.#opening = this.#open(wanted, this.#createHooks());
@@ -153,9 +159,21 @@ export class LiveSession {
     return this.#goOn('done');
   }
 
-  public async close(): Promise<void> {
-    this.#closing ??= this.#closeAll();
+  /** After a stop that the developer wanted, the list of the agents keeps the session. */
+  public async close(isOwnStop = false): Promise<void> {
+    this.#closing ??= this.#closeAll(isOwnStop && this.#isWorking);
     await this.#closing;
+  }
+
+  /** The developer is back, and the work goes on for them. */
+  async #join(screen: ScreenLink): Promise<OpenedSession> {
+    this.#background.stop(true);
+    const { id, noteAway } = await this.use();
+    noteAway(null);
+    // The same way as the news, so nothing can come before what was earlier.
+    screen.onEvents(this.#story.events);
+    this.asking.moveToScreen();
+    return { ...this.#describe(id), history: [], stopReason: undefined };
   }
 
   async #run(session: UdonSession, work: () => Promise<Outcome>): Promise<Outcome> {
@@ -198,38 +216,25 @@ export class LiveSession {
   async #leaveProject(session: UdonSession, copy: () => Promise<string>): Promise<void> {
     let problem = '';
     try {
-      this.#story.forgetWaiting();
-      const broken = await breakOff(session);
-      await this.#turn;
-      // The next message takes this back, so it stays only after a crash.
-      session.noteStop('Udon stopped while it made a copy of the project for this session.');
-      const notice = await copy();
-      await session[Symbol.asyncDispose]();
-      const wanted = { mode: this.asking.mode, model: this.#model, resume: session.id };
-      this.#opening = this.#open(wanted, this.#createHooks());
-      const next = await this.#opening;
-      next.noteAway('works');
-      for (const message of broken.unread) {
-        this.#story.say(message);
-      }
-      void this.#run(next, async () => goOnInCopy(next, notice, broken));
+      const { next, work } = await moveToCopy(session, copy, {
+        open: async (resume) => {
+          const wanted = { mode: this.asking.mode, model: this.#model, resume };
+          this.#opening = this.#open(wanted, this.#createHooks());
+          return this.#opening;
+        },
+        story: this.#story,
+        waitForTurn: async () => this.#turn,
+      });
+      void this.#run(next, work);
     } catch (error) {
       problem = error instanceof Error ? error.message : String(error);
     }
     this.#moving = undefined;
     if (problem !== '') {
-      await this.#giveUp(problem);
+      await noteNoCopy(this.#opening, problem);
+      // Somebody can close it already, and that waits for the end of this move.
+      void this.close();
     }
-  }
-
-  async #giveUp(problem: string): Promise<void> {
-    try {
-      const session = await this.#opening;
-      session?.noteStop(describeNoCopy(problem));
-    } catch {
-      // The session did not open in its copy, and its record says so already.
-    }
-    await this.close();
   }
 
   async #stopAtLimit(minutes: number): Promise<void> {
@@ -238,18 +243,11 @@ export class LiveSession {
     await this.close();
   }
 
-  async #closeAll(): Promise<void> {
+  async #closeAll(isOwnStop: boolean): Promise<void> {
+    this.asking.close();
     this.#background.stop(false);
     await this.#moving;
-    try {
-      const session = await this.#opening;
-      if (this.#turn !== undefined) {
-        await session?.abort();
-      }
-      await session?.[Symbol.asyncDispose]();
-    } catch {
-      // It never opened.
-    }
+    await closeSession(this.#opening, { isOwnStop, isWorking: this.#turn !== undefined });
     this.#end.resolve(true);
   }
 
@@ -266,8 +264,8 @@ export class LiveSession {
       void this.send(next.join('\n\n'));
       return true;
     }
-    if (isAway) {
-      this.#background.stop(false);
+    if (isAway && this.#closing === undefined) {
+      this.#background.end(outcome, this.#story.events);
       // The developer sees the result when they come back.
       const session = await this.#opening;
       await session?.waitForCheck();

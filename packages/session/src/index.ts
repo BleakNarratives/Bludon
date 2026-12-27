@@ -5,6 +5,7 @@ export {
   findSession,
   listAway,
   listSessions,
+  OWN_STOP,
   readHistory,
   readSessionName,
   renameSession,
@@ -13,7 +14,19 @@ export type { EarlierSession } from './earlier.ts';
 export { createCleaner } from './old-work.ts';
 export type { Cleaner, OldWork } from './old-work.ts';
 export { proveEnvironment } from './prove.ts';
-export { changeProjectFile, readProjectFile, SETUP_MESSAGE } from './setup.ts';
+export {
+  changeProjectFile,
+  findUsualPlace,
+  forgetMemory,
+  listMemories,
+  NO_SANDBOX,
+  readProjectFile,
+  readRecipe,
+  saveUsualPlace,
+  SETUP_MESSAGE,
+  takeSetupHint,
+} from './project.ts';
+export type { KnownMemory, UsualPlace } from './project.ts';
 export { openSession } from './session.ts';
 export type {
   Abilities,
@@ -25,6 +38,4 @@ export type {
   RecipeDialog,
   UdonSession,
 } from './options.ts';
-export { findUsualPlace, NO_SANDBOX, saveUsualPlace } from './usual-place.ts';
-export type { UsualPlace } from './usual-place.ts';
 export { hasLogin, needsSignIn, signInService, signOutService } from './sign-in-service.ts';

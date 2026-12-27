@@ -109,7 +109,12 @@ export function readJobMessage(message: string): JobMessage | undefined {
     return undefined;
   }
   const mark = writeMark(id);
-  const request = text.slice(text.indexOf(mark) + mark.length);
+  const start = text.indexOf(mark);
+  if (start === -1) {
+    // Udon did not write it, so nobody may miss a part of it.
+    return undefined;
+  }
+  const request = text.slice(start + mark.length);
   return { at: Number(at), count: Number(count), job, request, round: Number(round) };
 }
 

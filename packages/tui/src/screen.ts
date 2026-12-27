@@ -6,7 +6,7 @@ import { endTalk, stopAndClose } from './end-talk.ts';
 import type { Ending, LeftSession } from './end-talk.ts';
 import { pressKey } from './keys.ts';
 import { Layout } from './layout.ts';
-import { cleanUp, openCommand } from './open-command.ts';
+import { openCommand, prepareStart } from './open-command.ts';
 import type { CommandHost } from './open-command.ts';
 import { createDialogs, Panels } from './panels.ts';
 import { SessionView } from './session-view.ts';
@@ -90,7 +90,7 @@ export class Screen implements CommandHost {
     }, TICK_MS);
     void this.#readBranch();
     void this.#readModelName();
-    void cleanUp(this);
+    prepareStart(this);
     if (this.#earlier === true || this.#earlier === 'agents') {
       openCommand(this.#earlier === true ? 'sessions' : 'agents', this);
     } else if (this.#earlier !== undefined) {

@@ -1,13 +1,10 @@
 import type { CliRenderer, ProgramStatus } from '@opentui/core';
+import { NOTICES } from '@udon/events';
 
 /** A state that ends so soon needs nobody, for example before the next message in the row. */
 const SETTLED_MS = 1000;
 const BELL = '\u0007';
-const TEXTS: Readonly<Record<string, string>> = {
-  blocked: 'Udon waits for you',
-  done: 'Udon is done',
-  error: 'Udon stopped with a problem',
-};
+const TEXTS: Readonly<Record<string, string>> = NOTICES;
 
 /** Calls the developer back who looks somewhere else, when the work ends or needs them. */
 export class Notices {

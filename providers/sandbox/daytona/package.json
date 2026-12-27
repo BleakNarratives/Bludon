@@ -1,0 +1,19 @@
+{
+  "name": "@udon/sandbox-daytona",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@daytona/sdk": "2.19.0",
+    "@udon/cloud-sandbox": "workspace:*",
+    "@udon/provider-api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@udon/provider-tests": "workspace:*"
+  }
+}

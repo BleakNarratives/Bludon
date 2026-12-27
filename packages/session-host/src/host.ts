@@ -9,7 +9,7 @@ import { findAddress } from './address.ts';
 import type { BackgroundLimits } from './background.ts';
 import { Door } from './door.ts';
 import { LiveSession } from './live.ts';
-import type { OpenHosted } from './open-hosted.ts';
+import type { OnNotice, OpenHosted } from './open-hosted.ts';
 import { createWire } from './wire.ts';
 
 /** A process that nobody connects to has no work. */
@@ -21,11 +21,18 @@ export interface HostOptions {
   readonly limits: BackgroundLimits;
   readonly sessionId: string;
   readonly open: OpenHosted;
+  readonly onNotice: OnNotice;
 }
 
 /** Runs one session for the screens that connect, until nobody needs it. */
-export async function hostSession({ home, limits, open, sessionId }: HostOptions): Promise<void> {
-  const live = new LiveSession(open, limits);
+export async function hostSession({
+  home,
+  limits,
+  onNotice,
+  open,
+  sessionId,
+}: HostOptions): Promise<void> {
+  const live = new LiveSession(open, limits, onNotice);
   const { log, socket } = await findAddress(home, sessionId);
   const alone = setTimeout(() => {
     if (!live.isUsed) {
