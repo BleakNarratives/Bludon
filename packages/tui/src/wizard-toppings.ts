@@ -8,7 +8,7 @@ import type { Page } from './wizard-view.ts';
 
 export interface WizardToppingsOptions {
   readonly backend: Pick<WizardBackend, 'connectChoice' | 'installChoice' | 'listToppings'>;
-  readonly dialogs: Pick<WizardDialogs, 'askKey'>;
+  readonly dialogs: Pick<WizardDialogs, 'askKey' | 'openServices'>;
   readonly show: (page: Page) => void;
   readonly stage: Pick<Stage, 'theme'>;
 }
@@ -79,7 +79,11 @@ export class WizardToppings {
       return false;
     }
     const next = this.#find(id);
-    if (next !== undefined) {
+    if (next?.isServices === true) {
+      await this.#options.dialogs.openServices();
+      await this.#load();
+      this.#options.show(this.#createList(id));
+    } else if (next !== undefined) {
       this.#openQuestion(next);
     }
     return id === GO;

@@ -60,6 +60,7 @@ export async function openAgent(
     ...own,
     conversation,
     folder: place.folder,
+    gateway: opened.gateway,
     later: await listJobModels(row.repo),
     memory: await opened.memories.describe(),
     model,
@@ -77,6 +78,7 @@ export async function openAgent(
     record,
     repo: row.repo,
   });
+  opened.gateway.addTeam(await jobs.allowServices());
   return {
     ...opened,
     desk: new DecisionDesk(pi, decisions, { ...writer, memories: opened.memories, model }),
@@ -101,7 +103,7 @@ function describeOwn(
   return {
     home,
     mayGoOn,
-    permission: sandbox === null ? permission : undefined,
+    permission: permission && { ...permission, onlyServices: sandbox !== null },
     project,
     providers,
     repo: ownFolder,

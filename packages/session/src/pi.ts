@@ -10,6 +10,7 @@ import type { ModelExtensions, ModelProvider } from '@udon/provider-api';
 import { CallGuard } from './call-guard.ts';
 import type { Permission } from './call-guard.ts';
 import { loadPlugins } from './connect-ways.ts';
+import type { Gateway } from './gateway.ts';
 import { loadResources } from './resources.ts';
 import { openRoute } from './route.ts';
 import type { Route } from './route.ts';
@@ -37,6 +38,8 @@ export interface PiOptions {
   /** How much the model thinks. Missing for what the settings say. */
   readonly thinking?: 'low';
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
+  /** The services of the developer and of the team. Only the agent of a session has them. */
+  readonly gateway?: Gateway | undefined;
   /** Counts what the agent uses, and can stop it. */
   readonly spending?: Spending | undefined;
   /** Missing where a sandbox holds the commands. */

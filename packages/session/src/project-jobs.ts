@@ -7,7 +7,7 @@ import {
   readModelNames,
   readProjectJobs,
 } from '@udon/config';
-import type { FleetRules, ProjectJobs, WatchJob, WorkJob } from '@udon/config';
+import type { FleetRules, ProjectJobs, Service, WatchJob, WorkJob } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
@@ -96,6 +96,25 @@ export class ProjectWork {
       await this.#start(jobs);
     }
     return jobs.workers;
+  };
+
+  /** The services of the team. One can run a program on this computer, so the developer says yes first. */
+  public readonly allowServices = async (): Promise<readonly Service[]> => {
+    try {
+      const jobs = await readProjectJobs(this.#project);
+      if (jobs === undefined || jobs.services.length === 0) {
+        return [];
+      }
+      // With agents that watch, the developer has just answered for the whole file.
+      const isAllowed =
+        jobs.watchers.length > 0
+          ? this.#options.record.trustedJobs(this.#project) === jobs.text
+          : await this.#allow(jobs, 'services');
+      return isAllowed ? jobs.services : [];
+    } catch {
+      // The start of the watchers has named the mistake already.
+      return [];
+    }
   };
 
   /** How a fleet splits and checks its work. Without a yes of the developer, the lead decides. */
@@ -194,7 +213,7 @@ export class ProjectWork {
 
   /** The yes is for the whole text, so the question names all that the text can start. */
   async #allow(
-    { fleet, text, watchers, workers }: ProjectJobs,
+    { fleet, services, text, watchers, workers }: ProjectJobs,
     kind: RecipeQuestion['kind'],
   ): Promise<boolean> {
     const { dialog, record } = this.#options;
@@ -208,6 +227,7 @@ export class ProjectWork {
         ...(workers.length > 0 ? (['flow'] as const) : []),
         ...(watchers.length > 0 ? (['jobs'] as const) : []),
         ...(fleet === undefined ? [] : (['fleet'] as const)),
+        ...(services.length > 0 ? (['services'] as const) : []),
       ],
       isFirst: !hasText(before),
       kind,

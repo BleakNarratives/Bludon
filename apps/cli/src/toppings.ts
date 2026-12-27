@@ -1,4 +1,4 @@
-import { NONE, READY_NAMES } from '@udon/config';
+import { NONE, readConfig, READY_NAMES } from '@udon/config';
 import type { Config, PersonalChoices, ReadyName } from '@udon/config';
 import type { Ability } from '@udon/provider-api';
 import type { Choice, Topping, WizardBackend, WizardChoices } from '@udon/tui';
@@ -108,6 +108,7 @@ export function createToppings(
     },
     listToppings: async (place) => [
       ...(await Promise.all(KINDS.map(async (kind) => createReach(kind, known[kind.id], config)))),
+      await createServices(home),
       ...(isOpen(place) ? [createModes(mode)] : []),
       { choices: MEMORY, chosen: config.memory, group: WORK, id: 'memory', name: 'Memory' },
       createSwitch({
@@ -123,7 +124,7 @@ export function createToppings(
         group: WORK,
         id: 'notifications',
         isOn: config.notifications,
-        name: 'Notifications',
+        name: 'Notify me',
       }),
       createSwitch({
         about: 'a second look. It uses your quota',
@@ -189,6 +190,21 @@ async function createReach(
     group: REACH,
     id,
     name,
+  };
+}
+
+/** The wizard connects services at once, as it does with models. */
+async function createServices(home: string): Promise<Topping> {
+  const { services } = await readConfig(home);
+  const name = Object.keys(services).join(', ') || 'none yet';
+  const about = 'Linear, Notion, Slack and all others that speak MCP.';
+  return {
+    choices: [{ about, id: ON, name, state: 'ready' }],
+    chosen: ON,
+    group: REACH,
+    id: 'services',
+    isServices: true,
+    name: 'Services',
   };
 }
 

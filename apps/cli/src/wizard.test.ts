@@ -127,7 +127,7 @@ test('the toppings go into the files of the developer and of the team', async ()
   await screen.waitFor('Code review on');
   await screen.press(`${UP}${ENTER}`);
   await screen.waitFor('Side notes  off');
-  await screen.press(`${UP.repeat(9)}${ENTER}`);
+  await screen.press(`${UP.repeat(10)}${ENTER}`);
   await screen.waitFor(SPICE);
   await screen.press(ENTER);
   await screen.waitFor('Light the fire');
@@ -211,11 +211,11 @@ test('memory can be off', async () => {
   }
   await screen.waitFor('Sprinkle them on');
 
-  await screen.press(`${DOWN.repeat(5)}${ENTER}`);
+  await screen.press(`${DOWN.repeat(6)}${ENTER}`);
   await screen.waitFor('asks first');
   await screen.press(`${DOWN.repeat(2)}${ENTER}`);
   await screen.waitFor('Memory      off');
-  await screen.press(`${UP.repeat(5)}${ENTER}`);
+  await screen.press(`${UP.repeat(6)}${ENTER}`);
   await screen.waitFor(SPICE);
   await screen.press(ENTER);
   await screen.waitFor('Light the fire');

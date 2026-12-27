@@ -1,10 +1,13 @@
 import type { Mode, Outcome, UdonEvent } from '@udon/events';
 
+import type { Dialog } from './dialog.ts';
 import type { SharingBackend } from './guest.ts';
 import type { DropBackend } from './message-input.ts';
 import type { OpenOptions } from './open-options.ts';
+import type { ServiceBackend } from './service-backend.ts';
 
 export type { RecipeDialog, RecipeQuestion } from './recipe-dialog.ts';
+export type { Choice, Dialog, Question } from './dialog.ts';
 export type { Move, OpenOptions, OpenStep } from './open-options.ts';
 
 /** How much there is, and how much of it is free. In bytes. */
@@ -175,28 +178,6 @@ export interface ModelSource {
   readonly ways: readonly SignInWay[];
 }
 
-export interface Choice {
-  readonly id: string;
-  readonly label: string;
-  readonly hint?: string;
-}
-
-export interface Question {
-  readonly message: string;
-  /** A secret does not appear on the screen. A question with choices takes no text. */
-  readonly isSecret?: boolean;
-  readonly choices?: readonly Choice[];
-  readonly placeholder?: string;
-  /** Another way gave the answer, for example the browser. */
-  readonly signal?: AbortSignal;
-}
-
-/** How a sign-in talks to the developer. */
-export interface Dialog {
-  readonly ask: (question: Question) => Promise<string>;
-  readonly tell: (news: string) => void;
-}
-
 export interface Endpoint {
   readonly id: string;
   readonly url: string;
@@ -204,7 +185,7 @@ export interface Endpoint {
 }
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */
-export interface Backend extends DropBackend, SharingBackend {
+export interface Backend extends DropBackend, ServiceBackend, SharingBackend {
   /** Whether the terminal can draw the icons of a Nerd Font. */
   readonly hasIcons: boolean;
   /** Udon calls the developer back when the work ends or needs them. */

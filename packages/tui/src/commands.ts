@@ -1,6 +1,7 @@
 export const COMMANDS = [
   { hint: 'themes, grain, vignette and bloom', name: 'theme' },
   { hint: 'choose or connect a model', name: 'model' },
+  { hint: 'services that the agent can use, for example Linear', name: 'mcp' },
   { hint: 'what agents may do without you', name: 'mode' },
   { hint: 'what Udon changed', name: 'changes' },
   { hint: 'test the project in a clean sandbox, and see the result', name: 'check' },

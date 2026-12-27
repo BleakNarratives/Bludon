@@ -19,7 +19,15 @@ export interface RecipeQuestion {
    * `fleet-rules`, `fleet-check` and `cares` ask before Udon writes the file of the project.
    */
   readonly kind:
-    'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe' | 'spending';
+    | 'cares'
+    | 'fleet-check'
+    | 'fleet-rules'
+    | 'fleet'
+    | 'flow'
+    | 'jobs'
+    | 'recipe'
+    | 'services'
+    | 'spending';
   /** Only with `spending`: what the session used, and what a yes does. */
   readonly used?: readonly string[];
   /** Only with `cares`: the whole new list. */
@@ -30,7 +38,7 @@ export interface RecipeQuestion {
   readonly check?: UsefulCheck;
   readonly recipe: string;
   /** What a yes allows. Missing when it is only what `kind` says. */
-  readonly holds?: readonly ('fleet' | 'flow' | 'jobs')[];
+  readonly holds?: readonly ('fleet' | 'flow' | 'jobs' | 'services')[];
   /** Without a yes, the recipe does not run at all. Otherwise it runs, but without the secrets. */
   readonly isFirst: boolean;
   /**

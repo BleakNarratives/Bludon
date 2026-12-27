@@ -5,6 +5,7 @@ import type { KnownPlace } from './backend.ts';
 import { Finder } from './finder.ts';
 import { createModelMenu } from './model-menu.ts';
 import type { Entry } from './model-menu.ts';
+import { createServiceMenu } from './service-menu.ts';
 import type { Stage } from './stage.ts';
 import type { WizardBackend } from './wizard-backend.ts';
 import type { WizardView } from './wizard-view.ts';
@@ -40,13 +41,30 @@ export class WizardDialogs {
         },
         openDialog: (title) => this.#ask(title, show),
       });
-      this.#showModels(entries, current, () => {
+      this.#showEntries(entries, current, () => {
         resolve({});
       });
     };
     await show();
     const { id } = await promise;
     return id;
+  }
+
+  /** Lets the developer connect services, until they go back. */
+  public async openServices(): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<boolean>();
+    const show = async (): Promise<void> => {
+      const entries = await createServiceMenu({
+        backend: this.#options.backend,
+        onChanged: show,
+        openDialog: (title) => this.#ask(title, show),
+      });
+      this.#showEntries(entries, '', () => {
+        resolve(true);
+      });
+    };
+    await show();
+    await promise;
   }
 
   /** Asks for the key of a place where a session can work. */
@@ -77,7 +95,7 @@ export class WizardDialogs {
     return this.#open?.paste(text) === true;
   }
 
-  #showModels(entries: readonly Entry[], current: string, onBack: () => void): void {
+  #showEntries(entries: readonly Entry[], current: string, onBack: () => void): void {
     const { context, stage, view } = this.#options;
     this.#open = undefined;
     const finder = new Finder(context, stage.theme, {

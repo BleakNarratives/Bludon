@@ -169,7 +169,7 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
 
 - When the program of an answer is missing, the wizard shows the exact command that installs it, and runs it only after a yes. When a key is missing, it asks for the key.
 - When a project has a config, a teammate chooses only the models, the sandbox and their own toppings.
-- Next, also from the user on 2026-12-27: company tools (Linear, Notion, Slack) over MCP.
+- A row "Services" opens the list of "Services over MCP". It connects at once, as the models do.
 - The spice asks what matters to the developer, in one text that can stay empty. Udon sends it as the first message, `/care <text>`, so the wizard does not wait for a model. "What the developer cares about" says what comes next.
 - It has no template for a workflow: `/fleet setup` and `udon setup` do that work, and the file names them.
 
@@ -799,9 +799,43 @@ computer: cua-driver # or none
 - In manual mode, Udon asks before each call that does more than look. In auto mode, the small model reads these calls. The modes count only without a sandbox, so in a sandbox the browser works without a question, also with the logins of Ardia.
 - Tried on 2026-12-27 on one Mac with the real agent-browser, Ardia and Cua Driver. Exa was tried only with a wrong key, because we had no other.
 
+### Services over MCP
+
+Built on 2026-12-27. The user asked for a gateway: the agent can use Linear, Notion, Slack and all others, and they fill the context only when it needs them.
+
+```yaml
+# ~/.config/udon/config.yaml, or .udon/config.yaml for the team
+services:
+  linear: https://mcp.linear.app/mcp
+  tracker:
+    url: https://tracker.example.com/mcp
+    headers:
+      Authorization: Bearer ${TRACKER_TOKEN}
+  notes:
+    command: npx
+    args: [some-server]
+```
+
+- **One tool in front of all.** The agent has `tool_search` with `find` and `call`. `find` gives the few tools that fit, with their arguments, and `call` runs one. Without a service, the tool is not there.
+- Pi connects the services, signs in again when a login gets old, and ranks the tools. Our own part is only the gateway, in `gateway.ts`. Its name is the one that Pi writes into the list of the services for the model.
+- **Why not the `deferred` mode of Pi:** it adds the tools in the middle of a session, and the Claude bridge does not give such tools to the model.
+  Measured once each on 2026-12-27 with Haiku and a server with 41 tools: all tools at the start cost about 8,600 tokens more, and the gateway about 270.
+- **`/mcp`** and the wizard connect, sign in, sign out and remove. The change counts from the next message, without a new session.
+- **The list** is a copy of the connector directory of Claude, because the user wanted the same one, with Reyz at the top. `bun run services` brings it up to date. The directory has no documentation, so Udon never asks for it while it runs. The short texts in it are not ours.
+  The list leaves out programs that Claude installs itself, and services with the old SSE protocol. Some services give each customer an address of their own, and then Udon asks for it.
+- **Sign-in** goes through the browser with OAuth. Slack, GitHub and Google let only programs in that they know, and Udon is not one of them yet. For these, Udon asks for the name of a variable with a token. The token never goes into the file.
+  The logins are in `pi/mcp-auth.json` in the home of Udon, and only the developer can read that file.
+- **The team** can write services into the project file. The developer says yes before the first connection and after each change of the file, because a service can be a program on their computer.
+- **In a sandbox**, all services work too, also those with a command. The user decided this on 2026-12-27, after a warning. Such a program runs on the computer of the developer and not in the sandbox, so through its tools the agent can reach what the program can reach.
+- **Where a program starts:** one of the developer starts in the home of Udon, and not in the project. Many programs load code from the folder where they start, for example `npx`, and an agent in a sandbox can write into the project. A program that needs the project gets its path in `args`.
+  One of the team starts in the project, because its paths belong there. The question before the first connection says that it can run files that an agent changed.
+- **Rights:** in manual mode, Udon asks before each call, and in auto mode the small model reads it. Both also in a sandbox. A tool that says that it only reads runs at once, but only for services in the file of the developer.
+- Only the agent of the session has services, and not the writers of a fleet or the agents that watch.
+- Tested with a real OAuth server on this computer. No real account of Linear, Notion or Slack was tried yet. `mcp.reyz.ai` had no DNS entry on 2026-12-27.
+
 ### What agents may do
 
-The user asked for an auto and a manual mode on 2026-12-26, with an existing plugin. They count only without a sandbox, because a sandbox holds the commands itself.
+The user asked for an auto and a manual mode on 2026-12-26, with an existing plugin. In a sandbox they count only for services, because a sandbox holds the commands itself, and no sandbox holds a service.
 
 | Mode     | What runs                                                                                                                                             |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2397,7 +2431,7 @@ Checked in the npm registry on 2026-12-22:
 Read in the Pi 1.11.0 docs:
 
 - `createAgentSession()` embeds agents without a screen. Read `docs/sdk.md` in the package.
-- Pi has a built-in MCP extension with a `deferred` mode. Try it before `pi-mcp-adapter`.
+- Pi has a built-in MCP extension. We use it in place of `pi-mcp-adapter`, but not its `deferred` mode: see "Services over MCP".
   SDK sessions do not load it by default: add `createMcpExtension()` and call `session.bindExtensions()`.
 
 ## Test first
@@ -2473,6 +2507,17 @@ After step 0, use Udon to build Udon. The user approved step 0 and the first thr
 - Each problem that we meet becomes a job in Udon.
 
 At each step, give the same job to one agent alone and compare time, cost and quality.
+
+### What comes next
+
+The user decided on 2026-12-27 that all of this gets built, and that the video comes after it:
+
+1. What a public release needs: a program to download, a new look at the terms of the Claude subscription, a trial with real accounts of Linear and Notion, and the README.
+2. The adapters for sandboxes, web search, browsers and computer use. The user wants all of the best-known ones, and not one of each kind. "Every provider we could add" has the sandboxes.
+   Proposed, not confirmed, for the first round: E2B, Daytona, Modal, Vercel and Cloudflare for sandboxes; Tavily, Brave, Firecrawl, Parallel, Perplexity and Serper for search; Playwright, Browserbase, Browser Use and Steel for browsers. The ones for computer use still need a search.
+   Each one passes the same tests of its kind, and we read its source, license and age first.
+3. The small open parts that this file names, such as the work in the background, `udon setup` on the screen, and the list of memories.
+4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.
 
 ## Step 0, state on 2026-12-22
 

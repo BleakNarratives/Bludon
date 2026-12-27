@@ -98,6 +98,8 @@ all = "error"
     "@earendil-works/pi-ai/bun-oauth",
     "@earendil-works/pi-ai/compat",
     "@earendil-works/pi-ai/providers/faux",
+    "@earendil-works/pi-codemode/discovery",
+    "@earendil-works/pi-mcp/oauth",
     "@modelcontextprotocol/sdk/client/*",
     "@modelcontextprotocol/sdk/server/*",
     "@modelcontextprotocol/sdk/types.js",

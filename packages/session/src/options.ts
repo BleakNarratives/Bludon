@@ -11,6 +11,7 @@ import type { RecipeDialog } from './recipe-gate.ts';
 import type { FileChoice } from './workplace.ts';
 
 export type { CheckOrder } from './checks.ts';
+export type { Abilities } from './outside.ts';
 export type { Place } from './describe-place.ts';
 export type { RecipeDialog } from './recipe-gate.ts';
 export type { FileChoice } from './workplace.ts';

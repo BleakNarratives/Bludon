@@ -6,6 +6,8 @@ import { createComputerTools } from './computer-tools.ts';
 import { createWebTool } from './web-tool.ts';
 import type { Workplace } from './workplace.ts';
 
+export { Gateway } from './gateway.ts';
+
 /** What the developer lets the agent reach outside of the project. */
 export interface Abilities {
   readonly browser?: BrowserProvider | undefined;

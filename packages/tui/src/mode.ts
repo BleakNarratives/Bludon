@@ -10,10 +10,10 @@ const HINTS = {
   free: 'every step runs',
   manual: 'you say yes to each command and each change',
 } as const;
-const IN_SANDBOX = 'the sandbox holds the agents here, so every step runs';
+const IN_SANDBOX = 'the sandbox holds the agents here. The mode counts only for services: /mode';
 const saved = z.object({ mode: z.enum(MODES) });
 
-/** What the agents may do without the developer. It counts only without a sandbox. */
+/** What the agents may do without the developer. In a sandbox, it counts only for services, because no sandbox holds those. */
 export class ModeSwitch {
   #mode: Mode;
 

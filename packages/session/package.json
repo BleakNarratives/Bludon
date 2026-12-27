@@ -10,7 +10,9 @@
   "dependencies": {
     "@czottmann/pi-automode": "1.18.0",
     "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-codemode": "1.11.0",
     "@earendil-works/pi-coding-agent": "catalog:",
+    "@earendil-works/pi-mcp": "1.11.0",
     "@udon/config": "workspace:*",
     "@udon/environment": "workspace:*",
     "@udon/events": "workspace:*",

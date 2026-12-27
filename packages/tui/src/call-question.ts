@@ -10,6 +10,7 @@ const NAMES = {
   browser: { target: 'Steps', title: 'Do this in the browser?', yes: 'does it' },
   computer: { target: 'Steps', title: 'Do this in your programs?', yes: 'does it' },
   edit: { target: 'File', title: 'Change this file?', yes: 'changes it' },
+  service: { target: 'Tool', title: 'Do this in a service?', yes: 'does it' },
   write: { target: 'File', title: 'Write this file?', yes: 'writes it' },
 } as const;
 

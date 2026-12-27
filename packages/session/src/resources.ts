@@ -15,6 +15,7 @@ export async function loadResources(
   settingsManager: SettingsManager,
   {
     folder,
+    gateway,
     guard,
     memory = '',
     onEvent,
@@ -35,6 +36,7 @@ export async function loadResources(
       watchLimits(onEvent),
       ...(spending === undefined ? [] : [spending.guard]),
       guard.watch,
+      ...(gateway?.extensions ?? []),
     ],
     // The repository must not add code to Udon through its own `.pi` folder.
     noExtensions: true,

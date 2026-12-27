@@ -4,6 +4,7 @@ import { openModels } from './model-panel.ts';
 import { openMachine } from './open-machine.ts';
 import { openText } from './open-text.ts';
 import { isWork, openWork } from './open-work.ts';
+import { openServices } from './service-panel.ts';
 import { openSessionList } from './session-lists.ts';
 import { rename } from './session-name.ts';
 import { ThemePanel } from './theme-panel.ts';
@@ -20,12 +21,9 @@ export function openCommand(command: CommandName, host: CommandHost, rest?: stri
       openThemes(host);
       break;
     }
+    case 'mcp':
     case 'model': {
-      void openModels(host, {
-        backend: host.backend,
-        current: host.model.id,
-        onUse: host.useModel,
-      });
+      openConnections(command, host);
       break;
     }
     case 'changes':
@@ -62,6 +60,19 @@ export function openCommand(command: CommandName, host: CommandHost, rest?: stri
       break;
     }
   }
+}
+
+/** What the developer connects: models for the agent, and services that it can use. */
+function openConnections(command: 'mcp' | 'model', host: CommandHost): void {
+  if (command === 'mcp') {
+    void openServices(host);
+    return;
+  }
+  void openModels(host, {
+    backend: host.backend,
+    current: host.model.id,
+    onUse: host.useModel,
+  });
 }
 
 /** Old sandboxes take room. The developer does not wait for this, and it can fail in peace. */

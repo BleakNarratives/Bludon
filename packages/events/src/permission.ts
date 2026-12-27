@@ -10,7 +10,7 @@ export type Mode = (typeof MODES)[number];
 
 /** A step that waits for a yes. */
 export interface CallQuestion {
-  readonly tool: 'bash' | 'browser' | 'computer' | 'edit' | 'write';
+  readonly tool: 'bash' | 'browser' | 'computer' | 'edit' | 'service' | 'write';
   /** The command, the file, or the steps in a browser or another program. */
   readonly target: string;
   /** What changes in the file, as lines of a difference. Empty for a command. */

@@ -10,6 +10,8 @@ import type { FleetRules } from './fleet-rules.ts';
 import { job, jobName, JOBS_FILE, readJobs } from './jobs.ts';
 import type { Jobs } from './jobs.ts';
 import { modelNames } from './model-names.ts';
+import { listServices, services } from './services.ts';
+import type { Service } from './services.ts';
 import { parseYaml } from './yaml.ts';
 
 const definition = z.strictObject({
@@ -19,12 +21,15 @@ const definition = z.strictObject({
   jobs: z.record(jobName, job.nullable()).default({}),
   /** Names for models. A job and `--model` can use them. */
   models: modelNames.default({}),
+  /** Services that the agent of each teammate can use over MCP. A login never stands here. */
+  services: services.default({}),
 });
 
 export interface ProjectJobs extends Jobs {
   readonly cares: readonly Care[];
   /** Missing when the project says nothing that counts for fleets. */
   readonly fleet: FleetRules | undefined;
+  readonly services: readonly Service[];
   /** The text of the file. The developer allows exactly this. */
   readonly text: string;
 }
@@ -98,6 +103,7 @@ function findJobs({ data, text }: Read): ProjectJobs {
   return {
     cares,
     fleet: addToFleet(rules, { checks: caring, reviews: findReviews(workers) }),
+    services: listServices(data.services),
     text,
     watchers: [...watchers, ...caring],
     workers,

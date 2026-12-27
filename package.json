@@ -20,6 +20,7 @@
     "build": "bun compile --aot-allow-code-from-disk --compile-autoload-package-json apps/cli/src/main.ts --outfile dist/udon",
     "fix": "bun lint --fix && bun fmt",
     "prepare": "git config core.hooksPath .githooks",
+    "services": "bun --eval \"const { writeList } = await import('./scripts/service-list.ts'); await writeList();\" && bun fmt",
     "test": "bun run test:light && bun run test:containers",
     "test:changed": "bun run test:light --changed=HEAD && bun run test:containers --changed=HEAD",
     "test:containers": "sh scripts/test.sh --max-concurrency=2 container.test",

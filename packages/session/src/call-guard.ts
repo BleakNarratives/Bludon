@@ -3,13 +3,16 @@ import type { CallQuestion, Mode } from '@udon/events';
 import { z } from 'zod';
 
 import { createAutoMode, isHarmless } from './auto-mode.ts';
-import { describeOutside } from './outside-call.ts';
+import type { Gateway } from './gateway.ts';
+import { describeOutside, isService } from './outside-call.ts';
 import { waitBeforeCalls } from './wait-before-calls.ts';
 
 /** Who decides about the steps of an agent. */
 export interface Permission {
   /** The developer can change it while the agent works. */
   readonly readMode: () => Mode;
+  /** A sandbox holds all other steps. */
+  readonly onlyServices?: boolean;
   /** Gives false when nobody is there to answer. */
   readonly ask: (question: CallQuestion, signal: AbortSignal | undefined) => Promise<boolean>;
 }
@@ -40,7 +43,7 @@ const CALLS = {
 
 export interface GuardOptions {
   readonly mayGoOn?: (() => Promise<boolean>) | undefined;
-  /** Missing where a sandbox holds the commands. */
+  readonly gateway?: Pick<Gateway, 'onlyReads'> | undefined;
   readonly permission?: Permission | undefined;
 }
 
@@ -58,22 +61,29 @@ export class CallGuard {
   }
 
   public readonly watch: ExtensionFactory = async (pi) => {
-    const { mayGoOn, permission } = this.#options;
+    const { gateway, mayGoOn, permission } = this.#options;
     await waitBeforeCalls(mayGoOn)(pi);
     if (permission === undefined) {
       return;
     }
-    askFirst(pi, permission);
+    const isFree = (tool: string): boolean =>
+      (permission.onlyServices === true && !isService(tool)) || gateway?.onlyReads(tool) === true;
+    askFirst(pi, permission, isFree);
     await createAutoMode({
       findSession: () => this.#pi,
-      isOn: () => permission.readMode() === 'auto',
+      isOn: (tool) => permission.readMode() === 'auto' && !isFree(tool),
     })(pi);
   };
 }
 
-function askFirst(pi: ExtensionAPI, { ask, readMode }: Permission): void {
+function askFirst(
+  pi: ExtensionAPI,
+  { ask, readMode }: Permission,
+  isFree: (tool: string) => boolean,
+): void {
   pi.on('tool_call', async ({ input, toolName }, { cwd, signal }) => {
-    const question = readMode() === 'manual' ? describeCall(toolName, input) : undefined;
+    const question =
+      readMode() === 'manual' && !isFree(toolName) ? describeCall(toolName, input) : undefined;
     if (question === undefined) {
       return {};
     }

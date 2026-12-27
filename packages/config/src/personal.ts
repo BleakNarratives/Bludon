@@ -5,7 +5,11 @@ import { z } from 'zod';
 import { listLooks, looks, planCares } from './cares.ts';
 import type { WatchJob } from './jobs.ts';
 import { modelNames } from './model-names.ts';
+import { services } from './services.ts';
 import { parseYaml } from './yaml.ts';
+
+export { listServices, writeServices } from './services.ts';
+export type { Service, ServicePlace } from './services.ts';
 
 const FILE = 'config.yaml';
 
@@ -64,6 +68,8 @@ const config = z.strictObject({
   projects: z.record(z.string(), z.strictObject({ accounts })).default({}),
   /** Where the agent searches the web, for example `exa`. */
   search: z.string().optional(),
+  /** Services that the agent can use over MCP, in every project. */
+  services: services.default({}),
   /** A second look at the work finds what the developer may have missed. It costs model calls. */
   'side-notes': z.boolean().default(true),
   /**

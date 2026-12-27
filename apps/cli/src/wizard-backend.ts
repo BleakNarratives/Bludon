@@ -24,6 +24,7 @@ import type { Levels, ModelChoice, WizardBackend, WizardChoices } from '@udon/tu
 import { findProject } from '@udon/workspace';
 import { z } from 'zod';
 
+import { createConnections } from './connections.ts';
 import {
   chooseModel,
   findSettings,
@@ -32,7 +33,6 @@ import {
   readSettings,
   shorten,
 } from './home.ts';
-import { createModelBackend } from './model-backend.ts';
 import { createPlaceBackend } from './place-backend.ts';
 import { createToppings, readChecks, readPersonalAnswers } from './toppings.ts';
 
@@ -67,7 +67,7 @@ export async function createWizardBackend(
     findUsualPlace(home, repo),
     readConfig(home),
   ]);
-  const models = createModelBackend(home, repo);
+  const models = createConnections(home, repo);
   // A name of the developer stands for models, so it is no model for another name.
   const listModels = async (): Promise<readonly ModelChoice[]> => {
     const all = await models.listModels();

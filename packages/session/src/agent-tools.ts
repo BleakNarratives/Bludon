@@ -7,7 +7,7 @@ import { openFleetTools } from './fleet-tools.ts';
 import type { FleetDesk, FleetTools } from './fleet-tools.ts';
 import { openMemories } from './memory-tools.ts';
 import type { MemoryMode, OpenedMemories } from './memory-tools.ts';
-import { Outside } from './outside.ts';
+import { Gateway, Outside } from './outside.ts';
 import type { Abilities } from './outside.ts';
 import type { PiOptions } from './pi.ts';
 import { Readers } from './readers.ts';
@@ -32,6 +32,8 @@ export interface AgentDesk {
 }
 
 export interface AgentTools extends Pick<OpenedMemories, 'memories'>, Pick<FleetTools, 'door'> {
+  /** The services that the agent reaches over MCP. */
+  readonly gateway: Gateway;
   /** The web, a browser and the computer. It closes what the agent opened there. */
   readonly outside: Outside;
   /** The cheap agents that look something up for the agent. */
@@ -47,6 +49,11 @@ export function createAgentTools(
   const { memories, tools: memoryTools } = openMemories({ ...work, decisions, mode: memory });
   const { door, tools: fleetTools } = openFleetTools(fleet);
   const outside = new Outside(work, abilities);
+  const gateway = new Gateway({
+    // The folder of a sandbox does not exist on the computer of the developer.
+    folder: work.place.sandbox === null ? work.place.folder : work.repo,
+    home: work.home,
+  });
   const readers = new Readers(work);
   const tools = [
     ...addDecisions(createTools(work), decisions, work.place),
@@ -57,5 +64,5 @@ export function createAgentTools(
     ...memoryTools,
     ...outside.tools,
   ];
-  return { door, memories, outside, readers, tools };
+  return { door, gateway, memories, outside, readers, tools };
 }

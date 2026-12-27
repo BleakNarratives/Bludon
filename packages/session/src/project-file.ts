@@ -162,8 +162,8 @@ export class ProjectFile {
 /** Without agents of its own, there is nothing in the text that a yes could let in by accident. */
 function startsNothing(text: string): boolean {
   try {
-    const { fleet, watchers, workers } = parseProjectJobs(text);
-    return fleet === undefined && watchers.length === 0 && workers.length === 0;
+    const { fleet, services, watchers, workers } = parseProjectJobs(text);
+    return fleet === undefined && [...services, ...watchers, ...workers].length === 0;
   } catch {
     // An earlier Udon could read it.
     return false;

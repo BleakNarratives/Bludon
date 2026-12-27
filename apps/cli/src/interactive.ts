@@ -5,6 +5,7 @@ import { shareScreen, stopSession } from '@udon/session-host';
 import type { LeftSession, ScreenOptions, WizardBackend } from '@udon/tui';
 
 import manifest from '../package.json' with { type: 'json' };
+import { createConnections, findModelProblem } from './connections.ts';
 import { DESKTOP, hasIconFont } from './desktop.ts';
 import {
   chooseModel,
@@ -18,7 +19,6 @@ import {
   shorten,
   takeResumeToken,
 } from './home.ts';
-import { createModelBackend, findModelProblem } from './model-backend.ts';
 import { createSessionBackend, createStarter } from './session-backend.ts';
 import { createWizardBackend, needsWizard } from './wizard-backend.ts';
 
@@ -103,7 +103,7 @@ async function prepareScreen(
   return {
     backend: {
       ...DESKTOP,
-      ...createModelBackend(home, repo),
+      ...createConnections(home, repo),
       ...createSessionBackend(home, repo, { sandbox, signal }),
       ...start,
       cleanUp: async () => cleaner.clean(repo),

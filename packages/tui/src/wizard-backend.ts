@@ -1,4 +1,5 @@
 import type { Backend, KnownPlace } from './backend.ts';
+import type { ServiceBackend } from './service-backend.ts';
 
 /** The models for the three kinds of work, as `<provider>/<model>`. */
 export interface Levels {
@@ -22,6 +23,8 @@ export interface Topping {
   readonly group: string;
   readonly name: string;
   readonly choices: readonly Choice[];
+  /** It opens the list of all services, and has no answer of its own. */
+  readonly isServices?: boolean;
   /** Only on or off, so enter changes it without a list. */
   readonly isSwitch?: boolean;
   /** The id of the answer that counts when the developer changes nothing. */
@@ -56,7 +59,13 @@ export interface Fact {
 /** All that the first start needs from the rest of Udon. */
 export interface WizardBackend extends Pick<
   Backend,
-  'connect' | 'connectPlace' | 'listModels' | 'listPlaces' | 'listSources' | 'signIn'
+  | keyof ServiceBackend
+  | 'connect'
+  | 'connectPlace'
+  | 'listModels'
+  | 'listPlaces'
+  | 'listSources'
+  | 'signIn'
 > {
   /** What Udon found in the project. */
   readonly facts: readonly Fact[];

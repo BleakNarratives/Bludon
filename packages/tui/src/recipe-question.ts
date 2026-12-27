@@ -50,6 +50,16 @@ const FLEET = {
   ],
   title: 'What the rules in .udon/config.yaml do',
 } as const;
+const SERVICES = {
+  lines: [
+    'The agent can use them, and what it sends goes to them.',
+    'One with a command runs that on your computer, in this project.',
+    'So it can also run files that an agent changed here.',
+    'You sign in yourself, with /mcp.',
+    'Udon asks again when the file changes.',
+  ],
+  title: 'What the services in .udon/config.yaml do',
+} as const;
 const CARE = {
   lines: [
     'Agents read all that the agent and a fleet do, and look for this.',
@@ -143,6 +153,13 @@ function describeChoice(question: Question): Omit<WaitingChoice, 'content'> {
       title: isFirst ? 'Run the recipe of this project?' : 'Give the recipe your secrets?',
       yes: isFirst ? 'runs it' : 'gives them',
     },
+    services: {
+      no: 'goes on without them',
+      title: isFirst
+        ? 'Connect the services of this project?'
+        : 'The services changed. Connect them?',
+      yes: 'connects them',
+    },
     spending: {
       no: 'stops the work',
       title: 'Your limit is reached. Go on?',
@@ -213,6 +230,7 @@ function createContent(question: Question): Content {
     ...(allowed.has('flow') ? [FLOW] : []),
     ...(allowed.has('jobs') ? [WATCH] : []),
     ...(allowed.has('fleet') || allowed.has('fleet-rules') ? [FLEET] : []),
+    ...(allowed.has('services') ? [SERVICES] : []),
     ...(kind === 'recipe' && isFirst ? [WHY] : []),
     ...(secrets.length > 0 ? [{ lines: wanted, title: 'Secrets it asks for' }, RISK] : []),
   ];

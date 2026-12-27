@@ -17,7 +17,7 @@ import { createWrapper } from './wrapper.ts';
 export interface AutoModeOptions {
   /** The model that reads the commands belongs to the provider of this session. */
   readonly findSession: () => AgentSession | undefined;
-  readonly isOn: () => boolean;
+  readonly isOn: (tool: string) => boolean;
 }
 
 /** The tools that reach the computer. The others belong to Udon. */
@@ -112,7 +112,8 @@ export function createAutoMode({ findSession, isOn }: AutoModeOptions): Extensio
       handlers.before_agent_start?.(event, context);
     });
     pi.on('tool_call', async (event, context) =>
-      isOn() && (CHECKED.has(event.toolName) || isStepOutside(event.toolName, event.input))
+      isOn(event.toolName) &&
+      (CHECKED.has(event.toolName) || isStepOutside(event.toolName, event.input))
         ? handlers.tool_call?.(event, context)
         : undefined,
     );

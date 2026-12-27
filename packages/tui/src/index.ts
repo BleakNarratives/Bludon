@@ -22,6 +22,7 @@ export type {
   SignInWay,
 } from './backend.ts';
 export type { Choice, Levels, Topping, WizardBackend, WizardChoices } from './wizard-backend.ts';
+export type { ConnectedService, ServiceBackend } from './service-backend.ts';
 export type { LeftSession } from './end-talk.ts';
 export type { ScreenOptions } from './backend.ts';
 
