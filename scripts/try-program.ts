@@ -1,9 +1,9 @@
 /**
- * Tries a compiled Udon as a new user has it: in an empty folder, with nothing of Udon on the computer.
+ * Tries a compiled Udon as a new user has it, with nothing of Udon on the computer.
  * The fake model answers. A release does this on each system before it packs the program.
  * `bun run release:try` tries dist/udon.
  */
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -76,9 +76,11 @@ async function readStartScreen(program: string, place: Place, version: string): 
 }
 
 async function tryIn(program: string, root: string): Promise<void> {
-  const folder = path.join(root, 'empty');
+  const folder = path.join(root, 'project');
   const answers = path.join(root, 'answers.json');
-  await mkdir(folder);
+  // A project must not run code in Udon itself. Bun reads this file when the build does not forbid it.
+  await Bun.write(path.join(folder, 'bunfig.toml'), 'preload = ["./preload.ts"]\n');
+  await Bun.write(path.join(folder, 'preload.ts'), 'process.stdout.write("preloaded");\n');
   await Bun.write(answers, JSON.stringify(ANSWERS));
   const env = {
     HOME: root,
@@ -96,13 +98,14 @@ async function tryIn(program: string, root: string): Promise<void> {
   check(named.shown.trim() === version, 'it names its version', named.shown);
 
   // Udon installs browsers and plugins this way. A build with "--aot" cannot do it.
-  const asBun = { cwd: folder, env: { ...env, BUN_BE_BUN: '1' } };
+  const asBun = { cwd: root, env: { ...env, BUN_BE_BUN: '1' } };
   const bun = await show([program, '--eval', 'process.stdout.write("noodles")'], asBun);
   check(bun.shown === 'noodles', 'it works as Bun', bun.shown);
 
   const work = await show([program, 'run', 'cook'], place);
   const soup = Bun.file(path.join(folder, 'soup.txt'));
   check(work.exitCode === 0 && (await soup.exists()), 'the agent runs a command', work.shown);
+  check(!work.shown.includes('preloaded'), 'it runs no code of the project', work.shown);
   check(work.shown.includes('The soup is ready.'), 'the agent answers', work.shown);
 
   const screen = await readStartScreen(program, place, version);

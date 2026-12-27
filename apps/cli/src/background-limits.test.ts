@@ -38,7 +38,10 @@ test('stops a session that cannot get a copy, before it changes the project', as
   await using screen = await waitForState(desk, 'needs you');
   await screen.press(ENTER);
 
-  await expect(screen.waitFor('could not get a copy')).resolves.toContain('holds your home folder');
+  // A long path in this sentence moves the end of the line.
+  await expect(screen.waitFor('could not get a copy')).resolves.toMatch(
+    /holds\s+your\s+home\s+folder/u,
+  );
   await expect(desk.file('done').exists()).resolves.toBe(false);
 });
 
