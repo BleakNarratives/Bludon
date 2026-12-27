@@ -23,13 +23,24 @@ export class OwnWords {
   }
 }
 
+/**
+ * A dot after a short word or a number, and before a small letter, can be in the middle of a
+ * sentence, as in "never use e.g. Docker". Where that is not clear, the developer has to say yes.
+ */
+const SENTENCE_END =
+  /(?<=[!?]|\p{L}{3}\.)(?<!(?<!\p{L})(?i:approx|bkz|etc|excl|incl|max|min|örn)\.)\s+(?!\p{Ll})/u;
+
 /** Each sentence between two line ends. */
 function toSentences(text: string): string {
-  const sentences = toPlainLine(text)
-    .toLowerCase()
-    .split(/(?<=[.!?])\s+/u)
-    .map((sentence) => sentence.replace(/[.!]+$/u, ''));
+  const sentences = toPlainLine(removeHidden(text))
+    .split(SENTENCE_END)
+    .map((sentence) => sentence.toLowerCase().replace(/[.!]+$/u, ''));
   return `\n${sentences.join('\n')}\n`;
+}
+
+/** A model reads signs that no screen shows. Nobody can say yes to them, so a memory has none. */
+export function removeHidden(text: string): string {
+  return text.replaceAll(/[\p{Cf}\p{Co}\p{Default_Ignorable_Code_Point}]/gu, '');
 }
 
 /** Makes a name from the first words. Empty when they have no letters that a name can hold. */

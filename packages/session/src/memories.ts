@@ -5,7 +5,7 @@ import type { MemoryStores, MemoryText } from '@udon/memory';
 import type { MemoryStore } from '@udon/provider-api';
 
 import type { Decisions, NewDecision } from './decisions.ts';
-import { OwnWords, toName } from './own-words.ts';
+import { OwnWords, removeHidden, toName } from './own-words.ts';
 import { toPlainLine } from './work.ts';
 import type { Workplace } from './workplace.ts';
 
@@ -77,8 +77,9 @@ export class Memories {
 
   /** Gives what the agent has to know. An empty fact takes the memory away. */
   public async remember({ details, fact, name, scope }: NewMemory): Promise<string> {
-    const line = toPlainLine(fact);
-    const next = line === '' ? '' : writeMemory({ details: clean(details), fact: line });
+    const line = toPlainLine(removeHidden(fact));
+    const next =
+      line === '' ? '' : writeMemory({ details: clean(removeHidden(details)), fact: line });
     if (await this.#holdsSecret(name, next)) {
       return SECRET;
     }
@@ -107,7 +108,9 @@ export class Memories {
       return { lines: [] };
     }
     const { name, scope, texts } = memory;
-    const next = texts[ways.indexOf(way)] ?? writeMemory({ details: '', fact: toPlainLine(way) });
+    const next =
+      texts[ways.indexOf(way)] ??
+      writeMemory({ details: '', fact: toPlainLine(removeHidden(way)) });
     if (await this.#holdsSecret(name, next)) {
       throw new Error(SECRET);
     }
