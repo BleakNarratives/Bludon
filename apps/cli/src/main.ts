@@ -5,10 +5,10 @@ import manifest from '../package.json' with { type: 'json' };
 import { showAgents } from './agents.ts';
 import { showEnvironment } from './environment.ts';
 import { DEFAULT_MODEL, takeResumeToken } from './home.ts';
-import { host, serveScreens } from './host.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
 import { init, setUp } from './setup.ts';
+import { addSharing } from './sharing-commands.ts';
 
 const program = new Command('udon')
   .description('A coding agent that one config file controls.')
@@ -101,18 +101,7 @@ program
     process.exitCode = await showEnvironment(sandbox);
   });
 
-program
-  .command('screen')
-  .description(
-    'give an agent the screen of Udon, as an MCP server; it uses its own Udon, or one that you share with /share',
-  )
-  .action(serveScreens);
-
-program
-  .command('host', { hidden: true })
-  .description('run one session for the screens that connect to it; Udon starts this itself')
-  .argument('<id>')
-  .action(host);
+addSharing(program);
 
 program
   .command('login')
