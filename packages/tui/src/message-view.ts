@@ -1,0 +1,97 @@
+import { BoxRenderable, TextRenderable } from '@opentui/core';
+import type { Renderable, RenderContext } from '@opentui/core';
+import { OWN_COMMAND } from '@udon/events';
+
+import { readAuthor } from './author.ts';
+import type { Item, Message } from './items.ts';
+import { toStyledText } from './text.ts';
+import { inkOf, STRENGTH, tintOf } from './theme.ts';
+import type { Theme } from './theme.ts';
+
+const TINT = { bar: 0.8, ground: 0.12 } as const;
+const INDENT = 2;
+
+interface Look {
+  readonly context: RenderContext;
+  readonly theme: Theme;
+}
+
+interface Name {
+  readonly who: keyof typeof COLORS;
+  readonly name: string;
+  readonly more: readonly string[];
+}
+
+/** Everybody who writes has a color, and the name stands at the same place above the words. */
+const COLORS = { guest: 'works', udon: 'accent', you: 'info' } as const;
+
+/** What a person or a guest wrote: a bar and a ground in their color, and their name. */
+export function createMessage(message: Message, look: Look): Renderable {
+  const { context, theme } = look;
+  const { guest, text } = readAuthor(message.text);
+  const who = guest === undefined ? 'you' : 'guest';
+  const card = new BoxRenderable(context, { flexDirection: 'row', flexShrink: 0, width: '100%' });
+  const body = new BoxRenderable(context, {
+    backgroundColor: tintOf(theme, TINT.ground, COLORS[who]),
+    flexGrow: 1,
+    flexShrink: 1,
+    paddingLeft: INDENT,
+    paddingRight: INDENT,
+  });
+  const role = guest === undefined ? '' : 'an agent at your screen';
+  const state = message.isWaiting ? 'the work goes on' : '';
+  body.add(createName({ more: [role, state], name: guest ?? 'you', who }, look));
+  body.add(new TextRenderable(context, { content: text, fg: inkOf(theme) }));
+  if (message.quickAnswer !== undefined || (message.isAside && message.isWaiting)) {
+    const answer = new BoxRenderable(context, { flexShrink: 0, marginTop: 1 });
+    answer.add(createName({ more: ['while it works'], name: 'udon', who: 'udon' }, look));
+    answer.add(
+      new TextRenderable(context, { content: message.quickAnswer ?? '…', fg: inkOf(theme) }),
+    );
+    body.add(answer);
+  }
+  card.add(
+    new BoxRenderable(context, {
+      backgroundColor: tintOf(theme, TINT.bar, COLORS[who]),
+      flexShrink: 0,
+      width: 1,
+    }),
+  );
+  card.add(body);
+  return card;
+}
+
+/** The name of Udon above the first thing that it says or does after somebody else. */
+export function addUdonName(view: Renderable, look: Look): Renderable {
+  const box = new BoxRenderable(look.context, { flexShrink: 0, width: '100%' });
+  box.add(createName({ more: [], name: 'udon', who: 'udon' }, look));
+  box.add(view);
+  return box;
+}
+
+function createName({ more, name, who }: Name, { context, theme }: Look): Renderable {
+  const rest = more.filter((one) => one !== '').map((one) => `  ${one}`);
+  return new TextRenderable(context, {
+    content: toStyledText([
+      { color: inkOf(theme, STRENGTH.full, COLORS[who]), isBold: true, text: name },
+      { color: inkOf(theme, STRENGTH.faint), text: rest.join('') },
+    ]),
+    flexShrink: 0,
+  });
+}
+
+/** Udon starts to talk or to work here, after somebody else. */
+export function startsReply(items: readonly Item[], index: number): boolean {
+  const item = items[index];
+  if (item === undefined || !isReply(item)) {
+    return false;
+  }
+  const before = items
+    .slice(0, index)
+    .findLast(({ kind }) => kind === 'message' || kind === 'answer' || kind === 'action');
+  return before === undefined || !isReply(before);
+}
+
+function isReply(item: Item): boolean {
+  return item.kind === 'answer' || (item.kind === 'action' && item.tool !== OWN_COMMAND);
+}

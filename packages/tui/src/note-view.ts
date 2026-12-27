@@ -36,7 +36,7 @@ export function createNote(note: Note, { context, isFirst, theme }: NoteOptions)
   if (isFirst) {
     const faint = inkOf(theme, STRENGTH.faint);
     add([
-      { color: inkOf(theme, STRENGTH.full, 'accent'), isBold: true, text: 'udon' },
+      { color: inkOf(theme, STRENGTH.full, 'accent'), isBold: true, text: 'system' },
       { color: faint, text: step === undefined ? '' : '  sets up the sandbox' },
     ]);
   }

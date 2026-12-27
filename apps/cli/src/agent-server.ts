@@ -45,8 +45,8 @@ const step = z.union([
 
 /** Gives an agent the screen of Udon, over the standard input and output. */
 export async function serveAgent(): Promise<void> {
-  await using screens = new AgentScreens();
   const server = new McpServer({ name: 'udon', version: manifest.version }, { instructions: HELP });
+  await using screens = new AgentScreens(() => server.server.getClientVersion()?.name ?? '');
   addLists(server, screens);
   addHands(server, screens);
   const closed = Promise.withResolvers<boolean>();

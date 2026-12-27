@@ -7,6 +7,8 @@ import type { UdonScreen } from './terminal.fixture.ts';
 
 export const ENTER = '\r';
 export const SIGNATURE = 'An agent that uses this screen wrote this';
+/** Stands above a message of the agent, with the name of its program. */
+export const AUTHOR = 'painter  an agent at your screen';
 const UDON = Bun.fileURLToPath(new URL('main.ts', import.meta.url));
 const answer = z.object({
   content: z.array(z.object({ text: z.string() })),
@@ -20,7 +22,7 @@ export interface Agent extends AsyncDisposable {
 
 /** Another agent of the developer, with the screen of Udon as its tools. */
 export async function startAgent(desk: Desk, env: Record<string, string> = {}): Promise<Agent> {
-  const client = new Client({ name: 'test', version: '1' });
+  const client = new Client({ name: 'painter', version: '1' });
   await client.connect(
     new StdioClientTransport({
       args: [UDON, 'screen'],

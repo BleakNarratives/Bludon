@@ -3,7 +3,7 @@ import type { RenderContext, SyntaxStyle } from '@opentui/core';
 
 import { describeLive } from './actions.ts';
 import type { Backend, EarlierSession } from './backend.ts';
-import { createItemView, createSyntax } from './item-view.ts';
+import { createItemView, createSyntax, placeItem } from './item-view.ts';
 import { namePlace } from './labels.ts';
 import { cut, toLine, toStyledText } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
@@ -138,11 +138,10 @@ export class SessionPreview {
     this.#clear();
     const { items = [], live = '' } = this.#known.get(nameVersion(session)) ?? {};
     for (const [index, item] of items.entries()) {
-      const isJoined =
-        (item.kind === 'action' || item.kind === 'note') && items[index - 1]?.kind === item.kind;
+      const place = placeItem(items, index);
       const view = createItemView(item, {
+        ...place,
         context: this.#context,
-        isFirst: !isJoined,
         isOpen: false,
         onToggle: () => {
           // It only shows. The details are in the session.
@@ -152,7 +151,7 @@ export class SessionPreview {
       });
       // The last line shows a call until it has ended.
       view.visible = item.kind !== 'action' || item.calls.length > 0;
-      view.marginTop = isJoined ? 0 : 1;
+      view.marginTop = place.isFirst ? 1 : 0;
       this.#body.add(view);
     }
     if (session.state === 'works' && live !== '') {

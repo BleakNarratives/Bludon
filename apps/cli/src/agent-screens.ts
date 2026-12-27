@@ -42,6 +42,12 @@ interface Used {
 /** The screens of Udon that one agent uses: those that the developer shares, and its own. */
 export class AgentScreens implements AsyncDisposable {
   readonly #used = new Map<number, Used>();
+  readonly #readName: () => string;
+
+  /** The developer sees the name above what the agent writes. */
+  public constructor(readName: () => string) {
+    this.#readName = readName;
+  }
 
   public async list(): Promise<{ readonly own: Infos; readonly shared: Infos }> {
     const shared = await listScreens(findHome());
@@ -109,6 +115,8 @@ export class AgentScreens implements AsyncDisposable {
       if ('waitUntilDone' in step) {
         // A question needs an answer first, so the agent must see it.
         await waitUntil(screen, step.seconds, ({ state }) => state !== 'works');
+        // The picture shows the end a moment later.
+        await Bun.sleep(DRAW_MS);
       } else if ('waitFor' in step) {
         await waitUntil(screen, step.seconds, ({ text }) => text.includes(step.waitFor));
       } else if ('waitUntilGone' in step) {
@@ -139,7 +147,7 @@ export class AgentScreens implements AsyncDisposable {
       return used.screen;
     }
     await this.close(id);
-    const screen = await connectScreen(findHome(), id);
+    const screen = await connectScreen(findHome(), id, this.#readName());
     if (screen === undefined) {
       throw new Error(`No screen ${id} is open to you. The developer shares one with /share.`);
     }

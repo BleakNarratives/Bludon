@@ -7,7 +7,8 @@ import type { Panel } from './panel.ts';
 
 /** A screen that agents of the developer can use. */
 export interface OwnScreen {
-  readonly act: (step: GuestStep) => Promise<void>;
+  /** `name` is what the program calls itself. */
+  readonly act: (step: GuestStep, name: string) => Promise<void>;
   readonly read: () => Promise<Picture>;
   readonly onGuests: (count: number) => void;
 }
@@ -63,6 +64,7 @@ export class Guest {
   readonly #keys: ReturnType<typeof createMockKeys>;
   readonly #mouse: ReturnType<typeof createMockMouse>;
   #isActing = false;
+  #name = '';
   #last: Promise<unknown> = Promise.resolve();
 
   public constructor(options: GuestOptions) {
@@ -74,6 +76,11 @@ export class Guest {
   /** The key that the screen handles now comes from the guest, and not from the developer. */
   public get isActing(): boolean {
     return this.#isActing;
+  }
+
+  /** Who acts now, or acted last. */
+  public get name(): string {
+    return this.#name;
   }
 
   /** What the next picture shows. The screen cannot be read while a picture goes out. */
@@ -90,11 +97,12 @@ export class Guest {
   }
 
   /** One step after the other, so that two of them cannot become one key. */
-  public async act(step: GuestStep): Promise<void> {
+  public async act(step: GuestStep, name: string): Promise<void> {
     const { promise, resolve } = Promise.withResolvers<boolean>();
     const before = this.#last;
     this.#last = promise;
     await before;
+    this.#name = name;
     try {
       await this.#act(step);
     } finally {

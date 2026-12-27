@@ -5,7 +5,7 @@ import { describeOpening, isOwnCommand } from './actions.ts';
 import type { Opening } from './connection.ts';
 import { drawSmallFace, FACE_HEIGHT } from './face.ts';
 import type { Feeling } from './face.ts';
-import { createItemView, createSyntax } from './item-view.ts';
+import { createItemView, createSyntax, placeItem } from './item-view.ts';
 import { LiveLine } from './live-line.ts';
 import { Logo } from './logo.ts';
 import type { Point } from './text.ts';
@@ -161,18 +161,22 @@ export class ChatView {
   #show(index: number, item: Item, isOpen: boolean): void {
     const old = this.#shown[index];
     const { view } = old ?? {};
-    if (item.kind === 'answer' && view instanceof MarkdownRenderable) {
-      view.content = item.text;
-      view.streaming = !item.isComplete;
-      this.#shown[index] = { isOpen, item, view };
+    // The name of Udon can stand above the words.
+    const words = view instanceof MarkdownRenderable ? view : view?.getChildren().at(-1);
+    if (
+      item.kind === 'answer' &&
+      old?.item.kind === 'answer' &&
+      words instanceof MarkdownRenderable
+    ) {
+      words.content = item.text;
+      words.streaming = !item.isComplete;
+      this.#shown[index] = { ...old, isOpen, item };
       return;
     }
-    const isJoined =
-      (item.kind === 'action' || item.kind === 'note') &&
-      this.#transcript.items[index - 1]?.kind === item.kind;
+    const place = placeItem(this.#transcript.items, index);
     const next = createItemView(item, {
+      ...place,
       context: this.#context,
-      isFirst: !isJoined,
       isOpen,
       onToggle: () => {
         this.#toggle(index);
@@ -183,7 +187,7 @@ export class ChatView {
     // The live line shows a call until it has ended.
     next.visible = item.kind !== 'action' || item.calls.length > 0;
     // The things that Udon did stand together. All others have air.
-    next.marginTop = isJoined ? 0 : 1;
+    next.marginTop = place.isFirst ? 1 : 0;
     if (item.kind === 'message' && item.isWaiting) {
       const first = this.#transcript.items.findIndex(
         (other) => other.kind === 'message' && other.isWaiting,

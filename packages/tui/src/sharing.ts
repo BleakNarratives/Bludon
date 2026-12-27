@@ -1,5 +1,6 @@
 import type { CliRenderer } from '@opentui/core';
 
+import { signAsGuest } from './author.ts';
 import type { Backend } from './backend.ts';
 import type { CommandHost } from './command-host.ts';
 import type { CommandName } from './commands.ts';
@@ -8,7 +9,6 @@ import type { Panel } from './panel.ts';
 import { createSections } from './sections.ts';
 import { TextPanel } from './text-panel.ts';
 
-const SIGNATURE = '[An agent that uses this screen wrote this, not the developer.]';
 /** The engine knows it only by these words. */
 const SETUP = '/room setup';
 const SECTIONS = [
@@ -83,7 +83,7 @@ export class Sharing {
 
   public async start(): Promise<void> {
     this.#stop ??= await this.#backend.share({
-      act: async (step) => this.#guest.act(step),
+      act: async (step, name) => this.#guest.act(step, name),
       onGuests: (count) => {
         this.#guests = count;
       },
@@ -107,7 +107,7 @@ export class Sharing {
   /** The message says who wrote it, for the agent of the session and for the record. */
   public sign(message: string): string {
     const isGuest = this.#guest.isActing && !this.#backend.isForAgent && message !== SETUP;
-    return isGuest ? `${message}\n\n${SIGNATURE}` : message;
+    return isGuest ? signAsGuest(message, this.#guest.name) : message;
   }
 
   /** The guest writes a command that only the developer can use. */

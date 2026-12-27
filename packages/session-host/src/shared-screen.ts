@@ -17,7 +17,7 @@ export interface ScreenInfo {
 
 /** What an agent can do with a screen of Udon. The screen decides what each call may do. */
 export interface SharedScreen {
-  readonly act: (step: GuestStep) => Promise<void>;
+  readonly act: (step: GuestStep, name: string) => Promise<void>;
   readonly read: () => Promise<Picture>;
   readonly info: Omit<ScreenInfo, 'pid'>;
   /** How many agents are connected now. */
@@ -49,8 +49,8 @@ class Window extends RpcTarget {
     return this.#screen.read();
   }
 
-  public async act(step: GuestStep): Promise<void> {
-    await this.#screen.act(step);
+  public async act(step: GuestStep, name = ''): Promise<void> {
+    await this.#screen.act(step, name);
   }
 }
 
@@ -106,10 +106,11 @@ export async function listScreens(home: string): Promise<readonly ScreenInfo[]> 
   return found.filter((info) => info !== undefined);
 }
 
-/** Gives nothing when the Udon with this process shares no screen. */
+/** Gives nothing when the Udon with this process shares no screen. `name` says who uses it. */
 export async function connectScreen(
   home: string,
   pid: number,
+  name = '',
 ): Promise<ConnectedScreen | undefined> {
   const address = await findAddress(home, nameScreen(pid));
   const socket = connect(address.socket);
@@ -122,7 +123,7 @@ export async function connectScreen(
   const window = new RpcSession<Window>(createWire(socket)).getRemoteMain();
   return {
     act: async (step) => {
-      await window.act(step);
+      await window.act(step, name);
     },
     close: () => {
       socket.destroy();

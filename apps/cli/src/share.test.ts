@@ -3,7 +3,15 @@ import { mkdir, symlink } from 'node:fs/promises';
 import path from 'node:path';
 
 import { createDesk } from './desk.fixture.ts';
-import { ENTER, findScreen, findText, share, SIGNATURE, startAgent } from './share.fixture.ts';
+import {
+  AUTHOR,
+  ENTER,
+  findScreen,
+  findText,
+  share,
+  SIGNATURE,
+  startAgent,
+} from './share.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -28,7 +36,9 @@ test('an agent writes a message at the screen of the developer, and it says who 
   });
   const shown = await screen.waitFor('◉ an agent here');
 
-  expect(seen).toContain(SIGNATURE);
+  // The agent of the session reads who wrote it, and the developer sees it above the message.
+  expect(seen).toContain(`${SIGNATURE}, not the developer. Its name: painter`);
+  expect(shown).toContain(AUTHOR);
   // Once as the message, and once in what the model got.
   expect(shown.split('paint the wall')).toHaveLength(3);
 });
@@ -43,7 +53,7 @@ test('what the developer writes at a shared screen stays theirs', async () => {
   await screen.press(` the wall${ENTER}`);
   const shown = await screen.waitFor('What is next?');
 
-  expect(shown).toContain('paint the wall');
+  expect(shown).toMatch(/ you\s+paint the wall\s+udon\s/u);
   expect(shown).not.toContain(SIGNATURE);
 });
 

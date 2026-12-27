@@ -5,12 +5,13 @@ import { OWN_COMMAND } from '@udon/events';
 import { describeAction, kindOf, readDiff } from './actions.ts';
 import { createCommandBlock, createFence, needsBlock } from './command-block.ts';
 import { createCard } from './create-card.ts';
+import { addUdonName, createMessage, startsReply } from './message-view.ts';
 import { createNote } from './note-view.ts';
 import { toStyledText } from './text.ts';
 import type { Span } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
 import type { Theme } from './theme.ts';
-import type { Action, Answer, Item, Message } from './transcript.ts';
+import type { Action, Answer, Item } from './transcript.ts';
 
 /** What all parts of one chat share. */
 export interface ItemOptions {
@@ -20,10 +21,12 @@ export interface ItemOptions {
   readonly isOpen: boolean;
   /** Things of one kind that follow each other stand together. This is the first one. */
   readonly isFirst: boolean;
+  /** Somebody else wrote before it, so the name of Udon stands above. */
+  readonly isReply: boolean;
   readonly onToggle: () => void;
 }
 
-const TINT = { aside: 0.12, bar: 0.8, changed: 0.16, detail: 0.05, message: 0.08 } as const;
+const TINT = { changed: 0.16, detail: 0.05 } as const;
 const VERB_WIDTH = 8;
 const DETAIL_LINES = 40;
 /** A closed command shows its start. */
@@ -31,10 +34,25 @@ const COMMAND_LINES = 3;
 /** The reason of a failure is usually at the end. */
 const FAILURE_LINES = 12;
 const INDENT = 2;
-/** The card of a talk beside the work. `who` is the width of the names. */
-const ASIDE = { left: 4, who: 6 } as const;
+
+/** What stands before a thing decides how it starts. */
+export function placeItem(
+  items: readonly Item[],
+  index: number,
+): Pick<ItemOptions, 'isFirst' | 'isReply'> {
+  const kind = items[index]?.kind;
+  const isJoined = (kind === 'action' || kind === 'note') && items[index - 1]?.kind === kind;
+  const isReply = startsReply(items, index);
+  // The name of Udon needs air above it.
+  return { isFirst: !isJoined || isReply, isReply };
+}
 
 export function createItemView(item: Item, options: ItemOptions): Renderable {
+  const view = createView(item, options);
+  return options.isReply ? addUdonName(view, options) : view;
+}
+
+function createView(item: Item, options: ItemOptions): Renderable {
   switch (item.kind) {
     case 'message': {
       return createMessage(item, options);
@@ -52,72 +70,6 @@ export function createItemView(item: Item, options: ItemOptions): Renderable {
       return createCard(item, options);
     }
   }
-}
-
-function createMessage(message: Message, options: ItemOptions): Renderable {
-  if (message.isAside) {
-    return createAside(message, options);
-  }
-  const { context, theme } = options;
-  const box = new BoxRenderable(context, {
-    backgroundColor: tintOf(theme, TINT.message),
-    flexShrink: 0,
-    paddingLeft: INDENT,
-    paddingRight: INDENT,
-    width: '100%',
-  });
-  box.add(new TextRenderable(context, { content: message.text, fg: inkOf(theme) }));
-  return box;
-}
-
-/** A talk beside the work: the message and the quick answer in one card, with a bar of its own. */
-function createAside(
-  { isWaiting, quickAnswer, text }: Message,
-  { context, theme }: ItemOptions,
-): Renderable {
-  const card = new BoxRenderable(context, {
-    flexDirection: 'row',
-    flexShrink: 0,
-    marginLeft: ASIDE.left,
-  });
-  const body = new BoxRenderable(context, {
-    backgroundColor: tintOf(theme, TINT.aside, 'info'),
-    flexGrow: 1,
-    flexShrink: 1,
-    paddingLeft: INDENT,
-    paddingRight: INDENT,
-  });
-  const faint = inkOf(theme, STRENGTH.faint);
-  const state = isWaiting ? '  the work goes on' : '';
-  const title = [{ color: inkOf(theme, STRENGTH.quiet), isBold: true, text: 'meanwhile' }];
-  body.add(
-    new TextRenderable(context, {
-      content: toStyledText([...title, { color: faint, text: state }]),
-    }),
-  );
-  const addLine = (who: string, said: string, fg = inkOf(theme)): void => {
-    const line = new BoxRenderable(context, { flexDirection: 'row', flexShrink: 0 });
-    line.add(
-      new TextRenderable(context, { content: who, fg: faint, flexShrink: 0, width: ASIDE.who }),
-    );
-    line.add(new TextRenderable(context, { content: said, fg, flexGrow: 1, flexShrink: 1 }));
-    body.add(line);
-  };
-  addLine('you', text);
-  if (quickAnswer !== undefined) {
-    addLine('udon', quickAnswer);
-  } else if (isWaiting) {
-    addLine('udon', '…', faint);
-  }
-  card.add(
-    new BoxRenderable(context, {
-      backgroundColor: tintOf(theme, TINT.bar, 'info'),
-      flexShrink: 0,
-      width: 1,
-    }),
-  );
-  card.add(body);
-  return card;
 }
 
 function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Renderable {

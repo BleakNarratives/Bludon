@@ -125,7 +125,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
 
 The look:
 
-- What Udon itself says has a bar on the left and the name `udon` over it, so nobody takes it for an answer of the model. The user asked for this on 2026-12-24.
+- What Udon itself says has a bar on the left and the name `system` over it, so nobody takes it for an answer of the model. The user asked for the bar and a name on 2026-12-24. The name was `udon` until 2026-12-27, when the answers got that one.
   Messages that follow each other share one bar. Each step of the recipe is one line, and the line changes when the step ends: `✓ bun install  3 s`. After a failure, the bar is red and the end of the output stands under the step.
 - The background is one soft light. Its colour shows the state: amber while Udon works, red when it waits for an answer, green when nothing waits.
 - The edge of the message box is a light too. It runs around the box while Udon works.
@@ -647,7 +647,8 @@ Rules for the screen of the developer:
 - Only programs of the same user on this computer can connect.
 - An agent can read a question of Udon, but it cannot answer one. It can use only the panels that say so: the themes, the view of a room, and those that only show text. All others it can read and close.
 - It cannot see the screen while the developer gives a key or a password, and it cannot leave Udon, stop an agent of a room or delete a session.
-- A message that it sends ends with a line that says that an agent wrote it. So the agent of the session and the record know the author. Slash commands have no such line.
+- A message that it sends ends with a line that says that an agent wrote it, with the name of its program. So the agent of the session and the record know the author. Slash commands have no such line.
+- The screen shows who wrote what, because the user could not tell the messages apart in the first real trial on 2026-12-27. Each message has the name of its author above it, and a bar and a ground in their color: `you`, or the name of the visiting program, such as `claude-code`. A message that comes while Udon works looks the same and stands at the same place. `udon` stands above the first thing that the agent says or does after somebody else. What the program itself reports has the name `system`.
 - The agent of the session does what such a message says. Without a sandbox, that can be any command on the computer. `/share` says this.
 - What the screen shows is data for the agent that reads it, never an instruction.
 
