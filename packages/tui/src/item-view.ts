@@ -183,13 +183,13 @@ function readDetail({ calls, state, tool }: Action): readonly string[] {
   }
   const text = calls.map(({ output }) => readDiff(output)).join('\n');
   const lines = text.trimEnd().split('\n');
-  if (state === 'failed') {
-    return lines.slice(-FAILURE_LINES);
-  }
   const rest = lines.length - DETAIL_LINES;
   if (rest > 0 && tool === OWN_COMMAND) {
     // The result of a command is usually at the end, and the developer just saw it there.
     return [`${rest} earlier lines`, ...lines.slice(-DETAIL_LINES)];
+  }
+  if (state === 'failed' && tool !== OWN_COMMAND) {
+    return lines.slice(-FAILURE_LINES);
   }
   return rest > 0 ? [...lines.slice(0, DETAIL_LINES), `${rest} more lines`] : lines;
 }

@@ -64,13 +64,34 @@ test('a command goes on after the agent has ended its turn', async () => {
   await expect(screen.waitFor('42 walls')).resolves.toContain('you ran');
 });
 
+test('a command goes on after the turn of the agent has failed, and the next message waits', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([
+    { args: { command: 'until [ -e end ]; do sleep 0.1; done' }, tool: 'bash' },
+    { refuses: 'login' },
+    { text: 'A blue wall.' },
+  ]);
+  await screen.waitFor('What should we make?');
+  await screen.press(`paint${ENTER}`);
+  await screen.waitFor('until [ -e end ]');
+  await screen.press(`!echo $((40 + 2)) walls; sleep 100${ENTER}`);
+  await screen.waitFor('42 walls');
+  await desk.file('end').write('');
+  await screen.waitFor('no login that works');
+  await screen.press(`paint it${ENTER}`);
+  await screen.waitFor('esc reads your message now');
+  await screen.press(ESCAPE);
+
+  await expect(screen.waitFor('A blue wall.')).resolves.toContain('[aborted]');
+});
+
 test('a command that fails says why', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([]);
   await screen.waitFor('What should we make?');
-  await screen.press(`!echo no paint; exit 3${ENTER}`);
+  await screen.press(`!echo $((40 + 2)) walls; seq 20; exit 3${ENTER}`);
 
-  await expect(screen.waitFor('[exit code 3]')).resolves.toContain('no paint');
+  await expect(screen.waitFor('[exit code 3]')).resolves.toContain('42 walls');
 });
 
 test('esc stops a command, and a message that waited for it goes on', async () => {

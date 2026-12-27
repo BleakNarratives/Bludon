@@ -78,5 +78,6 @@ function readPrompt(guess: string): string | undefined {
   const answer = ANSWER.exec(guess)?.groups?.['prompt'] ?? '';
   const prompt = clean(answer).replaceAll(/\s+/gu, ' ').trim();
   const isUseful = prompt !== '' && prompt !== NOTHING && prompt.length <= MAX_PROMPT_CHARS;
-  return isUseful ? prompt : undefined;
+  // No mode asks about a command with "!", because only the developer writes one.
+  return isUseful && !prompt.startsWith('!') ? prompt : undefined;
 }

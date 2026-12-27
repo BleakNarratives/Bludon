@@ -93,7 +93,7 @@ The user chose this on 2026-12-22, from drafts that ran in the terminal.
 - `!` in front of a line runs it as a command, without a model, for example `!git status`. The user asked for this on 2026-12-27.
   - It runs where the agent works: in the sandbox, or in the folder of the developer. It has no time limit and no terminal, so `vim` does not work there. Esc stops it.
   - While it runs, the chat shows its last 10 lines, at most 10 times in a second. After that the output stands there open, with its last 40 lines, and the agent sees it with the next message. A message that comes while the command runs waits for it.
-  - While the agent works, the command runs next to it. When the agent is done first, the command goes on, and esc still stops it. No mode asks about it, because the developer wrote it. An agent at a shared screen cannot run one.
+  - While the agent works, the command runs next to it. When the agent is done first, the command goes on, and esc still stops it. This is also so when its turn fails. No mode asks about it, because the developer wrote it. So Udon never suggests a message that starts with `!`. An agent at a shared screen cannot run one.
   - `executeBash` of Pi does this: it stops the command, cuts the output and keeps it in the conversation. Udon only gives it its own runner. The `!` of Pi itself is a part of its screen, which Udon does not use.
   - Known limit: Pi writes the whole output into a temporary file without a limit. `!yes` wrote more than 1 GB in a few seconds, and esc needed 2 seconds there.
 - A new session shows the logo at the top, next to the version, the model and the folder. It does not list work that waits.
@@ -1964,11 +1964,13 @@ jobs:
 ```
 
 - `use` gives a job the instructions that come with Udon. `do` adds words of the project, and they win.
-- Such a check comes after all jobs without `use`, and sends the work back to the last of them. `needs` and `sends-back` change that.
+- Such a check comes after all jobs without `use`, and sends the work back to the one of them that runs last. `needs` and `sends-back` change that.
 - The review follows the rubric of `pi-review` (MIT), the review of the team behind Pi, which comes from Codex (Apache-2.0). The audit follows `claude-code-security-review` of Anthropic (MIT). We changed both texts: shorter, and with the verdict of Udon in place of their output. `packages/config/src/ready-licenses.md` has the notices.
 - `pi-review` itself does not fit: it is a command with a screen and a branch of the conversation of its own, and it knows no jobs.
 - A false finding costs a whole round of work, so both texts say first what is no finding. Only what is worth holding the change back goes into the verdict and sends the work back. The rest is in the report.
-- Tried on 2026-12-27 with the real Haiku 5.5 on two tiny projects. With four planted mistakes, the review found them, the work was repaired, and all three jobs took 108 s. The same clean change passed three times without a finding, in 48 to 86 s. Before we tightened the texts, clean code went back up to twice for doubts about later callers and the proxy in front. We tightened them on these same examples, so real projects still have to show how many findings are false.
+- Tried on 2026-12-27 with the real Haiku 5.5 on two tiny projects. With four planted mistakes, the review found them, the work was repaired, and all three jobs took 108 s. The same clean change passed three times without a finding, in 48 to 86 s. Before we tightened the texts, clean code went back up to twice for doubts about later callers and the proxy in front. We tightened them on these same examples.
+- Tried on the same day on three real commits of Udon, with Haiku 5.5. The review took 149 to 239 s for each and sent back two problems, both real and both in the newest commit. The audit took 35 to 113 s and sent back nothing. No finding was false. Three commits are few, and nobody knows what both missed.
+  Their reports named two more small faults that were real: which job gets the work back when the file has another order, and a suggested message that could start with `!`.
 
 ### Agents that watch
 

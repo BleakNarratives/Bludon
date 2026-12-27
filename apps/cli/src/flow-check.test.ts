@@ -101,12 +101,13 @@ test('asks once for a verdict, and never takes silence for a yes', async () => {
   expect(shown).toContain('Really.');
 });
 
-test('checks the work with the ready instructions, in the order of the file', async () => {
+test('checks the work with the ready instructions, after all the work', async () => {
   const desk = await createDesk();
   await using screen = await startFlow(
     desk,
     [
       { text: 'Built it.' },
+      { text: 'Painted it.' },
       { args: { problems: ['lamp.ts:3 never turns on'] }, tool: 'verdict' },
       { text: 'It is broken.' },
       { text: 'Repaired it.' },
@@ -116,6 +117,8 @@ test('checks the work with the ready instructions, in the order of the file', as
       { repeat: 'messages' },
     ],
     `jobs:
+  paint:
+    needs: build
   build:
   review:
     use: code-review
@@ -129,7 +132,7 @@ test('checks the work with the ready instructions, in the order of the file', as
   screen.resize(300);
   const shown = await screen.waitFor('Audit the change as a security engineer.');
 
-  expect(shown).toMatch(/build .* review .* audit/u);
+  expect(shown).toMatch(/build .* paint .* review .* audit/u);
   expect(shown).toContain('Every customer is a tenant.');
-  expect(shown).toContain('the work goes back to "build"');
+  expect(shown).toContain('the work goes back to "paint"');
 });

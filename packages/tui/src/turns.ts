@@ -100,13 +100,18 @@ export class Turns {
     this.#suggestion = '';
     this.#events.onStart();
     let outcome = await this.#run(turn);
-    while (outcome !== 'failed') {
-      const next = await this.#takeUnread(await this.#connection.findCurrent());
+    for (;;) {
+      // What nobody read before a failure goes with the next message of the developer.
+      const next =
+        outcome === 'failed' ? [] : await this.#takeUnread(await this.#connection.findCurrent());
       if (next.length > 0) {
         outcome = await this.#run(async () => this.#send(next));
       } else if (this.#commands.size > 0) {
+        const unread = this.#unread.length;
         // Esc still has something to stop.
         await Promise.all(this.#commands);
+        // The developer wrote again while the command ran.
+        outcome = this.#unread.length > unread ? 'waited' : outcome;
       } else {
         break;
       }

@@ -143,19 +143,28 @@ interface Worker {
 
 /**
  * A check with ready instructions needs no word about its place: it comes after the jobs that do
- * the work, and sends it back to the last one.
+ * the work, and sends it back to the last one that runs.
  */
 function placeChecks(workers: readonly Worker[]): readonly Worker[] {
-  const builders = workers
-    .filter(({ rules }) => rules.use === undefined)
-    .map(({ name: own }) => own);
+  const work = workers.filter(({ rules }) => rules.use === undefined);
+  const builders = work.map(({ name: own }) => own);
+  const last = builders.findLast(
+    (own) => !work.some(({ rules }) => rules.needs?.includes(own) === true),
+  );
   return workers.map(({ name: own, rules }) => {
     if (rules.use === undefined) {
       return { name: own, rules };
     }
     const target = rules['sends-back'];
     const needs = rules.needs ?? (target === undefined ? builders : [target]);
-    return { name: own, rules: { ...rules, needs, 'sends-back': target ?? needs.at(-1) } };
+    return {
+      name: own,
+      rules: {
+        ...rules,
+        needs,
+        'sends-back': target ?? (rules.needs === undefined ? last : needs.at(-1)),
+      },
+    };
   });
 }
 
