@@ -1597,6 +1597,7 @@ What follows from it. The user approved these four rules on 2026-12-25:
 **How Udon does it.** In `packages/session/src`, the files with `decision` in their name and `unsaid.ts`:
 
 - The agent names a decision with the tool `decision`. An edit can carry the ids of its decisions, and a command the ids of those that it shows to be right. Udon notes the command only when it ended well. A later change of the same decision takes the result back.
+- A memory in the list takes neither changes nor results, also when the agent names its id. So the screen shows only what a yes saves.
 - Udon only knows that the command ran and ended well. The agent says that it has to do with the decision. So green is no proof, and the list shows the command under each green decision.
 - Udon sees a skipped or a removed test in the changes of the edit tools, by patterns for the usual test tools. It does not see what a command changes in a file.
 - After a turn that changed files with the edit tools, a small model gets the messages of that turn. Each unsaid choice needs a line that is in the steps. The model gives each one a weight, and Udon leaves out the light ones: a trial by hand showed a header and the place of a log file as decisions. This costs one call.
