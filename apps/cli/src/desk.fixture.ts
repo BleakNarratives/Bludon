@@ -1,4 +1,4 @@
-import { mkdtemp, realpath } from 'node:fs/promises';
+import { chmod, mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -8,6 +8,8 @@ import type { FakeStep } from '@udon/model-fake';
 
 import { openTerminal } from './terminal.fixture.ts';
 import type { UdonScreen } from './terminal.fixture.ts';
+
+const NOTICES = 'notices.txt';
 
 type UdonProcess = Bun.Subprocess<Blob | 'ignore', 'pipe', 'pipe'>;
 
@@ -31,6 +33,8 @@ export interface Desk {
   /** The folder with the record of Udon. */
   readonly home: string;
   readonly file: (name: string) => Bun.BunFile;
+  /** What Udon sent to the programs that show a message of the computer. */
+  readonly readNotices: () => Promise<string>;
   /** Opens the screen of Udon in a terminal. */
   readonly open: (
     answers: readonly FakeStep[],
@@ -77,6 +81,7 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
   const home = udonHome ?? path.join(root, 'home');
   await Bun.write(path.join(repo, 'README.md'), '# A project\n');
   const command = Bun.fileURLToPath(new URL('main.ts', import.meta.url));
+  const quiet = await createQuietPrograms(root);
   let runs = 0;
 
   const createEnv = async (
@@ -87,7 +92,7 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
     await Bun.write(script, JSON.stringify(answers));
     return {
       HOME: root,
-      PATH: programs ?? Bun.env['PATH'],
+      PATH: `${quiet}:${programs ?? Bun.env['PATH'] ?? ''}`,
       TMPDIR: root,
       UDON_FAKE_SCRIPT: script,
       UDON_HOME: home,
@@ -120,6 +125,10 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
         cwd: repo,
         env: { ...(await createEnv(answers)), ...env },
       }),
+    readNotices: async () => {
+      const file = Bun.file(path.join(root, NOTICES));
+      return (await file.exists()) ? file.text() : '';
+    },
     repo,
     run: async (args, answers, place = repo) => finish(await start(args, answers, place)),
     runWithoutModel: async (args, answers) =>
@@ -139,6 +148,20 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
       return { exitCode, shown: output + problem };
     },
   };
+}
+
+/**
+ * The desktop of the developer must not show a message for each test. So these programs stand before
+ * those of the system, and write down what they get.
+ */
+async function createQuietPrograms(root: string): Promise<string> {
+  const folder = path.join(root, 'quiet');
+  for (const name of ['notify-send', 'osascript']) {
+    const file = path.join(folder, name);
+    await Bun.write(file, `#!/bin/sh\nprintf '%s\\n' "$@" >> "$HOME/${NOTICES}"\n`);
+    await chmod(file, 0o755);
+  }
+  return folder;
 }
 
 export async function finish(udon: UdonProcess): Promise<Finished> {

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import type { FakeStep } from '@udon/model-fake';
 
+import { createCopyWork, leaveWorking, useManualMode } from './away.fixture.ts';
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { startFlow } from './flow.fixture.ts';
@@ -69,6 +70,59 @@ test('stays quiet when the developer turned it off', async () => {
 
   expect(countBells(screen)).toBe(0);
 });
+
+test('calls the developer back without a screen, with nothing from the answer', async () => {
+  const desk = await createDesk();
+  await leaveWorking(desk, 'paint the wall');
+  await desk.file('go').write('');
+
+  await expect(waitForNotice(desk, 'paint the wall')).resolves.toContain('Udon is done');
+  await expect(desk.readNotices()).resolves.not.toContain('It is painted');
+});
+
+test('calls the developer back when an agent without a screen asks', async () => {
+  const desk = await createDesk();
+  await useManualMode(desk);
+  await using list = await desk.open(createCopyWork(), ['agents']);
+  await list.waitFor('no agents yet');
+  await list.press(`paint the wall${ENTER}`);
+  await list.waitFor('It asks:');
+
+  await expect(waitForNotice(desk, 'paint the wall')).resolves.toContain('Udon waits for you');
+  await expect(desk.readNotices()).resolves.not.toContain('echo blue');
+});
+
+test('is quiet without a screen when the developer stops the agent or turned it off', async () => {
+  const stopped = await createDesk();
+  const off = await createDesk();
+  await Bun.write(path.join(off.home, 'config.yaml'), 'notifications: false\n');
+  await leaveWorking(stopped, 'paint the wall');
+  await leaveWorking(off, 'fix the door');
+  await off.file('go').write('');
+  await using list = await stopped.open([], ['agents']);
+  await list.waitFor('1 working');
+  await list.press('\u0013');
+  await list.waitFor('You stopped');
+  await using other = await off.open([], ['agents']);
+  await other.waitFor('1 ready');
+  await Bun.sleep(WAIT_MS);
+
+  await expect(stopped.readNotices()).resolves.toBe('');
+  await expect(off.readNotices()).resolves.toBe('');
+});
+
+/** Another program shows the message, so it comes a moment later. */
+async function waitForNotice(desk: Desk, text: string): Promise<string> {
+  const deadline = performance.now() + 20_000;
+  while (performance.now() < deadline) {
+    const notices = await desk.readNotices();
+    if (notices.includes(text)) {
+      return notices;
+    }
+    await Bun.sleep(20);
+  }
+  throw new Error(`No notice with "${text}" came.`);
+}
 
 /** Does one request while the terminal says these things. */
 async function work(desk: Desk, answers: readonly FakeStep[], says: string): Promise<UdonScreen> {

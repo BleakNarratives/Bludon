@@ -6,7 +6,7 @@ import { Background, describeLimit, noteEnd } from './background.ts';
 import type { BackgroundLimits } from './background.ts';
 import { closeSession } from './close-session.ts';
 import { moveToCopy, noteNoCopy } from './go-on-in-copy.ts';
-import type { Hooks, OpenHosted } from './open-hosted.ts';
+import type { Hooks, OnNotice, OpenHosted } from './open-hosted.ts';
 import type {
   Closing,
   OpenedSession,
@@ -34,10 +34,15 @@ export class LiveSession {
   #moving: Promise<void> | undefined;
   #model: string | undefined;
 
-  public constructor(open: OpenHosted, limits: BackgroundLimits) {
+  public constructor(open: OpenHosted, limits: BackgroundLimits, onNotice: OnNotice) {
     this.#open = open;
-    this.#background = new Background(limits, () => {
-      void this.#stopAtLimit(limits.minutes);
+    this.#background = new Background(limits, {
+      onLimit: () => {
+        void this.#stopAtLimit(limits.minutes);
+      },
+      onNotice: (state) => {
+        onNotice(state, this.#story.title);
+      },
     });
     this.asking = new Asking({
       background: this.#background,
@@ -154,14 +159,9 @@ export class LiveSession {
     return this.#goOn('done');
   }
 
-  /** The developer stops the work from the list, and the session stays there. */
-  public async stop(): Promise<void> {
-    this.#closing ??= this.#closeAll(this.#isWorking);
-    await this.#closing;
-  }
-
-  public async close(): Promise<void> {
-    this.#closing ??= this.#closeAll();
+  /** After a stop that the developer wanted, the list of the agents keeps the session. */
+  public async close(isOwnStop = false): Promise<void> {
+    this.#closing ??= this.#closeAll(isOwnStop && this.#isWorking);
     await this.#closing;
   }
 
@@ -243,7 +243,7 @@ export class LiveSession {
     await this.close();
   }
 
-  async #closeAll(isOwnStop = false): Promise<void> {
+  async #closeAll(isOwnStop: boolean): Promise<void> {
     this.asking.close();
     this.#background.stop(false);
     await this.#moving;
@@ -264,8 +264,8 @@ export class LiveSession {
       void this.send(next.join('\n\n'));
       return true;
     }
-    if (isAway) {
-      this.#background.stop(false);
+    if (isAway && this.#closing === undefined) {
+      this.#background.end(outcome, this.#story.events);
       // The developer sees the result when they come back.
       const session = await this.#opening;
       await session?.waitForCheck();

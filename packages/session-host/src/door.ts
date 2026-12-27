@@ -169,7 +169,7 @@ export class Door extends RpcTarget {
   }
 
   public async stop(): Promise<void> {
-    await this.#live.stop();
+    await this.#live.close(true);
   }
 
   public async leave(): Promise<boolean> {

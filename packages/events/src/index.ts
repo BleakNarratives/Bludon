@@ -8,7 +8,7 @@ import { flow } from './flow.ts';
 export * from './dropped-file.ts';
 export { GUEST_MARK, isFromGuest } from './guest.ts';
 export type { GuestStep, Picture } from './guest.ts';
-export { OWN_COMMAND } from './own-command.ts';
+export * from './shared-words.ts';
 export { MODES } from './permission.ts';
 export type { CallQuestion, Mode } from './permission.ts';
 export { readCheck } from './check.ts';
