@@ -18,7 +18,7 @@ export const decision = z.strictObject({
   memory: z
     .strictObject({
       name: z.string(),
-      scope: z.enum(['personal', 'project']),
+      scope: z.enum(['company', 'personal', 'project']),
       texts: z.array(z.string()),
     })
     .optional(),

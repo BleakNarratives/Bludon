@@ -14,6 +14,7 @@ const KEYS = {
   none: 'esc back',
   write: 'enter sends it  esc back',
 } as const;
+const TOO_SMALL = 'Everybody gets this one. Make the window larger, so that you see all of it.';
 const NEWS_TICKS = 32;
 const INPUT = { bottom: 3, ground: 0.14, side: 3 } as const;
 
@@ -165,6 +166,10 @@ export class DecisionsPanel implements Panel {
 
   #take(current: Decision): void {
     if (this.#way !== current.at) {
+      if (current.memory?.scope === 'company' && !this.#view.showsAllOf(current)) {
+        this.#tell(TOO_SMALL);
+        return;
+      }
       this.#change(current, current.ways[this.#way] ?? '');
       return;
     }

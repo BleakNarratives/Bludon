@@ -3,7 +3,7 @@ import { localRunner } from '@udon/sandbox-local';
 import { openSession } from '@udon/session';
 import { hostSession } from '@udon/session-host';
 
-import { findAbilities } from './abilities.ts';
+import { readOptions } from './config-options.ts';
 import { findHome, listSandboxes, nameUdon, PLUGINS } from './home.ts';
 import { notify } from './notify.ts';
 
@@ -12,7 +12,7 @@ export async function host(id: string): Promise<void> {
   const home = findHome();
   const config = await readConfig(home);
   const { background, 'check-after-turn': hasChecks, 'side-notes': hasSideNotes } = config;
-  const abilities = findAbilities(home, config);
+  const options = readOptions(home, config);
   await hostSession({
     home,
     limits: { atOnce: background['at-once'], minutes: background.minutes },
@@ -23,18 +23,15 @@ export async function host(id: string): Promise<void> {
       openSession({
         ...wanted,
         ...hooks,
-        abilities,
+        ...options,
         hasChecks,
         hasSideNotes,
         home,
-        memory: config.memory,
         newId: id,
         providers: PLUGINS,
         repo: process.cwd(),
         runner: localRunner,
         sandboxes: listSandboxes(home),
-        spending: config.spending,
-        startFleet: config['start-fleet'],
       }),
     sessionId: id,
   });

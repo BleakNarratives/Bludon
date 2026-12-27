@@ -27,8 +27,11 @@ export interface ForkState {
   readonly way: number;
 }
 
-/** The way that the agent went is thick and bright. The other ways are thin. */
-export function drawFork(brush: Brush, decision: Decision, state: ForkState): void {
+/**
+ * The way that the agent went is thick and bright. The other ways are thin. Says if all lines of the
+ * change fit.
+ */
+export function drawFork(brush: Brush, decision: Decision, state: ForkState): boolean {
   const { reason, title, ways } = decision;
   const { height, width } = brush;
   brush.write([0, 0], title, { isBold: true });
@@ -39,7 +42,7 @@ export function drawFork(brush: Brush, decision: Decision, state: ForkState): vo
   const top = TOP + lines.length - 1;
   const below = top + ways.length * WAY_HEIGHT;
   drawWays(brush.cut({ column: 0, height: below - top, row: top, width }), decision, state);
-  drawFacts(brush.cut({ column: 0, height, row: below, width }), decision, state.now);
+  return drawFacts(brush.cut({ column: 0, height, row: below, width }), decision, state.now);
 }
 
 function drawWays(brush: Brush, decision: Decision, { now, way }: ForkState): void {
@@ -125,7 +128,7 @@ function drawLight(
   }
 }
 
-function drawFacts(brush: Brush, decision: Decision, now: number): void {
+function drawFacts(brush: Brush, decision: Decision, now: number): boolean {
   const { files, lines, news, proof, state } = decision;
   const { role, text } = describeState(decision);
   let row = 0;
@@ -150,14 +153,14 @@ function drawFacts(brush: Brush, decision: Decision, now: number): void {
   if (files.length > 0) {
     add('changed', files.join(', '));
   }
-  drawLines(brush, row + 1, lines);
+  return drawLines(brush, row + 1, lines);
 }
 
 /**
  * People trust the change itself more than an explanation. They say yes to it, so a part that does
  * not fit is never left out without a word.
  */
-function drawLines(brush: Brush, top: number, lines: readonly string[]): void {
+function drawLines(brush: Brush, top: number, lines: readonly string[]): boolean {
   const rows = lines.flatMap((line) => {
     const kind = kindOf(line);
     const role = kind === 'added' ? 'ok' : 'asks';
@@ -175,4 +178,5 @@ function drawLines(brush: Brush, top: number, lines: readonly string[]): void {
     const more = `${rows.length - shown.length} more lines: make the window larger to see them`;
     brush.write([PADDING, Math.min(top + shown.length, brush.height - 1)], more, { role: 'asks' });
   }
+  return shown.length === rows.length;
 }

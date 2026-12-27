@@ -1,3 +1,4 @@
+export { findMemories } from './find-memories.ts';
 export { readMemory, writeMemory } from './memory-text.ts';
 export type { MemoryText } from './memory-text.ts';
 export { openStores } from './open-stores.ts';

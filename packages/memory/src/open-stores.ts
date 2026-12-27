@@ -1,12 +1,14 @@
 import path from 'node:path';
 
-import type { MemoryStore } from '@udon/provider-api';
+import type { MemoryStore, SharedMemoryStore } from '@udon/provider-api';
 
 import { MemoryFolder } from './memory-folder.ts';
 
 const ID_CHARS = 12;
 
 export interface MemoryStores {
+  /** What a team shares. Missing when the developer named no place for it. */
+  readonly company?: SharedMemoryStore | undefined;
   /** About the developer, for every project. */
   readonly personal: MemoryStore;
   /** About one project. */
@@ -14,12 +16,18 @@ export interface MemoryStores {
 }
 
 /**
- * The one place that knows where the memories are. A store in the cloud takes its place here. They
- * stay out of the project, because everybody who sees a repository can read what is in it.
+ * The one place that knows where the memories are. They stay out of the project, because everybody
+ * who sees a repository can read what is in it. The personal ones and those of a project never leave
+ * this computer. Only `company` does, and the caller brings its store.
  */
-export function openStores(home: string, project: string): MemoryStores {
+export function openStores(
+  home: string,
+  project: string,
+  company?: SharedMemoryStore,
+): MemoryStores {
   const top = path.join(home, 'memory');
   return {
+    company,
     personal: new MemoryFolder(path.join(top, 'personal')),
     project: new MemoryFolder(path.join(top, 'projects', nameProject(project))),
   };

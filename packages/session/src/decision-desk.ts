@@ -75,6 +75,7 @@ export class DecisionDesk {
   public async close(): Promise<void> {
     this.#closing.abort();
     await this.#last;
+    await this.#options.memories.close();
   }
 
   async #queue(id: string, way: string): Promise<void> {

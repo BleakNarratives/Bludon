@@ -182,10 +182,14 @@ export class Decisions {
   }
 
   /** The developer chose what stays in the memory. No file of the project changed. */
-  public finishMemory(id: string, way: string, result: Pick<Decision, 'lines' | 'memory'>): void {
+  public finishMemory(
+    id: string,
+    way: string,
+    result: Pick<Decision, 'lines' | 'memory' | 'news'>,
+  ): void {
     this.#update([id], (one) => {
       const ways = one.ways.includes(way) ? one.ways : [...one.ways, way];
-      return { ...one, ...result, at: ways.indexOf(way), news: '', state: 'yours', ways };
+      return { ...one, ...result, at: ways.indexOf(way), state: 'yours', ways };
     });
     this.#tell();
   }

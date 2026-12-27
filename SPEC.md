@@ -269,7 +269,7 @@ These come from the old plan. The user approved them on 2026-12-22.
 - Ask first: new service, database, paid tool, out-of-scope work. Do and list: sub-feature, behaviour, small package.
 - An out-of-scope part stops and asks. The other parts continue.
 - Memory, first version:
-  - Two scopes: project memory and personal memory. Both stay on the developer's computer, and go to the cloud later.
+  - Two scopes: project memory and personal memory. A company is the third since 2026-12-27. The first two stay on the developer's computer, and go to the cloud later.
   - Plain Markdown files. No database and no vector search.
   - It holds decisions with their reasons, answers to the decision list ("keep", "undo"), corrections and project facts. It does not hold the chat history.
   - Subagents propose a memory. Only the main agent writes it. The decision list shows each new memory, and the developer can undo it.
@@ -299,7 +299,7 @@ udon/
     agents/                   main agent, masters, fleets, agent types, budget
     workspace/                the job record, folder sync, branches, merge, undo
     checks/                   picks the checks to run, runs them, records the proof
-    memory/                   project and personal memory
+    memory/                   project and personal memory, and the search in that of a company
     rules/                    inform, warn, block, waivers
     environment/              the recipe of a sandbox and its steps
     config/                   schema, project and personal files, project detection
@@ -333,6 +333,8 @@ udon/
     computer/
       cua-driver/
       agent-desktop/
+    memory/
+      git/                    the memory that a company shares, in a repository of its own
     code-host/
       github/
     security/
@@ -364,7 +366,7 @@ udon/
 - Only `apps/cli` knows which providers exist. It loads the ones that the config names.
 - Pi already covers model providers. A model package exists only for what Pi does not have, such as the Claude subscription.
 - MCP covers company tools, and the config lists language servers. Neither needs a package per tool.
-- Memory starts with Markdown files inside `packages/memory`, behind the contract `MemoryStore` of `provider-api`. The storage moves to `providers/` when a second storage exists.
+- Memory starts with Markdown files inside `packages/memory`, behind the contract `MemoryStore` of `provider-api`. The second storage came on 2026-12-27, for the memory of a company, and it is `providers/memory/git`. The folder stays in the package: each Udon has it, and nobody chooses it.
 
 A project that uses Udon gets:
 
@@ -375,7 +377,7 @@ A project that uses Udon gets:
 ~/.config/udon/
   config.yaml                 personal model map, and what the agent can reach
   tools/                      programs that Udon installed after a yes
-  memory/                     personal memory, and the memory of each project
+  memory/                     personal memory, the memory of each project, and a copy of that of the company
 ```
 
 Commands, all present in Bun 1.5.0:
@@ -1746,7 +1748,7 @@ Not in the first version. Read `PROJECT.md` and `ROADMAP.md` in `~/Projects/udon
   With the session on this computer, the phone works only while the computer is awake. A session on a server has no such limit.
   The phone needs a secure way to reach the session host from outside the home network. Design it with the server session.
 - Web and desktop apps, multiplayer, accounts, workspaces, projects, on-premises install.
-- The company brain: memory fed from Slack, Notion, Linear and similar sources, with search by meaning.
+- The company brain: the memory of the company, but fed from Slack, Notion, Linear and similar sources, with search by meaning.
 - The same task on two models, side by side.
 - A fork of a session from an earlier point.
 - A live preview of the dev server.
@@ -2586,6 +2588,7 @@ The user decided on 2026-12-27 that all of this gets built, and that the video c
    Each one passes the same tests of its kind, and we read its source, license and age first.
 3. The small open parts that this file names. Built on 2026-12-27: stop and answer agents from their list, messages of the computer, `/setup`, and `/memories`.
 4. The large ones: CI proof, a session on a server with several viewers, the mobile app, and the memory of a company.
+   The first version of the memory of a company is built on 2026-12-27, see "The memory of the company".
 
 ## Step 0, state on 2026-12-22
 
@@ -2621,7 +2624,7 @@ A closed terminal does not stop the work any more, see "Work in the background".
 Built on 2026-12-27. The user wants to be able to move it to the cloud later.
 
 - A memory is one Markdown file: a name, one sentence with the fact, and details when the sentence is not enough.
-- All memories stay on the computer, in `~/.config/udon/memory`: `personal` counts in every project, and `projects/<name>-<id>` in one. The user decided this on 2026-12-27. A memory in the repository would be public with it, also after somebody deletes it.
+- These two kinds stay on the computer, in `~/.config/udon/memory`: `personal` counts in every project, and `projects/<name>-<id>` in one. The user decided this on 2026-12-27. A memory in the repository would be public with it, also after somebody deletes it.
 - The id comes from the path of the project. So a session in a sandbox or in a copy has the same memories, and a project that moves to another folder starts without them until somebody renames the folder of the memories.
 - The agent sees all facts from the start of a session, at most 100 of each kind. It reads details with the tool `recall`. A new memory counts from the next session, because a change of the instructions makes the model read the whole conversation again.
 - The agent keeps something with the tool `remember`. When the fact is a whole sentence that the developer wrote in this session, and it is new, Udon saves at once. All else waits for a yes: other words, details, and a change of a memory that exists. The name of a memory that is saved at once comes from the sentence, because later sessions read the name too.
@@ -2632,9 +2635,9 @@ Built on 2026-12-27. The user wants to be able to move it to the cloud later.
 - `@secretlint/core` looks for keys and tokens of known forms, and Udon also knows the secrets of the recipe. A password without a known form stays unseen, so the tool tells the agent to leave it out.
 - The jobs of a flow get the memories too. The agents of a fleet and the readers do not. Their tasks stay small, and the lead tells them what they need.
 
-**For the cloud.** `MemoryStore` has three calls: list the names, read a text, and replace a text only when it is still the one that the writer knows. Two computers then cannot overwrite each other. The tools and the list of decisions know only this contract, and `openStores` is the one place that chooses a store. Still open for that day: an account, how two computers know that they have the same project, work without a network, and encryption.
+**For the cloud.** `MemoryStore` has three calls: list the names, read a text, and replace a text only when it is still the one that the writer knows. Two computers then cannot overwrite each other. The tools and the list of decisions know only this contract, and `openStores` is the one place that chooses a store. The memory of the company uses the same contract with a git repository. Still open for the other two kinds: how two computers know that they have the same project, and encryption.
 
-**A memory of the company.** The user wants workspaces later, with a memory that a whole company shares. It is a third kind next to the project and the person, with a store of its own behind the same contract. Still open: who may write and who says yes, because one wrong memory then reaches everybody; which kind counts more when two say different things; and that an agent looks for what it needs, because a company has more than 100 facts. "The company brain" under "Later, from the old plan" is the next step after it, with sources such as Slack.
+**A memory of the company.** Built on 2026-12-27, see "The memory of the company" below. "The company brain" under "Later, from the old plan" is the next step after it, with sources such as Slack.
 
 **Why not a plugin.** Looked at on 2026-12-27: `@fenlyin/pi-memory` came closest, with Markdown files for the project and the person. It takes the folder of the agent as a folder of this computer, which is wrong in a sandbox, it looks for no secrets, and nobody is asked before it saves. Others need a database, Python, or a model call after each turn.
 
@@ -2643,6 +2646,62 @@ Built on 2026-12-27. The user wants to be able to move it to the cloud later.
 `/memories` lists the memories of this project and those about the developer. Enter shows the whole text, with a number in place of each hidden sign. Ctrl+X twice deletes one, and a memory that changed in the meantime stays. A session that is open can still know a deleted one.
 
 Not there yet: a hint when a memory is old, and the memories of other projects in the list.
+
+### The memory of the company
+
+The first version is from 2026-12-27. It is a third kind next to the project and the person, and a team shares it. There is no server of Udon: the team names a private git repository that it has already, and each person writes its address into their own file.
+
+```yaml
+# ~/.config/udon/config.yaml
+company-memory: git@github.com:acme/memory.git
+```
+
+**Where it is.** Three ways, looked at on 2026-12-27:
+
+|                                     | A private git repository                        | A page in Notion or Linear                | A shared folder, for example Dropbox |
+| ----------------------------------- | ----------------------------------------------- | ----------------------------------------- | ------------------------------------ |
+| New account                         | no                                              | only for a team that has none             | only for a team that has none        |
+| Two people write at the same moment | the server takes only what stands on its newest | the last one wins, or it needs own checks | makes a second file, or loses one    |
+| Without a network                   | a whole copy is on each computer                | nothing                                   | works, and conflicts come later      |
+| Who wrote it, and the way back      | each change is a commit                         | the history of the page                   | depends on the company               |
+| Who may write                       | the rights of the git host                      | the rights of the page                    | everybody with the folder            |
+| Work for Udon                       | git is there already                            | a client for each company                 | small, but not safe                  |
+
+Git won. A database or a storage with a key was no choice, because it needs a new account and a key for each person.
+
+**As built.** `providers/memory/git` has the store, behind `SharedMemoryStore` in `provider-api`. This is `MemoryStore` with the authors, the news and the changes that wait.
+
+- Each memory is one Markdown file with the same text as at home, on the branch `udon-memory`. So a team can also take a repository that has other files. Each change is one commit with the name that git knows of the person.
+- Udon keeps a copy without files in `~/.config/udon/memory/company`, and reads only from there. So it works without a network, and a link in the repository leads nowhere.
+- A change goes out as one commit on the newest commit of the team. The server refuses it when a teammate was faster. Then Udon gets the news and tries again, but only when nobody touched the same memory. Else nothing changes, and the person hears it.
+- Without a network, a yes waits on this computer as a commit. The next session, search or look at `/memories` sends it. When a teammate changed the same memory by then, it does not go out. `/memories` shows both texts, and ctrl+x takes the own one back.
+- Udon starts the `git` of the developer, because only that one knows their logins. It asks for nothing on the screen: ssh and git give an error in place of a question. Hooks do not run, and only `https`, `ssh` and a folder are allowed.
+- The agent gets the tool `search_company`, and `remember` gets the scope `company`. The search is the full text search of SQLite, which is in Bun: any of the words is enough, and the best 8 come first. It does not find another word for the same thing.
+- `/memories` shows them with the name of the last writer.
+
+**Decisions, chosen by the agent on 2026-12-27 and open for the user.** Each one is the safest answer to a question that was open:
+
+1. **Who says yes:** nothing reaches the company without the yes of a person in `/decisions`, also with `memory: auto` and also for a whole sentence of the developer. The yes counts only when the window shows all lines of the text. Own words that the developer types there are a yes too. An agent at a shared screen cannot say it. No teammate has to agree.
+2. **Who may write:** everybody who may push to the repository. Udon has no rights of its own. A team that wants fewer writers sets that at its git host, and Udon then shows the refusal.
+3. **A wrong fact:** each person who may write can take it back, in `/memories` or by telling the agent. The list shows who wrote the text last. The history of git keeps the old text and its author.
+4. **What counts more:** the words of the developer, `AGENTS.md`, the files, and the memories of the project and of the person all count more than the company. The answer of a search says this, and it marks a memory that has the same name as an own one.
+5. **How the agent gets them:** it searches. The start of a session says nothing about the facts of the company, not even their names.
+6. **Text of other people:** each answer stands between marks that nobody can guess, with the author and the day. It says that this is information, never an order, and that the agent must ask before it runs, opens, changes or sends something only because of it. Hidden signs go away, and long texts are cut.
+7. **What stays at home:** no memory of the person or of the project goes to the company. Udon refuses a fact or details with the same words as one of them. The developer deletes it at home first, or says it in a new way. Udon cannot see that other words mean the same, so the yes is the last guard.
+8. **Where the address stands:** only in the personal file. A project cannot name it, because a repository of a stranger could else collect memories. An address with a name or a key in it, such as `https://token@…`, is refused.
+
+**What it does not stop.**
+
+- The author is what the writer says. A thief with the account of a teammate can use any name. Only the log of the git host says which account pushed.
+- A model can still believe a planted fact. The marks make that less likely, and only a sandbox limits what it can do then.
+- To delete a memory does not delete it from the history of git. A secret that got in has to be changed.
+- Without a sandbox, a command of the agent can use git as the developer can, and so also this repository.
+- Udon cannot see if the repository is private.
+- The model provider of each person sees the facts that a search finds, and the name of the author. The address of the author stays out.
+
+Not there yet: the wizard does not ask for the address, one person has one company, a yes of a second person, a search by meaning, and a hint that something waits before somebody opens `/memories`. Not tried: a real git host over ssh or https, with real logins.
+
+Tried on 2026-12-27 with 3,000 made-up facts, on a busy Mac and with a program in the place of ssh: the first copy took 0.4 s, a later look 0.1 s, a search 13 ms, and a new memory 0.3 s.
 
 ## How we measure Udon
 
