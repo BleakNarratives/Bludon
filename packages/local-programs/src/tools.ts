@@ -30,28 +30,14 @@ export function createTools(home: string): Tools {
         // Bun then installs here, not in a project further up.
         await manifest.write(`${JSON.stringify({ private: true })}\n`);
       }
-      await install([await findBun(folder), ...add(spec)], folder, AS_BUN);
+      await install([process.execPath, ...add(spec)], folder, AS_BUN);
     },
     describe: (spec) => `bun ${add(spec).join(' ')}`,
     folder,
     locate,
     remove: async (name) => rm(locate(name), { force: true, recursive: true }),
-    runScript: async (command) => install([await findBun(folder), ...command], folder, AS_BUN),
+    runScript: async (command) => install([process.execPath, ...command], folder, AS_BUN),
   };
-}
-
-/** `bun compile` leaves the command line of Bun out, and then only the Bun of the developer helps. */
-async function findBun(folder: string): Promise<string> {
-  for (const program of [process.execPath, Bun.which('bun')]) {
-    if (program !== null) {
-      // A compiled program knows its version too, so only real work shows the difference.
-      const { isOk } = await runProgram([program, '--eval', ''], { cwd: folder, env: AS_BUN });
-      if (isOk) {
-        return program;
-      }
-    }
-  }
-  throw new Error('Udon needs Bun to install this. Get it from https://bun.sh, and try again.');
 }
 
 export async function install(

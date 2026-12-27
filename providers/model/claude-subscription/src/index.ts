@@ -62,8 +62,9 @@ async function findBridge(home: string): Promise<string> {
     // Bun then installs here, not in a project further up.
     await own.write(`${JSON.stringify({ private: true })}\n`);
   }
+  // The program of Udon works as Bun too, so the developer needs neither Bun nor Node.
   throw new Error(
-    `Claude subscription support is a separate plugin. Install it with:\n  bun add --cwd ${plugins} --exact ${BRIDGE}@${manifest.dependencies[BRIDGE]}\nThen sign in with: claude auth login`,
+    `Claude subscription support is a separate plugin. Install it with:\n  BUN_BE_BUN=1 ${process.execPath} add --cwd ${plugins} --exact ${BRIDGE}@${manifest.dependencies[BRIDGE]}\nThen sign in with: claude auth login`,
   );
 }
 

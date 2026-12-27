@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import { linkPrograms } from './containers.fixture.ts';
-import { createDesk } from './desk.fixture.ts';
+import { createDesk, waitForFile } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { ENTER, moveTo, openMachine, openPlaces } from './move.fixture.ts';
 import { writeRecipe } from './recipe.fixture.ts';
@@ -67,6 +67,7 @@ describe('moving a session', () => {
 
     expect(shown).toContain('late.txt');
     expect(kept).toStrictEqual([sandbox]);
+    await waitForFile(desk.file('late.txt'));
     await expect(desk.file('late.txt').text()).resolves.toBe('1');
   });
 
