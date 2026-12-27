@@ -6,15 +6,15 @@ export { addChecks, findChecks, writeChoices, writeModelNames } from './new-conf
 export type { PersonalChoices } from './new-config.ts';
 export { READY_NAMES } from './ready-jobs.ts';
 export type { ReadyName } from './ready-jobs.ts';
-export { findPersonalFile, NONE, planOwnCares, readConfig } from './personal.ts';
+export { findPersonalFile, NONE, parsePersonal, planOwnCares, readConfig } from './personal.ts';
 export { findJobsFile, parseProjectJobs, readProjectJobs } from './project.ts';
 export type { WatchJob, WorkJob } from './jobs.ts';
 export type { ProjectJobs } from './project.ts';
-export type { FleetCheckRule, FleetRules } from './fleet-rules.ts';
+export type { FleetCheckRule, FleetReview, FleetRules } from './fleet-rules.ts';
 export { addFleetCheck, writeFleetRules } from './write-fleet-rules.ts';
 export { listLooks, writeOwnCares, writeTeamCares } from './write-cares.ts';
 export type { Care } from './write-cares.ts';
-export { addToFleet } from './fleet-rules.ts';
+export { addToFleet, AUTO } from './fleet-rules.ts';
 export type { NewFleetRules } from './write-fleet-rules.ts';
 export type { Config } from './personal.ts';
 export { JOBS_FILE } from './jobs.ts';

@@ -4,6 +4,7 @@ import {
   findPersonalFile,
   JOBS_FILE,
   listLooks,
+  parsePersonal,
   parseProjectJobs,
   readConfig,
   writeFleetRules,
@@ -31,7 +32,7 @@ export interface ProjectFileOptions {
 }
 
 /** What Udon wants to write into the file. */
-interface Change extends Pick<RecipeQuestion, 'cares' | 'check' | 'kind'> {
+interface Change extends Pick<RecipeQuestion, 'cares' | 'check' | 'dropped' | 'kind'> {
   readonly before: string;
   readonly text: string;
 }
@@ -84,7 +85,10 @@ export class ProjectFile {
     const [before, own] = await Promise.all([this.read(), this.#readOwn()]);
     const text = writeTeamCares(before, cares.team);
     const ownText = writeOwnCares(own, cares.personal);
-    if (!(await this.#ask({ before, cares, kind: 'cares', text }, signal))) {
+    const dropped = listLooks(parsePersonal(own).cares)
+      .map(({ name }) => name)
+      .filter((name) => !cares.personal.some((care) => care.name === name));
+    if (!(await this.#ask({ before, cares, dropped, kind: 'cares', text }, signal))) {
       throw new Error(NOT_SAVED);
     }
     if ((await this.#readOwn()) !== own) {
@@ -147,7 +151,9 @@ export class ProjectFile {
     }
     await Bun.write(await findJobsFile(this.#project), text);
     // The yes was for the rules, so it does not count for jobs that nobody has allowed yet.
-    if (startsNothing(before) || record.trustedJobs(this.#project) === before) {
+    const trusted = record.trustedJobs(this.#project);
+    // Agents that the developer allowed and somebody took out: the next question has to show that.
+    if (trusted === before || (startsNothing(before) && startsNothing(trusted ?? ''))) {
       record.trustJobs(this.#project, text);
     }
   }
@@ -155,6 +161,11 @@ export class ProjectFile {
 
 /** Without agents of its own, there is nothing in the text that a yes could let in by accident. */
 function startsNothing(text: string): boolean {
-  const { fleet, watchers, workers } = parseProjectJobs(text);
-  return fleet === undefined && watchers.length === 0 && workers.length === 0;
+  try {
+    const { fleet, watchers, workers } = parseProjectJobs(text);
+    return fleet === undefined && watchers.length === 0 && workers.length === 0;
+  } catch {
+    // An earlier Udon could read it.
+    return false;
+  }
 }

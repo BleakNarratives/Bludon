@@ -30,7 +30,7 @@ export function findChecks(text: string): readonly ReadyName[] {
 
 /**
  * Puts these checks into the text of the project file, and keeps all the rest with its comments.
- * They run only in a flow. An empty text gets the comments of a new file.
+ * They run in a flow, and at the end of a fleet. An empty text gets the comments of a new file.
  */
 export function addChecks(before: string, checks: readonly ReadyName[]): string {
   const start = before === '' ? NEW_PROJECT_CONFIG : before;

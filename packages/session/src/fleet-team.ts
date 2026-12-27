@@ -249,13 +249,14 @@ export class FleetTeam {
     const { code = [], tests = [] } = Object.groupBy(this.parts, (part) =>
       isTestPart(part) ? 'tests' : 'code',
     );
-    if (!this.#isPlanned || code.length <= 1) {
+    if (!this.#isPlanned || code.length === 0) {
       return;
     }
+    const task = { isAlone: code.length === 1, plan: this.#contract, request };
     for (const [kind, parts] of [['code', code] as const, ['tests', tests] as const]) {
       if (parts.length > 0 && parts.every(({ state }) => state === 'done')) {
         const read = async (): Promise<string> => readParts(place, parts);
-        this.#checks.whole.start(kind, read, { plan: this.#contract, request });
+        this.#checks.whole.start(kind, read, task);
       }
     }
   }

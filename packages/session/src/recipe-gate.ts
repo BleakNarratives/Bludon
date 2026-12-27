@@ -21,6 +21,8 @@ export interface RecipeQuestion {
   readonly kind: 'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
   /** Only with `cares`: the whole new list. */
   readonly cares?: Cares;
+  /** Only with `cares`: the points of the developer that go away. The changes show those of the team. */
+  readonly dropped?: readonly string[];
   /** Only with `fleet-check`. */
   readonly check?: UsefulCheck;
   readonly recipe: string;

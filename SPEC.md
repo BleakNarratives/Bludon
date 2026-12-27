@@ -40,7 +40,7 @@ Status: step 0 of the build order is complete. The rest is design. Small trials 
 - Users define agent types. The main agent gives each job to the right type.
 - Masters run fleets of subagents and report to the main agent.
 - Advisors are many background subagents. The user gives each one a mandate. They watch continuously.
-- The advisors stay: they watch during the whole job. The check happens while the code grows, not at the end. Only `/flow` has a review as a step of its own.
+- The advisors stay: they watch during the whole job. The check happens while the code grows, not at the end. Only `/flow` has a review as a step of its own, and a fleet reads the whole work once at its end.
 - Each person cares about other things, so no fixed list of mandates fits. The user decided this on 2026-12-24:
   - The developer writes in their own words what they care about, for example "very good code quality". Udon reads the project and splits it into narrow parts. The developer deletes, changes and adds parts.
   - What a command can measure goes to a command, for example a lint rule. An advisor only watches what needs judgement.
@@ -154,16 +154,16 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
 - The project file gets only comments with the next steps, because rules that nobody asked for would run on each request. In a file that exists, only the checks that the developer chooses are new.
 - One page has all the small questions, the toppings. The user chose them on 2026-12-27. Each one has a usual answer, so enter alone goes on:
 
-  | Question                                 | Usual answer                       | Where it goes   |
-  | ---------------------------------------- | ---------------------------------- | --------------- |
-  | Web search: Exa                          | Exa when Udon has a key, else none | personal file   |
-  | Browser: agent-browser or Ardia          | agent-browser when it is there     | personal file   |
-  | Computer: Cua Driver                     | none                               | personal file   |
-  | Mode, only when there is no sandbox      | the mode of now                    | with the screen |
-  | A check of our own after each turn       | on                                 | personal file   |
-  | Memory: auto, asks first or off          | auto                               | personal file   |
-  | Side notes                               | on                                 | personal file   |
-  | Code review and security audit in a flow | off. A yes adds them to the file   | the team's file |
+  | Question                            | Usual answer                       | Where it goes   |
+  | ----------------------------------- | ---------------------------------- | --------------- |
+  | Web search: Exa                     | Exa when Udon has a key, else none | personal file   |
+  | Browser: agent-browser or Ardia     | agent-browser when it is there     | personal file   |
+  | Computer: Cua Driver                | none                               | personal file   |
+  | Mode, only when there is no sandbox | the mode of now                    | with the screen |
+  | A check of our own after each turn  | on                                 | personal file   |
+  | Memory: auto, asks first or off     | auto                               | personal file   |
+  | Side notes                          | on                                 | personal file   |
+  | Code review and security audit      | off. A yes adds them to the file   | the team's file |
 
 - When the program of an answer is missing, the wizard shows the exact command that installs it, and runs it only after a yes. When a key is missing, it asks for the key.
 - When a project has a config, a teammate chooses only the models, the sandbox and their own toppings.
@@ -188,7 +188,8 @@ Built on 2026-12-27, from the decision of 2026-12-24 above. `/care` and the word
 - A point is not an agent. One agent looks for up to 4 points of the same model, so 8 points are 2 agents and not 8. They are `team-cares` and `you-care`.
 - The same list works in three places: these agents watch the chat, each job of a flow, and in a fleet they are checks like the others.
 - They start in the same session, right after the yes. The points of the team need a yes in each computer, like all jobs of the file. The personal ones need none, because it is the developer's own file.
-- After a yes for a file that had no agents before, Udon does not ask a second time. When the file has jobs that nobody allowed, it does.
+- After a yes for a file that had no agents before, Udon does not ask a second time. When the file has jobs that nobody allowed, or when agents that were allowed went out of it, it does.
+- The question shows each point with its model, and what goes away. A model that nobody named is refused before the question.
 - Not built yet: Udon proposes to change or delete a point when the developer keeps rejecting its findings.
 
 ### Files dropped on the message box
@@ -1950,6 +1951,7 @@ How a finding goes:
 1. A check reads its parts while they are written. One check and one part are one reader, so 4 checks that read 8 parts are 32 readers. That is why the plan says which check reads what. A reader waits 45 s between two looks, and at most 6 questions go at the same moment. Without that, one fleet asked 669 questions, each one a process of its own, and the computer had no time for the writers.
 2. When a part is ready, each of its checks reads the finished files once, with the request and the plan. It thinks first, and reports only what it can prove from the lines.
 3. When all code is there, the model of the lead reads all of it once, in a call of its own with only the request, the contract and the files without the tests. Two read at the same moment, one for the rules and the places where the parts meet, and one only for what a person sees. A third one reads the tests as soon as they are there, against the request: a rule that no test touches, and a test that also passes when the rule is broken. A note names each part that has to change something, because a writer cannot touch the files of another. A writer that does not agree with a note asks the lead, and never leaves it out alone: in one trial both readers found a mistake, the cheap writer said no, and it stayed. How all screens behave the same way, the lead decides in the contract. The tests are still written then, so it costs little time. It is as strong as the lead, so its findings go straight to the writers, which repair them at the same moment. The lead then only builds, runs and looks. Before, the lead read and repaired all of it alone, one thing after the other, and that took as long as the whole writing. A blind review showed why somebody must read the whole: each part was right for itself, and the mistakes were between them and on the screen. A project that wants no own checks does not get it.
+   The ready checks of the project, `use: code-review` and `use: security-audit`, read the code at the same moment, see "Ready checks".
 4. A check never talks to a writer and never stops one. Its finding waits for the lead, which reads all of them when a writer asks or when all are ready.
 5. The lead answers with `## To: name` and `Findings: 1, 3`. Udon gives the text of these to the writer, which reads it after its next step. Everything else is dropped.
 6. The fleet is not ready while a finding waits for the lead. What a cheap check finds after the last look of the lead is dropped: it opened one more turn of 50 s for small things.
@@ -2090,6 +2092,13 @@ jobs:
 - `use` gives a job the instructions that come with Udon. `do` adds words of the project, and they win.
 - Such a check comes after all jobs without `use`, and sends the work back to the one of them that runs last. `needs` and `sends-back` change that.
 - The review follows the rubric of `pi-review` (MIT), the review of the team behind Pi, which comes from Codex (Apache-2.0). The audit follows `claude-code-security-review` of Anthropic (MIT). We changed both texts: shorter, and with the verdict of Udon in place of their output. `packages/config/src/ready-licenses.md` has the notices.
+- They work in a fleet too. The user asked for this on 2026-12-27, because the agent now starts fleets by itself. Each one reads all the code once, when the last part is written, and its notes go straight to the writers under the name of the job.
+  - It has no tools there, so it cannot run anything or look up the callers. It gets the files as they are, and leaves out what it cannot prove from them.
+  - `do` and `model` count as in a flow. Without a model, it is the one of the lead. When it gives no answer, the lead has to tell the developer that nobody did the check.
+  - They also run with one part, and with `auto: false`, because the project asks for them itself.
+  - Udon asks for a yes before the first fleet, like for the rules of a fleet.
+  - They do not run when the agent works alone, also when it got `/fleet` and found the work too small.
+  - Tried on the same day with Haiku 5.5 on one request with five small files. The fleet took 91 s. Only these two found that anybody could share and delete the notes of others. The reader of the whole did not. They repeated two findings that it had too. This is one trial.
 - `pi-review` itself does not fit: it is a command with a screen and a branch of the conversation of its own, and it knows no jobs.
 - A false finding costs a whole round of work, so both texts say first what is no finding. Only what is worth holding the change back goes into the verdict and sends the work back. The rest is in the report, and the screen says how many such notes there are: `Found no problem. 2 notes in the report.` They send nothing back, but a person should read them.
 - Tried on 2026-12-27 with the real Haiku 5.5 on two tiny projects. With four planted mistakes, the review found them, the work was repaired, and all three jobs took 108 s. The same clean change passed three times without a finding, in 48 to 86 s. Before we tightened the texts, clean code went back up to twice for doubts about later callers and the proxy in front. We tightened them on these same examples.

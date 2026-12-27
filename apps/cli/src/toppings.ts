@@ -12,7 +12,7 @@ type Answers = Readonly<Record<string, string>>;
 const ON = 'on';
 const REACH = 'What the agent can reach';
 const WORK = 'How it works';
-const FLOW = 'For the team, with /flow';
+const FLOW = 'For the team, with /flow and a fleet';
 const MODES = [
   { about: 'Every step runs without a question.', id: 'free', name: 'free', state: 'ready' },
   {
@@ -181,7 +181,7 @@ async function createReach(
 
 function createCheck(id: ReadyName): Topping {
   return createSwitch({
-    about: 'checks the work of each flow',
+    about: 'checks the work of each flow and fleet',
     group: FLOW,
     id,
     isOn: false,

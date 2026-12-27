@@ -4,6 +4,7 @@ import { createDetail } from './action-view.ts';
 import { AskPanel } from './ask-panel.ts';
 import type { RecipeDialog, RecipeQuestion as Question } from './backend.ts';
 import type { PanelHost } from './panel.ts';
+import type { Care } from './recipe-dialog.ts';
 import { createSections } from './sections.ts';
 import type { Section } from './sections.ts';
 import { createLine } from './text-panel.ts';
@@ -170,7 +171,7 @@ function listCheck({ check }: Question): readonly Section[] {
       ];
 }
 
-function listCares({ cares }: Question): readonly Section[] {
+function listCares({ cares, dropped = [] }: Question): readonly Section[] {
   if (cares === undefined) {
     return [];
   }
@@ -180,14 +181,19 @@ function listCares({ cares }: Question): readonly Section[] {
   ];
   return [
     ...all.map(({ list, title }) => ({
-      lines:
-        list.length === 0
-          ? ['nothing']
-          : list.map(({ lookFor, name }) => `${clean(name)}: ${clean(lookFor)}`),
+      lines: list.length === 0 ? ['nothing'] : list.map((care) => describeCare(care)),
       title,
     })),
+    ...(dropped.length > 0
+      ? [{ lines: dropped.map((name) => clean(name)), title: 'Goes away, only for you' }]
+      : []),
     CARE,
   ];
+}
+
+function describeCare({ lookFor, model, name }: Care): string {
+  const suffix = model === undefined ? '' : ` (model: ${clean(model)})`;
+  return `${clean(name)}${suffix}: ${clean(lookFor)}`;
 }
 
 function createContent(question: Question): Content {

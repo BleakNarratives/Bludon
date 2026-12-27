@@ -8,7 +8,7 @@ import type { AgentStream } from './agent-stream.ts';
 import { readCheck } from './fleet-sections.ts';
 import { reviewPart } from './part-review.ts';
 import { StreamWatcher } from './stream-watcher.ts';
-import { WHOLE_CHECK, WholeReview } from './whole-review.ts';
+import { WholeReview } from './whole-review.ts';
 
 /** Each check reads each of its parts, so more of them cost much. */
 const MAX_OWN = 4;
@@ -74,11 +74,14 @@ export class FleetChecks {
 
   public constructor(options: FleetChecksOptions) {
     this.#options = options;
-    this.whole = new WholeReview(options.pi, options.rules.mayAdd, (part, notes) => {
-      const state = options.onWholeNotes(part, notes) ? 'sent' : 'new';
-      for (const text of notes) {
-        this.#keep({ check: WHOLE_CHECK, part, state, text });
-      }
+    this.whole = new WholeReview({
+      ...options,
+      onNotes: (check, part, notes) => {
+        const state = options.onWholeNotes(part, notes) ? 'sent' : 'new';
+        for (const text of notes) {
+          this.#keep({ check, part, state, text });
+        }
+      },
     });
     for (const rule of options.rules.checks) {
       this.#add(rule, []);
@@ -155,7 +158,7 @@ export class FleetChecks {
    */
   public dropLate(): boolean {
     this.#findings = this.#findings.map((finding) =>
-      finding.state === 'new' && finding.check !== WHOLE_CHECK
+      finding.state === 'new' && !this.whole.names.includes(finding.check)
         ? { ...finding, state: 'dropped' }
         : finding,
     );

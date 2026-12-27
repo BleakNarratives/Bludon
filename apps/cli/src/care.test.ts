@@ -144,3 +144,51 @@ test('asks again when the file has jobs that nobody allowed', async () => {
 
   expect(shown).toContain('do: Do it.');
 });
+
+test('the question shows what goes away and which model reads', async () => {
+  const desk = await createDesk();
+  await findPersonal(desk).write('cares:\n  old-point: No long names.\n');
+  const args = {
+    personal: [],
+    team: [{ lookFor: 'Each query filters by the user.', model: 'fake/other', name: 'own-data' }],
+  };
+  await using screen = await desk.open([{ args, tool: 'save_cares' }]);
+  await screen.waitFor('What should we make?');
+  await screen.press(`/care no word about names${ENTER}`);
+
+  const shown = await screen.waitFor(QUESTION);
+
+  expect(shown).toContain('old-point');
+  expect(shown).toContain('own-data (model: fake/other)');
+});
+
+test('refuses a personal point with a model that nobody named', async () => {
+  const desk = await createDesk();
+  const args = { personal: [{ lookFor: 'Short.', model: 'typo', name: 'short' }], team: [] };
+  await using screen = await desk.open([{ args, tool: 'save_cares' }, { repeat: 'results' }]);
+  await screen.waitFor('What should we make?');
+
+  await screen.press(`/care short code${ENTER}`);
+  await screen.waitFor('there is no model with the name');
+
+  await expect(findPersonal(desk).exists()).resolves.toBe(false);
+});
+
+test('asks again when agents that the developer allowed went out of the file', async () => {
+  const desk = await createDesk();
+  const jobs = 'jobs:\n  build:\n  guard:\n    watch: build\n    look-for: Secrets.\n';
+  await desk.file(FILE).write(jobs);
+  await using screen = await desk.open([{ text: 'Hello.' }, PROPOSAL]);
+  await screen.waitFor('What should we make?');
+  await screen.press(`hi${ENTER}`);
+  await screen.waitFor('Let these agents watch the work?');
+  await screen.press(CONTROL_R);
+  await screen.waitFor('What is next?');
+  await desk.file(FILE).write('# empty\n');
+  await screen.press(`/care nobody sees the data of others${ENTER}`);
+  await screen.waitFor(QUESTION);
+
+  await screen.press(CONTROL_R);
+
+  await expect(screen.waitFor('The watching agents changed.')).resolves.toContain('guard');
+});

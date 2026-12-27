@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { listLooks, looks, planCares } from './cares.ts';
 import type { Care } from './cares.ts';
-import { addToFleet, fleetRules, readFleetRules } from './fleet-rules.ts';
+import { addToFleet, findReviews, fleetRules, readFleetRules } from './fleet-rules.ts';
 import type { FleetRules } from './fleet-rules.ts';
 import { job, jobName, JOBS_FILE, readJobs } from './jobs.ts';
 import type { Jobs } from './jobs.ts';
@@ -97,7 +97,7 @@ function findJobs({ data, text }: Read): ProjectJobs {
   const rules = fleet && readFleetRules(fleet, models);
   return {
     cares,
-    fleet: addToFleet(rules, caring),
+    fleet: addToFleet(rules, { checks: caring, reviews: findReviews(workers) }),
     text,
     watchers: [...watchers, ...caring],
     workers,

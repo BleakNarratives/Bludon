@@ -1,8 +1,10 @@
 import {
   addToFleet,
+  AUTO,
   parseProjectJobs,
   planOwnCares,
   readConfig,
+  readModelNames,
   readProjectJobs,
 } from '@udon/config';
 import type { FleetRules, ProjectJobs, WatchJob, WorkJob } from '@udon/config';
@@ -26,8 +28,6 @@ const NOT_ALLOWED =
   'The flow did not start, because you did not allow the jobs in .udon/config.yaml.';
 const NO_RULES =
   'The lead decides alone how to split and what to check, because you did not allow the rules in .udon/config.yaml.';
-/** Without a word of the project, the lead decides itself. */
-const AUTO: FleetRules = { checks: [], mayAdd: true, split: undefined };
 const NO_JOBS = `This project has no jobs. Write them in .udon/config.yaml, for example:
 jobs:
   plan:
@@ -101,7 +101,13 @@ export class ProjectWork {
   /** How a fleet splits and checks its work. Without a yes of the developer, the lead decides. */
   public readonly allowFleet = async (): Promise<FleetRules> => {
     const rules = await this.#allowRules();
-    return addToFleet(rules, await this.#readOwn()) ?? rules;
+    const names = await readModelNames(this.#options.home, this.#project);
+    const reviews = rules.reviews.map((review) => ({
+      ...review,
+      models: review.models.flatMap((model) => names[model] ?? [model]),
+    }));
+    const all = { ...rules, reviews };
+    return addToFleet(all, { checks: await this.#readOwn() }) ?? all;
   };
 
   /** The fleet is ready, and one of its checks helped. */
@@ -136,7 +142,13 @@ export class ProjectWork {
 
   /** What the developer cares about in every project. It is their own file, so nobody has to ask. */
   async #readOwn(): Promise<readonly WatchJob[]> {
-    return planOwnCares(await readConfig(this.#options.home));
+    try {
+      return planOwnCares(await readConfig(this.#options.home));
+    } catch (error) {
+      // The agents of the project still watch.
+      this.#warn(error instanceof Error ? error.message : String(error));
+      return [];
+    }
   }
 
   /** Starts the agents that watch. A mistake in a file does not stop the session. */

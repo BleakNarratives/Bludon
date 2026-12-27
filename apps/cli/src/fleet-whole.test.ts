@@ -17,6 +17,15 @@ Files: src/shade.ts
 Makes the shade.
 `;
 
+const CHECKS = `jobs:
+  build:
+  audit:
+    use: security-audit
+fleet:
+  auto: false
+`;
+const QUESTION = 'Work by the rules of this project?';
+
 test('reads all parts together, and their writers repair what it finds', async () => {
   const desk = await createDesk();
   await desk.file('src/lamp.ts').write('one bulb');
@@ -93,4 +102,50 @@ test('lets the lead decide when a writer does not agree with the strong reader',
     'The plan wants two bulbs.',
   );
   expect(fleets.at(-1)?.parts).toMatchObject([{ state: 'done' }, { state: 'done' }]);
+});
+
+test('a fleet has the ready checks of the flow too, also with one part', async () => {
+  const desk = await createDesk();
+  await desk.file('.udon/config.yaml').write(CHECKS);
+  await desk.file('src/lamp.ts').write('anybody can switch it');
+  await using screen = await desk.open([{ text: 'Nothing to do.' }]);
+  await screen.waitFor('What should we make?');
+  await screen.press('/fleet wait\r');
+  await screen.waitFor(QUESTION);
+  await screen.press('\u0012');
+  await screen.waitFor('Nothing to do.');
+
+  const { events } = await desk.run(
+    ['/fleet make a lamp'],
+    [
+      { text: PLAN.slice(0, PLAN.indexOf('## Part: shade')) },
+      { does: { text: 'Ready.' }, part: 'lamp' },
+      { sees: 'anybody can', watch: 'note [lamp]: A stranger can switch the lamp.' },
+      { does: { text: 'Only the owner can.' }, part: 'lamp' },
+      { text: 'The lamp is safe.' },
+    ],
+  );
+
+  const fleet = events.findLast((event) => event.type === 'fleet')?.fleet;
+  expect(fleet?.findings).toMatchObject([
+    { check: 'audit', part: 'lamp', state: 'sent', text: 'A stranger can switch the lamp.' },
+  ]);
+});
+
+test('nobody checks for the project before a yes', async () => {
+  const desk = await createDesk();
+  await desk.file('.udon/config.yaml').write(CHECKS);
+  await desk.file('src/lamp.ts').write('anybody can switch it');
+  const { events } = await desk.run(
+    ['/fleet make a lamp'],
+    [
+      { text: PLAN.slice(0, PLAN.indexOf('## Part: shade')) },
+      { does: { text: 'Ready.' }, part: 'lamp' },
+      { sees: 'anybody can', watch: 'note [lamp]: A stranger can switch the lamp.' },
+      { text: 'The lamp is ready.' },
+    ],
+  );
+
+  const fleet = events.findLast((event) => event.type === 'fleet')?.fleet;
+  expect(fleet?.findings).toStrictEqual([]);
 });

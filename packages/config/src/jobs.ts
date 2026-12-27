@@ -57,6 +57,8 @@ export interface WatchJob {
 /** An agent that does a part of the work in a flow. */
 export interface WorkJob {
   readonly name: string;
+  /** It checks the work with ready instructions of Udon. */
+  readonly isReadyCheck: boolean;
   /** Missing when it uses the model of the session. */
   readonly model: string | undefined;
   readonly needsApproval: boolean;
@@ -199,6 +201,7 @@ function readWorker({ name: own, rules }: Worker, before: readonly WorkJob[]): W
     );
   }
   return {
+    isReadyCheck: rules.use !== undefined,
     model: rules.model,
     name: own,
     needs: all.map((one) => one.name),

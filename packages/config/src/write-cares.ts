@@ -2,7 +2,7 @@ import { listLooks } from './cares.ts';
 import type { Care } from './cares.ts';
 import { writePart } from './file-part.ts';
 import { NEW_PROJECT_CONFIG } from './new-config.ts';
-import { parsePersonal } from './personal.ts';
+import { parsePersonal, planOwnCares } from './personal.ts';
 import { parseProjectJobs } from './project.ts';
 
 export { listLooks } from './cares.ts';
@@ -24,7 +24,8 @@ export function writeOwnCares(before: string, cares: readonly Care[]): string {
     return before;
   }
   const text = write(before, cares);
-  parsePersonal(text);
+  // A model with no such name would stop the agents that watch in each project.
+  planOwnCares(parsePersonal(text));
   return text;
 }
 

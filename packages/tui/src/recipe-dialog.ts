@@ -1,6 +1,8 @@
 /** One thing that matters to the developer. */
 export interface Care {
   readonly lookFor: string;
+  /** Missing when a small one looks for it. */
+  readonly model?: string | undefined;
   readonly name: string;
 }
 
@@ -10,6 +12,8 @@ export interface RecipeQuestion {
   readonly kind: 'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
   /** What the agents that watch look for. Only with `cares`. */
   readonly cares?: { readonly personal: readonly Care[]; readonly team: readonly Care[] };
+  /** The points of the developer that go away. Only with `cares`. */
+  readonly dropped?: readonly string[];
   /** A check that helped in the last fleet. Only with `fleet-check`. */
   readonly check?: {
     /** What the lead gave to a writer. */
