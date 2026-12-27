@@ -60,8 +60,9 @@ async function goOnInCopy(
 /** Tells the developer why the work stopped. */
 export async function noteNoCopy(
   opening: Promise<UdonSession> | undefined,
-  problem: string,
+  error: unknown,
 ): Promise<void> {
+  const problem = error instanceof Error ? error.message : String(error);
   try {
     const session = await opening;
     session?.noteStop(

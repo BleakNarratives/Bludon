@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { UdonEvent } from '@udon/events';
 
-import { createDesk } from './desk.fixture.ts';
+import { createDesk, waitUntilGone } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
 import { ENTER, openMachine } from './move.fixture.ts';
 import { isRunning } from './terminal.fixture.ts';
@@ -141,7 +141,25 @@ test('keeps the servers and the folder after another model', async () => {
 
   expect(shown).not.toContain('works in a copy');
   expect(wasRunning).toBe(true);
-  expect(isRunning(server)).toBe(false);
+  await expect(waitUntilGone(server)).resolves.toBe('gone');
+});
+
+test('stops the servers when the developer leaves right after another model', async () => {
+  const desk = await createDesk();
+  await using screen = await desk.open([SERVER, { text: 'Hello.' }], LOCAL);
+  await screen.waitFor('What should we make?');
+  await screen.press(`one${ENTER}`);
+  await screen.waitFor('What is next?');
+  const server = await findServer(desk);
+
+  await screen.press(`/model${ENTER}`);
+  await screen.waitFor('in use');
+  await screen.press(ENTER);
+  await screen.waitFor('from now on');
+  await screen.press('\u0003');
+  await screen.exited;
+
+  await expect(waitUntilGone(server)).resolves.toBe('gone');
 });
 
 test('says that a session without a sandbox works in the folder', async () => {
