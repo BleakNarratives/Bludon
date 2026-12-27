@@ -58,9 +58,29 @@ const OWN: Theme = dimLights({
   name: 'Udon',
 });
 
+/** A small noodle shop at night: dark wood, paper lanterns, and the blue of the rain outside. */
+const NIGHT_SHOP: Theme = dimLights({
+  colors: {
+    accent: parseColor('#ffd9a0'),
+    asks: parseColor('#ff7a5c'),
+    info: parseColor('#a4bcff'),
+    ink: parseColor('#fff3df'),
+    ok: parseColor('#a9cf8e'),
+    works: parseColor('#ffbd6e'),
+  },
+  ground: parseColor('#140a07'),
+  isLight: false,
+  lights: {
+    asks: [parseColor('#1a0808'), parseColor('#7c1512'), parseColor('#e8321f')],
+    calm: [parseColor('#140a07'), parseColor('#4a1f12'), parseColor('#b5532c')],
+    works: [parseColor('#150d06'), parseColor('#5a3413'), parseColor('#e39a3c')],
+  },
+  name: 'Udon Night Shop',
+});
+
 /** Udon's own colors, then the best-known themes, then the rest by name. */
 export function listThemes(): readonly Theme[] {
-  return [OWN, ...collection.map((source) => createTheme(source))];
+  return [OWN, NIGHT_SHOP, ...collection.map((source) => createTheme(source))];
 }
 
 function createTheme(source: Source): Theme {

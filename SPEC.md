@@ -135,6 +135,7 @@ The look:
 - Three effects: grain, vignette and bloom. Each one has a switch and an amount in `/theme`, and starts at 70%.
   The grain is a picture under the text and needs the Kitty graphics protocol. The other two need 24-bit colour.
   Udon asks the terminal what it supports. An effect that is not supported does not appear, and a coloured bar on the left shows the state.
+- Two themes of our own: `Udon`, and since 2026-12-27 `Udon Night Shop`, with the colours of the shop in the launch film. The user asked for it.
 - Well-known themes, such as Kanagawa and Rosé Pine, in a list with search. The screen shows each one at once.
   The themes come from `tinted-theming/schemes` (MIT). Text that is hard to read gets more contrast.
   The light is never so bright that white text on it has less contrast than 6.5. Some terminals, such as Rex, paint text black where the contrast is low, and then words turned black while the light moved.
