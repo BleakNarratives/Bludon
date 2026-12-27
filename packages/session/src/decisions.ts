@@ -116,7 +116,8 @@ export class Decisions {
     }
   }
 
-  public noteChange({ file, ids, lines }: Change): void {
+  public noteChange({ file, ids: named, lines }: Change): void {
+    const ids = this.#leaveOutMemories(named);
     this.#changed = new Set([...this.#changed, file]);
     this.#update(ids, (one) => ({
       ...one,
@@ -130,7 +131,7 @@ export class Decisions {
 
   /** The command ended well, and the agent says that it shows these decisions to be right. */
   public noteTry(ids: readonly string[], command: string): void {
-    this.#update(ids, (one) =>
+    this.#update(this.#leaveOutMemories(ids), (one) =>
       one.basis === 'unsaid' ? one : { ...one, basis: 'tried', proof: command },
     );
   }
@@ -205,6 +206,12 @@ export class Decisions {
       this.#shown = this.#all.length;
       this.#tell();
     }
+  }
+
+  /** The screen must show exactly what a yes to a memory saves, and no work of the agent beside it. */
+  #leaveOutMemories(ids: readonly string[]): readonly string[] {
+    const memories = new Set(this.#all.filter(({ memory }) => memory).map(({ id }) => id));
+    return ids.filter((id) => !memories.has(id));
   }
 
   #update(ids: readonly string[], change: (decision: Decision) => Decision): void {

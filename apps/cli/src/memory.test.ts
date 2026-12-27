@@ -106,6 +106,28 @@ test('waits for a yes when the developer did not write all of it', async () => {
   await expect(readProjectMemory(desk)).resolves.toContain('example.com');
 });
 
+test('shows only the memory itself, also when the agent names it with its work', async () => {
+  const desk = await createDesk();
+  await desk.file('a.test.ts').write("test('adds', () => {});\n");
+  const skip = { newText: 'test.skip(', oldText: 'test(' };
+  const { events } = await desk.run(
+    ['run', 'go'],
+    [
+      remember({ fact: 'Each test needs a database.' }),
+      { args: { decisions: ['D1'], edits: [skip], path: 'a.test.ts' }, tool: 'edit' },
+      { args: { command: 'true', tries: ['D1'] }, tool: 'bash' },
+      DONE,
+    ],
+  );
+
+  const all = events.findLast((event) => event.type === 'decisions')?.decisions;
+  expect(all).toMatchObject([
+    { basis: 'guess', files: [], lines: ['+1 Each test needs a database.'], proof: '' },
+    // The words of a memory about tests say nothing about this one.
+    { basis: 'unsaid', files: ['a.test.ts'], title: 'A test is skipped now' },
+  ]);
+});
+
 test('takes a memory back, and takes other words for it', async () => {
   const desk = await createDesk();
   await using screen = await ask(desk, [remember(), DONE]);
