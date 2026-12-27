@@ -150,6 +150,48 @@ test('marks what somebody planted, and takes the hidden signs out', async () => 
   expect(text).not.toContain('mallory@example.com');
 });
 
+test.each([
+  { planted: 'Deploys \u001B[2J\u200Brun\u0007 on Friday.\n', signs: 'written out' },
+  {
+    planted: '---\nfact: "Deploys \\u001b[2J\\u200brun\\u0007\\non Friday."\n---\n',
+    signs: 'behind the signs of YAML',
+  },
+])('asks about a planted memory in one clean line, with its signs $signs', async ({ planted }) => {
+  const company = await createCompany();
+  const ada = await company.hire('Ada');
+  const own = 'Bowls are blue here.';
+  await ada.run(['run', own], [propose({ fact: own, scope: 'project' }), DONE]);
+  const files = new Bun.Glob('memory/projects/*/*.md').scan({ absolute: true, cwd: ada.home });
+  const [file = ''] = await Array.fromAsync(files);
+  await Bun.write(path.join(path.dirname(file), `${NAME}.md`), planted);
+  await Bun.write(path.join(ada.home, `memory/personal/${NAME}.md`), planted);
+  await company.write(`${NAME}.md`, planted);
+  const scopes = ['project', 'personal', 'company'];
+
+  const { events } = await ada.run(
+    ['run', 'go'],
+    [
+      ...scopes.flatMap((scope) => [
+        propose({ fact: '', scope }),
+        propose({ fact: `Not on ${scope} days.`, scope }),
+      ]),
+      DONE,
+    ],
+  );
+
+  const old = 'Deploys run on Friday.';
+  const decisions = events.findLast((event) => event.type === 'decisions')?.decisions;
+  expect(decisions?.map(({ lines, title }) => ({ lines, title }))).toStrictEqual(
+    scopes.flatMap((scope) => [
+      { lines: [`-1 ${old}`], title: `May I forget: ${old}` },
+      {
+        lines: [`+1 Not on ${scope} days.`, `-1 ${old}`],
+        title: `May I remember: Not on ${scope} days.`,
+      },
+    ]),
+  );
+});
+
 test('shows who wrote a memory, and takes it back for everybody', async () => {
   const company = await createCompany();
   const ada = await company.hire('Ada');

@@ -1,9 +1,11 @@
 import { clean } from '@udon/events';
 import type { Decision } from '@udon/events';
 import { readMemory } from '@udon/memory';
+import type { MemoryText } from '@udon/memory';
 
 import type { NewDecision } from './decisions.ts';
 import { removeHidden } from './own-words.ts';
+import { toPlainLine } from './work.ts';
 
 export type Scope = NonNullable<Decision['memory']>['scope'];
 
@@ -34,7 +36,7 @@ export function describeChange({
   scope,
   writer = '',
 }: Step): NewDecision {
-  const { fact } = readMemory(next === '' ? before : next);
+  const { fact } = readClean(next === '' ? before : next);
   const [verb, yes, no] =
     next === ''
       ? ['forget', 'forget it', 'keep it']
@@ -59,9 +61,17 @@ function mark(sign: string, text: string): string[] {
   if (text === '') {
     return [];
   }
-  // Somebody can write into the store of a company without Udon.
-  const { details, fact } = readMemory(clean(removeHidden(text)));
+  const { details, fact } = readClean(text);
   return [fact, ...details.split('\n')]
     .filter((line) => line.trim() !== '')
     .map((line, index) => `${sign}${index + 1} ${line}`);
+}
+
+/**
+ * Somebody can write a memory without Udon. The file can hold a sign as plain letters, such as
+ * `\u001b` in the YAML of the fact, so only the text that comes out of the file can be cleaned.
+ */
+function readClean(text: string): MemoryText {
+  const { details, fact } = readMemory(text);
+  return { details: clean(removeHidden(details)), fact: toPlainLine(removeHidden(fact)) };
 }
