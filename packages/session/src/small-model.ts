@@ -11,6 +11,11 @@ const SMALL = /(?:^|-)(?:flash|haiku|luna|mini|nano)(?:-|$)/u;
 /** Other ways to run the same model. They wait longer, or not every account has them. */
 const VARIANT = /batch|spot|flex|:/u;
 
+/** The id has no provider in front. */
+export function isSmallModel(id: string): boolean {
+  return SMALL.test(id) && !VARIANT.test(id);
+}
+
 /** Asks a small model something about the session, as `askModel` does. */
 export async function askSmallModel(
   pi: AgentSession,
@@ -39,9 +44,7 @@ export async function findSmallModel(pi: AgentSession): Promise<Model<Api> | und
 function chooseSmallModel(own: Model<Api>, models: readonly Model<Api>[]): Model<Api> {
   const maker = readMaker(own);
   const [cheapest = own] = models
-    .filter(
-      (model) => readMaker(model) === maker && SMALL.test(model.id) && !VARIANT.test(model.id),
-    )
+    .filter((model) => readMaker(model) === maker && isSmallModel(model.id))
     .toSorted((one, other) => one.cost.output - other.cost.output);
   return cheapest;
 }

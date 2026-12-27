@@ -1,7 +1,9 @@
+import type { ImageContent } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
-import { clean } from '@udon/events';
+import { clean, isImage, listDropped } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
+import { readImages } from './dropped-images.ts';
 import { askSmallModel } from './small-model.ts';
 import { describeTarget, isQuiet, joinAnswer, readText } from './translate.ts';
 import { isWatchNotes } from './watch-note.ts';
@@ -90,7 +92,7 @@ export function openMailbox(pi: AgentSession, onEvent: (event: UdonEvent) => voi
       const controller = new AbortController();
       unread.set(message, { controller, text });
       // `pi.prompt` waits before it queues, and gives no message that can still get a note.
-      pi.agent.steer(message);
+      void steer(pi, message, () => unread.has(message));
       void answer(part, controller.signal);
     },
     takeUnread: () => {
@@ -103,6 +105,23 @@ export function openMailbox(pi: AgentSession, onEvent: (event: UdonEvent) => voi
       return messages.map(({ text }) => text);
     },
   };
+}
+
+interface Letter {
+  readonly content: (ImageContent | { text: string; readonly type: 'text' })[];
+  readonly role: 'user';
+  readonly timestamp: number;
+}
+
+/** Without an image it is in the queue at once. The developer can take it back while one loads. */
+async function steer(pi: AgentSession, message: Letter, isWanted: () => boolean): Promise<void> {
+  const text = readText(message);
+  if (listDropped(text).some((file) => isImage(file))) {
+    message.content.push(...(await readImages(text)));
+  }
+  if (isWanted()) {
+    pi.agent.steer(message);
+  }
 }
 
 function setText(part: { text: string }, text: string): void {

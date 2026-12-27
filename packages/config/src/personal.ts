@@ -50,11 +50,20 @@ const config = z.strictObject({
 
 export type Config = Readonly<z.infer<typeof config>>;
 
+/** The personal config in the folder of Udon. */
+export function findPersonalFile(home: string): string {
+  return path.join(home, FILE);
+}
+
 /** Reads the personal config from the folder of Udon. Without the file, each value is the usual one. */
 export async function readConfig(home: string): Promise<Config> {
-  const place = path.join(home, FILE);
+  const place = findPersonalFile(home);
   const file = Bun.file(place);
-  const text = (await file.exists()) ? await file.text() : '';
+  return parsePersonal((await file.exists()) ? await file.text() : '', place);
+}
+
+/** `place` tells the developer which file is wrong. */
+export function parsePersonal(text: string, place = FILE): Config {
   const result = config.safeParse(parseYaml(text, place));
   if (!result.success) {
     throw new Error(`${place} is not valid:\n${z.prettifyError(result.error)}`);

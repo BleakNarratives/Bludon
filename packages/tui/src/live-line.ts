@@ -12,6 +12,8 @@ const TICKS_IN_SECOND = 8;
 /** Before that, the seconds say nothing. */
 const SLOW_SECONDS = 3;
 const COMMAND_LINES = 10;
+/** Under the word that says what runs. */
+const INDENT = 2;
 
 export interface LiveState {
   readonly call: LiveCall | undefined;
@@ -91,6 +93,8 @@ export class LiveLine {
     if (command !== '') {
       this.#command = command;
       this.#block = createCommandBlock(command, COMMAND_LINES, style);
+      this.#block.marginLeft = INDENT;
+      this.#block.width = 'auto';
       this.root.add(this.#block);
     }
   }

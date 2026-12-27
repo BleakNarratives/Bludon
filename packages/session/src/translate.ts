@@ -3,6 +3,7 @@ import type {
   AgentSessionEvent,
   SessionStats,
 } from '@earendil-works/pi-coding-agent';
+import { showDropped } from '@udon/events';
 import type { UdonEvent, Usage } from '@udon/events';
 import { z } from 'zod';
 
@@ -21,6 +22,8 @@ const LIST_KEYS = ['questions', 'find', 'list', 'read'] as const;
 
 /** Enough to understand a failure. The rest is in the file that the output names. */
 const MAX_OUTPUT_CHARS = 8000;
+/** The part of a long output that comes from its start. */
+const START_PART = 0.3;
 /** A new file is worth reading as a whole. */
 const MAX_WRITTEN_CHARS = 60_000;
 
@@ -101,7 +104,9 @@ export function readText(message: AgentSession['messages'][number]): string {
 
 /** What the developer wrote in the first message of a conversation. */
 export function readTitle(message: string): string {
-  return toMessage(message).find((event) => event.type === 'user_message')?.text ?? message;
+  return showDropped(
+    toMessage(message).find((event) => event.type === 'user_message')?.text ?? message,
+  );
 }
 
 /** Tells an earlier conversation again, as the events that a screen knows. */
@@ -196,8 +201,17 @@ function readOutput(result: unknown): string {
   const text = (data?.content ?? []).map((part) => part.text ?? `[${part.type}]`).join('\n');
   const written = writeResult.safeParse(result).data?.details.written;
   return written === undefined
-    ? cut(text, MAX_OUTPUT_CHARS)
+    ? cutMiddle(text, MAX_OUTPUT_CHARS)
     : cut([text, ...written].join('\n'), MAX_WRITTEN_CHARS);
+}
+
+/** The reason of a failure and the exit code stand at the end, so more of the end stays. */
+function cutMiddle(text: string, length: number): string {
+  if (text.length <= length) {
+    return text;
+  }
+  const start = Math.floor(length * START_PART);
+  return `${text.slice(0, start)}\n[…]\n${text.slice(start - length)}`;
 }
 
 function cut(text: string, length: number): string {

@@ -17,6 +17,7 @@ import type {
 } from '@udon/session-host';
 import type { Backend, EarlierSession } from '@udon/tui';
 
+import { createDropReader } from './dropped-files.ts';
 import { chooseSandbox, shorten } from './home.ts';
 import { nameHostCommand } from './host.ts';
 import { createPlaceBackend } from './place-backend.ts';
@@ -52,6 +53,7 @@ export function createSessionBackend(
   | 'listPlaces'
   | 'listSessions'
   | 'open'
+  | 'readDrop'
   | 'readHistory'
   | 'readSessionName'
   | 'readUsualPlace'
@@ -79,6 +81,7 @@ export function createSessionBackend(
         signal,
         wanted: { mode, model, moveTo, resume: session },
       }),
+    readDrop: createDropReader(home, repo),
     readHistory: async (id) => readHistory(home, id),
     readSessionName: async (id) => readSessionName(home, id),
     readUsualPlace: async () => {

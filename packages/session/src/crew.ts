@@ -3,6 +3,7 @@ import type { UdonEvent } from '@udon/events';
 
 import { AgentStream } from './agent-stream.ts';
 import { Dispute } from './dispute.ts';
+import { readImages } from './dropped-images.ts';
 import { runTurn } from './run-turn.ts';
 import type { TurnResult } from './run-turn.ts';
 import { StreamWatcher } from './stream-watcher.ts';
@@ -109,7 +110,7 @@ export class Crew {
     this.#dispute.reset();
     this.#isTurnOpen = true;
     this.#hurry = new AbortController();
-    let result = await runTurn(pi, notes + (message ?? ''));
+    let result = await runTurn(pi, notes + (message ?? ''), await readImages(message ?? ''));
     while (result.outcome !== 'failed') {
       const found = await this.#takeNotes();
       if (found === undefined) {

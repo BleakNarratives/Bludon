@@ -35,7 +35,7 @@ test('the last lines of a command show while it runs', async () => {
   await using screen = await desk.open([]);
   await screen.waitFor('What should we make?');
   await screen.press(
-    `!seq 60 130; printf "$((5 + 5))%%\\r$((10 + 10))%%\\r"; until [ -e go ]; do sleep 0.1; done; echo $((40 + 2)) walls${ENTER}`,
+    `!seq 60 $((100 + 30)); printf "$((5 + 5))%%\\r$((10 + 10))%%\\r"; until [ -e go ]; do sleep 0.1; done; echo $((40 + 2)) walls${ENTER}`,
   );
   const live = await screen.waitFor('20%');
   await desk.file('go').write('');

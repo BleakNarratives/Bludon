@@ -1,5 +1,3 @@
-import type { CliRenderer } from '@opentui/core';
-
 import type { CommandHost } from './command-host.ts';
 import type { Layout } from './layout.ts';
 import { findSandbox, ModeSwitch } from './mode.ts';
@@ -8,11 +6,12 @@ import type { Panel, PanelHost } from './panel.ts';
 import { Questions } from './questions.ts';
 import type { SessionView } from './session-view.ts';
 import { Sharing } from './sharing.ts';
+import type { Stage } from './stage.ts';
 import type { TalkEvents } from './talk.ts';
 
 interface PanelPlace {
   readonly layout: Layout;
-  readonly renderer: CliRenderer;
+  readonly stage: Stage;
   readonly view: SessionView;
 }
 
@@ -29,14 +28,14 @@ export class Panels {
 
   public constructor(
     host: PanelHost & Pick<CommandHost, 'backend' | 'talk'>,
-    { layout, renderer, view }: PanelPlace,
+    { layout, stage, view }: PanelPlace,
   ) {
     this.questions = new Questions(host);
     this.mode = new ModeSwitch(host.backend.settings);
     this.#host = host;
     this.#layout = layout;
     this.#view = view;
-    this.sharing = new Sharing(renderer, host, () => this.#current);
+    this.sharing = new Sharing(stage.renderer, host, () => this.#current);
   }
 
   /** The sandbox of the session. Null for none. */

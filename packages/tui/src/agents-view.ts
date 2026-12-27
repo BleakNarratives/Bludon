@@ -78,6 +78,7 @@ export class AgentsView {
         // The next tick shows what the keys do now.
       },
       onSend,
+      readDrop: host.backend.readDrop,
     });
     for (const part of [this.#logo.root, this.#middle, this.#news, this.composer.root]) {
       this.root.add(part);

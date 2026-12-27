@@ -160,5 +160,8 @@ function readTexts(message: Message): readonly (string | null)[] {
   const sections = message.role === 'system' ? Object.values(message.sections ?? {}) : [];
   return typeof content === 'string'
     ? [content, ...sections]
-    : [...content.map((part) => (part.type === 'text' ? part.text : '')), ...sections];
+    : [
+        ...content.map((part) => (part.type === 'text' ? part.text : `[${part.type}]`)),
+        ...sections,
+      ];
 }

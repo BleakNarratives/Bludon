@@ -32,7 +32,11 @@ export interface Desk {
   readonly home: string;
   readonly file: (name: string) => Bun.BunFile;
   /** Opens the screen of Udon in a terminal. */
-  readonly open: (answers: readonly FakeStep[], args?: readonly string[]) => Promise<UdonScreen>;
+  readonly open: (
+    answers: readonly FakeStep[],
+    args?: readonly string[],
+    env?: Record<string, string | undefined>,
+  ) => Promise<UdonScreen>;
   /** Starts Udon with the answers that the model gives in this run. */
   readonly start: (
     args: readonly string[],
@@ -88,6 +92,8 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
       UDON_FAKE_SCRIPT: script,
       UDON_HOME: home,
       UDON_MODEL: 'fake/scripted',
+      // Most tests are about the session. Those of the first start use `udon init`.
+      UDON_SETUP: 'off',
       UDON_TEST_SECRET: 'of the developer',
     };
   };
@@ -109,10 +115,10 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
   return {
     file: (name) => Bun.file(path.join(repo, name)),
     home,
-    open: async (answers, args = []) =>
+    open: async (answers, args = [], env = {}) =>
       openTerminal([process.execPath, command, ...args], {
         cwd: repo,
-        env: await createEnv(answers),
+        env: { ...(await createEnv(answers)), ...env },
       }),
     repo,
     run: async (args, answers, place = repo) => finish(await start(args, answers, place)),

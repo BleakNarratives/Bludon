@@ -4,6 +4,9 @@ import type { ScreenOptions } from './backend.ts';
 import type { LeftSession } from './end-talk.ts';
 import { Screen } from './screen.ts';
 import { addShellGrammar } from './shell-grammar.ts';
+import { Stage } from './stage.ts';
+import type { WizardBackend } from './wizard-backend.ts';
+import { Wizard } from './wizard.ts';
 
 export type {
   Backend,
@@ -18,11 +21,20 @@ export type {
   Question,
   SignInWay,
 } from './backend.ts';
+export type { Levels, WizardBackend, WizardChoices } from './wizard-backend.ts';
 export type { LeftSession } from './end-talk.ts';
 export type { ScreenOptions } from './backend.ts';
 
-/** Opens the screen until the developer leaves. Gives the session that was open last. */
-export async function openScreen(options: ScreenOptions): Promise<LeftSession> {
+/**
+ * Opens the screen until the developer leaves. Gives the session that was open last, or nothing
+ * when they left before there was one. With a wizard, that comes first, and `load` starts after it.
+ */
+export async function openScreen(
+  load: () => Promise<ScreenOptions>,
+  wizard?: WizardBackend,
+): Promise<LeftSession | undefined> {
+  // A problem before the screen opens is for the terminal.
+  const early = wizard === undefined ? await load() : undefined;
   const renderer = await createCliRenderer({
     // A click must not take the cursor out of the message box.
     autoFocus: false,
@@ -36,7 +48,13 @@ export async function openScreen(options: ScreenOptions): Promise<LeftSession> {
   });
   addShellGrammar();
   try {
-    return await new Screen(renderer, options).run();
+    const stage = new Stage(renderer, wizard?.settings ?? early?.backend.settings);
+    const options = early ?? (wizard && (await new Wizard(stage, wizard).run(load)));
+    if (options === undefined) {
+      stage.leave();
+      return undefined;
+    }
+    return await new Screen(stage, options).run();
   } finally {
     renderer.destroy();
     await renderer.closed;

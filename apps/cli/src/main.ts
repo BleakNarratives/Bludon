@@ -8,14 +8,14 @@ import { DEFAULT_MODEL } from './home.ts';
 import { host, serveScreens } from './host.ts';
 import { connect, showModels, signIn, signOut } from './login.ts';
 import { runSession } from './run.ts';
-import { setUp } from './setup.ts';
+import { init, setUp } from './setup.ts';
 
 const program = new Command('udon')
   .description('A coding agent that one config file controls.')
   .version(manifest.version)
   .addHelpText(
     'after',
-    "\nUDON_MODEL sets the model. UDON_SANDBOX sets the sandbox. UDON_HOME sets the folder of Udon's own files (default: ~/.config/udon).",
+    "\nUDON_MODEL sets the model. UDON_SANDBOX sets the sandbox. UDON_HOME sets the folder of Udon's own files (default: ~/.config/udon). UDON_SETUP=off opens a new project without its first questions.",
   );
 
 program
@@ -72,6 +72,13 @@ program
   .command('agents')
   .description('show what works in the background, in all projects')
   .action(showAgents);
+
+program
+  .command('init')
+  .description('set up Udon for this project again: the models and the place where it works')
+  .option('--model <provider/model>', 'the model for hard work, which leads each session')
+  .option('-y, --yes', 'take the usual answers and ask nothing', false)
+  .action(init);
 
 program
   .command('setup')

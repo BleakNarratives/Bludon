@@ -31,7 +31,8 @@ export function createCommandBlock(
 ): Renderable {
   const lines = command.trim().split('\n');
   const code = lines.slice(0, limit).join('\n');
-  const box = createCode(code, SHELL, { context, syntax, theme });
+  const box = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
+  box.add(createCode(code, SHELL, { context, syntax, theme }));
   const rest = lines.length - limit;
   if (rest > 0) {
     const fg = inkOf(theme, STRENGTH.faint);
@@ -41,19 +42,12 @@ export function createCommandBlock(
   return box;
 }
 
-/** The code in an answer, on the same ground as a command. */
+/** The code in an answer, on a ground of its own. */
 export function createFence(
   { lang = '', text }: Pick<MarkdownBlock, 'lang' | 'text'>,
   style: BlockStyle,
 ): Renderable {
-  return createCode(text.trimEnd(), infoStringToFiletype(lang), style);
-}
-
-function createCode(
-  content: string,
-  filetype: string | undefined,
-  { context, syntax, theme }: BlockStyle,
-): Renderable {
+  const { context, theme } = style;
   const box = new BoxRenderable(context, {
     backgroundColor: tintOf(theme, TINT),
     flexShrink: 0,
@@ -61,16 +55,22 @@ function createCode(
     paddingRight: 1,
     width: '100%',
   });
-  box.add(
-    new CodeRenderable(context, {
-      content,
-      fg: inkOf(theme),
-      flexShrink: 0,
-      syntaxStyle: syntax,
-      width: '100%',
-      wrapMode: 'word',
-      ...(filetype !== undefined && { filetype }),
-    }),
-  );
+  box.add(createCode(text.trimEnd(), infoStringToFiletype(lang), style));
   return box;
+}
+
+function createCode(
+  content: string,
+  filetype: string | undefined,
+  { context, syntax, theme }: BlockStyle,
+): Renderable {
+  return new CodeRenderable(context, {
+    content,
+    fg: inkOf(theme),
+    flexShrink: 0,
+    syntaxStyle: syntax,
+    width: '100%',
+    wrapMode: 'word',
+    ...(filetype !== undefined && { filetype }),
+  });
 }

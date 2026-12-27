@@ -1,3 +1,6 @@
+import { findJobsFile, NEW_PROJECT_CONFIG } from '@udon/config';
+import { openRecord } from '@udon/workspace';
+
 /** The order for an agent in a project without a recipe. The project and the tool say the rest. */
 export const SETUP_MESSAGE = `Write the recipe of this project, so that an empty sandbox can run it. Prove it with the tool prove_recipe, which also saves it. Do not change anything else in the project.
 
@@ -40,3 +43,15 @@ Rules:
 - When prove_recipe fails, read its output, repair the recipe and prove it again. Stop after a few tries without progress, and say what is missing.
 
 At the end, say in a few lines what the recipe does, what it leaves out and what the developer must know.`;
+
+/** Writes the first `.udon/config.yaml` of a project. One that is there already stays. */
+export async function createProjectFile(home: string, project: string): Promise<void> {
+  const place = await findJobsFile(project);
+  if (await Bun.file(place).exists()) {
+    return;
+  }
+  await Bun.write(place, NEW_PROJECT_CONFIG);
+  using record = await openRecord(home);
+  // The developer said yes to this text, so the next change shows only what is new.
+  record.trustJobs(project, NEW_PROJECT_CONFIG);
+}

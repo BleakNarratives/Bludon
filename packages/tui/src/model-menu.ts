@@ -1,12 +1,12 @@
 import type { Backend, Dialog, ModelChoice, ModelSource } from './backend.ts';
 import type { Row } from './list.ts';
 
-interface Entry extends Row {
+export interface Entry extends Row {
   readonly run: () => Promise<void>;
 }
 
 export interface ModelMenuOptions {
-  readonly backend: Backend;
+  readonly backend: Pick<Backend, 'connect' | 'listModels' | 'listSources' | 'signIn'>;
   /** The id of the model that the session uses. */
   readonly current: string;
   readonly onUse: (model: ModelChoice) => Promise<void>;

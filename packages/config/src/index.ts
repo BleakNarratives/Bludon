@@ -1,6 +1,9 @@
 export { readAccounts, readModelName, readModelNames } from './model-plan.ts';
 export type { Accounts } from './model-plan.ts';
-export { readConfig } from './personal.ts';
+export { detectProject } from './detect-project.ts';
+export type { ProjectFacts } from './detect-project.ts';
+export { NEW_PROJECT_CONFIG, writeModelNames } from './new-config.ts';
+export { findPersonalFile, readConfig } from './personal.ts';
 export { findJobsFile, parseProjectJobs, readProjectJobs } from './project.ts';
 export type { WatchJob, WorkJob } from './jobs.ts';
 export type { ProjectJobs } from './project.ts';

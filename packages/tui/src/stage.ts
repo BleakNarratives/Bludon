@@ -11,16 +11,15 @@ import type { Mood, Theme } from './theme.ts';
 /** What stands behind the text: the theme, the light and the effects. */
 export class Stage {
   public readonly themes = listThemes();
-  readonly #renderer: CliRenderer;
+  public readonly renderer: CliRenderer;
   readonly #backdrop: Backdrop;
   readonly #grain: Grain;
-  readonly #onTheme: (theme: Theme) => void;
+  #onTheme: ((theme: Theme) => void) | undefined;
   #look: Look;
   #theme: Theme;
 
-  public constructor(renderer: CliRenderer, savedLook: unknown, onTheme: (theme: Theme) => void) {
-    this.#renderer = renderer;
-    this.#onTheme = onTheme;
+  public constructor(renderer: CliRenderer, savedLook: unknown) {
+    this.renderer = renderer;
     this.#look = parseLook(savedLook);
     this.#theme = this.#findTheme();
     this.#backdrop = new Backdrop(renderer.root.ctx, this.#theme, !this.#hasColors);
@@ -60,7 +59,13 @@ export class Stage {
   }
 
   get #hasColors(): boolean {
-    return this.#renderer.capabilities?.rgb === true;
+    return this.renderer.capabilities?.rgb === true;
+  }
+
+  /** Tells the screen that stands on it about another theme. */
+  public tellTheme(listener: (theme: Theme) => void): this {
+    this.#onTheme = listener;
+    return this;
   }
 
   public show(look: Look): void {
@@ -69,10 +74,10 @@ export class Stage {
     if (look.theme !== theme) {
       this.#theme = this.#findTheme();
       this.#backdrop.repaint(this.#theme);
-      this.#onTheme(this.#theme);
+      this.#onTheme?.(this.#theme);
     }
     this.#showGrain();
-    this.#renderer.requestRender();
+    this.renderer.requestRender();
   }
 
   public tick(mood: Mood): void {

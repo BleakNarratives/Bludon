@@ -140,6 +140,31 @@ The look:
 - A new panel follows the same look.
 - A terminal can change the colour of text, as Rex does with "Force theme colors". So a colour with a meaning is a background, or a word says the same.
 
+### The setup wizard
+
+Built on 2026-12-27. The user asked for a show in the look of the bowl, and for a start into the first message.
+
+- `udon` opens it when the project has no `.udon/config.yaml`, or when the developer has no model yet. `udon init` opens it again, and `udon init --yes` writes the defaults without a question.
+  `udon run`, an earlier session, the list of the agents and the screen of an agent never open it. `UDON_SETUP=off` turns it off.
+- Each step puts something into the big bowl: the project is the broth, the models are the noodles, the sandbox is a topping, and the preview lights the fire. Then the screen goes over into the chat. Any key ends this show.
+- Enter alone gives a working setup. Esc on the first step opens the chat, writes nothing, and the next start asks again.
+- The model for hard work is also the model of new sessions.
+- The project file gets only comments with the next steps, because rules that nobody asked for would run on each request. A file that exists stays as it is.
+- When a project has a config, a teammate chooses only the models and the sandbox.
+- It has no template for a workflow and no advisors: `/room setup` and `udon setup` do that work, and the file names them.
+
+### Files dropped on the message box
+
+Built on 2026-12-27. The user asked for a label with a preview in the place of the whole path.
+
+- A terminal pastes the path of a file that somebody drops on it. When all of the pasted text is paths of files that exist, each one becomes a label with its name. One key deletes a label. Other text stays as it is.
+- An image also shows as a small picture, in the box and in the chat. OpenTUI draws it, with real pixels where the terminal can do that and with blocks elsewhere.
+- In the message, a file is a link of Markdown: `[name](</path>)`. So the queue, the record and the list of the sessions need nothing new.
+- The model gets an image itself, made smaller by Pi. It gets only the path of any other file.
+- The path of a file in the project starts with `./`, so it is right in a sandbox too. A file from outside the project is not in the sandbox: the model sees such an image, but the agent cannot copy or change it there.
+- Udon copies a file from the temporary folder to `dropped/` in its home, because macOS deletes a new screenshot soon after the drop. Nothing deletes these copies yet.
+- The writers of a room get only the link, not the image.
+
 ### Also in the first version
 
 These come from the old plan. The user approved them on 2026-12-22.
@@ -166,16 +191,7 @@ These come from the old plan. The user approved them on 2026-12-22.
   Each provider lists its extra capabilities, such as a port URL or a snapshot. The engine never names a provider.
   The first version ships two providers: Sail and the local machine. The second one proves that the contract is not shaped around Sail.
   The local machine gives no isolation. The wizard says so.
-- Setup wizard: `udon` starts it when the project has no config. `udon init` starts it again.
-  1. Detect: language, package manager, test and lint commands, language servers, MCP servers, existing logins. Confirm instead of asking.
-  2. Models: connect a subscription or an API key, then map `simple`, `normal` and `hard`.
-  3. Sandbox: pick a provider and test the connection.
-  4. Workflow: pick a template (small fix, feature, full product flow) or start empty.
-  5. Advisors and approvals: write what you care about. Udon splits it into parts, and you correct them.
-  6. Preview the config, write it, then run a short check of each connection.
-     Every step has a default, so Enter alone gives a working setup.
-     A second run changes only the chosen part and shows the diff. It never overwrites manual edits silently.
-     A flag form (`udon init --yes`) works without questions.
+- Setup wizard: built on 2026-12-27, see "The setup wizard".
 - The project config goes to git: agents, workflow, rules, advisors. A small personal file on the computer holds the model map and the sandbox choice.
   The personal file overrides the project config. Keys stay in the system keychain or environment variables, never in either file.
   When a teammate opens a project that has a config, the wizard asks only for the personal part.

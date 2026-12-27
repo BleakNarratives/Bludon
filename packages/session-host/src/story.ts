@@ -1,4 +1,4 @@
-import { RoomStory } from '@udon/events';
+import { RoomStory, showDropped } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 
 import type { WaitingMessage } from './protocol.ts';
@@ -20,7 +20,7 @@ export class Story {
 
   /** The first message of the developer. */
   public get title(): string {
-    return this.#events.find((event) => event.type === 'user_message')?.text ?? '';
+    return showDropped(this.#events.find((event) => event.type === 'user_message')?.text ?? '');
   }
 
   /** The messages that the agent has not read. */

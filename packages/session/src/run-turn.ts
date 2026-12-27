@@ -1,3 +1,4 @@
+import type { ImageContent } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
 import type { Outcome } from '@udon/events';
 
@@ -9,10 +10,14 @@ export interface TurnResult {
 }
 
 /** Gives the agent a message and waits until it stops. */
-export async function runTurn(pi: AgentSession, text: string): Promise<TurnResult> {
+export async function runTurn(
+  pi: AgentSession,
+  text: string,
+  images: readonly ImageContent[] = [],
+): Promise<TurnResult> {
   try {
     await shortenAfterBreak(pi);
-    await pi.prompt(text, { expandPromptTemplates: false });
+    await pi.prompt(text, { expandPromptTemplates: false, images: [...images] });
   } catch (error) {
     return { outcome: 'failed', reason: error instanceof Error ? error.message : String(error) };
   }

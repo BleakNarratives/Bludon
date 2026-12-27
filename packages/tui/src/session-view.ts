@@ -5,6 +5,7 @@ import type { Title } from './chat-view.ts';
 import { CommandMenu, readOwnCommand } from './command-menu.ts';
 import type { CommandMenuEvents } from './command-menu.ts';
 import { Composer } from './composer.ts';
+import type { ComposerEvents } from './composer.ts';
 import { chooseFeeling } from './feeling.ts';
 import { SideNoteLine } from './side-note-line.ts';
 import { StatusLines } from './status-lines.ts';
@@ -19,6 +20,7 @@ const LONG_AGO = -1000;
 export type SessionEvents = Pick<CommandMenuEvents, 'onCommand'> & {
   /** Whoever presses the key now can run a command in the shell. */
   readonly mayRun: () => boolean;
+  readonly readDrop: ComposerEvents['readDrop'];
   /** Says in a message who wrote it. */
   readonly sign: (message: string) => string;
 };
@@ -43,7 +45,7 @@ export class SessionView {
   public constructor(
     context: RenderContext,
     theme: Theme,
-    { mayRun, onCommand, sign, talk }: SessionEvents & { readonly talk: Talk },
+    { mayRun, onCommand, readDrop, sign, talk }: SessionEvents & { readonly talk: Talk },
   ) {
     this.#talk = talk;
     this.#onCommand = onCommand;
@@ -66,6 +68,7 @@ export class SessionView {
         this.chat.scrollToEnd();
         void (command === undefined ? this.#talk.say(sign(text)) : this.#talk.turns.run(command));
       },
+      readDrop,
     });
     this.#menu = new CommandMenu(context, theme, {
       onCommand,

@@ -68,10 +68,14 @@ export class Layout {
     this.#side.width = isWide ? PANEL_WIDTH : width;
     this.#chat.visible = isWide || !this.#side.visible;
     const room = this.#side.visible ? width - PANEL_WIDTH : width;
-    const margin = Math.floor(room * MARGIN.part);
-    const side = Math.max(MARGIN.min, Math.min(MARGIN.max, margin));
+    const side = marginOf(room);
     this.#chat.paddingLeft = side;
     this.#chat.paddingRight = side;
     this.#chat.paddingBottom = this.isHigh ? 1 : 0;
   }
+}
+
+/** The empty columns on the left and on the right of the chat. */
+export function marginOf(room: number): number {
+  return Math.max(MARGIN.min, Math.min(MARGIN.max, Math.floor(room * MARGIN.part)));
 }

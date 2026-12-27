@@ -94,6 +94,7 @@ export class RoomView {
         // The next tick shows what the keys do now.
       },
       onSend,
+      readDrop: host.backend.readDrop,
     });
     for (const part of [this.#logo.root, this.#title, this.#middle, this.composer.root]) {
       this.root.add(part);

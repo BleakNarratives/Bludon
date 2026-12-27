@@ -1,9 +1,12 @@
+import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { NO_SANDBOX, SETUP_MESSAGE } from '@udon/session';
 
-import { nameSandbox } from './home.ts';
+import { findHome, nameSandbox } from './home.ts';
+import { showScreen } from './interactive.ts';
 import { runSession } from './run.ts';
+import { createWizardBackend } from './wizard-backend.ts';
 
 export interface SetUpOptions {
   readonly model?: string | undefined;
@@ -26,4 +29,33 @@ export async function setUp({ model, sandbox }: SetUpOptions): Promise<number> {
     );
   }
   return exitCode;
+}
+
+export interface InitOptions {
+  readonly model?: string | undefined;
+  /** Takes the usual answer to each question. */
+  readonly yes: boolean;
+}
+
+/** Opens the first start again, or writes its usual answers without a question. */
+export async function init({ model, yes }: InitOptions): Promise<void> {
+  if (!yes) {
+    if (!process.stdin.isTTY) {
+      throw new Error('The questions need a terminal. Without one: udon init --yes');
+    }
+    await showScreen({ model, wizard: 'always' });
+    return;
+  }
+  const repo = await realpath(process.cwd());
+  const wizard = await createWizardBackend(findHome(), repo, { isAgain: true, model });
+  const levels = await wizard.suggestLevels();
+  const choices = { levels, place: wizard.place };
+  const files = await wizard.preview(choices);
+  await wizard.save(choices);
+  const lines = [
+    ...files.map(({ name }) => `Wrote ${name}`),
+    ...(files.length === 0 ? ['All of it was in place already.'] : []),
+    ...(levels === undefined ? ['No model is connected yet: udon login'] : []),
+  ];
+  process.stdout.write(`${lines.join('\n')}\n`);
 }

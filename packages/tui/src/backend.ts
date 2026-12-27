@@ -1,6 +1,7 @@
 import type { Mode, Outcome, UdonEvent } from '@udon/events';
 
 import type { SharingBackend } from './guest.ts';
+import type { DropBackend } from './message-input.ts';
 import type { OpenOptions } from './open-options.ts';
 
 export type { Move, OpenOptions, OpenStep } from './open-options.ts';
@@ -231,7 +232,7 @@ export interface Endpoint {
 }
 
 /** All that the screen needs from the rest of Udon. The screen knows no engine. */
-export interface Backend extends SharingBackend {
+export interface Backend extends DropBackend, SharingBackend {
   /** Whether the terminal can draw the icons of a Nerd Font. */
   readonly hasIcons: boolean;
   readonly version: string;

@@ -1,0 +1,133 @@
+import type { KeyEvent, RenderContext } from '@opentui/core';
+
+import { AskPanel } from './ask-panel.ts';
+import type { KnownPlace } from './backend.ts';
+import { Finder } from './finder.ts';
+import { createModelMenu } from './model-menu.ts';
+import type { Entry } from './model-menu.ts';
+import type { Theme } from './theme.ts';
+import type { WizardBackend } from './wizard-backend.ts';
+import type { WizardView } from './wizard-view.ts';
+
+export interface WizardDialogsOptions {
+  readonly backend: WizardBackend;
+  readonly context: RenderContext;
+  readonly theme: Theme;
+  readonly view: WizardView;
+}
+
+/** The questions inside a step: the list of all models, a sign-in, and the key of a sandbox. */
+export class WizardDialogs {
+  readonly #options: WizardDialogsOptions;
+  #open: AskPanel | undefined;
+
+  public constructor(options: WizardDialogsOptions) {
+    this.#options = options;
+  }
+
+  /** Gives nothing when the developer goes back. `current` is the id of a model. */
+  public async chooseModel(current: string): Promise<string | undefined> {
+    const { backend } = this.#options;
+    const { promise, resolve } = Promise.withResolvers<{ readonly id?: string }>();
+    const show = async (): Promise<void> => {
+      const entries = await createModelMenu({
+        backend,
+        current,
+        onConnected: show,
+        onUse: async ({ id }) => {
+          resolve({ id });
+          await promise;
+        },
+        openDialog: (title) => this.#ask(title, show),
+      });
+      this.#showModels(entries, current, () => {
+        resolve({});
+      });
+    };
+    await show();
+    const { id } = await promise;
+    return id;
+  }
+
+  /** Asks for the key of an account until the place takes it. Gives false when the developer goes back. */
+  public async connectPlace({ id, name }: KnownPlace): Promise<boolean> {
+    const back = new AbortController();
+    const dialog = this.#ask(name, () => {
+      back.abort();
+    });
+    while (!back.signal.aborted) {
+      try {
+        const key = await dialog.ask({ isSecret: true, message: 'Your key' });
+        await this.#options.backend.connectPlace(id, key.trim());
+        return !back.signal.aborted;
+      } catch (error) {
+        this.#tell(dialog, error);
+      }
+    }
+    return false;
+  }
+
+  /** Gives true when the text was a secret. */
+  public paste(text: string): boolean {
+    return this.#open?.paste(text) === true;
+  }
+
+  #showModels(entries: readonly Entry[], current: string, onBack: () => void): void {
+    const { context, theme, view } = this.#options;
+    this.#open = undefined;
+    const finder = new Finder(context, theme, {
+      onChoose: ({ id }) => {
+        void this.#run(entries.find((entry) => entry.id === id));
+      },
+    });
+    view.insert({
+      keys: 'type to search   enter chooses   esc goes back',
+      press: (key) => finder.press(key) || pressEscape(key, onBack),
+      root: finder.root,
+    });
+    finder.show(entries, current);
+    finder.focus();
+  }
+
+  async #run(entry: Entry | undefined): Promise<void> {
+    try {
+      await entry?.run();
+    } catch (error) {
+      this.#tell(this.#open, error);
+    }
+  }
+
+  /** The developer may have gone back, and then the reason is known. */
+  #tell(dialog: AskPanel | undefined, error: unknown): void {
+    if (this.#open === dialog) {
+      dialog?.tell(readProblem(error));
+    }
+  }
+
+  #ask(title: string, goBack: () => unknown): AskPanel {
+    const { context, theme, view } = this.#options;
+    const dialog = new AskPanel(context, theme, {
+      onBack: () => {
+        this.#open = undefined;
+        // Whoever waits for the answer must know first that the developer went back.
+        void goBack();
+        dialog.stop();
+      },
+      title,
+    });
+    this.#open = dialog;
+    view.insert({ press: (key) => dialog.press(key), root: dialog.root });
+    return dialog;
+  }
+}
+
+export function readProblem(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function pressEscape({ name }: KeyEvent, goBack: () => void): boolean {
+  if (name === 'escape') {
+    goBack();
+  }
+  return name === 'escape';
+}

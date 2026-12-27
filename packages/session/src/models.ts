@@ -7,6 +7,8 @@ import type { Endpoint } from './endpoints.ts';
 import { listPluginModels } from './pi.ts';
 import { openPiHome, openRuntime } from './runtime.ts';
 
+export { isSmallModel } from './small-model.ts';
+
 /** Questions and news of a sign-in. The screen shows them. */
 export type SignInDialog = Parameters<ModelRuntime['login']>[2];
 export type SignInWay = Parameters<ModelRuntime['login']>[1];

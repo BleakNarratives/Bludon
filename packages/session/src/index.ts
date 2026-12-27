@@ -1,5 +1,5 @@
 export type { Endpoint } from './endpoints.ts';
-export { openModelAccess } from './models.ts';
+export { isSmallModel, openModelAccess } from './models.ts';
 export type { ModelAccess, ModelChoice, ModelSource, SignInDialog, SignInWay } from './models.ts';
 export {
   findSession,
@@ -13,7 +13,7 @@ export type { EarlierSession } from './earlier.ts';
 export { createCleaner } from './old-work.ts';
 export type { Cleaner, OldWork } from './old-work.ts';
 export { proveEnvironment } from './prove.ts';
-export { SETUP_MESSAGE } from './setup.ts';
+export { createProjectFile, SETUP_MESSAGE } from './setup.ts';
 export { openSession } from './session.ts';
 export type {
   CheckOrder,

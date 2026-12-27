@@ -1,8 +1,9 @@
 import { BoxRenderable, TextRenderable } from '@opentui/core';
 import type { Renderable, RenderContext } from '@opentui/core';
-import { OWN_COMMAND } from '@udon/events';
+import { listDropped, OWN_COMMAND, showDropped } from '@udon/events';
 
 import { readAuthor } from './author.ts';
+import { createPictures } from './dropped-view.ts';
 import type { Item, Message } from './items.ts';
 import { toStyledText } from './text.ts';
 import { inkOf, STRENGTH, tintOf } from './theme.ts';
@@ -41,7 +42,10 @@ export function createMessage(message: Message, look: Look): Renderable {
   const role = guest === undefined ? '' : 'an agent at your screen';
   const state = message.isWaiting ? 'the work goes on' : '';
   body.add(createName({ more: [role, state], name: guest ?? 'you', who }, look));
-  body.add(new TextRenderable(context, { content: text, fg: inkOf(theme) }));
+  body.add(new TextRenderable(context, { content: showDropped(text), fg: inkOf(theme) }));
+  const pictures = createPictures(context, theme, listDropped(text));
+  pictures.marginTop = 1;
+  body.add(pictures);
   if (message.quickAnswer !== undefined || (message.isAside && message.isWaiting)) {
     const answer = new BoxRenderable(context, { flexShrink: 0, marginTop: 1 });
     answer.add(createName({ more: ['while it works'], name: 'udon', who: 'udon' }, look));

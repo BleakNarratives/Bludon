@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { SessionManager } from '@earendil-works/pi-coding-agent';
+import { showDropped } from '@udon/events';
 import type { UdonEvent } from '@udon/events';
 import { openRecord } from '@udon/workspace';
 import type { JobRecord, SessionRow } from '@udon/workspace';
@@ -93,7 +94,9 @@ function readTitle(home: string, repo: string, transcript: string): string {
   const messages = conversation
     .getEntries()
     .flatMap((entry) => (entry.type === 'message' ? [entry.message] : []));
-  return toHistory(messages).find((event) => event.type === 'user_message')?.text ?? '';
+  return showDropped(
+    toHistory(messages).find((event) => event.type === 'user_message')?.text ?? '',
+  );
 }
 
 /** Tells what was said in a session, without opening it. */

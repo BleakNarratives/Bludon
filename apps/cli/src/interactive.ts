@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 
 import { createCleaner, findSession, listSessions } from '@udon/session';
 import { shareScreen, stopSession } from '@udon/session-host';
-import type { LeftSession, ScreenOptions } from '@udon/tui';
+import type { LeftSession, ScreenOptions, WizardBackend } from '@udon/tui';
 
 import manifest from '../package.json' with { type: 'json' };
 import { DESKTOP, hasIconFont } from './desktop.ts';
@@ -18,6 +18,7 @@ import {
 } from './home.ts';
 import { createModelBackend, findModelProblem } from './model-backend.ts';
 import { createSessionBackend, createStarter } from './session-backend.ts';
+import { createWizardBackend, needsWizard } from './wizard-backend.ts';
 
 export interface ShowOptions {
   readonly model: string | undefined;
@@ -26,47 +27,82 @@ export interface ShowOptions {
   /** Opens the list of the agents first. */
   readonly showsAgents?: boolean;
   readonly sandbox?: string | undefined;
+  /** Shows the wizard also when nothing is missing. */
+  readonly wizard?: 'always';
 }
 
 /** Opens the screen in the current folder, until the developer leaves. */
 export async function showScreen(options: ShowOptions): Promise<void> {
-  const start = await createStarter(findHome(), await realpath(process.cwd()), options.sandbox);
-  let left = await showProject(options, start);
-  while (left.next !== undefined) {
+  const home = findHome();
+  const repo = await realpath(process.cwd());
+  // The wizard can change where the project works, so this waits until its end.
+  let start: ReturnType<typeof createStarter> | undefined;
+  const open = async (
+    next: ShowOptions,
+    wizard?: WizardBackend,
+  ): Promise<LeftSession | undefined> =>
+    showProject(next, wizard, async () => {
+      start ??= createStarter(home, repo, options.sandbox);
+      return start;
+    });
+  let left = await open(options, await findWizard(home, repo, options));
+  while (left?.next !== undefined) {
     // The next one can belong to another project, and it keeps its own model and place.
-    left = await showProject({ model: undefined, resume: left.next }, start);
+    left = await open({ model: undefined, resume: left.next });
   }
-  const { goesOn, id } = left;
-  if (id !== undefined) {
-    const title = goesOn
+  if (left?.id !== undefined) {
+    const title = left.goesOn
       ? 'Udon works on in the background. Look at it with'
       : 'Go on with this session';
-    process.stdout.write(`${title}:\n  udon --resume ${id}\n`);
+    process.stdout.write(`${title}:\n  udon --resume ${left.id}\n`);
   }
+}
+
+/** An earlier session has all that it needs. */
+async function findWizard(
+  home: string,
+  repo: string,
+  { model, resume, showsAgents = false, wizard }: ShowOptions,
+): Promise<WizardBackend | undefined> {
+  const isNew = resume === undefined && !showsAgents;
+  return wizard === 'always' || (isNew && (await needsWizard(home, repo, model)))
+    ? createWizardBackend(home, repo, { isAgain: wizard === 'always', model })
+    : undefined;
 }
 
 async function showProject(
   options: ShowOptions,
-  start: Awaited<ReturnType<typeof createStarter>>,
-): Promise<LeftSession> {
+  wizard: WizardBackend | undefined,
+  findStart: () => ReturnType<typeof createStarter>,
+): Promise<LeftSession | undefined> {
+  const leaving = new AbortController();
+  // Only the screen needs its native library, so the other commands do not load it.
+  const { openScreen } = await import('@udon/tui');
+  const left = await openScreen(
+    async () => prepareScreen(options, findStart, leaving.signal),
+    wizard,
+  );
+  leaving.abort();
+  return left;
+}
+
+/** Finds all that the screen of a session needs. */
+async function prepareScreen(
+  options: ShowOptions,
+  findStart: () => ReturnType<typeof createStarter>,
+  signal: AbortSignal,
+): Promise<ScreenOptions> {
   const { model, sandbox } = options;
   const home = findHome();
   const { earlier, repo } = await findEarlier(home, options);
-  const settings = await readSettings(home);
-  // Only the screen needs its native library, so the other commands do not load it.
-  const { openScreen } = await import('@udon/tui');
-  const leaving = new AbortController();
-  const cleaner = createCleaner({
-    home,
-    sandboxes: listSandboxes(home),
-    signal: leaving.signal,
-  });
+  const [settings, start] = await Promise.all([readSettings(home), findStart()]);
+  const cleaner = createCleaner({ home, sandboxes: listSandboxes(home), signal });
   const chosen = await chooseModel(home, model);
-  const left = await openScreen({
+  return {
     backend: {
       ...DESKTOP,
       ...createModelBackend(home, repo),
-      ...createSessionBackend(home, repo, { sandbox, signal: leaving.signal }),
+      ...createSessionBackend(home, repo, { sandbox, signal }),
       ...start,
       cleanUp: async () => cleaner.clean(repo),
       deleteSession: async (id) => {
@@ -90,9 +126,7 @@ async function showProject(
     model: chosen,
     // An earlier session has a model of its own.
     problem: earlier === undefined ? await findModelProblem(home, chosen) : undefined,
-  });
-  leaving.abort();
-  return left;
+  };
 }
 
 /** Only an Udon with a home of its own, because an agent then answers in place of the developer. */

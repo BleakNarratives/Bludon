@@ -1,5 +1,5 @@
 import { decodePasteBytes } from '@opentui/core';
-import type { CliRenderer, KeyEvent, MouseEvent, RenderContext, Selection } from '@opentui/core';
+import type { KeyEvent, MouseEvent, RenderContext, Selection } from '@opentui/core';
 
 import type { Backend, ModelChoice, ScreenOptions } from './backend.ts';
 import { endTalk, stopAndClose } from './end-talk.ts';
@@ -10,7 +10,7 @@ import { cleanUp, openCommand } from './open-command.ts';
 import type { CommandHost } from './open-command.ts';
 import { createDialogs, Panels } from './panels.ts';
 import { SessionView } from './session-view.ts';
-import { Stage } from './stage.ts';
+import type { Stage } from './stage.ts';
 import { Talk } from './talk.ts';
 
 const TICK_MS = 125;
@@ -22,7 +22,6 @@ export class Screen implements CommandHost {
   public readonly stage: Stage;
   public readonly view: SessionView;
   public readonly panels: Panels;
-  readonly #renderer: CliRenderer;
   readonly #layout: Layout;
   readonly #earlier: ScreenOptions['earlier'];
   readonly #left = Promise.withResolvers<Ending>();
@@ -33,13 +32,12 @@ export class Screen implements CommandHost {
   /** The session can still send news, and nothing can draw it any more. */
   #hasLeft = false;
 
-  public constructor(renderer: CliRenderer, { backend, earlier, model, problem }: ScreenOptions) {
+  public constructor(stage: Stage, { backend, earlier, model, problem }: ScreenOptions) {
     this.#earlier = earlier;
-    this.#renderer = renderer;
-    this.context = renderer.root.ctx;
+    this.context = stage.renderer.root.ctx;
     this.backend = backend;
     this.#model = { id: model, name: model, source: '' };
-    this.stage = new Stage(renderer, backend.settings, (theme) => {
+    this.stage = stage.tellTheme((theme) => {
       this.view.repaint(theme);
       this.panels.current?.repaint(theme);
       this.#showTitle();
@@ -54,12 +52,13 @@ export class Screen implements CommandHost {
         }
         openCommand(command, this, rest);
       },
+      readDrop: backend.readDrop,
       sign: (message) => this.panels.sharing.sign(message),
       talk: this.#talk,
     });
     this.#layout = new Layout(this.context, this.view.children);
-    this.panels = new Panels(this, { layout: this.#layout, renderer, view: this.view });
-    renderer.root.add(this.#layout.root);
+    this.panels = new Panels(this, { layout: this.#layout, stage, view: this.view });
+    this.stage.renderer.root.add(this.#layout.root);
     this.#listen();
     this.#fit();
     this.#showTitle();
@@ -155,7 +154,7 @@ export class Screen implements CommandHost {
 
   public readonly copy = async (text: string): Promise<void> => {
     if (text.trim() !== '') {
-      this.#renderer.copyToClipboardOSC52(text);
+      this.stage.renderer.copyToClipboardOSC52(text);
       await this.backend.copy(text);
       this.view.tell('copied');
     }
@@ -174,7 +173,7 @@ export class Screen implements CommandHost {
   }
 
   #listen(): void {
-    const { keyInput, root } = this.#renderer;
+    const { keyInput, root } = this.stage.renderer;
     keyInput.on('keypress', (key) => {
       this.#press(key);
     });
@@ -191,14 +190,14 @@ export class Screen implements CommandHost {
         this.view.look(point);
       }
     };
-    this.#renderer.on('selection', (selection: Selection) => {
+    this.stage.renderer.on('selection', (selection: Selection) => {
       void this.copy(selection.getSelectedText());
     });
     // The terminal was closed, or somebody stopped the program.
-    this.#renderer.on('destroy', () => {
+    this.stage.renderer.on('destroy', () => {
       this.leave('goes on');
     });
-    this.#renderer.on('resize', () => {
+    this.stage.renderer.on('resize', () => {
       this.#fit();
     });
   }

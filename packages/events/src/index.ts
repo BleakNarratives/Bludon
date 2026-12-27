@@ -5,6 +5,7 @@ import { decision } from './decision.ts';
 import { flow } from './flow.ts';
 import { partNews, room } from './room.ts';
 
+export * from './dropped-file.ts';
 export { GUEST_MARK, isFromGuest } from './guest.ts';
 export type { GuestStep, Picture } from './guest.ts';
 export { OWN_COMMAND } from './own-command.ts';

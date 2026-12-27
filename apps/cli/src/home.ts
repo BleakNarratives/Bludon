@@ -75,8 +75,20 @@ export async function readSettings(home: string): Promise<unknown> {
 
 /** The model for a new session: what the developer names now, or what they chose on the screen. */
 export async function chooseModel(home: string, option: string | undefined): Promise<string> {
+  return (await findChosenModel(home, option)) ?? DEFAULT_MODEL;
+}
+
+/** Without a choice, Udon takes its own default. */
+export async function hasChosenModel(home: string, option: string | undefined): Promise<boolean> {
+  return (await findChosenModel(home, option)) !== undefined;
+}
+
+async function findChosenModel(
+  home: string,
+  option: string | undefined,
+): Promise<string | undefined> {
   const named = option ?? Bun.env['UDON_MODEL'];
-  return named ?? savedModel.safeParse(await readSettings(home)).data?.model ?? DEFAULT_MODEL;
+  return named ?? savedModel.safeParse(await readSettings(home)).data?.model;
 }
 
 /** A folder as a person reads it. */

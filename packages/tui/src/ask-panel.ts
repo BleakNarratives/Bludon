@@ -145,8 +145,13 @@ export class AskPanel implements Panel, Dialog {
     this.#input.placeholderColor = inkOf(theme, STRENGTH.faint);
   }
 
-  public close(): void {
+  /** Whoever waits for the answer hears that none comes. */
+  public stop(): void {
     this.#open?.stop(new Error('Stopped. Nothing changed.'));
+  }
+
+  public close(): void {
+    this.stop();
     this.root.destroyRecursively();
   }
 

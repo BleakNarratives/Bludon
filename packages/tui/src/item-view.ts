@@ -28,6 +28,7 @@ export interface ItemOptions {
 
 const TINT = { changed: 0.16, detail: 0.05 } as const;
 const VERB_WIDTH = 8;
+const MARK_WIDTH = 2;
 const DETAIL_LINES = 40;
 /** A closed command shows its start. */
 const COMMAND_LINES = 3;
@@ -86,47 +87,72 @@ function createAnswer({ isComplete, text }: Answer, options: ItemOptions): Rende
   });
 }
 
+/** What Udon did on the left, and what it did that to in one column next to it. */
 function createAction(action: Action, options: ItemOptions): Renderable {
   const { context, isOpen, onToggle, theme } = options;
-  const hasFailed = action.state === 'failed';
-  const lines = isOpen || hasFailed ? readDetail(action) : [];
+  const lines = isOpen || action.state === 'failed' ? readDetail(action) : [];
   const box = new BoxRenderable(context, { flexShrink: 0, width: '100%' });
-  const { more, target, verb } = describeAction(action);
-  const command = action.calls.length === 1 ? (action.calls[0]?.target ?? '') : '';
-  const hasBlock = needsBlock(action.tool, command);
-  const quiet = inkOf(theme, STRENGTH.faint);
-  const spans: Span[] = [
-    { color: quiet, text: lines.length > 0 ? '▾ ' : '▸ ' },
-    { color: quiet, text: hasBlock ? verb : verb.padEnd(VERB_WIDTH) },
-    { color: inkOf(theme), text: hasBlock ? '' : target },
-    {
-      color: hasFailed ? inkOf(theme, STRENGTH.full, 'asks') : quiet,
-      isBold: hasFailed,
-      text: `  ${more}`,
+  const row = new BoxRenderable(context, {
+    flexDirection: 'row',
+    flexShrink: 0,
+    onMouseUp: ({ isDragging = false }) => {
+      // The end of a selection is no click.
+      if (!isDragging) {
+        onToggle();
+      }
     },
-  ];
-  box.add(
-    new TextRenderable(context, {
-      content: toStyledText(spans),
-      height: 1,
-      onMouseUp: ({ isDragging = false }) => {
-        // The end of a selection is no click.
-        if (!isDragging) {
-          onToggle();
-        }
-      },
-      truncate: true,
-      width: '100%',
-      wrapMode: 'none',
-    }),
-  );
-  if (hasBlock) {
-    box.add(createCommandBlock(command, isOpen ? DETAIL_LINES : COMMAND_LINES, options));
-  }
+    width: '100%',
+  });
+  const text = `${lines.length > 0 ? '▾' : '▸'} ${describeAction(action).verb.padEnd(VERB_WIDTH)}`;
+  row.add(createSpans([{ color: inkOf(theme, STRENGTH.faint), text }], options));
+  row.add(createTarget(action, options));
+  box.add(row);
   if (lines.length > 0) {
-    box.add(createDetail(lines, options));
+    const detail = createDetail(lines, options);
+    detail.marginLeft = MARK_WIDTH + VERB_WIDTH - INDENT;
+    detail.width = 'auto';
+    box.add(detail);
   }
   return box;
+}
+
+/** The files, or the command with its colors, and how it ended. */
+function createTarget(action: Action, options: ItemOptions): Renderable {
+  const { context, isOpen, theme } = options;
+  const { more, target } = describeAction(action);
+  const hasFailed = action.state === 'failed';
+  const result: Span = {
+    color: hasFailed ? inkOf(theme, STRENGTH.full, 'asks') : inkOf(theme, STRENGTH.faint),
+    isBold: hasFailed,
+    text: more,
+  };
+  const body = new BoxRenderable(context, { flexGrow: 1, flexShrink: 1 });
+  const command = action.calls.length === 1 ? (action.calls[0]?.target ?? '') : '';
+  if (!needsBlock(action.tool, command)) {
+    const ink = inkOf(theme);
+    body.add(
+      createSpans([{ color: ink, text: target }, { color: ink, text: '  ' }, result], options),
+    );
+    return body;
+  }
+  body.add(createCommandBlock(command, isOpen ? DETAIL_LINES : COMMAND_LINES, options));
+  if (more !== '') {
+    body.add(createSpans([result], options));
+  }
+  return body;
+}
+
+/** One line that never wraps. */
+function createSpans(
+  spans: readonly Span[],
+  { context }: Pick<ItemOptions, 'context'>,
+): TextRenderable {
+  return new TextRenderable(context, {
+    content: toStyledText(spans),
+    height: 1,
+    truncate: true,
+    wrapMode: 'none',
+  });
 }
 
 function readDetail({ calls, state, tool }: Action): readonly string[] {
