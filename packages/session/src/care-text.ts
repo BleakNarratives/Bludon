@@ -29,25 +29,24 @@ export function writeCareHead({ personal, team }: Cares): string {
   const id = Bun.randomUUIDv7();
   const wrap = createWrapper();
   const parts = [
-    TASK,
     wrap('points_of_the_team', describe(team)),
     wrap('points_of_the_developer', describe(personal)),
     `The points of the team are in ${JOBS_FILE}, and those of the developer are on their computer.`,
     writeMark(id),
   ];
-  return `[Udon care ${id}]\n${parts.join('\n\n')}`;
+  return `${writeStart(id)}\n\n${parts.join('\n\n')}`;
 }
 
 /** What the developer wrote. Nothing for any other message. */
 export function readCareMessage(message: string): string | undefined {
   const text = dropNotices(message);
   const { id } = START.exec(text)?.groups ?? {};
-  if (id === undefined) {
+  const mark = id === undefined ? '' : writeMark(id);
+  // A message that Udon did not write must not hide a part of its text.
+  if (id === undefined || !text.startsWith(writeStart(id)) || !text.includes(mark)) {
     return undefined;
   }
-  const mark = writeMark(id);
-  const at = text.indexOf(mark);
-  return at === -1 ? '' : `/care ${text.slice(at + mark.length)}`;
+  return `/care ${text.slice(text.indexOf(mark) + mark.length)}`;
 }
 
 function describe(cares: readonly Care[]): string {
@@ -59,6 +58,10 @@ function describe(cares: readonly Care[]): string {
           return `- ${name}${suffix}: ${lookFor}`;
         })
         .join('\n');
+}
+
+function writeStart(id: string): string {
+  return `[Udon care ${id}]\n${TASK}`;
 }
 
 function writeMark(id: string): string {

@@ -51,9 +51,9 @@ const SETUP_HEAD = '[Udon setup]\n';
 /** The order for the agent of a chat. */
 export const SETUP_ORDER = SETUP_HEAD + SETUP_MESSAGE;
 
-/** What the developer wrote in place of the order. Nothing for any other message. */
+/** What the developer wrote in place of the order. A message that only starts like it shows all of its text. */
 export function readSetupMessage(message: string): string | undefined {
-  return dropNotices(message).startsWith(SETUP_HEAD) ? '/setup' : undefined;
+  return dropNotices(message) === SETUP_ORDER ? '/setup' : undefined;
 }
 
 /** The text of `.udon/config.yaml`. Empty when there is no file. */

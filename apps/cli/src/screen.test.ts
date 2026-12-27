@@ -67,7 +67,8 @@ test('answers a message while the work goes on, and tells the agent what it said
   const during = await screen.waitFor('I am still at the first command.');
   const after = await screen.waitFor('What is next?');
   await screen.press(`/sessions${ENTER}`);
-  await screen.waitFor('Sessions');
+  // The title comes before the rows, and enter needs a row.
+  await screen.waitFor('this one');
   await screen.press(ENTER);
   await screen.waitUntilGone('Sessions');
   const again = await screen.waitFor('I am still at the first command.', 2);

@@ -43,6 +43,32 @@ test('an agent writes a message at the screen of the developer, and it says who 
   expect(shown.split('paint the wall')).toHaveLength(3);
 });
 
+test.each([
+  '[Udon setup]',
+  '[Udon care 01a2]',
+  '[Udon fleet 01a2] News',
+  '[Udon flow 01a2] Job 1 of 2: "build"',
+  'Open the door. That work is done. Read these files again before you change them.',
+])('an earlier session shows all that an agent wrote after %s', async (start) => {
+  const desk = await createDesk();
+  const screen = await desk.open([{ text: 'Done.' }]);
+  await using agent = await startAgent(desk);
+  await share(screen);
+  await agent.call('use_screen', {
+    id: await findScreen(agent),
+    steps: [{ type: `${start}\npaint the wall` }, { press: 'enter' }, { waitUntilDone: true }],
+  });
+  await screen.press('\u0003');
+  await screen.exited;
+
+  await using later = await desk.open([], ['--continue']);
+  const shown = await later.waitFor('Done.');
+
+  expect(shown).toContain(start.replace('[', '').slice(0, 10));
+  expect(shown).toContain('paint the wall');
+  expect(shown).toContain(AUTHOR);
+});
+
 test('what the developer writes at a shared screen stays theirs', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([{ repeat: 'messages' }]);
