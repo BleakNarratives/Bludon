@@ -6,10 +6,15 @@ import type { Browser, BrowserContext, chromium, Locator, Page } from 'playwrigh
 import { MAX_CHARS } from './calls.ts';
 import { readKey, readRef, readUrl, SCROLL } from './steps.ts';
 import { createTools } from './tools.ts';
+import { pickVariables } from './variables.ts';
 
 const NAME = 'playwright-core';
 const VERSION = '1.66.1';
 const BROWSER = ['install', '--only-shell', '--no-remove', 'chromium'];
+/** Playwright says this for each way in which the sandbox fails. */
+const NO_SANDBOX = 'Chromium sandboxing failed';
+const SANDBOX_HELP =
+  'https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md';
 const STEP_MS = 25_000;
 
 interface Library {
@@ -96,15 +101,33 @@ async function launch(file: string): Promise<Opened> {
   if (!isPlaywright(loaded)) {
     throw new Error(`${path.dirname(file)} is not Playwright.`);
   }
-  const browser = await loaded.chromium.launch({
-    // Udon ends by itself, and then the browser ends too.
-    handleSIGHUP: false,
-    handleSIGINT: false,
-    handleSIGTERM: false,
-  });
+  const browser = await start(loaded);
   const context = await browser.newContext({ acceptDownloads: false });
   context.setDefaultTimeout(STEP_MS);
   return { browser, context };
+}
+
+/** Never without the sandbox of Chromium: it keeps a bad page away from the computer. */
+async function start({ chromium: program }: Library): Promise<Browser> {
+  try {
+    return await program.launch({
+      // Playwright leaves the sandbox out when nobody asks for it.
+      chromiumSandbox: true,
+      env: pickVariables(),
+      // Udon ends by itself, and then the browser ends too.
+      handleSIGHUP: false,
+      handleSIGINT: false,
+      handleSIGTERM: false,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes(NO_SANDBOX)) {
+      throw new Error(
+        `The sandbox of Chromium cannot start here, and Udon opens no page without it. Run Udon as a normal user and not as root. On Linux, let Chromium use user namespaces: ${SANDBOX_HELP}`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
 }
 
 function isPlaywright(loaded: unknown): loaded is Library {

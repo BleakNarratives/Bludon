@@ -1,5 +1,5 @@
-/** A developer can have settings for their own use, for example a browser with their logins. */
-const SETTINGS = /^(?:AGENT_BROWSER|BROWSERBASE|BROWSER_USE|STEEL)_/u;
+import { pickVariables } from './variables.ts';
+
 /** A page can load for a long time, and a step waits for a text. */
 const TIMEOUT_MS = 90_000;
 
@@ -17,7 +17,7 @@ export interface ProgramOptions {
   readonly timeoutMs?: number;
 }
 
-/** Runs a program of the developer, and gives all that it says. */
+/** Runs a program on this computer without the keys of the developer, and gives all that it says. */
 export async function runProgram(
   command: readonly string[],
   { cwd, env = {}, input = '', signal, timeoutMs = TIMEOUT_MS }: ProgramOptions,
@@ -25,7 +25,7 @@ export async function runProgram(
   signal?.throwIfAborted();
   const child = Bun.spawn([...command], {
     cwd,
-    env: { ...withoutSettings(), ...env },
+    env: { ...pickVariables(), ...env },
     stderr: 'pipe',
     stdin: new Blob([input]),
     stdout: 'pipe',
@@ -46,8 +46,4 @@ export async function runProgram(
       .join('\n')
       .trim(),
   };
-}
-
-function withoutSettings(): Record<string, string | undefined> {
-  return Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !SETTINGS.test(name)));
 }
