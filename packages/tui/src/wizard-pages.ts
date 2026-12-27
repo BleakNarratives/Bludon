@@ -32,7 +32,7 @@ const PREVIEW_LINES = 5;
 /** The id of the folder of the developer. */
 const FOLDER = 'none';
 
-/** The steps on one line. What is in the bowl has a full point. */
+/** The steps on one line. What is in the bowl has a tick. */
 export function describeSteps(
   theme: Theme,
   steps: readonly StepName[],
@@ -45,8 +45,15 @@ export function describeSteps(
       index === current ? 'works' : 'ink',
     ),
     isBold: index === current,
-    text: `${index < current ? '●' : '○'} ${name} `,
+    text: `${markOf(index, current)}${name} `,
   }));
+}
+
+function markOf(index: number, current: number): string {
+  if (index === current) {
+    return '▸';
+  }
+  return index < current ? '✓' : '';
 }
 
 export function createProjectPage(theme: Theme, facts: readonly Fact[]): Page {

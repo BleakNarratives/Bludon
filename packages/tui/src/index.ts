@@ -56,12 +56,17 @@ export async function openScreen(
   addShellGrammar();
   try {
     const stage = new Stage(renderer, wizard?.settings ?? early?.backend.settings);
-    const options = early ?? (wizard && (await new Wizard(stage, wizard).run(load)));
+    const first = wizard && new Wizard(stage, wizard);
+    const options = early ?? (await first?.run(load));
     if (options === undefined) {
       stage.leave();
       return undefined;
     }
-    return await new Screen(stage, options).run();
+    const screen = new Screen(stage, options);
+    if (first?.order !== undefined) {
+      void screen.talk.say(first.order);
+    }
+    return await screen.run();
   } finally {
     renderer.destroy();
     await renderer.closed;

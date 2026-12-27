@@ -3,9 +3,9 @@ import type { CliRenderer, KeyEvent, PasteEvent } from '@opentui/core';
 
 import { Kitchen } from './kitchen.ts';
 import type { Stage } from './stage.ts';
-import type { Span } from './text.ts';
 import { WizardAnswers } from './wizard-answers.ts';
 import type { WizardBackend } from './wizard-backend.ts';
+import { WizardCare } from './wizard-care.ts';
 import { readProblem, WizardDialogs } from './wizard-dialogs.ts';
 import { BACK, createProblemPage, describeSteps, LATER } from './wizard-pages.ts';
 import type { StepName } from './wizard-pages.ts';
@@ -29,10 +29,12 @@ export class Wizard {
   readonly #dialogs: WizardDialogs;
   readonly #answers: WizardAnswers;
   readonly #themes: WizardThemes;
+  readonly #care: WizardCare;
   readonly #steps: readonly StepName[];
   readonly #end = Promise.withResolvers<WizardEnd>();
   #step = 0;
   #frames = 0;
+  #isDone = false;
   /** The next step is not there yet, so a key would be for the wrong one. */
   #isBusy = true;
 
@@ -49,6 +51,7 @@ export class Wizard {
       'cake',
       'egg',
       'toppings',
+      'spice',
       'fire',
     ];
     this.#kitchen = new Kitchen(context, theme);
@@ -67,17 +70,14 @@ export class Wizard {
       },
       stage,
     });
-    this.#themes = new WizardThemes({
-      context,
-      onBack: () => {
-        void this.#do(async () => this.#goBack());
-      },
-      onChoose: () => {
-        void this.#do(async () => this.#goOn());
-      },
-      stage,
-      view: this.#view,
-    });
+    const onBack = (): void => {
+      void this.#do(async () => this.#goBack());
+    };
+    const onDone = (): void => {
+      void this.#do(async () => this.#goOn());
+    };
+    this.#themes = new WizardThemes({ context, onBack, onDone, stage, view: this.#view });
+    this.#care = new WizardCare({ context, onBack, onDone, stage, view: this.#view });
     stage.tellTheme((next) => {
       this.#kitchen.repaint(next);
       this.#view.repaint(next, this.#describeSteps());
@@ -85,6 +85,11 @@ export class Wizard {
     });
     renderer.root.add(this.#kitchen);
     renderer.root.add(this.#view.root);
+  }
+
+  /** What the first session starts with. Nothing when the developer did not finish the steps. */
+  public get order(): string | undefined {
+    return this.#isDone ? this.#care.order : undefined;
   }
 
   /** `load` gets the screen of the session ready while the bowl cooks. Gives nothing when the developer left. */
@@ -180,6 +185,7 @@ export class Wizard {
       await this.#goBack();
     } else if (name === 'fire') {
       await this.#backend.save(this.#answers.choices);
+      this.#isDone = true;
       this.#end.resolve('done');
     } else if (await this.#answers.choose(name, id)) {
       await this.#goOn();
@@ -215,12 +221,14 @@ export class Wizard {
     const name = this.#steps[this.#step];
     if (name === 'bowl') {
       this.#themes.open(this.#describeSteps());
+    } else if (name === 'spice') {
+      this.#care.open(this.#describeSteps());
     } else {
       this.#view.show(await this.#answers.open(name), this.#describeSteps());
     }
   }
 
-  #describeSteps(): readonly Span[] {
+  #describeSteps(): ReturnType<typeof describeSteps> {
     return describeSteps(this.#stage.theme, this.#steps, this.#step);
   }
 }

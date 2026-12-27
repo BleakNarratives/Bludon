@@ -4,6 +4,7 @@ export const COMMANDS = [
   { hint: 'what agents may do without you', name: 'mode' },
   { hint: 'what Udon changed', name: 'changes' },
   { hint: 'test the project in a clean sandbox, and see the result', name: 'check' },
+  { hint: 'agents watch for what matters to you: /care <your words>', name: 'care' },
   { hint: 'the jobs of the project do a request: /flow <request>', name: 'flow' },
   {
     hint: 'many agents do a request at the same moment: /fleet <request>, or /fleet setup',

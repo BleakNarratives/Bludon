@@ -13,7 +13,7 @@ export interface WizardThemesOptions {
   readonly stage: Stage;
   readonly view: WizardView;
   readonly onBack: () => void;
-  readonly onChoose: () => void;
+  readonly onDone: () => void;
 }
 
 /** The step with the themes. The whole screen shows each one while the developer looks for one. */
@@ -27,13 +27,13 @@ export class WizardThemes {
 
   /** `steps` stands over the title. */
   public open(steps: readonly Span[]): void {
-    const { context, onBack, onChoose, stage, view } = this.#options;
+    const { context, onBack, onDone, stage, view } = this.#options;
     const before = stage.look;
     const finder = new Finder(context, stage.theme, {
       // The next step can take a moment, and a second key must not count for it.
       onChoose: () => {
         if (this.#leave()) {
-          onChoose();
+          onDone();
         }
       },
       onMove: ({ id }) => {

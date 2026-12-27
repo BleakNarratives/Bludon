@@ -49,6 +49,14 @@ const FLEET = {
   ],
   title: 'What the rules in .udon/config.yaml do',
 } as const;
+const CARE = {
+  lines: [
+    'Agents read all that the agent and a fleet do, and look for this.',
+    'They use your quota, and more points use more.',
+    'Change it at any time: /care and what you want.',
+  ],
+  title: 'What happens with it',
+} as const;
 const RISK = {
   isWarning: true,
   lines: [
@@ -99,6 +107,11 @@ function describeChoice(question: Question): Omit<WaitingChoice, 'content'> {
   const { check, holds = [], isFirst, kind } = question;
   const alsoWatches = holds.includes('jobs');
   const choices: Readonly<Record<Question['kind'], Omit<WaitingChoice, 'content'>>> = {
+    cares: {
+      no: 'changes nothing',
+      title: 'Watch for this from now on?',
+      yes: 'saves it',
+    },
     fleet: {
       no: 'lets the lead decide',
       title: nameFleet(isFirst, alsoWatches),
@@ -157,12 +170,33 @@ function listCheck({ check }: Question): readonly Section[] {
       ];
 }
 
+function listCares({ cares }: Question): readonly Section[] {
+  if (cares === undefined) {
+    return [];
+  }
+  const all = [
+    { list: cares.team, title: 'For the team, in .udon/config.yaml' },
+    { list: cares.personal, title: 'Only for you, in every project' },
+  ];
+  return [
+    ...all.map(({ list, title }) => ({
+      lines:
+        list.length === 0
+          ? ['nothing']
+          : list.map(({ lookFor, name }) => `${clean(name)}: ${clean(lookFor)}`),
+      title,
+    })),
+    CARE,
+  ];
+}
+
 function createContent(question: Question): Content {
   const { changes, holds = [], isFirst, kind, recipe, secrets } = question;
-  const isWritten = kind === 'fleet-check' || kind === 'fleet-rules';
+  const isWritten = kind === 'cares' || kind === 'fleet-check' || kind === 'fleet-rules';
   const allowed = new Set<string>([kind, ...holds]);
   const wanted = secrets.map(({ name, place }) => `${name}   ${place ?? 'you type it next'}`);
   const sections: readonly Section[] = [
+    ...listCares(question),
     ...listCheck(question),
     ...(allowed.has('flow') ? [FLOW] : []),
     ...(allowed.has('jobs') ? [WATCH] : []),

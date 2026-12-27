@@ -18,9 +18,10 @@ import {
   paintOnions,
   paintPour,
   paintSheet,
+  paintSpice,
 } from './toppings.ts';
 
-export type Ingredient = 'broth' | 'cake' | 'egg' | 'noodles' | 'toppings';
+export type Ingredient = 'broth' | 'cake' | 'egg' | 'noodles' | 'spice' | 'toppings';
 
 const SECOND = 1000;
 const LONG_AGO = -1000;
@@ -165,6 +166,7 @@ export class Kitchen extends Renderable {
     // Without their steps, these fall while the bowl cooks.
     paintOnions(pot, this.#age('toppings') ?? rest);
     paintEgg(pot, this.#age('egg'));
+    paintSpice(pot, this.#age('spice'));
     paintCake(pot, this.#age('cake') ?? rest);
     paintPour(pot, broth);
     paintBody(pot);

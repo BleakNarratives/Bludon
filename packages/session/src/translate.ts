@@ -9,9 +9,9 @@ import { z } from 'zod';
 
 import { dropNotices } from './drop-notices.ts';
 import { FINDINGS_TOOL, readFindings } from './findings.ts';
-import { readFleetMessage } from './fleet-text.ts';
 import { dropGoOn, readJobMessage } from './flow-text.ts';
 import { GOES_ON } from './limit-problem.ts';
+import { readOrderMessage } from './orders.ts';
 import { toOwnCommand } from './own-command.ts';
 import { isWatchNotes, readWatchNotes } from './watch-note.ts';
 
@@ -165,7 +165,7 @@ function toMessage(content: string): readonly UdonEvent[] {
         : [];
     return [...said, { ...start, type: 'job_started' }];
   }
-  const said = readFleetMessage(content);
+  const said = readOrderMessage(content);
   if (said !== undefined) {
     return said === '' ? [] : [{ text: said, type: 'user_message' }];
   }

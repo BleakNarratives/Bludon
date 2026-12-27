@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { listLooks, looks, planCares } from './cares.ts';
+import type { WatchJob } from './jobs.ts';
 import { modelNames } from './model-names.ts';
 import { parseYaml } from './yaml.ts';
 
@@ -39,6 +41,8 @@ const config = z.strictObject({
     .prefault({}),
   /** The browser that the agent uses, for example `ardia`. `none` for no browser. */
   browser: z.string().optional(),
+  /** What the developer cares about in every project. The agents that watch look for it. */
+  cares: looks.default({}),
   /** Checks the project in a clean sandbox on this computer after each turn that changed a file. */
   'check-after-turn': z.boolean().default(true),
   /** With what the agent uses the programs of the developer. It never does so in a sandbox. */
@@ -87,4 +91,9 @@ export function parsePersonal(text: string, place = FILE): Config {
     throw new Error(`${place} is not valid:\n${z.prettifyError(result.error)}`);
   }
   return result.data;
+}
+
+/** The agents that look for what the developer cares about, in every project. */
+export function planOwnCares({ cares, models }: Config): readonly WatchJob[] {
+  return planCares(listLooks(cares), { models, name: 'you-care' });
 }

@@ -6,6 +6,7 @@ import type { FakeStep } from '@udon/model-fake';
 
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
+import { startFlow } from './flow.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -99,4 +100,21 @@ test('only the developer starts a fleet when they want it so', async () => {
   const { text } = await desk.run(['run', REQUEST], [start(), RESULTS]);
 
   expect(text).toContain('start_fleet not found');
+});
+
+test('a job that waits for a yes does not end because its agent wants a fleet', async () => {
+  const desk = await createDesk();
+  await using screen = await startFlow(desk, [
+    { text: 'This is the plan.' },
+    start(),
+    { text: 'I go on with the plan.' },
+  ]);
+  await screen.waitFor('This is the plan.');
+  await screen.waitFor('What is next?');
+
+  await screen.press(`make it larger${ENTER}`);
+  const shown = await screen.waitFor('I go on with the plan.');
+
+  expect(shown).not.toContain('Contract');
+  await expect(desk.file('src/lamp.ts').exists()).resolves.toBe(false);
 });

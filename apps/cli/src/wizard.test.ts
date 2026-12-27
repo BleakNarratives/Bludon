@@ -18,6 +18,7 @@ const BEFORE_TOPPINGS = [
   'one agent or a fleet',
   'Udon decides',
 ];
+const SPICE = 'what matters to you';
 const FILE = '.udon/config.yaml';
 /** The tests of the session turn the first start off. */
 const FIRST_START = { UDON_SETUP: undefined };
@@ -34,7 +35,7 @@ test('enter alone sets up a new project and leads to the first message', async (
   await screen.press(ENTER);
   await expect(screen.waitFor('Drop them in')).resolves.toContain('fake/scripted');
   await screen.press(ENTER);
-  for (const step of ['one agent or a fleet', 'Udon decides', 'Sprinkle them on']) {
+  for (const step of ['one agent or a fleet', 'Udon decides', 'Sprinkle them on', SPICE]) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -52,7 +53,7 @@ test('a key ends the show before its end', async () => {
   const desk = await createDesk();
   await using screen = await desk.open([], ['init']);
 
-  for (const step of [...BEFORE_TOPPINGS, 'Sprinkle them on', 'Light the fire']) {
+  for (const step of [...BEFORE_TOPPINGS, 'Sprinkle them on', SPICE, 'Light the fire']) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -127,6 +128,8 @@ test('the toppings go into the files of the developer and of the team', async ()
   await screen.press(`${UP}${ENTER}`);
   await screen.waitFor('Side notes  off');
   await screen.press(`${UP.repeat(7)}${ENTER}`);
+  await screen.waitFor(SPICE);
+  await screen.press(ENTER);
   await screen.waitFor('Light the fire');
   await screen.press(ENTER);
   await screen.waitFor('The fire is on');
@@ -188,6 +191,8 @@ test('a project with a config gets a review without a change of its other text',
   await screen.press(`${UP}${UP}${ENTER}`);
   await screen.waitFor('Code review on');
   await screen.press(`${DOWN}${DOWN}${ENTER}`);
+  await screen.waitFor(SPICE);
+  await screen.press(ENTER);
   await screen.waitFor('Light the fire');
   await screen.press(ENTER);
   await screen.waitFor('The fire is on');
@@ -211,6 +216,8 @@ test('memory can be off', async () => {
   await screen.press(`${DOWN.repeat(2)}${ENTER}`);
   await screen.waitFor('Memory      off');
   await screen.press(`${UP.repeat(5)}${ENTER}`);
+  await screen.waitFor(SPICE);
+  await screen.press(ENTER);
   await screen.waitFor('Light the fire');
   await screen.press(ENTER);
   await screen.waitFor('The fire is on');
@@ -230,7 +237,7 @@ test('the developer chooses who starts a fleet in a step of its own', async () =
 
   await screen.waitFor('one agent or a fleet');
   await screen.press(`${DOWN}${DOWN}${ENTER}`);
-  for (const step of ['Udon decides', 'Sprinkle them on', 'Light the fire']) {
+  for (const step of ['Udon decides', 'Sprinkle them on', SPICE, 'Light the fire']) {
     await screen.waitFor(step);
     await screen.press(ENTER);
   }
@@ -271,7 +278,7 @@ test('the next session has the theme of the wizard', async () => {
     await screen.waitUntilGone('Kanagawa Wave');
     kept = screen.readGround();
     await screen.press(ENTER);
-    for (const step of [...BEFORE_TOPPINGS.slice(2), 'Sprinkle them on', 'Light the fire']) {
+    for (const step of [...BEFORE_TOPPINGS.slice(2), 'Sprinkle them on', SPICE, 'Light the fire']) {
       await screen.waitFor(step);
       await screen.press(ENTER);
     }

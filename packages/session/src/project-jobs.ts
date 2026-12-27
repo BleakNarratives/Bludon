@@ -1,5 +1,11 @@
-import { parseProjectJobs, readProjectJobs } from '@udon/config';
-import type { FleetRules, ProjectJobs, WorkJob } from '@udon/config';
+import {
+  addToFleet,
+  parseProjectJobs,
+  planOwnCares,
+  readConfig,
+  readProjectJobs,
+} from '@udon/config';
+import type { FleetRules, ProjectJobs, WatchJob, WorkJob } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
@@ -72,11 +78,8 @@ export class ProjectWork {
     const { home, providers, repo } = options;
     const mayUse = await readRule({ home, project: repo, providers });
     const work = new ProjectWork({ ...options, mayUse }, await findProject(repo));
-    try {
-      await work.#startWatchers();
-    } catch (error) {
-      work.#warn(error instanceof Error ? error.message : String(error));
-    }
+    await work.#watch();
+    options.file.tellCares(async () => work.#watch());
     return work;
   }
 
@@ -97,18 +100,8 @@ export class ProjectWork {
 
   /** How a fleet splits and checks its work. Without a yes of the developer, the lead decides. */
   public readonly allowFleet = async (): Promise<FleetRules> => {
-    const jobs = await readProjectJobs(this.#project);
-    if (jobs?.fleet === undefined) {
-      return AUTO;
-    }
-    if (!(await this.#allow(jobs, 'fleet'))) {
-      this.#warn(NO_RULES);
-      return AUTO;
-    }
-    if (this.#started !== jobs.text) {
-      await this.#start(jobs);
-    }
-    return jobs.fleet;
+    const rules = await this.#allowRules();
+    return addToFleet(rules, await this.#readOwn()) ?? rules;
   };
 
   /** The fleet is ready, and one of its checks helped. */
@@ -125,6 +118,36 @@ export class ProjectWork {
     return findWatchModel({ models }, { mayUse: this.#mayUse, pi, providers });
   };
 
+  /** What the project says about fleets, after a yes of the developer. */
+  async #allowRules(): Promise<FleetRules> {
+    const jobs = await readProjectJobs(this.#project);
+    if (jobs?.fleet === undefined) {
+      return AUTO;
+    }
+    if (!(await this.#allow(jobs, 'fleet'))) {
+      this.#warn(NO_RULES);
+      return AUTO;
+    }
+    if (this.#started !== jobs.text) {
+      await this.#start(jobs);
+    }
+    return jobs.fleet;
+  }
+
+  /** What the developer cares about in every project. It is their own file, so nobody has to ask. */
+  async #readOwn(): Promise<readonly WatchJob[]> {
+    return planOwnCares(await readConfig(this.#options.home));
+  }
+
+  /** Starts the agents that watch. A mistake in a file does not stop the session. */
+  async #watch(): Promise<void> {
+    try {
+      await this.#startWatchers();
+    } catch (error) {
+      this.#warn(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   async #startWatchers(): Promise<void> {
     const { record } = this.#options;
     const jobs = await readProjectJobs(this.#project);
@@ -133,18 +156,28 @@ export class ProjectWork {
         this.#warn(GONE);
         record.trustJobs(this.#project, '');
       }
+      await this.#startOwn();
       return;
     }
     if (await this.#allow(jobs, 'jobs')) {
       await this.#start(jobs);
-    } else if (!this.crew.signal.aborted) {
+      return;
+    }
+    await this.#startOwn();
+    if (!this.crew.signal.aborted) {
       this.#warn(NOT_WATCHED);
     }
   }
 
   async #start({ text, watchers }: ProjectJobs): Promise<void> {
     this.#started = text;
-    await this.crew.start(watchers);
+    await this.crew.start([...(await this.#readOwn()), ...watchers]);
+  }
+
+  /** Nobody watches for the project. */
+  async #startOwn(): Promise<void> {
+    this.#started = '';
+    await this.crew.start(await this.#readOwn());
   }
 
   /** The yes is for the whole text, so the question names all that the text can start. */

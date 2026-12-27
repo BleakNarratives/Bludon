@@ -185,8 +185,10 @@ const ONIONS = {
   row: 1,
   size: 0.62,
   small: 2,
+  spread: 1,
   start: 1.1,
 } as const;
+const SPICE = { apart: 0.05, count: 14, row: 1.6, size: 0.32, spread: 4, start: 0 } as const;
 
 /** Where a thing is now that falls to its place. */
 function placeOf({ middle, start }: Topping, seconds: number, { scale, top }: Pose): Unit {
@@ -249,33 +251,49 @@ export function paintCake(pot: Pot, seconds: number | undefined): void {
 }
 
 export function paintOnions(pot: Pot, seconds: number | undefined): void {
+  const { colors, pose } = pot;
+  scatter(pot, seconds, {
+    ...ONIONS,
+    colorAt: (far) =>
+      far < ONIONS.hole && pose.scale > ONIONS.small ? colors.noodle : colors.onion,
+  });
+}
+
+/** Red flakes over all the rest. */
+export function paintSpice(pot: Pot, seconds: number | undefined): void {
+  const [red] = pot.colors.fire;
+  scatter(pot, seconds, { ...SPICE, colorAt: () => red });
+}
+
+interface Things extends Record<'apart' | 'count' | 'row' | 'size' | 'spread' | 'start', number> {
+  readonly colorAt: (far: number) => Colors['bowl'] | undefined;
+}
+
+/** Many small things that fall next to each other, all over the noodles. */
+function scatter(pot: Pot, seconds: number | undefined, things: Things): void {
   if (seconds === undefined) {
     return;
   }
-  const { colors, pose } = pot;
-  for (let index = 0; index < ONIONS.count; index += 1) {
-    const side = Math.sin(index * index + 1);
+  const { pose } = pot;
+  for (let index = 0; index < things.count; index += 1) {
+    const side = Math.sin(index * index + things.spread);
     const place: Topping = {
       middle: {
         across: MIDDLE + side * (HILL.wide - SIDE),
         down:
-          SURFACE - HILL.height * (1 - Math.abs(side) * HALF) + (isEven(index) ? ONIONS.row : 0),
+          SURFACE -
+          HILL.height * (1 - Math.abs(side) * HALF) +
+          (index % EVEN === 0 ? things.row : 0),
       },
-      size: ONIONS.size,
-      start: ONIONS.start + index * ONIONS.apart,
+      size: things.size,
+      start: things.start + index * things.apart,
     };
     if (seconds > place.start) {
       const round = {
         middle: placeOf(place, seconds, pose),
-        size: Math.max(ONIONS.size, HALF_POINT / pose.scale),
+        size: Math.max(things.size, HALF_POINT / pose.scale),
       };
-      paintRound(pot, round, (...[, far]) =>
-        far < ONIONS.hole && pose.scale > ONIONS.small ? colors.noodle : colors.onion,
-      );
+      paintRound(pot, round, (...[, far]) => things.colorAt(far));
     }
   }
-}
-
-function isEven(index: number): boolean {
-  return index % EVEN === 0;
 }

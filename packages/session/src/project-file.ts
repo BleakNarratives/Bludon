@@ -1,19 +1,37 @@
-import { addFleetCheck, findJobsFile, JOBS_FILE, writeFleetRules } from '@udon/config';
+import {
+  addFleetCheck,
+  findJobsFile,
+  findPersonalFile,
+  JOBS_FILE,
+  listLooks,
+  parseProjectJobs,
+  readConfig,
+  writeFleetRules,
+  writeOwnCares,
+  writeTeamCares,
+} from '@udon/config';
 import type { NewFleetRules } from '@udon/config';
 import { compareTexts, findProject } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
+import { writeCareHead } from './care-text.ts';
+import type { Cares } from './care-text.ts';
 import type { RecipeDialog, RecipeQuestion } from './recipe-gate.ts';
 import type { UsefulCheck } from './useful-check.ts';
+
+const NOT_SAVED =
+  'Nothing is saved, because the developer did not say yes. Ask what they want to change.';
 
 export interface ProjectFileOptions {
   /** Without it, the answer is no. */
   readonly dialog: RecipeDialog | undefined;
+  /** The folder with the personal file. */
+  readonly home: string;
   readonly record: Trust;
 }
 
 /** What Udon wants to write into the file. */
-interface Change extends Pick<RecipeQuestion, 'check' | 'kind'> {
+interface Change extends Pick<RecipeQuestion, 'cares' | 'check' | 'kind'> {
   readonly before: string;
   readonly text: string;
 }
@@ -22,6 +40,7 @@ interface Change extends Pick<RecipeQuestion, 'check' | 'kind'> {
 export class ProjectFile {
   readonly #options: ProjectFileOptions;
   readonly #project: string;
+  #onCares: (() => Promise<void>) | undefined;
 
   private constructor(project: string, options: ProjectFileOptions) {
     this.#options = options;
@@ -44,11 +63,40 @@ export class ProjectFile {
     const before = await this.read();
     const text = writeFleetRules(before, rules);
     if (!(await this.#ask({ before, kind: 'fleet-rules', text }, signal))) {
-      throw new Error(
-        'Nothing is saved, because the developer did not say yes. Ask what they want to change.',
-      );
+      throw new Error(NOT_SAVED);
     }
     await this.#write(before, text);
+  }
+
+  /** Tells the one that starts the watchers when they have to look for something else. */
+  public tellCares(listener: () => Promise<void>): void {
+    this.#onCares = listener;
+  }
+
+  /** What the agent gets before the developer says what matters to them. */
+  public async writeCareHead(): Promise<string> {
+    const [text, { cares }] = await Promise.all([this.read(), readConfig(this.#options.home)]);
+    return writeCareHead({ personal: listLooks(cares), team: parseProjectJobs(text).cares });
+  }
+
+  /** Writes what the watchers look for after a yes of the developer. Rejects without it. */
+  public async saveCares(cares: Cares, signal: AbortSignal): Promise<void> {
+    const [before, own] = await Promise.all([this.read(), this.#readOwn()]);
+    const text = writeTeamCares(before, cares.team);
+    const ownText = writeOwnCares(own, cares.personal);
+    if (!(await this.#ask({ before, cares, kind: 'cares', text }, signal))) {
+      throw new Error(NOT_SAVED);
+    }
+    if ((await this.#readOwn()) !== own) {
+      throw new Error('Nothing is saved, because the personal file changed in between.');
+    }
+    if (text !== before) {
+      await this.#write(before, text);
+    }
+    if (ownText !== own) {
+      await Bun.write(findPersonalFile(this.#options.home), ownText);
+    }
+    await this.#onCares?.();
   }
 
   /**
@@ -73,6 +121,11 @@ export class ProjectFile {
     }
   }
 
+  async #readOwn(): Promise<string> {
+    const file = Bun.file(findPersonalFile(this.#options.home));
+    return (await file.exists()) ? file.text() : '';
+  }
+
   async #ask({ before, text, ...question }: Change, signal: AbortSignal): Promise<boolean> {
     const isAllowed = await this.#options.dialog?.allow(
       {
@@ -94,8 +147,14 @@ export class ProjectFile {
     }
     await Bun.write(await findJobsFile(this.#project), text);
     // The yes was for the rules, so it does not count for jobs that nobody has allowed yet.
-    if (before === '' || record.trustedJobs(this.#project) === before) {
+    if (startsNothing(before) || record.trustedJobs(this.#project) === before) {
       record.trustJobs(this.#project, text);
     }
   }
+}
+
+/** Without agents of its own, there is nothing in the text that a yes could let in by accident. */
+function startsNothing(text: string): boolean {
+  const { fleet, watchers, workers } = parseProjectJobs(text);
+  return fleet === undefined && watchers.length === 0 && workers.length === 0;
 }

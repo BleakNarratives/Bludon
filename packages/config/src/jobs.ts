@@ -50,8 +50,8 @@ export interface WatchJob {
   /** The first one that is connected does the job. Empty for a small model of the session. */
   readonly models: readonly string[];
   readonly on: readonly Topic[];
-  /** The jobs that it follows in a flow. */
-  readonly watches: readonly string[];
+  /** The jobs that it follows in a flow. Without them, it follows each one. */
+  readonly watches?: readonly string[];
 }
 
 /** An agent that does a part of the work in a flow. */

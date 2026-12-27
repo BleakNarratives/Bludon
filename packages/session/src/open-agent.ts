@@ -41,7 +41,7 @@ export async function openAgent(
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
-  const file = await ProjectFile.open(row.repo, { dialog: onRecipe, record });
+  const file = await ProjectFile.open(row.repo, { dialog: onRecipe, home, record });
   const own = {
     home,
     mayGoOn,
@@ -56,9 +56,9 @@ export async function openAgent(
     decisions,
     findings,
     fleet: {
+      file,
       isThere: () => onRecipe?.isThere?.() === true,
       mode: options.startFleet ?? 'auto',
-      save: async (rules, signal) => file.saveFleet(rules, signal),
     },
     memory,
   });

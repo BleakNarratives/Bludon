@@ -48,6 +48,11 @@ export class Flow {
     return this.#isRunning;
   }
 
+  /** A job is not done yet, also when it stands still and waits for the developer. */
+  public get isOpen(): boolean {
+    return this.#book.next !== undefined;
+  }
+
   public get history(): readonly UdonEvent[] {
     return this.#book.history;
   }

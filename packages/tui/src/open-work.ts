@@ -8,7 +8,16 @@ import { openDecisions } from './open-decisions.ts';
 import { openFleet } from './open-fleet.ts';
 import { openQuestions } from './open-lists.ts';
 
-const COMMANDS = ['apply', 'check', 'clean', 'decisions', 'flow', 'questions', 'fleet'] as const;
+const COMMANDS = [
+  'apply',
+  'care',
+  'check',
+  'clean',
+  'decisions',
+  'flow',
+  'questions',
+  'fleet',
+] as const;
 type WorkCommand = (typeof COMMANDS)[number];
 
 export function isWork(command: CommandName): command is WorkCommand {
@@ -32,6 +41,10 @@ export function openWork(command: WorkCommand, host: CommandHost): void {
     }
     case 'decisions': {
       openDecisions(host);
+      break;
+    }
+    case 'care': {
+      host.view.tell('write /care and what matters to you, or what to change about it');
       break;
     }
     case 'flow': {

@@ -228,7 +228,6 @@ export class FleetChecks {
             models,
             name,
             on: ['message', 'thinking', 'tool-call'],
-            watches: [],
           },
           limit: async (ask) => this.#limit(ask),
           model,

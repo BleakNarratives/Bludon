@@ -147,7 +147,7 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
 
 - `udon` opens it when the project has no `.udon/config.yaml`, or when the developer has no model yet. `udon init` opens it again, and `udon init --yes` writes the defaults without a question.
   `udon run`, an earlier session, the list of the agents and the screen of an agent never open it. `UDON_SETUP=off` turns it off.
-- Each step puts something into the big bowl: the project is the broth, the theme is the bowl itself, the models are the noodles, the choice of who starts a fleet is the fish cake, the sandbox is the egg, the small questions are the onions, and the preview lights the fire. Then the screen goes over into the chat. Any key ends this show.
+- Each step puts something into the big bowl: the project is the broth, the theme is the bowl itself, the models are the noodles, the choice of who starts a fleet is the fish cake, the sandbox is the egg, the small questions are the onions, what matters to the developer is the spice, and the preview lights the fire. Then the screen goes over into the chat. Any key ends this show.
 - Enter alone gives a working setup. Esc on the first step opens the chat, writes nothing, and the next start asks again.
 - The model for hard work is also the model of new sessions.
 - The theme has a step of its own. The user asked for it on 2026-12-27. The whole screen puts each theme on while the developer moves through the list or searches. Enter keeps it, and Esc brings the old one back. The effects stay in `/theme`.
@@ -167,8 +167,29 @@ Built on 2026-12-27. The user asked for a show in the look of the bowl, and for 
 
 - When the program of an answer is missing, the wizard shows the exact command that installs it, and runs it only after a yes. When a key is missing, it asks for the key.
 - When a project has a config, a teammate chooses only the models, the sandbox and their own toppings.
-- Next, also from the user on 2026-12-27: notifications when the work is done or waits for a yes, "what do you care about?" for the agents that watch, a spending limit, and company tools (Linear, Notion, Slack) over MCP.
-- It has no template for a workflow and no advisors: `/fleet setup` and `udon setup` do that work, and the file names them.
+- Next, also from the user on 2026-12-27: notifications when the work is done or waits for a yes, a spending limit, and company tools (Linear, Notion, Slack) over MCP.
+- The spice asks what matters to the developer, in one text that can stay empty. Udon sends it as the first message, `/care <text>`, so the wizard does not wait for a model. "What the developer cares about" says what comes next.
+- It has no template for a workflow: `/fleet setup` and `udon setup` do that work, and the file names them.
+
+### What the developer cares about
+
+Built on 2026-12-27, from the decision of 2026-12-24 above. `/care` and the words of the developer start it, in the first chat after the wizard or at any time later.
+
+- The agent of the chat reads the project and proposes 2 to 8 narrow points. For each one it says what goes wrong without it, and who has it: the team or only this developer. What a command can measure is no point: it names the lint rule or the test for it. Its instructions come with this message.
+- Udon shows the whole list, and writes it only after a yes. So the agent can propose a change, but it cannot make one. `save_cares` always takes the whole list.
+- Both files have the key `cares`, a name and a sentence for each point: `.udon/config.yaml` for the team, and the personal file for the developer, in all of their projects. Only this key changes.
+
+  ```yaml
+  cares:
+    own-data: Each query in src/db.ts filters by the user.
+    money: { look-for: Prices are whole cents, model: careful }
+  ```
+
+- A point is not an agent. One agent looks for up to 4 points of the same model, so 8 points are 2 agents and not 8. They are `team-cares` and `you-care`.
+- The same list works in three places: these agents watch the chat, each job of a flow, and in a fleet they are checks like the others.
+- They start in the same session, right after the yes. The points of the team need a yes in each computer, like all jobs of the file. The personal ones need none, because it is the developer's own file.
+- After a yes for a file that had no agents before, Udon does not ask a second time. When the file has jobs that nobody allowed, it does.
+- Not built yet: Udon proposes to change or delete a point when the developer keeps rejecting its findings.
 
 ### Files dropped on the message box
 

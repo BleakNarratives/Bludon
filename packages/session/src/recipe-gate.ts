@@ -3,6 +3,7 @@ import type { LoadedRecipe, StepNews } from '@udon/environment';
 import { compareTexts } from '@udon/workspace';
 import type { Trust } from '@udon/workspace';
 
+import type { Cares } from './care-text.ts';
 import { createHider } from './hide.ts';
 import { findValues, keepValue } from './secret-values.ts';
 import type { SecretValue } from './secret-values.ts';
@@ -15,9 +16,11 @@ export interface RecipeQuestion {
   /**
    * `jobs` asks about the agents that the project describes, and not about its recipe. `flow` asks
    * the same when the developer wants them to do the work, and `fleet` when many agents do it.
-   * `fleet-rules` and `fleet-check` ask before Udon writes the file of the project.
+   * `fleet-rules`, `fleet-check` and `cares` ask before Udon writes the file of the project.
    */
-  readonly kind: 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
+  readonly kind: 'cares' | 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
+  /** Only with `cares`: the whole new list. */
+  readonly cares?: Cares;
   /** Only with `fleet-check`. */
   readonly check?: UsefulCheck;
   readonly recipe: string;

@@ -7,9 +7,10 @@ import { READY_NAMES } from './ready-jobs.ts';
 import type { ReadyName } from './ready-jobs.ts';
 
 /** The first text of `.udon/config.yaml`. It has no rules yet, so nobody needs to allow it. */
-const NEW_PROJECT_CONFIG = `# How Udon works in this project. The file belongs to git, so the whole team shares it.
+export const NEW_PROJECT_CONFIG = `# How Udon works in this project. The file belongs to git, so the whole team shares it.
 #
 # In the chat, "/fleet setup" writes rules for many agents that work at the same moment.
+# In the chat, "/care" and your words let agents watch for what matters to you.
 # In the shell, "udon setup" lets the agent describe the sandbox of this project.
 `;
 

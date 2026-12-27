@@ -4,6 +4,7 @@ import type { SharingBackend } from './guest.ts';
 import type { DropBackend } from './message-input.ts';
 import type { OpenOptions } from './open-options.ts';
 
+export type { RecipeDialog, RecipeQuestion } from './recipe-dialog.ts';
 export type { Move, OpenOptions, OpenStep } from './open-options.ts';
 
 /** How much there is, and how much of it is free. In bytes. */
@@ -133,35 +134,6 @@ export interface KnownPlace {
   readonly state: 'missing' | 'off' | 'ready' | 'unconnected';
   /** What the developer does when it is missing or off. */
   readonly help?: string;
-}
-
-export interface RecipeQuestion {
-  /** `jobs` asks about the agents that watch, and `flow` and `fleet` about those that do the work.
-   * `fleet-rules` and `fleet-check` ask before Udon writes the file. */
-  readonly kind: 'fleet-check' | 'fleet-rules' | 'fleet' | 'flow' | 'jobs' | 'recipe';
-  /** A check that helped in the last fleet. Only with `fleet-check`. */
-  readonly check?: {
-    /** What the lead gave to a writer. */
-    readonly found: readonly string[];
-    readonly lookFor: string;
-    readonly name: string;
-  };
-  readonly recipe: string;
-  /** What a yes allows. Missing when it is only what `kind` says. */
-  readonly holds?: readonly ('fleet' | 'flow' | 'jobs')[];
-  /** Without a yes, the recipe does not run at all. Otherwise it only gets no secrets. */
-  readonly isFirst: boolean;
-  /** What is new since the last yes, as lines like `+12 text`. */
-  readonly changes?: readonly string[];
-  /** Without a place, the developer has to give the value. */
-  readonly secrets: readonly { readonly name: string; readonly place?: string }[];
-}
-
-/** How the engine asks about the recipe of the project. `signal` takes a question back. */
-export interface RecipeDialog {
-  readonly allow: (question: RecipeQuestion, signal: AbortSignal) => Promise<boolean>;
-  /** Gives an empty text when the developer has no value. */
-  readonly askValue: (name: string, signal: AbortSignal) => Promise<string>;
 }
 
 export interface EarlierSession {

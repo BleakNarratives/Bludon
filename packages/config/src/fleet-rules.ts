@@ -1,20 +1,14 @@
 import { z } from 'zod';
 
-import { findModels, jobName } from './jobs.ts';
+import { listLooks, looks } from './cares.ts';
+import { findModels } from './jobs.ts';
 import type { modelNames } from './model-names.ts';
-
-const lookFor = z.string().trim().nonempty();
 
 export const fleetRules = z.strictObject({
   /** The lead can add checks for one request. */
   auto: z.boolean().default(true),
   /** Each one is an agent with one small responsibility. */
-  checks: z
-    .record(
-      jobName,
-      z.union([lookFor, z.strictObject({ 'look-for': lookFor, model: z.string().optional() })]),
-    )
-    .default({}),
+  checks: looks.default({}),
   /** How the lead splits the work, in the words of the developer. */
   split: z.string().trim().nonempty().optional(),
 });
@@ -39,12 +33,24 @@ export function readFleetRules(
   models: z.infer<typeof modelNames>,
 ): FleetRules {
   return {
-    checks: Object.entries(checks).map(([name, rule]) => {
-      const { 'look-for': text, model } =
-        typeof rule === 'string' ? { 'look-for': rule, model: undefined } : rule;
-      return { lookFor: text, models: findModels(models, model), name };
-    }),
+    checks: listLooks(checks).map(({ lookFor, model, name }) => ({
+      lookFor,
+      models: findModels(models, model),
+      name,
+    })),
     mayAdd: auto,
     split,
   };
+}
+
+/** These agents read along in each fleet too. */
+export function addToFleet(
+  rules: FleetRules | undefined,
+  more: readonly FleetCheckRule[],
+): FleetRules | undefined {
+  if (more.length === 0) {
+    return rules;
+  }
+  const { checks, mayAdd, split } = rules ?? { checks: [], mayAdd: true, split: undefined };
+  return { checks: [...checks, ...more], mayAdd, split };
 }

@@ -118,6 +118,11 @@ export class LiveWork {
       await this.#flow.leave();
       return this.#fleet.start(order.request);
     }
+    if (order?.kind === 'care') {
+      await this.#flow.leave();
+      await this.#fleet.close();
+      return this.#turn(order.request, await this.#options.jobs.file.writeCareHead());
+    }
     if (order?.kind === 'setup') {
       await this.#flow.leave();
       return this.#fleet.setUp(await this.#options.jobs.file.read());
@@ -132,7 +137,8 @@ export class LiveWork {
   /** The agent of the chat does the work, or it asks for a fleet. */
   async #chat(message: string): Promise<TurnResult> {
     const { door } = this.#options;
-    if (this.#flow.isRunning) {
+    // A job that waits for a yes must not end because its agent starts something else.
+    if (this.#flow.isOpen) {
       return this.#flow.say(message);
     }
     door.open(message);

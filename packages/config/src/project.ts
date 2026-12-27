@@ -3,7 +3,9 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
-import { fleetRules, readFleetRules } from './fleet-rules.ts';
+import { listLooks, looks, planCares } from './cares.ts';
+import type { Care } from './cares.ts';
+import { addToFleet, fleetRules, readFleetRules } from './fleet-rules.ts';
 import type { FleetRules } from './fleet-rules.ts';
 import { job, jobName, JOBS_FILE, readJobs } from './jobs.ts';
 import type { Jobs } from './jobs.ts';
@@ -11,6 +13,8 @@ import { modelNames } from './model-names.ts';
 import { parseYaml } from './yaml.ts';
 
 const definition = z.strictObject({
+  /** What the team cares about. The agents that watch and the checks of a fleet look for it. */
+  cares: looks.default({}),
   fleet: fleetRules.optional(),
   jobs: z.record(jobName, job.nullable()).default({}),
   /** Names for models. A job and `--model` can use them. */
@@ -18,7 +22,8 @@ const definition = z.strictObject({
 });
 
 export interface ProjectJobs extends Jobs {
-  /** Missing when the project says nothing about fleets. */
+  readonly cares: readonly Care[];
+  /** Missing when the project says nothing that counts for fleets. */
   readonly fleet: FleetRules | undefined;
   /** The text of the file. The developer allows exactly this. */
   readonly text: string;
@@ -85,10 +90,16 @@ export function parseJobRules(text: string): Read['data']['jobs'] {
 }
 
 function findJobs({ data, text }: Read): ProjectJobs {
-  const { jobs, models, fleet } = data;
+  const { fleet, jobs, models } = data;
+  const cares = listLooks(data.cares);
+  const caring = planCares(cares, { models, name: 'team-cares' });
+  const { watchers, workers } = readJobs(jobs, models);
+  const rules = fleet && readFleetRules(fleet, models);
   return {
-    ...readJobs(jobs, models),
-    fleet: fleet && readFleetRules(fleet, models),
+    cares,
+    fleet: addToFleet(rules, caring),
     text,
+    watchers: [...watchers, ...caring],
+    workers,
   };
 }
