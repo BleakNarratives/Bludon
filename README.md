@@ -1,0 +1,182 @@
+<div align="center">
+
+<img src="assets/udon-icon.svg" width="128" alt="Udon icon">
+
+# Udon
+
+**A bowl of agents for your code.**
+
+A coding agent for the terminal. One strong model leads, many cheap ones write at the same moment,
+and others watch for what matters to you. It's written in TypeScript on [Bun](https://bun.sh),
+[Pi](https://github.com/earendil-works/pi) and [OpenTUI](https://github.com/anomalyco/opentui).
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Bun 1.5](https://img.shields.io/badge/Bun-1.5-black)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
+
+<!-- <img src="docs/media/udon.gif" alt="Udon: the first start, a fleet at work, and the list of its decisions" width="100%"> -->
+
+<!-- [Watch it in full quality](docs/media/udon.mp4) -->
+
+</div>
+
+## Why Udon
+
+- **A fleet, not a queue.** For large work, your strong model makes the plan, and up to 12 small ones write their parts at the same moment in one project. There are no branches and no merge.
+- **Checked while it grows.** Agents read along and say what is wrong in seconds, not in a review at the end.
+- **It watches for what you care about.** Say it once in your own words. Udon turns it into narrow points, and agents look for them from then on.
+- **It tells you what it decided without you.** Each guess is in a list, and you can send one of them another way.
+- **Your models, your accounts.** Use a subscription or a key, or any API that is compatible with OpenAI or Anthropic. A limit in one can lead to the next.
+- **Your services stay out of the way.** Connect Linear, Notion, or one of more than a thousand others. They cost almost no context until the agent needs one.
+
+## Features
+
+### A fleet
+
+<!-- <img src="docs/media/fleet.gif" alt="A fleet: each agent hangs on a noodle, and the right side shows one of them live" width="100%"> -->
+
+Write `/fleet` and your request, or let the agent decide when the work is large enough. Each agent hangs on a noodle out of the bowl. The noodle waves as fast as its agent writes, so one look shows who is stuck. Choose an agent with the arrows to see its code live, and write to it directly.
+
+- Each writer has files of its own, and can't change those of another one.
+- One that doesn't know something asks the lead, and the others go on.
+- At the end, the lead reads the whole work and runs the checks.
+
+### Say what matters to you
+
+<!-- <img src="docs/media/care.gif" alt="/care turns a sentence into points that agents watch for" width="100%"> -->
+
+Write `/care` and a sentence. Udon reads your project and proposes narrow points. What a command can check becomes a lint rule or a test. The rest goes to agents that read along and can stop a step that goes wrong. Points can be for the whole team or only for you.
+
+### What it decided without you
+
+<!-- <img src="docs/media/work.gif" alt="The agent reads a task from a service, does it, and shows its decisions" width="100%"> -->
+
+An agent fills the gaps in your request with guesses. Udon lists them: red is what the agent did not say, amber is a guess, blue stands in a file, and green is tried. Keep one, or choose another way, and an agent changes only that.
+
+### Services, only when needed
+
+`/mcp` connects any MCP server: from a list with search, with an address, or with a command. The agent gets one small tool that finds the others. In our trial with a server of 41 tools, that cost about 270 tokens in place of 8,600.
+
+> [!NOTE]
+> Slack, GitHub and Google let only programs sign in that they know. For these you need a token of your own.
+
+### A wall when you want one
+
+Work in your folder, or in a sandbox on this computer or on another one. Your editor sees each change live, and you can edit at the same time. `/setup` lets an agent write the recipe that a sandbox needs for your project. Before your files go to another computer, Udon asks you.
+
+Without a sandbox, choose how much the agent may do:
+
+| Mode     | What runs without you                                      |
+| -------- | ---------------------------------------------------------- |
+| `free`   | everything                                                 |
+| `auto`   | what a small model finds safe                              |
+| `manual` | only what reads. You say yes to each command and each edit |
+
+> [!IMPORTANT]
+> A service with a command runs on your computer, also when the agent works in a sandbox.
+
+### Your tools, your choice
+
+The first start asks what you want. Change it at any time with `udon init`.
+
+| For        | Choose from                                                                          |
+| ---------- | ------------------------------------------------------------------------------------ |
+| Sandbox    | Docker, Podman, Apple container, Sail, E2B, Daytona, Modal, Vercel                   |
+| Web search | Exa, Tavily, Brave, Firecrawl, Parallel, Perplexity, Serper                          |
+| Browser    | agent-browser, Playwright, Ardia (your own browser), Browserbase, Browser Use, Steel |
+| Computer   | Cua Driver, agent-desktop                                                            |
+
+Udon installs the local ones after your yes. For the others, `udon login <name>` saves your key on your computer.
+
+> [!NOTE]
+> Many of these are new, and we have not tried all of them with a real account yet. Does one not work? Please open an issue.
+
+### Also included
+
+- **Sessions that go on.** Leave with `/background`, and come back with `udon --resume`. A crash or a restart loses no conversation.
+- **A list of your agents.** `/agents` shows what works in the background. Stop one, or answer its question, without opening it.
+- **A spending limit** in dollars, or in percent of the week of your subscription. Udon asks before it uses more.
+- **Notifications** when the work ends or needs you.
+- **Memory** in plain Markdown files, on your computer. `/memories` shows and deletes them.
+- **Themes**, with the light of the kitchen behind the text.
+- **A screen for other agents.** `udon screen` is an MCP server, so another agent can use Udon as you do.
+
+## Getting started
+
+For macOS 13 or later, and Linux with glibc, on arm64 and x64. On Windows, use WSL. Udon needs git, and nothing else.
+
+```sh
+curl -fsSL https://github.com/reyzai/udon/releases/latest/download/install.sh | sh
+```
+
+It checks the checksum and puts `udon` into `~/.local/bin`. Run it again to update. `UDON_INSTALL` sets another folder. Then go to your project and start it:
+
+```sh
+udon
+```
+
+> [!IMPORTANT]
+> Udon is young. It will burn something. Please open an issue when it does.
+
+The first start fills the bowl with you: the project, the theme, the models, and what the agent can use. Enter alone gives a good setup, and `udon init` opens it again.
+
+### Commands in the chat
+
+| Command              | What it does                                      |
+| -------------------- | ------------------------------------------------- |
+| `/fleet <request>`   | many agents do a request at the same moment       |
+| `/care <your words>` | agents watch for what matters to you              |
+| `/decisions`         | what the agent decided without you                |
+| `/mcp`               | services that the agent can use                   |
+| `/model`             | choose or connect a model                         |
+| `/mode`              | what agents may do without you                    |
+| `/sandbox`           | choose where Udon works                           |
+| `/setup`             | an agent writes the recipe for a sandbox          |
+| `/agents`            | what works in the background                      |
+| `/memories`          | what Udon remembers                               |
+| `/check`             | test the project in a clean sandbox               |
+| `!<command>`         | run a command yourself. The agent sees the output |
+
+`/help` shows the keys, and `/` shows all commands.
+
+## One file for the team
+
+`.udon/config.yaml` belongs to git, so everybody works in the same way. Udon asks you before it uses the file of a project for the first time, and again when it changes.
+
+```yaml
+cares:
+  money: Prices are whole cents, and no order loses money.
+services:
+  linear: https://mcp.linear.app/mcp
+jobs:
+  build: { do: Do what the developer asks for. }
+  code-review: { use: code-review }
+```
+
+## Where your data lives
+
+| What                                           | Where                        |
+| ---------------------------------------------- | ---------------------------- |
+| Your settings, sessions, memory and logins     | `~/.config/udon`             |
+| What the team shares                           | `.udon/` in the project      |
+| Your code                                      | your computer or its sandbox |
+| What the agent reads, on its way to the models | the provider that you choose |
+
+There is no account and no telemetry of Udon. `UDON_HOME` sets another folder. To remove Udon, delete `~/.local/bin/udon` and `~/.config/udon`.
+
+## Develop
+
+You need [Bun](https://bun.sh) 1.5 or later.
+
+```sh
+bun install
+bun run udon         # from the source
+bun run build        # → dist/udon
+bun run verify       # format, lint, types and all tests
+```
+
+Read [SPEC.md](SPEC.md) for the design and its reasons, and [AGENTS.md](AGENTS.md) for the rules.
+
+## License
+
+[MIT](LICENSE)
