@@ -24,6 +24,7 @@
         "@udon/computer-cua-driver": "workspace:*",
         "@udon/config": "workspace:*",
         "@udon/events": "workspace:*",
+        "@udon/memory-git": "workspace:*",
         "@udon/model-claude-subscription": "workspace:*",
         "@udon/model-fake": "workspace:*",
         "@udon/provider-api": "workspace:*",
@@ -257,6 +258,17 @@
       "name": "@udon/computer-cua-driver",
       "version": "0.0.0",
       "dependencies": {
+        "@udon/provider-api": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
+    "providers/memory/git": {
+      "name": "@udon/memory-git",
+      "version": "0.0.0",
+      "dependencies": {
+        "@udon/local-programs": "workspace:*",
         "@udon/provider-api": "workspace:*",
       },
       "devDependencies": {
@@ -773,6 +785,8 @@
     "@udon/local-programs": ["@udon/local-programs@workspace:packages/local-programs"],
 
     "@udon/memory": ["@udon/memory@workspace:packages/memory"],
+
+    "@udon/memory-git": ["@udon/memory-git@workspace:providers/memory/git"],
 
     "@udon/model-claude-subscription": ["@udon/model-claude-subscription@workspace:providers/model/claude-subscription"],
 

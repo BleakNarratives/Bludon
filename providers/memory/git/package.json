@@ -1,0 +1,17 @@
+{
+  "name": "@udon/memory-git",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@udon/local-programs": "workspace:*",
+    "@udon/provider-api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}
