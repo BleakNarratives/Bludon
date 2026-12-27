@@ -2320,6 +2320,7 @@ At each step, give the same job to one agent alone and compare time, cost and qu
 
 Built: `udon run` and `udon resume`, the event stream (`--json`), the job record with a format number, the local sandbox, the fake model, the Claude subscription, all model providers of Pi, and `UDON_HOME`.
 
+- Haiku 5.5 sometimes breaks the list around an edit: 3 of the 15 edits in our records had both texts whole and the list around them broken, always in the same form. Pi refused them, and the agent did the edit again. Since 2026-12-27, Udon mends this form, and also a quote of a decision that comes as text. The old text must still stand exactly once in the file, so a wrong guess changes nothing.
 - When an answer writes or edits a file, all calls of that answer run in their order. Pi starts them at the same moment, and then a command did not see the file that the call before it wrote. Answers without such a call stay as fast as before.
 - The bash tool starts each command behind a gate. The record knows the process group before the command starts, so a crash cannot hide a command.
 - At the next start, Udon stops the commands that are still running and tells the agent.

@@ -15,6 +15,7 @@ import type {
   WriteOperations,
 } from '@earendil-works/pi-coding-agent';
 
+import { mendEdit } from './mend-arguments.ts';
 import type { AgentFiles } from './workplace.ts';
 
 // What the results say comes from Oppi (Apache-2.0), https://github.com/huggingface/oppi.
@@ -103,8 +104,10 @@ function createReadTool(repo: string, operations?: Operations): ReturnType<typeo
 
 function createEditTool(repo: string, operations?: Operations): ReturnType<typeof defineTool> {
   const base = createEditToolDefinition(repo, operations && { operations });
+  const { prepareArguments: prepare } = base;
   return defineTool({
     ...base,
+    ...(prepare && { prepareArguments: (input: unknown) => prepare(mendEdit(input)) }),
     execute: async (id, input, ...rest) => {
       const result = await base.execute(id, input, ...rest);
       const diff = result.details?.diff ?? '';

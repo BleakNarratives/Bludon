@@ -47,18 +47,20 @@ test('shows each decision with what it stands on, and believes no quote that is 
   await using screen = await work(desk, [
     decide(),
     decide({ quote: { file: 'README.md', text: '# A project' }, title: 'It has a title' }),
+    // Some models write the quote as the text of an object.
+    decide({ quote: '{"file":"README.md","text":"# A project"}', title: 'It has a text' }),
     decide({ quote: { file: 'README.md', text: 'Import each file' }, title: 'It invents a rule' }),
     decide({ title: 'It has a result' }),
     WRITE,
-    { args: { command: 'export A=1; cd . && test -f import.toml', tries: ['D4'] }, tool: 'bash' },
+    { args: { command: 'export A=1; cd . && test -f import.toml', tries: ['D5'] }, tool: 'bash' },
     DONE,
   ]);
 
-  const chat = await screen.waitFor('4 decisions without you');
+  const chat = await screen.waitFor('5 decisions without you');
   const list = await openList(screen);
 
   expect(chat).toMatch(/Bad lines are left out +a guess/u);
-  expect(chat).toMatch(/It has a title +a file says it/u);
+  expect(chat).toMatch(/It has a title +a file says it[^+]*It has a text +a file says it/u);
   expect(chat).toMatch(/It invents a rule +a guess/u);
   expect(list).toContain('+1 skip = true');
   expect(list).toContain('tried with: test -f import.toml');

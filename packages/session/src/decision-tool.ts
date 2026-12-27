@@ -6,6 +6,7 @@ import { Type } from 'typebox';
 import { noteDecisions, readOrNothing } from './decision-notes.ts';
 import type { ReadProjectFile, Tool } from './decision-notes.ts';
 import type { Decisions, NewDecision } from './decisions.ts';
+import { mendQuote } from './mend-arguments.ts';
 import { toPlainLine } from './work.ts';
 import type { Workplace } from './workplace.ts';
 
@@ -42,7 +43,7 @@ async function readOwn(name: string): Promise<Uint8Array | undefined> {
 
 /** The tool with which the agent names a choice that it makes without the developer. */
 function createDecisionTool(decisions: Decisions, readFile: ReadProjectFile): Tool {
-  return defineTool({
+  const tool = defineTool({
     description: DESCRIPTION,
     execute: async (...call) => {
       const [, { otherWays, quote, reason, title, way }] = call;
@@ -80,6 +81,7 @@ function createDecisionTool(decisions: Decisions, readFile: ReadProjectFile): To
       way: string({ description: 'The same way in under 8 words, to stand next to the others' }),
     }),
   });
+  return { ...tool, prepareArguments: mendQuote };
 }
 
 /** The agent often says that a file asks for something that no file says. So Udon looks. */

@@ -219,6 +219,17 @@ test('shows the agent the lines that an edit changed', async () => {
   expect(text).toContain('=> a + b;');
 });
 
+test('does an edit when only the list around its two texts is broken', async () => {
+  const desk = await createDesk();
+  await desk.file('add.ts').write('export const add = (a, b) => a - b;\n');
+
+  // Haiku 5.5 wrote exactly this form in three of fifteen edits.
+  const args = { edits: '[{"oldText">a - b', newText: 'a + b', path: 'add.ts' };
+  await desk.run(['run', 'fix the sum'], [{ args, tool: 'edit' }, { text: 'Fixed.' }]);
+
+  await expect(desk.file('add.ts').text()).resolves.toBe('export const add = (a, b) => a + b;\n');
+});
+
 test('tells the agent when a command took too long', async () => {
   const desk = await createDesk();
 
