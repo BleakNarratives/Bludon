@@ -34,6 +34,7 @@ sign() {
   status="$(jq -r .status "$work/$system.json" || true)"
   [ "$status" = Accepted ] || fail "Apple did not accept $system. $(cat "$work/$system.json")"
 
+  # This runs our own commit, as its build does. It proves that the program works with its signature.
   UDON_PROGRAM="$program" bun --eval \
     "const { tryProgram } = await import('./scripts/try-program.ts'); await tryProgram(Bun.env.UDON_PROGRAM);"
   tar -czf "$work/release/udon-$system.tar.gz" -C "$work/$system" udon LICENSE THIRD-PARTY-LICENSES.txt
@@ -44,9 +45,13 @@ main() {
   [ -n "$tag" ] || fail 'name the tag, for example v0.1.0.'
   cd "$(dirname "$0")/.."
   repository="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-  run="$(gh run list --workflow release.yaml --branch "$tag" --status success --limit 1 \
-    --json databaseId --jq '.[0].databaseId // empty')"
+  # A branch of a fork can have the name of the tag, so the commit and the event count too.
+  commit="$(gh api "repos/$repository/commits/refs/tags/$tag" --jq .sha)"
+  run="$(gh run list --workflow release.yaml --event push --branch "$tag" --commit "$commit" \
+    --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
   [ -n "$run" ] || fail "GitHub has not built $tag yet."
+  source="$(gh api "repos/$repository/actions/runs/$run" --jq .head_repository.full_name)"
+  [ "$source" = "$repository" ] || fail "$source built this, not $repository."
 
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
