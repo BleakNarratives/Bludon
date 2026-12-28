@@ -66,4 +66,7 @@ jobs:
       # Udon finds the servers of a session with it, and so do its tests.
       - run: sudo apt-get update && sudo apt-get install --yes lsof
       - run: bun install --frozen-lockfile
+      # Udon takes Podman first on Linux, and this machine has it.
       - run: bun run test
+        env:
+          UDON_TEST_PODMAN: '1'

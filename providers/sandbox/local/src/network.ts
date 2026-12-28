@@ -8,13 +8,15 @@ import type { NewContainer } from './start.ts';
 /**
  * Refuses each private address and each address of this computer. The internet stays open, and so
  * does port 53 of the name server. The arguments are the addresses of this computer.
- * It keeps the name servers from the first start, when no command of the agent has run.
+ * It keeps the name servers from the first start, when no command of the agent has run. They are in
+ * `/tmp`, because nobody can write to `/` in Podman. No command of the agent runs in this container.
  * This is a packet filter, because a program can go around a route. The image has no `nft`, so
  * this asks the kernel itself (nfnetlink). All rules come at once, or none.
  */
 const CLOSE = `
 import ipaddress, os, socket, struct, sys
 PRIVATE = ["10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "198.18.0.0/15"]
+SERVERS = "/tmp/servers"
 TABLE, CHAIN = b"udon\\0", b"output\\0"
 IPV4, IPV6, NFTABLES = 2, 10, 10
 NEW_TABLE, DELETE_TABLE, NEW_CHAIN, NEW_RULE = 0, 2, 3, 6
@@ -50,12 +52,12 @@ def to(net):
 ACCEPT = ("immediate", [(1, number(0)), (2, [(2, [(1, number(1))])])])
 REFUSE = ("reject", [(1, number(0)), (2, bytes([1]))])
 
-if not os.path.exists("/servers"):
+if not os.path.exists(SERVERS):
     found = [line.split()[1] for line in open("/etc/resolv.conf") if line.startswith("nameserver")]
-    with open("/servers.new", "w") as file:
+    with open(SERVERS + ".new", "w") as file:
         file.write("\\n".join(found))
-    os.rename("/servers.new", "/servers")
-servers = [ipaddress.ip_network(line.strip()) for line in open("/servers") if line.strip()]
+    os.rename(SERVERS + ".new", SERVERS)
+servers = [ipaddress.ip_network(line.strip()) for line in open(SERVERS) if line.strip()]
 
 rules = [[about(7), same(b"lo".ljust(16, b"\\0")), ACCEPT]]
 for server in servers:

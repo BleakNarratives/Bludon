@@ -41,7 +41,9 @@ describe.skipIf(Bun.which('docker') === null)('a recipe that the agent writes', 
     await using screen = await desk.open([prove(GOOD), { text: 'It works.' }]);
     await screen.waitFor('What should we make?');
     await screen.press('/setup\r');
-    const shown = await screen.waitFor('for new sessions of this project');
+    await screen.waitFor('for new sessions of this project');
+    // Before the end of the turn, the key only stops the work.
+    const shown = await screen.waitFor('What is next?');
     await screen.press('\u0003');
     await screen.exited;
     await removeSandboxes(desk);
@@ -49,7 +51,7 @@ describe.skipIf(Bun.which('docker') === null)('a recipe that the agent writes', 
     // The chat shows the word of the developer, and not the long order.
     expect(shown).toContain('/setup');
     expect(shown).not.toContain('Write the recipe of this project');
-    expect(shown).toContain('docker');
+    expect(shown).toMatch(/local · (?:docker|podman)/u);
     await expect(desk.file(RECIPE).text()).resolves.toBe(GOOD);
   });
 

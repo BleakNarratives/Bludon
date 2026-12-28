@@ -15,12 +15,13 @@ const CLOSE_LIMIT_MS = 30_000;
 /** A session keeps its container, and nothing of a test may stay on the computer. */
 export async function removeSandboxes(desk: Desk): Promise<void> {
   await waitForClose(desk);
-  const docker = findDocker(desk);
-  for (const sandbox of readSandboxes(desk)) {
-    const found = await docker?.reopen(sandbox);
-    await found?.destroy();
+  for (const engine of findEngines(desk)) {
+    for (const sandbox of readSandboxes(desk)) {
+      const found = await engine.reopen(sandbox);
+      await found?.destroy();
+    }
+    await engine.clearSaved?.(({ project }) => project === desk.repo);
   }
-  await docker?.clearSaved?.(({ project }) => project === desk.repo);
 }
 
 /** A session still stops its container for a moment after its screen has gone. */
@@ -44,15 +45,19 @@ export async function waitForState(desk: Desk): Promise<void> {
 
 async function hasState(desk: Desk): Promise<boolean> {
   const projects: string[] = [];
-  await findDocker(desk)?.clearSaved?.(({ project }) => {
-    projects.push(project);
-    return false;
-  });
+  for (const engine of findEngines(desk)) {
+    await engine.clearSaved?.(({ project }) => {
+      projects.push(project);
+      return false;
+    });
+  }
   return projects.includes(desk.repo);
 }
 
-function findDocker({ home }: Desk): SandboxProvider | undefined {
-  return createLocalSandboxes(home).find(({ name }) => name === 'local:docker');
+/** Udon takes Docker or Podman by itself, whatever this computer has. */
+function findEngines({ home }: Desk): readonly SandboxProvider[] {
+  const names = new Set(['docker', 'podman'].filter((program) => Bun.which(program) !== null));
+  return createLocalSandboxes(home).filter(({ name }) => names.has(name.replace('local:', '')));
 }
 
 export function readSandboxes({ home }: Desk): readonly string[] {
@@ -63,7 +68,8 @@ export function readSandboxes({ home }: Desk): readonly string[] {
 
 /** Says if the engine still has this container. */
 export async function hasSandbox(desk: Desk, sandbox: string): Promise<boolean> {
-  return (await findDocker(desk)?.reopen(sandbox)) !== undefined;
+  const found = await Promise.all(findEngines(desk).map(async (engine) => engine.reopen(sandbox)));
+  return found.some((one) => one !== undefined);
 }
 
 /** Gives a PATH with only these programs. */
