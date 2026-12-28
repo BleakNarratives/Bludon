@@ -161,7 +161,7 @@ export class Composer {
     if (runsCommand) {
       return ' enter runs ';
     }
-    return mood === 'works' ? ' enter adds ' : ' enter sends ';
+    return mood === 'calm' ? ' enter sends ' : ' enter adds ';
   }
 }
 
@@ -169,7 +169,8 @@ function describeInput({ input, isNew, mood, suggestion }: ComposerState): strin
   if (input !== undefined) {
     return input;
   }
-  if (mood === 'works') {
+  // A question waits in the middle of the work too.
+  if (mood !== 'calm') {
     return 'Write at any time';
   }
   if (suggestion !== '') {

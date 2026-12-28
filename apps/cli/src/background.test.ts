@@ -71,14 +71,14 @@ test('works in a copy without a screen, and brings the work with /apply', async 
   const isInProject = await desk.file('made.txt').exists();
   await using screen = await desk.open([{ text: 'Fine.' }], ['--continue']);
   await screen.waitFor('Type /apply');
-  const shown = await screen.waitFor('no sandbox · copy');
+  await screen.waitFor('no sandbox · copy');
+  const shown = await screen.waitFor('All of it is ready.');
   await screen.press(`/apply${ENTER}`);
   await screen.waitFor('enter brings all');
   await screen.press(ENTER);
   await screen.waitFor('Your project has 1 file from this copy now.');
 
   expect(isInProject).toBe(false);
-  expect(shown).toContain('All of it is ready.');
   expect(shown).not.toContain('[Udon]');
   await expect(desk.file('made.txt').text()).resolves.toBe('installed\n');
 });
