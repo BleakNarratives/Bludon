@@ -14,9 +14,9 @@ and others watch for what matters to you. It's written in TypeScript on [Bun](ht
 ![Bun 1.5](https://img.shields.io/badge/Bun-1.5-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<img src="docs/media/udon.gif" alt="Udon: choose where it works, a fleet at work, and the list of its decisions" width="100%">
+<a href="https://youtu.be/3IYvR_fFXiI"><img src="docs/media/film.webp" alt="The bowl of Udon on the counter of its shop, with a play button" width="100%"></a>
 
-[Watch the film, with sound (2 min)](docs/media/udon.mp4)
+[Watch the film, with sound (2 min)](https://youtu.be/3IYvR_fFXiI)
 
 </div>
 
@@ -33,7 +33,7 @@ and others watch for what matters to you. It's written in TypeScript on [Bun](ht
 
 ### A fleet
 
-<img src="docs/media/fleet.gif" alt="A fleet: each agent hangs on a noodle, and the right side shows one of them live" width="100%">
+<img src="docs/media/fleet.webp" alt="A fleet with 12 agents at work: each hangs on a noodle, and the right side shows one of them live" width="100%">
 
 Write `/fleet` and your request, or let the agent decide when the work is large enough. Each agent hangs on a noodle out of the bowl. The noodle waves as fast as its agent writes, so one look shows who is stuck. Choose an agent with the arrows to see its code live, and write to it directly.
 
@@ -43,17 +43,19 @@ Write `/fleet` and your request, or let the agent decide when the work is large 
 
 ### Say what matters to you
 
-<img src="docs/media/care.gif" alt="A bowl of udon asks what its human cares about, and one agent then watches for only that" width="100%">
+<img src="docs/media/care.webp" alt="The answer to /care: two rules about prices become tests, and Udon asks two questions before it saves them" width="100%">
 
 Write `/care` and a sentence. Udon reads your project and proposes narrow points. What a command can check becomes a lint rule or a test. The rest goes to agents that read along and can stop a step that goes wrong. Points can be for the whole team or only for you.
 
 ### What it decided without you
 
-<img src="docs/media/work.gif" alt="The list of decisions: another way is chosen, and an agent changes only that" width="100%">
+<img src="docs/media/decisions.webp" alt="The list of decisions: seven guesses, and three ways for the first one" width="100%">
 
 An agent fills the gaps in your request with guesses. Udon lists them: red is what the agent did not say, amber is a guess, blue stands in a file, and green is tried. Keep one, or choose another way, and an agent changes only that.
 
 ### Services, only when needed
+
+<img src="docs/media/services.webp" alt="The list of services, with a search" width="100%">
 
 `/mcp` connects any MCP server: from a list with search, with an address, or with a command. The agent gets one small tool that finds the others. In our trial with a server of 41 tools, that cost about 270 tokens in place of 8,600.
 
@@ -61,6 +63,8 @@ An agent fills the gaps in your request with guesses. Udon lists them: red is wh
 > Slack, GitHub and Google let only programs sign in that they know. For these you need a token of your own.
 
 ### A wall when you want one
+
+<img src="docs/media/sandbox.webp" alt="The list of sandboxes, on this computer and on others" width="100%">
 
 Work in your folder, or in a sandbox on this computer or on another one. Your editor sees each change live, and you can edit at the same time. `/setup` lets an agent write the recipe that a sandbox needs for your project. Before your files go to another computer, Udon asks you. When the agent deletes many files at once in its sandbox, you keep them until you say yes.
 
@@ -76,6 +80,8 @@ Without a sandbox, choose how much the agent may do:
 > A service with a command runs on your computer, also when the agent works in a sandbox.
 
 ### Your tools, your choice
+
+<img src="docs/media/wizard.webp" alt="The last step of the first start: the bowl is full, and Udon shows the settings that it writes" width="100%">
 
 The first start asks what you want. Change it at any time with `udon init`.
 
