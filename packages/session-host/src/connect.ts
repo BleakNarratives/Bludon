@@ -97,6 +97,8 @@ async function tryToOpen(
   const ended = waitForEnd(socket);
   const door = new RpcSession<Door>(createWire(socket)).getRemoteMain();
   try {
+    // The program can end while this connects, and the signal comes only once.
+    options.signal.throwIfAborted();
     const opened = await open(door);
     if ('isClosing' in opened) {
       socket.end();
