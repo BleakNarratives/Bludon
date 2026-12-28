@@ -16,6 +16,8 @@ test('opens the last session with --continue, and names it at the end', async ()
   await using screen = await desk.open([{ repeat: 'messages' }], ['--continue']);
   await screen.waitFor('Noted.');
   await screen.press(`what is the word?${ENTER}`);
+  // The answer repeats the question. Before the end of the turn, the key only stops the work.
+  await screen.waitFor('what is the word?', 2);
   await screen.waitFor('What is next?');
   await screen.press(CONTROL_C);
 
