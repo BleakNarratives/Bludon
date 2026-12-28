@@ -99,3 +99,21 @@ function readId({ events }: Finished): string {
   const opened = events.find((event) => event.type === 'session_opened');
   return opened?.sessionId ?? '';
 }
+
+test('shows how full the context of a session is before its next answer', async () => {
+  const desk = await createDesk();
+  const percent = readPercent(
+    await desk.run(['run', 'soup '.repeat(20_000)], [{ text: 'That is a lot of soup.' }]),
+  );
+
+  await using screen = await desk.open([], ['--continue']);
+
+  expect(percent).toBeGreaterThan(0);
+  await expect(screen.waitFor(`context ${percent}%`)).resolves.toContain('a lot of soup.');
+});
+
+/** How full the context was at the end, as the screen writes it. */
+function readPercent({ events }: Finished): number {
+  const told = events.findLast((event) => event.type === 'context');
+  return Math.round(told?.percent ?? 0);
+}

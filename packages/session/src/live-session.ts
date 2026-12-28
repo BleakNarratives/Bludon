@@ -1,3 +1,4 @@
+import type { UdonEvent } from '@udon/events';
 import type { JobRecord, SessionRow } from '@udon/workspace';
 
 import { readMessages } from './conversation.ts';
@@ -58,6 +59,8 @@ export function createSession(parts: SessionParts): UdonSession {
     ...work.calls,
     history: [
       ...toHistory(readMessages(pi.sessionManager)),
+      // Else a session that goes on looks empty until the next answer.
+      readContext(pi),
       ...helpers.history,
       ...desk.history,
       ...work.history,
@@ -140,6 +143,11 @@ function createLimits(
   };
 }
 
+/** How full the context is. */
+function readContext(pi: OpenedAgent['pi']): UdonEvent {
+  return { percent: pi.getContextUsage()?.percent ?? null, type: 'context' };
+}
+
 /** Gives the function that stops it. */
 function tellEvents(pi: OpenedAgent['pi'], onEvent: OpenSessionOptions['onEvent']): () => void {
   return pi.subscribe((event) => {
@@ -148,7 +156,7 @@ function tellEvents(pi: OpenedAgent['pi'], onEvent: OpenSessionOptions['onEvent'
       onEvent(translated);
     }
     if (event.type === 'message_end' && event.message.role === 'assistant') {
-      onEvent({ percent: pi.getContextUsage()?.percent ?? null, type: 'context' });
+      onEvent(readContext(pi));
     }
   });
 }
