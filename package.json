@@ -26,7 +26,7 @@
     "test": "bun run test:light && bun run test:containers",
     "test:changed": "bun run test:light --changed=HEAD && bun run test:containers --changed=HEAD",
     "test:containers": "sh scripts/test.sh --max-concurrency=2 container.test",
-    "test:light": "sh scripts/test.sh --max-concurrency=8 --path-ignore-patterns='**/*.container.test.ts'",
+    "test:light": "sh scripts/test.sh --path-ignore-patterns='**/*.container.test.ts'",
     "udon": "bun apps/cli/src/main.ts",
     "verify": "bun run --parallel verify:fmt verify:lint verify:test verify:types",
     "verify:fmt": "bun fmt --check",

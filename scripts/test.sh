@@ -13,4 +13,10 @@ stop_sessions() {
 trap 'stop_sessions; rm -rf "$folder"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+# Most tests start whole programs. With more of them than processors, a small computer only waits.
+cores=$(getconf _NPROCESSORS_ONLN)
+case "$*" in
+  *--max-concurrency=*) ;;
+  *) set -- "--max-concurrency=$((cores < 8 ? cores : 8))" "$@" ;;
+esac
 TMPDIR="$folder" bun test "$@"
