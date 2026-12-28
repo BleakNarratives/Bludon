@@ -11,7 +11,8 @@ main() {
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
   # Without a login, as Homebrew does it. So this fails when nobody else can load the release.
-  curl -fsSL -o "$work/SHA256SUMS" "$downloads/SHA256SUMS"
+  # GitHub needs about a minute until everyone can load a new release.
+  curl -fsSL --retry 12 --retry-delay 10 --retry-all-errors -o "$work/SHA256SUMS" "$downloads/SHA256SUMS"
   sum() {
     awk -v file="udon-$1.tar.gz" '$2 == file { print $1; found = 1 } END { exit !found }' "$work/SHA256SUMS"
   }
@@ -21,7 +22,6 @@ main() {
 class Udon < Formula
   desc "Coding agent for the terminal, with a fleet of small agents"
   homepage "https://github.com/$repository"
-  version "${tag#v}"
   license "MIT"
 
   livecheck do
@@ -68,7 +68,7 @@ EOF
   if git diff --cached --quiet; then
     echo "The tap already has $tag."
   else
-    git commit --quiet --message "udon ${tag#v}"
+    git commit --quiet --message "Update udon to ${tag#v}"
     git push --quiet origin HEAD
     echo "The tap has $tag now."
   fi
