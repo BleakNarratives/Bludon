@@ -16,7 +16,7 @@ export class Turns {
   /** The commands of the developer that run next to the agent. */
   readonly #commands = new Set<Promise<string>>();
   #isWorking = false;
-  /** The developer said yes to the flow while the turn before it still closed. */
+  /** The developer said yes to the flow while the turn before it still closed. A stop takes it back. */
   #hasYes = false;
   #suggestion = '';
 
@@ -82,6 +82,7 @@ export class Turns {
 
   /** Stops the step that runs now. The messages wait for the next turn. */
   public async interrupt(): Promise<void> {
+    this.#hasYes = false;
     const conversation = await this.#connection.findCurrent();
     // The agent would read them while it stops, and then say nothing.
     this.#unread.unshift(...((await conversation?.takeUnread()) ?? []));
@@ -90,6 +91,7 @@ export class Turns {
 
   /** Gives back the messages that nobody has read. */
   public async takeBack(): Promise<readonly string[]> {
+    this.#hasYes = false;
     return this.#takeUnread(await this.#connection.findCurrent());
   }
 
