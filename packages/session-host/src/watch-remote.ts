@@ -111,7 +111,7 @@ function createGuestCalls(send: HostedSession['send']): ReturnType<typeof create
     runFlow: refuse,
     send,
     setMode: ignore,
-    settleFile: refuse,
+    settleFiles: refuse,
     steer: async (message) => {
       await send(message);
       return true;

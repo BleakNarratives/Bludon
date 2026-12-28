@@ -16,7 +16,7 @@ export function openQuestions(host: PanelHost, talk: Talk): void {
   const rows = asked.flatMap(({ kind, path: file }) =>
     CHOICES.map((choice) => ({
       choice,
-      file,
+      files: kind === 'many-deleted' ? deleted.map((one) => one.path) : [file],
       hint: describeChoice(choice, kind),
       id: `${choice}:${file}`,
       text: kind === 'many-deleted' ? `${deleted.length} deleted files` : toLine(file),
@@ -28,7 +28,7 @@ export function openQuestions(host: PanelHost, talk: Talk): void {
       const row = rows.find((one) => one.id === id);
       host.close();
       if (row !== undefined) {
-        void talk.files.settle(row.file, row.choice);
+        void talk.files.settle(row.files, row.choice);
       }
     },
     title: 'Files that wait for you',

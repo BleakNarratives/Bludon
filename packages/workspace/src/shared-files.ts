@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import type { CommandRunner, Sandbox } from '@udon/provider-api';
 
-import { describeChanges, findStart, prepareDelivery } from './delivery.ts';
+import { describeChanges, findStart, listContents, prepareDelivery } from './delivery.ts';
 import type { ChangedFile, Delivery } from './delivery.ts';
 import { openEngine } from './engine.ts';
 import type { FileVersions } from './engine.ts';
@@ -49,6 +49,8 @@ export interface SharedFiles extends AsyncDisposable {
   readonly read: (question: Question) => Promise<FileVersions>;
   /** Settles a question. All sides get this content. Null deletes the file. */
   readonly answer: (question: Question, content: Uint8Array | null) => Promise<void>;
+  /** Settles many deleted files, and only these. A yes deletes them on all sides, a no brings them back. */
+  readonly answerDeleted: (names: readonly string[], isYes: boolean) => Promise<void>;
 }
 
 export async function openSharedFiles(options: SharedFilesOptions): Promise<SharedFiles> {
@@ -69,6 +71,7 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
   const syncAll = async (): Promise<void> => engine.sync([own, remote]);
   await syncAll();
   const start = findStart(files.trees, own.history.tree());
+  const delivery = { ...files, engine, privacy, readCopy: own.history.tree, state };
   const watcher = new FolderWatcher(syncFolder, onError).start(folder);
   return {
     answer: async (question, content) => {
@@ -77,10 +80,10 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
       }
       await engine.answer(question, content);
     },
+    answerDeleted: async (names, isYes) => engine.answerDeleted(names, isYes),
     list: async () => {
       await syncFolder();
-      const entries = await files.trees.list(own.history.tree());
-      return new Map([...entries].map(([name, { content }]) => [name, content]));
+      return listContents(files.trees, own.history.tree());
     },
     listChanges: async () => {
       await syncAll();
@@ -88,8 +91,7 @@ export async function openSharedFiles(options: SharedFilesOptions): Promise<Shar
     },
     prepareDelivery: async (project) => {
       await syncAll();
-      const readCopy = own.history.tree;
-      return prepareDelivery({ ...files, engine, privacy, project, readCopy, state });
+      return prepareDelivery({ ...delivery, project });
     },
     read: async (question) => engine.read(question),
     runner: createSyncedRunner({ onError, runner: sandbox, syncAll, syncFolder }),

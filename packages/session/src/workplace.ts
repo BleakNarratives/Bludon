@@ -55,7 +55,7 @@ export interface Workplace extends AsyncDisposable {
   /** Missing when the agent works in the folder of the developer. */
   readonly files?: AgentFiles;
   /** Missing too, because then no file ever waits. */
-  readonly settle?: (file: string, choice: FileChoice) => Promise<void>;
+  readonly settle?: (names: readonly string[], choice: FileChoice) => Promise<void>;
   /** What is different since the session started. Missing where nothing keeps a record of the files. */
   readonly listChanges?: () => Promise<readonly ChangedFile[]>;
   /** Missing when the session works in the project itself, because then it has all files. */
@@ -138,7 +138,7 @@ export async function openSandboxPlace(options: SandboxPlaceOptions): Promise<Wo
     }),
     runner: options.gate.hider.wrap(files.runner),
     sandbox: options.provider.name,
-    settle: async (file, choice) => settle(files, file, choice),
+    settle: async (names, choice) => settle(files, names, choice),
     stayAwake: () => {
       staysAwake = true;
     },
@@ -185,10 +185,19 @@ function createAgentFiles(sandbox: Sandbox, files: SharedFiles): AgentFiles {
   };
 }
 
-async function settle(files: SharedFiles, file: string, choice: FileChoice): Promise<void> {
+async function settle(
+  files: SharedFiles,
+  names: readonly string[],
+  choice: FileChoice,
+): Promise<void> {
+  const [file] = names;
   const question = files.waiting().questions.find((one) => one.path === file);
   if (question === undefined) {
     throw new Error(`Nothing waits in ${file}.`);
+  }
+  if (question.kind === 'many-deleted') {
+    await files.answerDeleted(names, choice === 'agent');
+    return;
   }
   const { mine, theirs } = await files.read(question);
   // A question belongs to one side, and `mine` is the text of that side.

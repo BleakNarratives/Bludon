@@ -34,7 +34,7 @@ export function createRemoteDoor(ask: Ask): DoorCalls {
     runFlow: async (order) => once(async (door, call) => door.runFlow(order, call)),
     send: async (message) => once(async (door, call) => door.send(message, call)),
     setMode: async (mode) => ask(async (door) => door.setMode(mode)),
-    settleFile: async (file, choice) => ask(async (door) => door.settleFile(file, choice)),
+    settleFiles: async (names, choice) => ask(async (door) => door.settleFiles(names, choice)),
     steer: async (message) => once(async (door, call) => door.steer(message, call)),
     stopDecision: async () => ask(async (door) => door.stopDecision()),
     stopPart: async (name) => ask(async (door) => door.stopPart(name)),

@@ -107,7 +107,7 @@ export interface Conversation {
   /** Checks the project in a clean sandbox. The `check` events say how it goes. `look` only finds out if the last one is old. */
   readonly check: (order: 'look' | 'run' | 'stop') => Promise<void>;
   /** Says which text a file gets that waits for the developer. */
-  readonly settleFile: (file: string, choice: 'agent' | 'developer') => Promise<void>;
+  readonly settleFiles: (names: readonly string[], choice: 'agent' | 'developer') => Promise<void>;
   /** Gives nothing when the session works in the project itself. */
   readonly listChanges: () => Promise<readonly ChangedFile[] | undefined>;
   readonly prepareDelivery: () => Promise<Delivery | undefined>;

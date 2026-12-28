@@ -145,7 +145,7 @@ test('asks before many files go, and one answer brings all of them back', async 
   await expect(read(desk.theirs)).resolves.toStrictEqual({ 'a.ts': 'new\n' });
 
   await desk.restart();
-  await desk.sync.answer(getQuestion(desk), Buffer.from('keep'));
+  await desk.sync.answerDeleted(waiting(desk), false);
   expect(desk.sync.waiting().questions).toHaveLength(0);
   await expect(readBoth(desk)).resolves.toStrictEqual([all, all]);
 });
@@ -157,8 +157,31 @@ test('deletes many files after a yes, and keeps the work of the person until the
   await desk.sync.sync();
   await expect(read(desk.mine)).resolves.toStrictEqual({ ...many({ 1: 'mine' }), 'a.ts': 'a' });
 
-  await desk.sync.answer(getQuestion(desk), null);
+  await desk.sync.answerDeleted(waiting(desk), true);
   await expect(readBoth(desk)).resolves.toStrictEqual([{ 'a.ts': 'a' }, { 'a.ts': 'a' }]);
+});
+
+test('takes a yes only for the many files that the person saw', async () => {
+  await using desk = await open({ ...many(), 'a.ts': 'a', 'b.ts': 'b' });
+  await run(desk, 'rm -rf src');
+  const seen = waiting(desk);
+  await run(desk, 'rm b.ts');
+
+  await desk.sync.answerDeleted(seen, true);
+  expect(waiting(desk)).toStrictEqual(['b.ts']);
+  await expect(readBoth(desk)).resolves.toStrictEqual([
+    { 'a.ts': 'a', 'b.ts': 'b' },
+    { 'a.ts': 'a' },
+  ]);
+});
+
+test('counts the files together when a slow command deletes them in steps', async () => {
+  await using desk = await open({ ...many(), 'a.ts': 'a' });
+  await run(desk, 'rm src/1?.ts');
+  expect(waiting(desk)).toHaveLength(0);
+
+  await run(desk, 'rm -rf src');
+  expect(waiting(desk)).toHaveLength(FILES - 10);
 });
 
 test('keeps many files that a commit of the agent deletes', async () => {
@@ -188,13 +211,13 @@ test('asks when a small project loses half of its files, but not for two of five
 });
 
 test('does not ask when many files only move', async () => {
-  await using desk = await open({ ...many(), 'a.ts': 'a' });
+  await using desk = await open({ ...many({ 3: lines() }), 'a.ts': 'a' });
   await run(desk, 'mv src lib && echo more >> lib/3.ts');
 
   expect(desk.sync.waiting().questions).toHaveLength(0);
   const files = await read(desk.mine);
   expect(Object.keys(files)).toHaveLength(FILES + 1);
-  expect(files).toMatchObject({ 'lib/2.ts': '2', 'lib/3.ts': '3more\n' });
+  expect(files).toMatchObject({ 'lib/2.ts': '2', 'lib/3.ts': `${lines()}more\n` });
 });
 
 test('asks no longer when a tool writes the many files again', async () => {
@@ -204,6 +227,7 @@ test('asks no longer when a tool writes the many files again', async () => {
 
   await write(desk.theirs, many({ 4: 'other' }));
   await desk.sync.sync();
+  await desk.restart();
   expect(desk.sync.waiting().questions).toHaveLength(0);
   const all = { ...many({ 4: 'other' }), 'a.ts': 'a' };
   await expect(readBoth(desk)).resolves.toStrictEqual([all, all]);
@@ -226,6 +250,10 @@ function many(changes: Readonly<Record<number, string>> = {}): Files {
       changes[index] ?? String(index),
     ]),
   );
+}
+
+function waiting({ sync }: Desk): readonly string[] {
+  return sync.waiting().questions.map((question) => question.path);
 }
 
 async function readBoth({ mine, theirs }: Desk): Promise<readonly Files[]> {

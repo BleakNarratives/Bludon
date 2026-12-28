@@ -1,33 +1,56 @@
-import path from 'node:path';
-
 import type { Question } from './questions.ts';
-import type { Entries, FileChange, Trees } from './trees.ts';
+import type { FileChange, Trees } from './trees.ts';
 
 /** So many files at once are seldom what the developer asked for. */
 const MANY = 20;
 /** In a small project, half of the files are many too. */
 const FEW = 3;
 const HALF = 0.5;
+/** A slow command deletes its files in several steps, and Udon looks after each second. */
+const TOGETHER_MS = 60_000;
 
-/**
- * Finds the files that are gone when a side deleted many at once. A file that only moved is not
- * gone, also when its text changed on the way. `isWaiting` says that the developer still has to
- * answer about earlier ones, and then each further file waits with them.
- */
-export async function findManyDeleted(
-  changes: readonly FileChange[],
-  readFiles: () => Promise<Entries>,
-  isWaiting: boolean,
-): Promise<readonly string[]> {
-  const gone = findGone(changes);
-  if (gone.length === 0 || gone.length >= MANY || isWaiting) {
-    return gone;
+interface Request {
+  readonly changes: readonly FileChange[];
+  readonly from: string;
+  readonly to: string;
+  /** The developer still has to answer about earlier ones. Then each further file waits too. */
+  readonly isWaiting: boolean;
+}
+
+/** Finds out when the agent deletes many files at once. This is for accidents: the wall is the sandbox. */
+export class Deletions {
+  readonly #trees: Trees;
+  #recent: readonly { readonly at: number; readonly count: number }[] = [];
+
+  public constructor(trees: Trees) {
+    this.#trees = trees;
   }
-  if (gone.length < FEW) {
+
+  /** Gives the files that must wait. */
+  public async find({ changes, from, isWaiting, to }: Request): Promise<readonly string[]> {
+    if (changes.every(({ after }) => after !== null)) {
+      return [];
+    }
+    const [moved, files] = await Promise.all([
+      this.#trees.findDeleted(from, to),
+      this.#trees.list(to),
+    ]);
+    const deleted = new Set(moved);
+    const contents = new Set(Array.from(files.values(), ({ content }) => content));
+    // A copy that is still there says that nothing is lost.
+    const gone = changes
+      .filter(({ before, path: name }) => deleted.has(name) && !contents.has(before?.content ?? ''))
+      .map(({ path: name }) => name);
+    const now = performance.now();
+    this.#recent = this.#recent.filter(({ at }) => now - at < TOGETHER_MS);
+    const total = this.#recent.reduce((sum, { count }) => sum + count, gone.length);
+    const isMany = total >= MANY || (total >= FEW && total >= (files.size + total) * HALF);
+    if (gone.length === 0 || isWaiting || isMany) {
+      return gone;
+    }
+    this.#recent = [...this.#recent, { at: now, count: gone.length }];
     return [];
   }
-  const { size } = await readFiles();
-  return gone.length >= size * HALF ? gone : [];
 }
 
 /**
@@ -45,28 +68,4 @@ export async function findReturned(
   }
   const files = await trees.list(now);
   return gone.filter((question) => files.has(question.path));
-}
-
-function findGone(changes: readonly FileChange[]): readonly string[] {
-  const contents = new Set<string>();
-  const names = new Map<string, number>();
-  for (const { after, before, path: file } of changes) {
-    if (before === null && after !== null) {
-      const name = path.posix.basename(file);
-      contents.add(after.content);
-      names.set(name, (names.get(name) ?? 0) + 1);
-    }
-  }
-  return changes
-    .filter(({ after, before, path: file }) => {
-      if (after !== null || before === null || contents.has(before.content)) {
-        return false;
-      }
-      const name = path.posix.basename(file);
-      const places = names.get(name) ?? 0;
-      // Each new file explains one that is gone.
-      names.set(name, places - 1);
-      return places <= 0;
-    })
-    .map(({ path: file }) => file);
 }

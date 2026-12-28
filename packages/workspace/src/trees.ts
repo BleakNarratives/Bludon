@@ -64,6 +64,8 @@ export interface Trees {
   readonly edit: (tree: string, edits: Edits) => Promise<string>;
   readonly list: (tree: string) => Promise<Entries>;
   readonly compare: (before: string, after: string) => Promise<readonly FileChange[]>;
+  /** Gives the files that are gone. One that moved is not, also when its text changed a little. */
+  readonly findDeleted: (before: string, after: string) => Promise<readonly string[]>;
   /** Gives what each commit changed, from one commit up to another. */
   readonly readCommits: (before: string, after: string) => Promise<readonly FileChange[]>;
   readonly merge: (base: string, ours: string, theirs: string) => Promise<MergeResult>;
@@ -95,6 +97,19 @@ export async function openTrees(git: Git, repository: string): Promise<Trees> {
       compare(record, before, after) ?? compareSlowly(git, before, after),
     createEmpty: async () => readLine(git(['mktree'])),
     edit,
+    findDeleted: async (before, after) => {
+      const { output } = await git([
+        'diff-tree',
+        '-r',
+        '-z',
+        '--find-renames',
+        '--diff-filter=D',
+        '--name-only',
+        before,
+        after,
+      ]);
+      return splitFields(output.toString());
+    },
     list: async (tree) => {
       const { output } = await git(['ls-tree', '-r', '-z', '--full-tree', tree]);
       return new Map(splitFields(output.toString()).map((line) => readListed(line)));

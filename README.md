@@ -151,10 +151,16 @@ CI runs everything for a fork, a changed workflow, a base branch that moved, a t
 For macOS 13 or later, and Linux with glibc, on arm64 and x64. On Windows, use WSL. Udon needs git, and nothing else.
 
 ```sh
+brew install reyzai/udon/udon
+```
+
+Or without Homebrew:
+
+```sh
 curl -fsSL https://github.com/reyzai/udon/releases/latest/download/install.sh | sh
 ```
 
-It checks the checksum and puts `udon` into `~/.local/bin`. Run it again to update. `UDON_INSTALL` sets another folder. Then go to your project and start it:
+The script checks the checksum and puts `udon` into `~/.local/bin`. Run it again to update. `UDON_INSTALL` sets another folder. Then go to your project and start it:
 
 ```sh
 udon
@@ -243,7 +249,7 @@ Udon uses your git with the logins that it has. It must work without a question,
 | Your code                                      | your computer or its sandbox                                    |
 | What the agent reads, on its way to the models | the provider that you choose                                    |
 
-There is no account and no telemetry of Udon. `UDON_HOME` sets another folder. To remove Udon, delete `~/.local/bin/udon` and `~/.config/udon`.
+There is no account and no telemetry of Udon. `UDON_HOME` sets another folder. To remove Udon, run `brew uninstall udon` or delete `~/.local/bin/udon`, and then delete `~/.config/udon`.
 
 ## Develop
 

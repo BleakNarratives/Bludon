@@ -104,7 +104,7 @@ type PlaceCalls = Pick<
   | 'listChanges'
   | 'openPort'
   | 'prepareDelivery'
-  | 'settleFile'
+  | 'settleFiles'
 >;
 
 /** What a screen can do with the place where the session works. */
@@ -116,8 +116,8 @@ function createPlaceCalls(place: Workplace): PlaceCalls {
     listChanges: async () => place.listChanges?.(),
     openPort: async (port) => place.openPort?.(port),
     prepareDelivery: async () => place.prepareDelivery?.(),
-    settleFile: async (file, choice) => {
-      await place.settle?.(file, choice);
+    settleFiles: async (names, choice) => {
+      await place.settle?.(names, choice);
     },
   };
 }

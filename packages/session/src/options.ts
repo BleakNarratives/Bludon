@@ -170,7 +170,7 @@ export interface UdonSession extends AsyncDisposable {
   /** Waits for the end of the check that runs, or that is about to start. */
   readonly waitForCheck: () => Promise<void>;
   /** Says which text a file gets that waits for the developer. */
-  readonly settleFile: (file: string, choice: FileChoice) => Promise<void>;
+  readonly settleFiles: (names: readonly string[], choice: FileChoice) => Promise<void>;
   /**
    * Finds the work that the project does not have yet, because the session works in a copy.
    * Gives nothing when it works in the project itself.

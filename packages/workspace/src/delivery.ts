@@ -156,3 +156,12 @@ export function findStart(trees: Trees, now: string): string {
   }
   return line.tree ?? now;
 }
+
+/** Gives the content of each file, by its path. */
+export async function listContents(
+  trees: Trees,
+  tree: string,
+): Promise<ReadonlyMap<string, string>> {
+  const entries = await trees.list(tree);
+  return new Map([...entries].map(([name, { content }]) => [name, content]));
+}

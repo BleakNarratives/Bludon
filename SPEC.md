@@ -399,11 +399,13 @@ The release builds each program on its own system.
 
 ### A release
 
-- The version stands only in `apps/cli/package.json`. A tag `v<version>` runs the checks, builds for macOS and Linux, on ARM and Intel, tries each program, and makes a draft. A person publishes it.
-- A release signs the macOS programs with the Developer ID of Reyz Inc. and lets Apple check them. The user decided this on 2026-12-27. Without the secrets there is no release.
+- The version stands only in `apps/cli/package.json`. A tag `v<version>` runs the checks, builds for macOS and Linux, on ARM and Intel, and tries each program. Then `scripts/release.sh v<version>` on a Mac makes a draft. A person publishes it.
+- A release signs the macOS programs with the Developer ID of Reyz Inc. and lets Apple check them. The user decided this on 2026-12-27.
+  The Mac of a maintainer signs, with the certificate and the notary login in its keychain. So the keys never leave it, and GitHub has no secret of a release.
+- `scripts/tap.sh v<version>` brings a published release to Homebrew, in `reyzai/homebrew-udon`. The user asked for Homebrew on 2026-12-28.
 - `bun run release:try` tries a program, and `bun run release:licenses` collects the licenses. The address of the repository stands in no file.
 - Linux needs glibc. There is no program for Windows; Udon runs there in WSL.
-- Not tried yet: a real tag, the signing, and a real Intel computer.
+- Not tried yet: a real Intel Mac. The program for it runs in the check of GitHub and through Rosetta.
 
 ## Where a session runs
 

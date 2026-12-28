@@ -17,7 +17,7 @@ export interface HostedSession
       | 'runCommand'
       | 'runFlow'
       | 'send'
-      | 'settleFile'
+      | 'settleFiles'
       | 'stopPart'
       | 'suggest'
     > {
@@ -82,7 +82,7 @@ export function createCalls(door: DoorCalls): SessionCalls {
     setMode: async (mode) => {
       await askWhenThere(door.setMode(mode));
     },
-    settleFile: async (file, choice) => door.settleFile(file, choice),
+    settleFiles: async (names, choice) => door.settleFiles(names, choice),
     steer: async (message) => door.steer(message),
     stopDecision: async () => {
       await askWhenThere(door.stopDecision());

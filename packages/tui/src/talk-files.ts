@@ -12,14 +12,15 @@ export class TalkFiles {
     this.#onChange = onChange;
   }
 
-  /** Gives a file that waits the text of one side. */
-  public async settle(file: string, choice: 'agent' | 'developer'): Promise<void> {
-    const deleted = this.#talk.transcript.questions.filter(({ kind }) => kind === 'many-deleted');
-    const isDeleted = deleted.some((one) => one.path === file);
+  /** Gives a file that waits the text of one side. Several names are files that the agent deleted at once. */
+  public async settle(names: readonly string[], choice: 'agent' | 'developer'): Promise<void> {
+    const isDeleted = this.#talk.transcript.questions.some(
+      ({ kind, path }) => kind === 'many-deleted' && names.includes(path),
+    );
     await this.#talk.ask(async (conversation) => {
-      await conversation.settleFile(file, choice);
+      await conversation.settleFiles(names, choice);
       this.#talk.transcript.note(
-        isDeleted ? describeDeleted(deleted.length, choice) : describeText(file, choice),
+        isDeleted ? describeDeleted(names.length, choice) : describeText(names.join(', '), choice),
       );
     });
     this.#onChange();

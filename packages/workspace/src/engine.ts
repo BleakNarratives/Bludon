@@ -1,10 +1,10 @@
 import path from 'node:path';
 
-import { findManyDeleted, findReturned } from './deletions.ts';
+import { Deletions, findReturned } from './deletions.ts';
 import type { History } from './history.ts';
 import type { Line } from './line.ts';
 import { findOutsideLinks } from './links.ts';
-import { hold, isAbout, loadQuestions, saveQuestions, settle } from './questions.ts';
+import { hold, isAbout, loadQuestions, saveQuestions } from './questions.ts';
 import type { Question } from './questions.ts';
 import { findNewPlaces, isAt } from './side.ts';
 import type { Side } from './side.ts';
@@ -47,11 +47,13 @@ export interface EngineParts {
  */
 export class Engine {
   readonly #parts: EngineParts;
+  readonly #deletions: Deletions;
   #questions: readonly Question[];
   #queue: Promise<unknown> = Promise.resolve();
 
   public constructor(parts: EngineParts) {
     this.#parts = parts;
+    this.#deletions = new Deletions(parts.trees);
     this.#questions = parts.questions;
   }
 
@@ -109,16 +111,30 @@ export class Engine {
       if (open === undefined) {
         return;
       }
-      const { edits, rest } = await settle(trees, {
-        content,
-        files: await trees.list(this.#main),
-        open,
-        questions: this.#questions,
-      });
-      await this.#save(await trees.edit(this.#main, edits), rest, 'answer');
-      await this.#makeEqual([]);
-      await this.#parts.onEqual(this.#questions);
+      const main = await trees.list(this.#main);
+      const { mode } = open.mine ?? main.get(open.path) ?? open.base ?? { mode: '100644' };
+      const entry = content === null ? null : { content: await trees.storeContent(content), mode };
+      await this.#settle([open], new Map([[open.path, entry]]));
     });
+  }
+
+  /** Answers for many deleted files. One that the agent deleted since then is not in `names`, and still waits. */
+  public async answerDeleted(names: readonly string[], isYes: boolean): Promise<void> {
+    return this.inOrder(async () => {
+      await this.#makeEqual(this.#parts.places);
+      const settled = this.#questions.filter(
+        (one) => one.kind === 'many-deleted' && names.includes(one.path),
+      );
+      // The main line still has these files, so a no changes nothing there.
+      await this.#settle(settled, new Map(isYes ? settled.map((one) => [one.path, null]) : []));
+    });
+  }
+
+  async #settle(settled: readonly Question[], edits: Edits): Promise<void> {
+    const rest = this.#questions.filter((one) => !settled.includes(one));
+    await this.#save(await this.#parts.trees.edit(this.#main, edits), rest, 'answer');
+    await this.#makeEqual([]);
+    await this.#parts.onEqual(this.#questions);
   }
 
   async #makeEqual(changed: readonly Place[]): Promise<void> {
@@ -146,9 +162,9 @@ export class Engine {
     }
     const { trees } = this.#parts;
     const back = await findReturned(trees, this.#questions, { now, side: side.name });
-    this.#questions = this.#questions.filter((question) => !back.includes(question));
+    const waiting = this.#questions.filter((question) => !back.includes(question));
     const last = await trees.edit(known, new Map(back.map((one) => [one.path, one.base])));
-    const { change, updated } = await this.#setWaitingApart(side.name, last, now);
+    const { change, updated } = await this.#setWaitingApart(side.name, waiting, [last, now]);
     const { questions, tree } = await this.#merge({ history, side }, last, change);
     await this.#save(tree, [...updated, ...questions], side.name);
     history.add(now, 'sent');
@@ -157,17 +173,17 @@ export class Engine {
   /** A file with an open question stays out of the main line, whatever its side does with it. */
   async #setWaitingApart(
     side: string,
-    last: string,
-    now: string,
+    questions: readonly Question[],
+    [last, now]: readonly [string, string],
   ): Promise<{ readonly change: string; readonly updated: readonly Question[] }> {
     const { trees } = this.#parts;
-    const waiting = this.#questions.filter((question) => question.side === side);
+    const waiting = questions.filter((question) => question.side === side);
     if (waiting.length === 0) {
-      return { change: now, updated: this.#questions };
+      return { change: now, updated: questions };
     }
     const [before, after] = await Promise.all([trees.list(last), trees.list(now)]);
     const kept = new Map(waiting.map(({ path: name }) => [name, before.get(name) ?? null]));
-    const updated = this.#questions.map((question) => {
+    const updated = questions.map((question) => {
       const entry = after.get(question.path) ?? null;
       const isOther = question.side === side && !isSame(entry, before.get(question.path));
       return isOther ? { ...question, mine: entry } : question;
@@ -186,7 +202,7 @@ export class Engine {
     const isWaiting = this.#questions.some(({ kind }) => kind === 'many-deleted');
     const deleted = side.isDeveloper
       ? []
-      : await findManyDeleted(changes, async () => trees.list(base), isWaiting);
+      : await this.#deletions.find({ changes, from: base, isWaiting, to: change });
     const questions = [
       ...hold(changes, await history.findOldTexts(changes), { kind: 'old-text', side: side.name }),
       ...hold(changes, links, { kind: 'link-outside', side: side.name }),

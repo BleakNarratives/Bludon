@@ -164,9 +164,9 @@ export class Door extends RpcTarget {
     await session.check(order);
   }
 
-  public async settleFile(file: string, choice: FileChoice): Promise<void> {
+  public async settleFiles(names: readonly string[], choice: FileChoice): Promise<void> {
     const session = await this.#live.work.use();
-    await session.settleFile(file, choice);
+    await session.settleFiles(names, choice);
   }
 
   public async prepareDelivery(): ReturnType<UdonSession['prepareDelivery']> {
