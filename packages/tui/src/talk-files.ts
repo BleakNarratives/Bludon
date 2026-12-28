@@ -14,10 +14,12 @@ export class TalkFiles {
 
   /** Gives a file that waits the text of one side. */
   public async settle(file: string, choice: 'agent' | 'developer'): Promise<void> {
+    const deleted = this.#talk.transcript.questions.filter(({ kind }) => kind === 'many-deleted');
+    const isDeleted = deleted.some((one) => one.path === file);
     await this.#talk.ask(async (conversation) => {
       await conversation.settleFile(file, choice);
       this.#talk.transcript.note(
-        `${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`,
+        isDeleted ? describeDeleted(deleted.length, choice) : describeText(file, choice),
       );
     });
     this.#onChange();
@@ -45,4 +47,14 @@ export class TalkFiles {
     }
     this.#onChange();
   }
+}
+
+function describeText(file: string, choice: 'agent' | 'developer'): string {
+  return `${file} has ${choice === 'agent' ? "the agent's" : 'your'} text now.`;
+}
+
+function describeDeleted(count: number, choice: 'agent' | 'developer'): string {
+  return choice === 'agent'
+    ? `The ${count} files are deleted here too.`
+    : `You keep the ${count} files, and the agent has them again.`;
 }

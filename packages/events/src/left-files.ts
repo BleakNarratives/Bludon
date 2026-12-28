@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /** Why a file waits for the developer. */
 export const fileQuestion = z.strictObject({
-  kind: z.enum(['deleted', 'in-the-way', 'link-outside', 'old-text', 'same-lines']),
+  kind: z.enum(['deleted', 'in-the-way', 'link-outside', 'many-deleted', 'old-text', 'same-lines']),
   path: z.string(),
 });
 
@@ -20,7 +20,8 @@ const REASONS = {
   'link-outside': 'the agent made a link that leads out of the project',
   'old-text': 'a save looks as if it started from an old text',
   'same-lines': 'you and the agent changed the same lines',
-} as const satisfies Record<FileQuestion['kind'], string>;
+} as const satisfies Record<Exclude<FileQuestion['kind'], 'many-deleted'>, string>;
+const SHOWN = 3;
 
 /** Says in lines for a person what they have to settle. */
 export function describeWaiting({
@@ -29,7 +30,10 @@ export function describeWaiting({
   questions,
 }: FilesWaiting): readonly string[] {
   return [
-    ...questions.map(({ kind, path }) => `${path} waits for you: ${REASONS[kind]}.`),
+    ...questions.flatMap(({ kind, path }) =>
+      kind === 'many-deleted' ? [] : [`${path} waits for you: ${REASONS[kind]}.`],
+    ),
+    ...describeDeleted(questions.filter(({ kind }) => kind === 'many-deleted')),
     ...(areCommitsApart
       ? [
           'You and the agent made commits that do not fit. Merge refs/udon/agent in the folder of the session.',
@@ -40,6 +44,17 @@ export function describeWaiting({
           'The commits of the agent hold a private file or a link out of the project. They wait at refs/udon/agent. Ask the agent to write its commits again without it.',
         ]
       : []),
+  ];
+}
+
+function describeDeleted(files: readonly FileQuestion[]): readonly string[] {
+  if (files.length === 0) {
+    return [];
+  }
+  const names = files.slice(0, SHOWN).map(({ path }) => path);
+  const rest = files.length > SHOWN ? ` and ${files.length - SHOWN} more` : '';
+  return [
+    `The agent deleted ${files.length} files in its sandbox. You still have them, and they wait for you: ${names.join(', ')}${rest}.`,
   ];
 }
 

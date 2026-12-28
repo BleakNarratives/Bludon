@@ -62,7 +62,7 @@ An agent fills the gaps in your request with guesses. Udon lists them: red is wh
 
 ### A wall when you want one
 
-Work in your folder, or in a sandbox on this computer or on another one. Your editor sees each change live, and you can edit at the same time. `/setup` lets an agent write the recipe that a sandbox needs for your project. Before your files go to another computer, Udon asks you.
+Work in your folder, or in a sandbox on this computer or on another one. Your editor sees each change live, and you can edit at the same time. `/setup` lets an agent write the recipe that a sandbox needs for your project. Before your files go to another computer, Udon asks you. When the agent deletes many files at once in its sandbox, you keep them until you say yes.
 
 Without a sandbox, choose how much the agent may do:
 
@@ -87,9 +87,6 @@ The first start asks what you want. Change it at any time with `udon init`.
 | Computer   | Cua Driver, agent-desktop                                                            |
 
 Udon installs the local ones after your yes. For the others, `udon login <name>` saves your key on your computer.
-
-> [!NOTE]
-> Many of these are new, and we have not tried all of them with a real account yet. Does one not work? Please open an issue.
 
 ### Checks that run once
 

@@ -12,7 +12,7 @@ const REFUSED = 128;
 /** The folder of the developer. Its files are in the same repository as the record. */
 export function openFolder(folder: string, git: Git, privacy: Privacy): Side {
   return {
-    mayLinkOutside: true,
+    isDeveloper: true,
     name: 'folder',
     read: async (known) => {
       // A file that cannot be read keeps its last known content.

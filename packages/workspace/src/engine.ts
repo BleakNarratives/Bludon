@@ -1,9 +1,10 @@
 import path from 'node:path';
 
+import { findManyDeleted, findReturned } from './deletions.ts';
 import type { History } from './history.ts';
 import type { Line } from './line.ts';
 import { findOutsideLinks } from './links.ts';
-import { loadQuestions, saveQuestions } from './questions.ts';
+import { hold, isAbout, loadQuestions, saveQuestions, settle } from './questions.ts';
 import type { Question } from './questions.ts';
 import { findNewPlaces, isAt } from './side.ts';
 import type { Side } from './side.ts';
@@ -108,14 +109,13 @@ export class Engine {
       if (open === undefined) {
         return;
       }
-      const main = await trees.list(this.#main);
-      const { mode } = open.mine ?? main.get(open.path) ?? open.base ?? { mode: '100644' };
-      const entry = content === null ? null : { content: await trees.storeContent(content), mode };
-      await this.#save(
-        await trees.edit(this.#main, new Map([[open.path, entry]])),
-        this.#questions.filter((one) => one !== open),
-        'answer',
-      );
+      const { edits, rest } = await settle(trees, {
+        content,
+        files: await trees.list(this.#main),
+        open,
+        questions: this.#questions,
+      });
+      await this.#save(await trees.edit(this.#main, edits), rest, 'answer');
       await this.#makeEqual([]);
       await this.#parts.onEqual(this.#questions);
     });
@@ -139,11 +139,15 @@ export class Engine {
 
   /** Brings the changes of one side into the main line. */
   async #take({ history, side }: Place): Promise<void> {
-    const last = history.tree();
-    const now = await side.read(last);
-    if (now === last) {
+    const known = history.tree();
+    const now = await side.read(known);
+    if (now === known) {
       return;
     }
+    const { trees } = this.#parts;
+    const back = await findReturned(trees, this.#questions, { now, side: side.name });
+    this.#questions = this.#questions.filter((question) => !back.includes(question));
+    const last = await trees.edit(known, new Map(back.map((one) => [one.path, one.base])));
     const { change, updated } = await this.#setWaitingApart(side.name, last, now);
     const { questions, tree } = await this.#merge({ history, side }, last, change);
     await this.#save(tree, [...updated, ...questions], side.name);
@@ -178,10 +182,15 @@ export class Engine {
   ): Promise<{ readonly tree: string; readonly questions: readonly Question[] }> {
     const { trees } = this.#parts;
     const changes = await trees.compare(base, change);
-    const links = side.mayLinkOutside ? [] : findOutsideLinks(trees, changes);
+    const links = side.isDeveloper ? [] : findOutsideLinks(trees, changes);
+    const isWaiting = this.#questions.some(({ kind }) => kind === 'many-deleted');
+    const deleted = side.isDeveloper
+      ? []
+      : await findManyDeleted(changes, async () => trees.list(base), isWaiting);
     const questions = [
       ...hold(changes, await history.findOldTexts(changes), { kind: 'old-text', side: side.name }),
       ...hold(changes, links, { kind: 'link-outside', side: side.name }),
+      ...hold(changes, deleted, { kind: 'many-deleted', side: side.name }),
     ];
     const clean = await trees.edit(change, new Map(questions.map((one) => [one.path, one.base])));
     if (this.#main === base) {
@@ -261,26 +270,6 @@ export class Engine {
       this.#parts.main.add(main, author);
     }
   }
-}
-
-function hold(
-  changes: readonly FileChange[],
-  names: readonly string[],
-  { kind, side }: Pick<Question, 'kind' | 'side'>,
-): readonly Question[] {
-  return changes
-    .filter(({ path: name }) => names.includes(name))
-    .map(({ after, before, path: name }) => ({
-      base: before,
-      kind,
-      mine: after,
-      path: name,
-      side,
-    }));
-}
-
-function isAbout(first: Question, second: Question): boolean {
-  return first.path === second.path && first.side === second.side;
 }
 
 /** Opens the main line and the questions that a job had the last time. */

@@ -9,13 +9,17 @@ const CHOICES = ['developer', 'agent'] as const;
 
 /** Opens the list of the files that wait. Each file has one line for each answer. */
 export function openQuestions(host: PanelHost, talk: Talk): void {
-  const rows = talk.transcript.questions.flatMap(({ kind, path: file }) =>
+  const { questions } = talk.transcript;
+  const deleted = questions.filter(({ kind }) => kind === 'many-deleted');
+  // One answer settles all files that the agent deleted at once, so they are one thing in the list.
+  const asked = questions.filter((one) => one.kind !== 'many-deleted' || one === deleted[0]);
+  const rows = asked.flatMap(({ kind, path: file }) =>
     CHOICES.map((choice) => ({
       choice,
       file,
       hint: describeChoice(choice, kind),
       id: `${choice}:${file}`,
-      text: toLine(file),
+      text: kind === 'many-deleted' ? `${deleted.length} deleted files` : toLine(file),
     })),
   );
   const panel = new ListPanel(host.context, host.theme, {
@@ -35,6 +39,9 @@ export function openQuestions(host: PanelHost, talk: Talk): void {
 
 /** Udon cannot keep a file equal on both sides and also private. */
 function describeChoice(choice: (typeof CHOICES)[number], kind: FileQuestion['kind']): string {
+  if (kind === 'many-deleted') {
+    return choice === 'developer' ? 'keep them' : 'delete them here too';
+  }
   if (choice === 'developer') {
     return 'keep yours';
   }

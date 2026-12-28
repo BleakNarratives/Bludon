@@ -56,6 +56,28 @@ test('starts a new session in the folder that the old one had', async () => {
   await expect(readdir(path.join(desk.home, 'jobs'))).rejects.toThrow('ENOENT');
 });
 
+test('asks once when the agent deletes many files, and keeps them until then', async () => {
+  const desk = await createDesk();
+  const names = Array.from({ length: 30 }, (...[, index]) => `src/${index}.ts`);
+  await Promise.all(names.map(async (name) => desk.file(name).write(name)));
+  await using screen = await desk.open(
+    [{ args: { command: 'rm -rf src' }, tool: 'bash' }, { text: 'All clean.' }],
+    LOCAL,
+  );
+  await screen.waitFor('What should we make?');
+  await screen.press(`clean up${ENTER}`);
+  await screen.waitFor('The agent deleted 30 files');
+
+  await screen.press(`/questions${ENTER}`);
+  await screen.waitFor('30 deleted files');
+  await expect(desk.file('src/29.ts').text()).resolves.toBe('src/29.ts');
+  await screen.press('\u001B[B');
+  await screen.press(ENTER);
+  await screen.waitFor('The 30 files are deleted here too.');
+
+  await expect(desk.file('src/29.ts').exists()).resolves.toBe(false);
+});
+
 test('asks the developer when both change the same line', async () => {
   const desk = await createDesk();
   await desk.file('name.txt').write('old\n');

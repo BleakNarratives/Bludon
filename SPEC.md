@@ -582,6 +582,10 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
   The files and the sandbox stay. With the next message, the agent learns what no longer runs. This is the same without a sandbox. Another model does not stop anything. The process of the session opens it again itself, so the servers stop also when the developer leaves in that moment.
   After a crash, the servers go on until the session is opened and closed again. A program that starts a process group of its own (`setsid`) is not found.
 - `/questions` lists the files that wait. The developer keeps their text or takes the text of the agent.
+- The agent cannot empty the project from its sandbox. Built on 2026-12-28 on the wish of the user.
+  When it deletes 20 files or more at once, or half of a small project, the developer still has them, and `/questions` asks once for all of them.
+  Further files that it deletes wait too, until the answer. A file that moves is not deleted, and one that a tool writes again waits no longer.
+  A person deletes in their own folder without a question.
 - `/apply` brings the work of a copy to the project. Built on 2026-12-23. It shows the difference first, and enter brings all files.
   It merges with what the developer changed in the meantime. When both changed the same lines, the project keeps its text and Udon names the file. The next `/apply` shows it again.
   It brings files and no commits, so the developer sees the work as changes without a commit. When a private file is in the way, Udon leaves the file out and says so.

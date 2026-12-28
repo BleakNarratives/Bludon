@@ -79,7 +79,7 @@ export async function openSandboxFolder(
     SETTINGS: PRIVATE_SETTINGS,
   });
   return {
-    mayLinkOutside: false,
+    isDeveloper: false,
     name: 'sandbox',
     read: async (known) => {
       const output = await runScript(sandbox, READ, { KNOWN: known });
