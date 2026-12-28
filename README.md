@@ -14,9 +14,9 @@ and others watch for what matters to you. It's written in TypeScript on [Bun](ht
 ![Bun 1.5](https://img.shields.io/badge/Bun-1.5-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<!-- <img src="docs/media/udon.gif" alt="Udon: the first start, a fleet at work, and the list of its decisions" width="100%"> -->
+<img src="docs/media/udon.gif" alt="Udon: choose where it works, a fleet at work, and the list of its decisions" width="100%">
 
-<!-- [Watch it in full quality](docs/media/udon.mp4) -->
+[Watch the film, with sound (2 min)](docs/media/udon.mp4)
 
 </div>
 
@@ -33,7 +33,7 @@ and others watch for what matters to you. It's written in TypeScript on [Bun](ht
 
 ### A fleet
 
-<!-- <img src="docs/media/fleet.gif" alt="A fleet: each agent hangs on a noodle, and the right side shows one of them live" width="100%"> -->
+<img src="docs/media/fleet.gif" alt="A fleet: each agent hangs on a noodle, and the right side shows one of them live" width="100%">
 
 Write `/fleet` and your request, or let the agent decide when the work is large enough. Each agent hangs on a noodle out of the bowl. The noodle waves as fast as its agent writes, so one look shows who is stuck. Choose an agent with the arrows to see its code live, and write to it directly.
 
@@ -43,13 +43,13 @@ Write `/fleet` and your request, or let the agent decide when the work is large 
 
 ### Say what matters to you
 
-<!-- <img src="docs/media/care.gif" alt="/care turns a sentence into points that agents watch for" width="100%"> -->
+<img src="docs/media/care.gif" alt="A bowl of udon asks what its human cares about, and one agent then watches for only that" width="100%">
 
 Write `/care` and a sentence. Udon reads your project and proposes narrow points. What a command can check becomes a lint rule or a test. The rest goes to agents that read along and can stop a step that goes wrong. Points can be for the whole team or only for you.
 
 ### What it decided without you
 
-<!-- <img src="docs/media/work.gif" alt="The agent reads a task from a service, does it, and shows its decisions" width="100%"> -->
+<img src="docs/media/work.gif" alt="The list of decisions: another way is chosen, and an agent changes only that" width="100%">
 
 An agent fills the gaps in your request with guesses. Udon lists them: red is what the agent did not say, amber is a guess, blue stands in a file, and green is tried. Keep one, or choose another way, and an agent changes only that.
 
