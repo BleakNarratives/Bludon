@@ -16,6 +16,8 @@ export class Turns {
   /** The commands of the developer that run next to the agent. */
   readonly #commands = new Set<Promise<string>>();
   #isWorking = false;
+  /** The developer said yes to the flow while the turn before it still closed. */
+  #hasYes = false;
   #suggestion = '';
 
   public constructor(connection: Connection, events: TurnEvents) {
@@ -68,12 +70,14 @@ export class Turns {
 
   /** The jobs of the project go on. The message `/flow <request>` starts them. */
   public async goOnWithFlow(): Promise<void> {
-    if (!this.#isWorking) {
-      await this.follow(async () => {
-        const conversation = await this.#connection.open();
-        return conversation.runFlow({ kind: 'go-on' });
-      });
+    if (this.#isWorking) {
+      this.#hasYes = true;
+      return;
     }
+    await this.follow(async () => {
+      const conversation = await this.#connection.open();
+      return conversation.runFlow({ kind: 'go-on' });
+    });
   }
 
   /** Stops the step that runs now. The messages wait for the next turn. */
@@ -108,6 +112,8 @@ export class Turns {
       const next =
         outcome === 'failed' ? [] : await this.#takeUnread(await this.#connection.findCurrent());
       if (next.length > 0) {
+        // The yes was for the work before these messages.
+        this.#hasYes = false;
         outcome = await this.#run(async () => this.#send(next));
       } else if (this.#commands.size > 0) {
         const unread = this.#unread.length;
@@ -121,7 +127,15 @@ export class Turns {
     }
     this.#isWorking = false;
     this.#events.onChange();
-    if (outcome === 'done' && isOwn) {
+    await this.#goOn(outcome === 'done' && isOwn);
+  }
+
+  /** What comes after a turn: the flow when the developer said yes already, else a suggestion. */
+  async #goOn(maySuggest: boolean): Promise<void> {
+    if (this.#hasYes) {
+      this.#hasYes = false;
+      await this.goOnWithFlow();
+    } else if (maySuggest) {
       await this.#suggest();
     }
   }

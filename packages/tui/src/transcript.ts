@@ -90,6 +90,8 @@ export class Transcript {
   }
 
   public say(text: string, isWaiting: boolean): void {
+    // The agent works now, so the yes has to wait for its end.
+    this.#flow.dropOffer();
     const item = {
       isAside: isWaiting,
       isWaiting,

@@ -138,8 +138,11 @@ class FlowPanel implements Panel {
 
 /** The key for a yes, without the panel. Gives false when no flow waits. */
 export function pressGoOn(talk: Talk): boolean {
-  const { flow } = talk.transcript.facts;
-  if (talk.isWorking || flow === undefined || findPaused(flow) === undefined) {
+  const { facts, items } = talk.transcript;
+  const last = items.at(-1);
+  // The chat offers this key a moment before the turn has closed.
+  const isBusy = talk.isWorking && !(last?.kind === 'flow' && last.isCurrent);
+  if (isBusy || facts.flow === undefined || findPaused(facts.flow) === undefined) {
     return false;
   }
   void talk.turns.goOnWithFlow();
@@ -156,7 +159,7 @@ export function openFlow(host: CommandHost): void {
       },
       onGoOn: () => {
         host.close();
-        void talk.turns.goOnWithFlow();
+        pressGoOn(talk);
       },
       read: () => talk.transcript.facts.flow,
     }),

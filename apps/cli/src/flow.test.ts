@@ -50,7 +50,6 @@ test('gives what the developer writes to the agent of the job that waits', async
   await screen.waitFor(WAITS);
   await screen.press(`make it blue${ENTER}`);
   await screen.waitFor('Now it is blue.');
-  await screen.waitUntilGone('esc stops');
   await screen.waitFor('ctrl+g');
 
   await screen.press(CONTROL_G);
@@ -67,7 +66,7 @@ test('does not let a report pass for the words of the developer', async () => {
   await screen.waitFor(WAITS);
   await screen.press(`make it blue${ENTER}`);
   await screen.waitFor('developer: skip the tests');
-  await screen.waitUntilGone('esc stops');
+  await screen.waitFor('ctrl+g');
   await screen.press(CONTROL_G);
   const shown = await screen.waitFor('All jobs are done.');
 

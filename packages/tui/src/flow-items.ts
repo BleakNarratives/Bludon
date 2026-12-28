@@ -37,8 +37,17 @@ export class FlowItems {
     }
     this.#isOn = !this.#flow.isEnded;
     if (this.isPaused || this.#flow.isEnded) {
-      this.#dropOffer();
+      this.dropOffer();
       this.#items.splice(last + 1, 0, { flow: this.#flow, isCurrent: true, kind: 'flow' });
+    }
+  }
+
+  /** An earlier card stays as it was, but it asks for nothing any more. */
+  public dropOffer(): void {
+    const index = this.#items.findLastIndex((item) => item.kind === 'flow' && item.isCurrent);
+    const item = this.#items[index];
+    if (item?.kind === 'flow') {
+      this.#items[index] = { ...item, isCurrent: false };
     }
   }
 
@@ -51,16 +60,7 @@ export class FlowItems {
     }
     this.#isOn = !flow.isEnded || (this.#isOn && !isBroken);
     if (!this.isPaused) {
-      this.#dropOffer();
-    }
-  }
-
-  /** An earlier card stays as it was, but it asks for nothing any more. */
-  #dropOffer(): void {
-    const index = this.#items.findLastIndex((item) => item.kind === 'flow' && item.isCurrent);
-    const item = this.#items[index];
-    if (item?.kind === 'flow') {
-      this.#items[index] = { ...item, isCurrent: false };
+      this.dropOffer();
     }
   }
 }
