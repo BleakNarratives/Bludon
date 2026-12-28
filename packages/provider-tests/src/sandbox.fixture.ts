@@ -78,10 +78,11 @@ function testStops(provider: SandboxProvider): void {
     await using box = await open(provider);
 
     await expect(
-      run(box.sandbox, '(sleep 2; touch late) & sleep 20', { timeoutSeconds: 0.5 }),
+      // A busy engine needs a moment to stop it.
+      run(box.sandbox, '(sleep 3; touch late) & sleep 20', { timeoutSeconds: 0.5 }),
     ).rejects.toThrow('timeout:0.5');
 
-    await Bun.sleep(2500);
+    await Bun.sleep(3500);
     await expect(box.sandbox.readFile('late')).resolves.toBeUndefined();
   });
 

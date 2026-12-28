@@ -44,16 +44,20 @@ export const FIND = `${FIND_ONE}
   for one; do [ -z "$(find_one "$one")" ] || echo "$one"; done
 `;
 
-/** Asks everything of one command to end, then forces it. */
+/**
+ * Asks everything of one command to end, then forces it. All of it stands still first. Else a shell
+ * whose program ends before it gets its own signal goes on with its next step.
+ */
 export const STOP = `${FIND_ONE}
+  end() { signal=$1; shift; kill -STOP "$@"; kill "$signal" "$@"; kill -CONT "$@"; } 2> /dev/null
   all=$(find_one "$1")
   [ -n "$all" ] || exit 0
-  kill $all 2> /dev/null
+  end -TERM $all
   for try in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     [ -n "$(find_one "$1")" ] || break
     sleep 0.1
   done
-  while all=$(find_one "$1"); [ -n "$all" ]; do kill -9 $all 2> /dev/null; sleep 0.05; done
+  while all=$(find_one "$1"); [ -n "$all" ]; do end -KILL $all; sleep 0.05; done
   echo stopped
 `;
 
