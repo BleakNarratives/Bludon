@@ -77,13 +77,37 @@ udon skill add ./skills/tasks
 
 Work in your folder, or in a sandbox on this computer or on another one. Your editor sees each change live, and you can edit at the same time. `/setup` lets an agent write the recipe that a sandbox needs for your project. Before your files go to another computer, Udon asks you. When the agent deletes many files at once in its sandbox, you keep them until you say yes.
 
-Without a sandbox, choose how much the agent may do:
+An app can start Udon where nobody looks. `in-place` then puts a wall around your own folder, without a copy. It works only on macOS for now:
+
+```sh
+udon run --sandbox in-place "make the button blue"
+```
+
+The agent changes your files, but nothing outside of the project, apart from a temporary folder of its own. It cannot commit or push, because each `.git` is read-only and the network is closed. It also makes no repository, so a test that needs one of its own fails there. Name the hosts that it may reach in `~/.config/udon/config.yaml`:
+
+```yaml
+allowed-hosts: [registry.npmjs.org]
+```
+
+These count for one run, so give them each time:
+
+- `--allow-internet` lets commands reach every public host by its name, and gives the agent your web search. There is never a browser here, because a page can lead it to a closed host. This computer and its network stay closed. A package manager must keep its cache in the temporary folder, and the agent knows that.
+- `--deny-host example.com` keeps a host and its subdomains closed, also with `--allow-internet`. Give it again for one more.
+- `--no-services` starts no MCP service. It works with every sandbox.
+
+An app that starts Udon can send the message through the standard input, because every program on the computer can read an argument: `udon run --json - < message.txt`.
+
+The hosts of the Git remotes stay closed, whatever you allow, so no push gets out. When the wall cannot stand, no agent starts.
+
+Without a sandbox, and with `in-place`, choose how much the agent may do:
 
 | Mode     | What runs without you                                      |
 | -------- | ---------------------------------------------------------- |
 | `free`   | everything                                                 |
 | `auto`   | what a small model finds safe                              |
 | `manual` | only what reads. You say yes to each command and each edit |
+
+`/mode` changes it on the screen. Without the screen, `udon run --mode auto "fix the test"` does the same, and each question gets a no.
 
 > [!IMPORTANT]
 > A service with a command runs on your computer, also when the agent works in a sandbox.
@@ -156,7 +180,7 @@ CI runs everything for a fork, a changed workflow, a base branch that moved, a t
 - **A list of your agents.** `/agents` shows what works in the background. Stop one, or answer its question, without opening it.
 - **A spending limit** in dollars, or in percent of the week of your subscription. Udon asks before it uses more.
 - **Notifications** when the work ends or needs you.
-- **Memory** in plain Markdown files, on your computer. `/memories` shows and deletes them.
+- **Memory** in plain Markdown files, on your computer. All work trees of a repository share it. `/memories` shows and deletes them.
 - **A memory for the company**, in a private git repository of your team. Nothing goes there without your yes.
 - **Themes**, with the light of the kitchen behind the text.
 - **A screen for other agents.** `udon screen` is an MCP server, so another agent can use Udon as you do.

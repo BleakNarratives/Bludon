@@ -5,6 +5,7 @@ import type { FakeStep } from '@udon/model-fake';
 
 import { createDesk } from './desk.fixture.ts';
 import type { Desk } from './desk.fixture.ts';
+import { FACT, findFiles, NAME, readProjectMemory, remember } from './memory.fixture.ts';
 
 // Each test runs the real command, also on a busy computer.
 setDefaultTimeout(120_000);
@@ -12,31 +13,7 @@ setDefaultTimeout(120_000);
 const ENTER = '\r';
 const ESCAPE = '\u001B';
 const RIGHT = '\u001B[C';
-/** Udon makes it from the first words of the fact. */
-const NAME = 'always-use-bun-here-because';
-const FACT = 'Always use bun here, because the lockfile is from bun.';
 const DONE: FakeStep = { text: 'It is done.' };
-
-function remember(change: object = {}): FakeStep {
-  const args = {
-    fact: FACT,
-    name: 'package-manager',
-    scope: 'project',
-    ...change,
-  };
-  return { args, tool: 'remember' };
-}
-
-/** The memories stay with Udon, and never in the project. */
-async function readProjectMemory(desk: Desk): Promise<string> {
-  const [file] = await findFiles(desk);
-  return file === undefined ? '' : Bun.file(file).text();
-}
-
-async function findFiles(desk: Desk): Promise<readonly string[]> {
-  const glob = new Bun.Glob('memory/projects/repo-*/*.md');
-  return Array.fromAsync(glob.scan({ absolute: true, cwd: desk.home }));
-}
 
 async function ask(desk: Desk, steps: readonly FakeStep[]): ReturnType<Desk['open']> {
   const screen = await desk.open(steps);

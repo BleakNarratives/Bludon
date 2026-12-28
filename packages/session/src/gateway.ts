@@ -36,6 +36,8 @@ export interface GatewayOptions {
   readonly home: string;
   /** Where the services of the project start. It is on the computer of the developer. */
   readonly folder: string;
+  /** No service starts, and the agent has no tool for them. */
+  readonly isClosed: boolean;
 }
 
 /** A service as Pi has it. */
@@ -122,7 +124,10 @@ export class Gateway {
 
   /** The developer wins when both files have the same name. */
   #listServers(): ReadonlyMap<string, Registered> {
-    const { folder, home } = this.#options;
+    const { folder, home, isClosed } = this.#options;
+    if (isClosed) {
+      return new Map();
+    }
     const all = [
       ...this.#team.map((service) => ({ folder, service })),
       ...this.#own.map((service) => ({ folder: home, service })),

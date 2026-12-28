@@ -660,6 +660,7 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 | `local:podman` | A container of Podman                                        |
 | `local:apple`  | A small virtual machine of Apple `container`                 |
 | `local:folder` | A plain folder. It is no protection                          |
+| `in-place`     | The folder of the developer itself, with a wall around it    |
 | `none`         | The folder of the developer itself, without a sandbox        |
 | `sail`         | A virtual machine of Sail, on another computer               |
 | `e2b`          | A virtual machine of E2B, on another computer                |
@@ -672,6 +673,30 @@ With `es-git`, a save in a project of 200 files took about 125 ms and not 163 ms
 - Udon never takes `local:folder` by itself. When no engine runs, it says what to start. When the developer names an engine, Udon takes no other one.
 - The session keeps the engine that it got, and `udon resume` uses it again. A session from before this counts as `local:folder`.
 - Memory, CPU and image will go to the config, never into this value.
+- `in-place` is for programs that start `udon run` where nobody looks, for example Soba. Built on 2026-12-28. Every other sandbox works in a copy, so a program that shows the change of the folder would not see it.
+  - `@anthropic-ai/sandbox-runtime` (Apache-2.0) builds the wall with Seatbelt of macOS. It is a research preview, so Udon pins one version.
+  - It works only on macOS for now, and refuses elsewhere. The package knows bubblewrap for Linux too, but nobody could prove that wall yet. The compiled program also lacks the seccomp helper that Linux needs.
+  - Commands write only in the project and in a temporary folder that belongs to this session. The wall gives it to them as `TMPDIR`, and it goes away with the session. The folder that all programs of the computer share is closed: Udon and other programs trust what they put there. A program that ignores `TMPDIR` fails, for example `mktemp` without a name.
+  - The package opens `/tmp/claude`, `~/.npm/_logs` and `~/.claude/debug` by itself, and Udon closes them again.
+  - The `.git` of the project is read-only, and also the folder that a work tree shares. The same holds for each repository inside of the project: a clone, a submodule with files or without, and a Git folder that a `.git` file names.
+  - Udon looks into each folder of the project for them when a session starts. No folder is left out, also no package. 164,000 folders take 2 to 3 seconds. After 30 seconds, or with a folder that it cannot read, no agent starts.
+  - No command can make a `.git`, not in the project and not in the temporary folder. The settings of a repository can name a program, and an editor opens each repository in a project by itself. So nobody has to run anything. From the temporary folder, a repository could move into the project under another name.
+  - The price: `git init` and `git clone` fail everywhere, so a test that makes a repository of its own fails too.
+  - A command can still copy a whole repository of this computer into the project with `clonefile` of macOS. It cannot change the settings of the copy. Git judges a command by its text only in other tools; here the system refuses the write, in each form of the command.
+  - The network is closed, also to this computer. `allowed-hosts` in the personal file opens hosts. A project cannot open one, because it can come from anybody.
+  - `--allow-internet` opens every public host for one run, but only by name. A bare address says nothing about the host behind it, so it stays closed, and so do this computer and all private networks. With this option, a name under `allowed-hosts` that leads to a private address stays closed too, unless the address is there as well.
+  - `--deny-host` closes a host with its subdomains for one run, and wins over both. Udon does the same by itself for the hosts of all Git remotes in the project, because the wall promises that no push gets out. It asks git and ssh for the real host, so `insteadOf`, a separate address for a push and a short name in the settings of ssh count. The price: a download from the host of the remote fails too, for example a release on GitHub.
+  - Without `--allow-internet`, the agent gets no web search, because one switch has to close the whole internet. This counts each time, also when the session goes on. With it, the search company reads the pages, and not this computer. So a denied host counts for no search.
+  - The agent never has a browser here, also not with `--allow-internet`. A link, a redirect or a bare address can lead one to a closed host, and Ardia has the logins of the developer.
+  - What this misses: a public name of somebody else that leads to a denied host, or a server on the internet that sends the commits on.
+  - The closed `.git` alone is not enough. A push of a commit that exists needs no write there.
+  - The write and edit tools start a small process inside of the wall, so a link leads them no further than a command. There is no check before the write that a link could pass. The file with the rules of the project goes the same way after a yes, and so does the deletion of the temporary folder.
+  - Udon tries one command first. When the wall does not stand, for example inside another sandbox, no agent starts.
+  - The session keeps the wall when it goes on later, and in its copy when the developer leaves.
+  - The mode counts for all steps, because the files are those of the developer.
+  - It does not hold: what the agent reads, the variables of the developer, and a service over MCP. `--no-services` leaves the services out for one run. A script that the agent changes can run later without the wall.
+  - A folder with the files of a bare repository, such as `HEAD`, `objects` and `config`, counts as a repository for Git also without the name `.git`. The wall does not stop it. `git config --global safe.bareRepository explicit` does.
+  - A program that opens a port does not start.
 - Only `providers/sandbox/local` knows the engines. They share all code, and differ in a few options.
 - No folder of the computer is in the container. Files go only by sync, so a command cannot reach the other files of the developer.
 - With Docker and Podman, a command reaches the internet, but no private address: not this computer, not its network, not another container. Only port 53 of the name server stays open.
@@ -1014,7 +1039,7 @@ services:
 
 ### What agents may do
 
-The user asked for an auto and a manual mode on 2026-12-26, with an existing plugin. In a sandbox they count only for services, because a sandbox holds the commands itself, and no sandbox holds a service.
+The user asked for an auto and a manual mode on 2026-12-26, with an existing plugin. In a sandbox with a copy they count only for services, because it holds the commands itself, and no sandbox holds a service. With `in-place` they count for every step.
 
 | Mode     | What runs                                                                                                                                             |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1023,6 +1048,7 @@ The user asked for an auto and a manual mode on 2026-12-26, with an existing plu
 | `manual` | what the developer says yes to: each command, each change of a file by a tool, and each step in a browser or another program that does more than look |
 
 - `/mode` shows them, Shift+Tab goes to the next one, and the status line shows the mode. The change counts at once, also while the agent works. New sessions keep it.
+- `udon run --mode <name>` and `udon resume --mode <name>` take the same names, since 2026-12-28. Nobody is there, so each question gets a no at once. Without the option, every step runs, as before. The session does not keep it, so a program names it each time.
 - The mode also counts for the writers of a fleet and for the agent that changes a decision.
 - **Manual:** the question shows the whole command, or all lines of the change. A character that hides text shows its number. A call with fields that its tool does not know shows as it came. Ctrl+R says yes, Esc says no.
   Udon asks once for each exact command in a session. `ls` and `pwd` do not ask. Git does, because the settings of a repository can name programs that it runs.
@@ -2799,7 +2825,9 @@ Built on 2026-12-27. The user wants to be able to move it to the cloud later.
 
 - A memory is one Markdown file: a name, one sentence with the fact, and details when the sentence is not enough.
 - These two kinds stay on the computer, in `~/.config/udon/memory`: `personal` counts in every project, and `projects/<name>-<id>` in one. The user decided this on 2026-12-27. A memory in the repository would be public with it, also after somebody deletes it.
-- The id comes from the path of the project. So a session in a sandbox or in a copy has the same memories, and a project that moves to another folder starts without them until somebody renames the folder of the memories.
+- The id comes from the path of the first work tree of the repository. So all work trees have the same memories, and also a session in a sandbox, in a copy or in a folder further down. A project that moves to another folder starts without them until somebody renames the folder of the memories.
+  Until 2026-12-29, each work tree had its own. The next session in such a work tree, or the next `/memories` there, moves them to the others. When the name is taken by another text, the memory gets a number, for example `package-manager-2`. The first work tree keeps its folder, so nothing moves there.
+  A folder says itself which repository it belongs to, and a download can lie. So the repository has to name the work tree too, in `worktrees/<name>/gitdir`. Without that, the folder has a memory of its own, also after somebody moved a work tree without git. `git worktree repair` brings it back to the others.
 - The agent sees all facts from the start of a session, at most 100 of each kind. It reads details with the tool `recall`. A new memory counts from the next session, because a change of the instructions makes the model read the whole conversation again.
 - The agent keeps something with the tool `remember`. When the fact is a whole sentence that the developer wrote in this session, and it is new, Udon saves at once. All else waits for a yes: other words, details, and a change of a memory that exists. The name of a memory that is saved at once comes from the sentence, because later sessions read the name too.
 - A quote next to the fact is not enough: the first version took one, and an agent could then save anything next to harmless words of the developer. A part of a sentence is not enough either, because it can say the opposite. Text that the developer pastes into a message still counts as theirs. The words of a guest on a shared screen do not count. The list of decisions shows every new memory. There the developer takes it back, says yes, or writes it in their own words.

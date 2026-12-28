@@ -38,14 +38,14 @@ export async function openAgent(
   options: OpenSessionOptions,
   { found, onEvent, place, record }: AgentParts,
 ): Promise<OpenedAgent> {
-  const { abilities, company, home, memory, onRecipe, providers } = options;
+  const { abilities, company, home, memory, onRecipe, providers, services } = options;
   const { conversation, model, row } = found;
   const decisions = new Decisions({ onEvent, record, row });
   const findings = new Findings();
-  const file = await ProjectFile.open(row.repo, { dialog: onRecipe, home, record });
+  const file = await ProjectFile.open(row.repo, { dialog: onRecipe, home, place, record });
   const own = describeOwn(options, place, row.repo);
   const writer = { ...own, place, record, sessionId: row.id };
-  const { tools, ...opened } = createAgentTools(writer, {
+  const { tools, ...opened } = await createAgentTools(writer, {
     abilities,
     company,
     decisions,
@@ -56,6 +56,7 @@ export async function openAgent(
       mode: options.startFleet ?? 'auto',
     },
     memory,
+    services,
   });
   const { pi, route } = await openPi({
     ...own,
@@ -95,7 +96,7 @@ export async function openAgent(
 /** What each agent of the session has in common. */
 function describeOwn(
   options: OpenSessionOptions,
-  { ownFolder, sandbox }: Workplace,
+  { files, ownFolder }: Workplace,
   project: string,
 ): Pick<WriterWork, 'home' | 'mayGoOn' | 'permission' | 'project' | 'providers' | 'repo'> & {
   readonly spending: Spending;
@@ -104,7 +105,7 @@ function describeOwn(
   return {
     home,
     mayGoOn,
-    permission: permission && { ...permission, onlyServices: sandbox !== null },
+    permission: permission && { ...permission, onlyServices: files !== undefined },
     project,
     providers,
     repo: ownFolder,

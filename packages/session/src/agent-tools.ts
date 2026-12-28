@@ -29,6 +29,7 @@ export interface AgentDesk extends Pick<MemoriesOptions, 'company'> {
   readonly findings: Findings;
   readonly memory: MemoryMode | undefined;
   readonly fleet: FleetDesk;
+  readonly services?: 'none' | undefined;
 }
 
 export interface AgentTools extends Pick<OpenedMemories, 'memories'>, Pick<FleetTools, 'door'> {
@@ -42,11 +43,11 @@ export interface AgentTools extends Pick<OpenedMemories, 'memories'>, Pick<Fleet
 }
 
 /** The tools of the place of a session, and those with which its agent talks to the developer. */
-export function createAgentTools(
+export async function createAgentTools(
   work: WriterWork,
-  { abilities, company, decisions, findings, memory = 'auto', fleet }: AgentDesk,
-): AgentTools {
-  const { memories, tools: memoryTools } = openMemories({
+  { abilities, company, decisions, findings, memory = 'auto', fleet, services }: AgentDesk,
+): Promise<AgentTools> {
+  const { memories, tools: memoryTools } = await openMemories({
     ...work,
     company,
     decisions,
@@ -58,6 +59,7 @@ export function createAgentTools(
     // The folder of a sandbox does not exist on the computer of the developer.
     folder: work.place.sandbox === null ? work.place.folder : work.repo,
     home: work.home,
+    isClosed: services === 'none',
   });
   const readers = new Readers(work);
   const tools = [

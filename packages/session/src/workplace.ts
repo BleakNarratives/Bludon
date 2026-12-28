@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 
 import type { Prepared } from '@udon/environment';
 import type { FileQuestion, UdonEvent } from '@udon/events';
-import type { CommandRunner, Sandbox, SandboxProvider } from '@udon/provider-api';
+import type { CommandRunner, InPlaceSandbox, Sandbox, SandboxProvider } from '@udon/provider-api';
 import { openSharedFiles } from '@udon/workspace';
 import type {
   ChangedFile,
@@ -28,6 +28,8 @@ export type FileChoice = 'agent' | 'developer';
 
 /** The files that the tools of the agent use. */
 export interface AgentFiles {
+  /** For files of this computer. Gives null for a file that is no image. */
+  readonly findImageType?: (file: string) => Promise<string | null>;
   /** Gives undefined when there is no such file. */
   readonly read: (file: string) => Promise<Uint8Array | undefined>;
   readonly write: (file: string, content: Uint8Array) => Promise<void>;
@@ -54,13 +56,19 @@ export interface Workplace extends AsyncDisposable {
   readonly cleanCheck?: RecipeEnvironment['calls']['cleanCheck'] | undefined;
   /** Missing when the agent works in the folder of the developer. */
   readonly files?: AgentFiles;
+  /** What the commands cannot do here, for the agent. Missing where nothing is closed to them. */
+  readonly limits?: string;
+  /** What the wall says about the web. Missing where no wall stands. */
+  readonly wall?: Pick<InPlaceSandbox, 'hasInternet'>;
+  /** Writes a file through the wall. Missing where no wall stands around the files of the developer. */
+  readonly writeFile?: AgentFiles['write'];
   /** Missing too, because then no file ever waits. */
   readonly settle?: (names: readonly string[], choice: FileChoice) => Promise<void>;
   /** What is different since the session started. Missing where nothing keeps a record of the files. */
   readonly listChanges?: () => Promise<readonly ChangedFile[]>;
   /** Missing when the session works in the project itself, because then it has all files. */
   readonly prepareDelivery?: () => Promise<Delivery>;
-  /** The sandbox provider. Null in the folder of the developer. */
+  /** The sandbox provider, or `in-place`. Null when nothing holds the agent. */
   readonly sandbox: string | null;
   readonly describe: () => Place | Promise<Place>;
   /** Opens a server of the sandbox on this computer. Missing when it is there already. */
