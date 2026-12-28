@@ -31,6 +31,7 @@ describe.skipIf(Bun.which('docker') === null)('the check in a clean sandbox', ()
     const failed = await screen.waitFor('✗ failed');
     await screen.press('repair it\r');
     const told = await screen.waitFor('ended with exit code 1');
+    await screen.waitFor('What is next?');
     await screen.press(CTRL_C);
     await screen.exited;
     await removeSandboxes(desk);

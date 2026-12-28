@@ -52,6 +52,7 @@ describe.skipIf(noDocker)('a recipe that nobody allowed yet', () => {
     await first.press(ENTER);
     await first.press(CTRL_R);
     await first.waitFor('recipe ran: yes');
+    await first.waitFor('What is next?');
     await first.press(CTRL_C);
     await first.exited;
     const second = await desk.run(['run', ...DOCKER, 'work'], answers);
@@ -72,6 +73,7 @@ describe.skipIf(noDocker)('a recipe that nobody allowed yet', () => {
     await screen.press(ENTER);
     await screen.press(ESC);
     const shown = await screen.waitFor('recipe ran: no');
+    await screen.waitFor('What is next?');
     await screen.press(CTRL_C);
     await screen.exited;
     await removeSandboxes(desk);
@@ -101,6 +103,7 @@ describe.skipIf(noDocker)('a recipe that nobody allowed yet', () => {
     await screen.waitFor('Run the recipe');
     await screen.press(ESC);
     const shown = await screen.waitFor('recipe ran: no');
+    await screen.waitFor('What is next?');
     await screen.press(CTRL_C);
     await screen.exited;
     await removeSandboxes(desk);

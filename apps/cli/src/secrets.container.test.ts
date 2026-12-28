@@ -214,7 +214,9 @@ async function startWork(screen: UdonScreen): Promise<string> {
   return screen.waitFor('SHOP_KEY   .env');
 }
 
+/** While the agent works, the first Ctrl+C only stops it. */
 async function leave(screen: UdonScreen): Promise<void> {
+  await screen.waitFor('What is next?');
   await screen.press('\u0003');
   await screen.exited;
 }

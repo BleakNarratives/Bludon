@@ -1,5 +1,5 @@
 import { chmod, mkdtemp, realpath } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { decodeEvent } from '@udon/events';
@@ -100,6 +100,8 @@ export async function createDesk(udonHome?: string, programs?: string): Promise<
       // Most tests are about the session. Those of the first start use `udon init`.
       UDON_SETUP: 'off',
       UDON_TEST_SECRET: 'of the developer',
+      // Podman keeps its containers there, and the test looks for them too.
+      XDG_DATA_HOME: Bun.env['XDG_DATA_HOME'] ?? path.join(homedir(), '.local/share'),
     };
   };
   const launch = async (
