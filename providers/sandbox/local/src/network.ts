@@ -7,8 +7,10 @@ import type { NewContainer } from './start.ts';
 
 /**
  * Refuses each private address and each address of this computer. The internet stays open, and so
- * does port 53 of the name server. The arguments are the addresses of this computer.
- * It keeps the name servers from the first start, when no command of the agent has run. They are in
+ * does port 53 of the name server. The arguments are `first` or `again`, and the addresses of this
+ * computer.
+ * It reads the name servers only at the first start, when no command of the agent has run. Later the
+ * agent can have changed that file, so without the kept ones all name servers stay closed. They are in
  * `/tmp`, because nobody can write to `/` in Podman. No command of the agent runs in this container.
  * This is a packet filter, because a program can go around a route. The image has no `nft`, so
  * this asks the kernel itself (nfnetlink). All rules come at once, or none.
@@ -52,20 +54,21 @@ def to(net):
 ACCEPT = ("immediate", [(1, number(0)), (2, [(2, [(1, number(1))])])])
 REFUSE = ("reject", [(1, number(0)), (2, bytes([1]))])
 
-if not os.path.exists(SERVERS):
+START, *OWN = sys.argv[1:]
+if START == "first":
     found = [line.split()[1] for line in open("/etc/resolv.conf") if line.startswith("nameserver")]
-    with open(SERVERS + ".new", "w") as file:
+    with open(SERVERS, "w") as file:
         file.write("\\n".join(found))
-    os.rename(SERVERS + ".new", SERVERS)
-servers = [ipaddress.ip_network(line.strip()) for line in open(SERVERS) if line.strip()]
+kept = next((path for path in (SERVERS, "/servers") if os.path.exists(path)), os.devnull)
+servers = [ipaddress.ip_address(line.strip()) for line in open(kept) if line.strip()]
+servers = [ipaddress.ip_network(server) for server in servers if server.version == 4]
 
 rules = [[about(7), same(b"lo".ljust(16, b"\\0")), ACCEPT]]
 for server in servers:
-    if server.version == 4:
-        for protocol in (socket.IPPROTO_UDP, socket.IPPROTO_TCP):
-            rules.append([*to(server), about(16), same(bytes([protocol])),
-                load(2, 2, 2), same(struct.pack(">H", 53)), ACCEPT])
-for net in [*PRIVATE, *sys.argv[1:]]:
+    for protocol in (socket.IPPROTO_UDP, socket.IPPROTO_TCP):
+        rules.append([*to(server), about(16), same(bytes([protocol])),
+            load(2, 2, 2), same(struct.pack(">H", 53)), ACCEPT])
+for net in [*PRIVATE, *OWN]:
     rules.append([*to(ipaddress.ip_network(net)), REFUSE])
 
 def closed(family, rules):
@@ -135,7 +138,7 @@ export async function createNetwork(
     options: ['--init', '--name', name, ...engine.network, ...LIMITS],
     script: 'true',
   });
-  await close(engine, name);
+  await close(engine, name, 'first');
 }
 
 /** The rules are gone after a stop. Gives false when the network itself is gone. */
@@ -145,7 +148,7 @@ export async function wakeNetwork(engine: Engine, sandbox: string): Promise<bool
     return false;
   }
   await must(engine, ['start', name]);
-  await close(engine, name);
+  await close(engine, name, 'again');
   return true;
 }
 
@@ -153,10 +156,10 @@ export function nameOf(sandbox: string): string {
   return `${sandbox}-network`;
 }
 
-async function close(engine: Engine, name: string): Promise<void> {
+async function close(engine: Engine, name: string, start: 'again' | 'first'): Promise<void> {
   const own = Object.values(networkInterfaces())
     .flatMap((addresses) => addresses ?? [])
     .filter(({ family, internal }) => family === 'IPv4' && !internal)
     .map(({ address }) => address);
-  await must(engine, ['exec', name, 'python3', '-c', CLOSE, ...own]);
+  await must(engine, ['exec', name, 'python3', '-c', CLOSE, start, ...own]);
 }
