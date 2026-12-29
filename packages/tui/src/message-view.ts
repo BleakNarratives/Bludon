@@ -1,29 +1,22 @@
 import { BoxRenderable, TextRenderable } from '@opentui/core';
-import type { Renderable, RenderContext } from '@opentui/core';
+import type { Renderable } from '@opentui/core';
 import { listDropped, OWN_COMMAND, readAuthor, showDropped } from '@udon/events';
 
 import { createPictures } from './dropped-view.ts';
 import type { Item, Message } from './items.ts';
-import { toStyledText } from './text.ts';
-import { inkOf, STRENGTH, tintOf } from './theme.ts';
-import type { Theme } from './theme.ts';
+import { createName } from './name-view.ts';
+import type { Look } from './name-view.ts';
+import { inkOf, textOf, tintOf } from './theme.ts';
 
-const TINT = { bar: 0.8, ground: 0.12 } as const;
+const TINT = { bar: 0.8, ground: 0.2 } as const;
 const INDENT = 2;
 
-interface Look {
-  readonly context: RenderContext;
-  readonly theme: Theme;
-}
-
-interface Name {
-  readonly who: keyof typeof COLORS;
-  readonly name: string;
-  readonly more: readonly string[];
-}
-
-/** Everybody who writes has a color, and the name stands at the same place above the words. */
-const COLORS = { guest: 'works', udon: 'accent', you: 'info' } as const;
+/**
+ * Everybody who writes has a color, and the name stands at the same place above the words.
+ * A terminal that forces its own colors on text often makes `info` and the ink the same color. So
+ * the words of the developer have `accent`, and each name stands on a ground of its color.
+ */
+const COLORS = { guest: 'works', udon: 'info', you: 'accent' } as const;
 
 /** What a person or a guest wrote: a bar and a ground in their color, and their name. */
 export function createMessage(message: Message, look: Look): Renderable {
@@ -38,25 +31,33 @@ export function createMessage(message: Message, look: Look): Renderable {
     paddingLeft: INDENT,
     paddingRight: INDENT,
   });
-  const role = isPerson ? 'a guest of this session' : 'an agent at your screen';
+  const kind = isPerson ? 'a guest of this session' : 'an agent at your screen';
   body.add(
     createName(
       {
-        more: [guest === undefined ? '' : role, describeState(message)],
+        more: [guest === undefined ? '' : kind, describeState(message)],
         name: guest ?? message.owner,
-        who,
+        role: COLORS[who],
       },
       look,
     ),
   );
-  body.add(new TextRenderable(context, { content: showDropped(text), fg: inkOf(theme) }));
+  body.add(
+    new TextRenderable(context, {
+      content: showDropped(text),
+      fg: textOf(theme, COLORS[who], TINT.ground),
+    }),
+  );
   const pictures = createPictures(context, theme, listDropped(text));
   pictures.marginTop = 1;
   body.add(pictures);
   if (message.quickAnswer !== undefined || (message.isAside && message.isWaiting)) {
     const answer = new BoxRenderable(context, { flexShrink: 0, marginTop: 1 });
     answer.add(
-      createName({ more: ['a quick answer from a small model'], name: 'udon', who: 'udon' }, look),
+      createName(
+        { more: ['a quick answer from a small model'], name: 'udon', role: COLORS.udon },
+        look,
+      ),
     );
     answer.add(
       new TextRenderable(context, { content: message.quickAnswer ?? '…', fg: inkOf(theme) }),
@@ -85,20 +86,9 @@ function describeState({ isAside, isWaiting }: Message): string {
 /** The name of Udon above the first thing that it says or does after somebody else. */
 export function addUdonName(view: Renderable, look: Look): Renderable {
   const box = new BoxRenderable(look.context, { flexShrink: 0, width: '100%' });
-  box.add(createName({ more: [], name: 'udon', who: 'udon' }, look));
+  box.add(createName({ more: [], name: 'udon', role: COLORS.udon }, look));
   box.add(view);
   return box;
-}
-
-function createName({ more, name, who }: Name, { context, theme }: Look): Renderable {
-  const rest = more.filter((one) => one !== '').map((one) => `  ${one}`);
-  return new TextRenderable(context, {
-    content: toStyledText([
-      { color: inkOf(theme, STRENGTH.full, COLORS[who]), isBold: true, text: name },
-      { color: inkOf(theme, STRENGTH.faint), text: rest.join('') },
-    ]),
-    flexShrink: 0,
-  });
 }
 
 /** Udon starts to talk or to work here, after somebody else. */

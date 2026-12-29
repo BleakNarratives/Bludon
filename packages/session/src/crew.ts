@@ -15,13 +15,14 @@ import { writeWatchNotes } from './watch-note.ts';
 /** The agent can disagree with a watcher. After so many stops in one turn, the developer decides. */
 const MAX_STOPS = 3;
 const MAX_ROUNDS = 3;
-/** The turn does not end before the watchers have read it, but it does not wait longer. */
-const SETTLE_MS = 15_000;
+const MS_PER_SECOND = 1000;
 
 type WatchNote = Omit<Extract<UdonEvent, { type: 'watch_note' }>, 'type'>;
 
 export interface CrewOptions extends WatchModels {
   readonly onEvent: (event: UdonEvent) => void;
+  /** The turn does not end before the watchers have read it, but it waits only so many seconds. */
+  readonly watchWait: number;
 }
 
 /** The agents that watch the main agent. Their notes reach it while it works. */
@@ -68,9 +69,9 @@ export class Crew {
             new StreamWatcher({
               job,
               model,
-              onFailure: () => {
+              onFailure: (reason) => {
                 this.#warn(
-                  `"${job.name}" got no answer from its model, so nobody checks the work now. It tries again with the next step.`,
+                  `"${job.name}" has not checked the last part of the work, and tries again with the next step. The reason: ${reason}`,
                 );
               },
               onFinding: (finding) => {
@@ -161,11 +162,23 @@ export class Crew {
   /** What the agent has to hear before the turn can end. */
   async #takeNotes(): Promise<string | undefined> {
     if (this.#pending.length === 0 && this.#isTurnOpen) {
-      const all = Promise.all(this.#watchers.map(async (watcher) => watcher.settle()));
-      const late = AbortSignal.timeout(SETTLE_MS);
+      const reading = new Set(this.#watchers);
+      const all = Promise.all(
+        this.#watchers.map(async (watcher) => {
+          await watcher.settle();
+          reading.delete(watcher);
+        }),
+      );
+      const late = AbortSignal.timeout(this.#options.watchWait * MS_PER_SECOND);
       await Promise.race([all, whenAborted(AbortSignal.any([this.#hurry.signal, late]))]);
-      if (late.aborted) {
-        this.#warn('The turn ended before all watchers had read its last part.');
+      if (late.aborted && reading.size > 0) {
+        const names = [...reading].map(({ name }) => name).join(', ');
+        this.#options.onEvent({
+          isCalm: true,
+          names: [],
+          problem: `The turn is over, and these watchers still read its last part: ${names}`,
+          type: 'watchers',
+        });
       }
     }
     if (this.#pending.length === 0 || !this.#isTurnOpen) {
