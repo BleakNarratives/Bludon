@@ -52,6 +52,7 @@
   "patchedDependencies": {
     "@earendil-works/pi-ai@1.11.0": "patches/@earendil-works%2Fpi-ai@1.11.0.patch",
     "pi-tuck@1.19.12": "patches/pi-tuck@1.19.12.patch",
-    "@czottmann/pi-automode@1.18.0": "patches/@czottmann%2Fpi-automode@1.18.0.patch"
+    "@czottmann/pi-automode@1.18.0": "patches/@czottmann%2Fpi-automode@1.18.0.patch",
+    "@opentui/core@0.9.19": "patches/@opentui%2Fcore@0.9.19.patch"
   }
 }

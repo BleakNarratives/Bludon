@@ -308,3 +308,7 @@ Read [SPEC.md](SPEC.md) for the design and its reasons, and [AGENTS.md](AGENTS.m
 ## License
 
 [MIT](LICENSE)
+
+## Android (Termux)
+
+Experimental. See [ANDROID.md](ANDROID.md).
