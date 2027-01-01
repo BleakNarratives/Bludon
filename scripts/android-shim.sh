@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Lets the musl build of OpenTUI load on Android (Termux, arm64).
-# Run it after every install that replaces the native library.
+# bun install runs this script with --if-android. Manual runs skip the check.
 set -euo pipefail
+
+if [ "${1:-}" = "--if-android" ]; then
+  if [ -z "${TERMUX_VERSION:-}" ] && [ "${PREFIX:-}" != "/data/data/com.termux/files/usr" ] && [ "$(uname -o 2>/dev/null)" != "Android" ]; then
+    exit 0
+  fi
+fi
+
 root=$(cd "$(dirname "$0")/.." && pwd)
 dir=$(echo "$root"/node_modules/.bun/@opentui+core-linux-arm64-musl@*/node_modules/@opentui/core-linux-arm64-musl)
 cd "$dir" || { echo "musl package not installed: run bun install first"; exit 1; }

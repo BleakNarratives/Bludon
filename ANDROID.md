@@ -8,18 +8,17 @@ Status: experimental, or al dente if you prefer. Android port by Bleak ([BleakNa
 
 You need Android 12 (API 31) or newer and Bun 1.5.0 or newer. Termux has a Bun package: `pkg install bun`. Do not use the install script from bun.sh. It picks the Linux glibc build, which cannot run on Android.
 
-Until this change is merged, clone the `android-termux` branch of the Bludon fork. Then install the packages, the project and the shim, and start Udon:
+Until this change is merged, clone the `android-termux` branch of the Bludon fork. Then install the packages and the project, and start Udon:
 
 ```sh
 pkg install git bun clang llvm patchelf
 git clone -b android-termux https://github.com/BleakNarratives/Bludon.git
 cd Bludon
 bun install
-bash scripts/android-shim.sh
 bun apps/cli/src/main.ts
 ```
 
-Use `bun --version` to check that Bun is 1.5.0 or newer.
+`bun install` runs the shim for you on Android. To run it by hand, use `bash scripts/android-shim.sh`. Use `bun --version` to check that Bun is 1.5.0 or newer.
 
 ## What it took
 
@@ -34,7 +33,7 @@ Android said no three times, in three different accents.
 - Bionic is not musl. The shim covers only the symbols found missing on one device.
 - Loading the library turns off heap pointer tagging, a memory safety feature, for the whole process. The shim prints `android-shim: heap pointer tagging off` when this works. If the call fails, the shim prints the result and stops.
 - The heap tagging call needs Android 12 (API 31) or newer. On Android 11 and older, the shim stops with an error.
-- Run the script again after every reinstall that replaces the native library.
+- On Android, `bun install` runs the script again after every install. The manual command `bash scripts/android-shim.sh` also works.
 - Agent sessions are not tested yet. The noodles are cooked, the meal is not.
 - Keep an eye on memory: a full `bun lint` killed the terminal on a tablet with 3.3 GB of RAM.
 
