@@ -6,14 +6,20 @@ Status: experimental, or al dente if you prefer. Android port by Bleak ([BleakNa
 
 ## Setup
 
-You need Bun 1.5.0 or newer working in Termux.
+You need Bun 1.5.0 or newer. Termux has a Bun package: `pkg install bun`. Do not use the install script from bun.sh. It picks the Linux glibc build, which cannot run on Android.
+
+Until this change is merged, clone the `android-termux` branch of the Bludon fork. Then install the packages, the project and the shim, and start Udon:
 
 ```sh
-pkg install git clang llvm patchelf
+pkg install git bun clang llvm patchelf
+git clone -b android-termux https://github.com/BleakNarratives/Bludon.git
+cd Bludon
 bun install
 bash scripts/android-shim.sh
 bun apps/cli/src/main.ts
 ```
+
+Use `bun --version` to check that Bun is 1.5.0 or newer.
 
 ## What it took
 
