@@ -21,6 +21,8 @@ cat > shim.c <<'C'
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
+#include <stdio.h>
+#include <unistd.h>
 
 int *__errno_location(void) { return (int *)&errno; }
 
@@ -30,10 +32,21 @@ int pthread_tryjoin_np(pthread_t t, void **ret) {
   return pthread_join(t, ret);
 }
 
-/* Turn off heap pointer tagging: tagged pointers do not fit in a JS number. */
+/* Turn off heap pointer tagging: tagged pointers do not fit in a JS number.
+   -204 is Bionic M_BIONIC_SET_HEAP_TAGGING_LEVEL, 0 is M_HEAP_TAGGING_LEVEL_NONE.
+   The call exists from Android 12 (API 31). */
 __attribute__((constructor)) static void untag(void) {
   int (*opt)(int, int) = (int (*)(int, int))dlsym(RTLD_DEFAULT, "mallopt");
-  if (opt) opt(-204, 0);
+  if (!opt) {
+    fprintf(stderr, "android-shim: mallopt not found; heap tagging not turned off (needs Android 12 or newer)\n");
+    _exit(1);
+  }
+  int rc = opt(-204, 0);
+  if (rc != 1) {
+    fprintf(stderr, "android-shim: mallopt(-204, 0) returned %d; heap tagging not turned off (needs Android 12 or newer)\n", rc);
+    _exit(1);
+  }
+  fprintf(stderr, "android-shim: heap pointer tagging off\n");
 }
 C
 clang -shared -fPIC -O2 -o libbionic_shim.so shim.c -ldl
